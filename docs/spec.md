@@ -30,7 +30,7 @@ A practitioner can set up an assessment, collect responses from a team and get a
 - Bundled templates (CC BY 4.0, written for Talentz):
   - Leadership competency set
   - Engagement pulse, 10 to 15 items
-- Edit items: rating questions (e.g. 1 to 5 scale) grouped into competencies or themes, plus optional open-comment questions.
+- Edit items: rating questions (1 to 5 scale, optional "Don't know") grouped into competencies or themes, plus optional open-comment questions.
 - For competency assessments, set a target level per competency (used for gap analysis).
 - Save as draft; templates are copied, so editing never changes the original.
 
@@ -65,7 +65,13 @@ A practitioner can set up an assessment, collect responses from a team and get a
 - Licensing: code MIT; templates CC BY 4.0; ATD's capability model is not bundled (copyright).
 - Pricing: none in V1.
 
-## Open questions
-- Which one-click deploy target(s) to support first.
-- PDF export approach (browser print styles vs. server-side rendering).
-- Which AI providers to support beyond the first.
+## Decisions (Dec 11, 2026)
+- One-click deploy: a "Deploy to Vercel" button that also creates a free Neon Postgres database. Docker Compose for self-hosting.
+- PDF export: browser print styles and "Save as PDF". No server-side rendering.
+- AI providers: Anthropic only in V1, behind a provider interface. An OpenAI-compatible option is the likely next one.
+- V1 assessments rate a team or organization as a whole; no 360s on a named person.
+- One practitioner per organization in V1; colleague invites in V2.
+- Rating items use a fixed 1 to 5 scale plus an optional "Don't know" answer, left out of scores.
+- Respondents are added by pasting emails or uploading a CSV (email, optional group).
+
+Build plan: docs/v1-plan.md
