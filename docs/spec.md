@@ -1,0 +1,71 @@
+# Talentz spec
+
+## Goal
+Validate the idea with real OD practitioners before building beyond V1.
+
+## Who it's for
+In-house organization development (OD) and talent practitioners on lean teams in mid-sized organizations, in any industry. They run assessments, change work and development programs without an enterprise HR software budget.
+
+## Problem
+Diagnosis and impact measurement are mostly manual. A task analysis of 20 OD and talent roles found diagnosis work in 14 of them and impact measurement in 19, done mostly in survey tools, Excel and PowerPoint. Enterprise suites (Workday, SuccessFactors, Gloat) focus on HR administration and take months to implement.
+
+## Milestones
+- **V1 (MVP): diagnose and measure.** Assessments, responses, scoring, gap analysis, comment themes, reports, action plans, reruns.
+- **V2: change management toolkit.** Readiness assessments, stakeholder map, adoption tracking; AI drafting of programs and development plans.
+- **V3: succession and talent reviews.** 9-box, bench strength and career paths, built on the skills data V1 collects.
+
+Out of scope: performance management, learning management (LMS) and content authoring. Integrate with those tools rather than compete.
+
+## V1 done means
+A practitioner can set up an assessment, collect responses from a team and get a report and action plan without help.
+
+## V1 user flows
+
+### 1. Sign in
+- A practitioner enters their email and gets a magic link. No passwords.
+- First sign-in creates their organization (name only).
+
+### 2. Create an assessment
+- Start from a bundled template or from blank.
+- Bundled templates (CC BY 4.0, written for Talentz):
+  - Leadership competency set
+  - Engagement pulse, 10 to 15 items
+- Edit items: rating questions (e.g. 1 to 5 scale) grouped into competencies or themes, plus optional open-comment questions.
+- For competency assessments, set a target level per competency (used for gap analysis).
+- Save as draft; templates are copied, so editing never changes the original.
+
+### 3. Send to a team
+- Add respondents by pasting emails (or upload CSV).
+- Optionally tag respondents with a group (e.g. team, department) for breakdowns.
+- Talentz emails each respondent a unique private link over SMTP; the practitioner can also copy links to send themselves.
+- Set an optional close date. Send reminders to people who haven't responded.
+- The dashboard shows response count, never who has or hasn't answered alongside their answers.
+
+### 4. Respond
+- Respondent opens their link; no account, no sign-in.
+- Clear note on anonymity and how results are used.
+- Answer, save progress, submit. A link can only submit once.
+
+### 5. Results and report
+- Results are hidden until at least 5 responses (the anonymity floor). The same floor applies to every group breakdown.
+- Scores per item and per competency or theme: mean, distribution.
+- Gap analysis: score vs. target per competency, sorted by largest gap.
+- Comment themes: keyword grouping by default; if the org has added its own AI API key, AI-generated themes with representative (anonymized) quotes.
+- Action plan: a draft list of priorities from the largest gaps and themes; AI-drafted if a key is set, otherwise template-based suggestions. The practitioner edits it.
+- Report view in the browser with charts; export to PDF.
+
+### 6. Rerun and compare
+- Duplicate an assessment as a new round with the same items.
+- Compare rounds: change per competency or theme, shown in the report.
+
+## Technical requirements
+- Stack: Next.js + TypeScript + Tailwind + shadcn/ui; Postgres + Drizzle; Better Auth magic links; SMTP email. See architecture.md.
+- Hosting: self-host with Docker Compose, plus a one-click deploy button. Public demo on Vercel with free hosted Postgres and sample data.
+- AI is optional and uses the organization's own API key, stored encrypted.
+- Licensing: code MIT; templates CC BY 4.0; ATD's capability model is not bundled (copyright).
+- Pricing: none in V1.
+
+## Open questions
+- Which one-click deploy target(s) to support first.
+- PDF export approach (browser print styles vs. server-side rendering).
+- Which AI providers to support beyond the first.

@@ -1,0 +1,46 @@
+# Talentz architecture
+
+Status: planned. No code yet. Update this file after each big feature.
+
+## Overview
+A single Next.js (App Router, TypeScript) app serves:
+- the practitioner dashboard (signed in with Better Auth magic links),
+- the respondent survey pages (public, reached by private token links),
+- server actions / route handlers for the API.
+
+Postgres stores all data, accessed through Drizzle ORM. Email goes out over plain SMTP. AI is an optional module called only when the org has supplied an API key.
+
+## Components
+| Part | Choice | Notes |
+|---|---|---|
+| UI | Next.js, Tailwind, shadcn/ui | Charts with a shadcn-compatible chart library |
+| Auth | Better Auth, email magic links | Practitioners only; respondents never sign in |
+| Database | Postgres + Drizzle ORM | Migrations checked into the repo |
+| Email | SMTP (nodemailer) | Mailpit in Docker Compose for local dev |
+| AI (optional) | Org's own API key | Keyword grouping fallback when absent |
+| Reports | Browser charts + PDF export | Approach to be decided |
+| Self-host | Docker Compose | app + postgres + mailpit |
+| Demo | Vercel + free hosted Postgres | Seeded sample data |
+
+## Data model (first draft)
+- **organization**: id, name, ai_provider, ai_key (encrypted), created_at
+- **user**: practitioner accounts (Better Auth tables), linked to organization
+- **template**: id, org_id (null for bundled), name, kind (competency | pulse), license
+- **assessment**: id, org_id, template_id, name, status (draft | open | closed), round, parent_assessment_id (for reruns), close_at
+- **competency / theme**: id, assessment_id, name, target_level, order
+- **item**: id, assessment_id, competency_id, type (rating | comment), text, scale, order
+- **invite**: id, assessment_id, email, group_tag, token_hash, sent_at, submitted_at
+- **response**: id, assessment_id, group_tag, submitted_at (no invite or email link)
+- **answer**: id, response_id, item_id, value
+- **action_plan**: id, assessment_id, content, generated_by (template | ai)
+
+## Key rules
+- **Private links:** tokens are random and stored only as hashes. A token can submit once.
+- **Anonymity:** responses do not reference the invite or email. The invite only records that it was used. Any aggregate (overall or per group) with fewer than 5 responses is withheld on the server.
+- **Scoring:** plain deterministic math (means, distributions, gap = target - score). No AI in scoring.
+- **AI:** optional; never required for any flow. Comments sent to AI are stripped of names where possible.
+
+## Deployment
+- `docker compose up` runs the app, Postgres and Mailpit with no third-party accounts.
+- One-click deploy button (target to be chosen).
+- Demo on Vercel with seeded sample data.

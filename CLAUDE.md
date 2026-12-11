@@ -1,0 +1,51 @@
+# Talentz
+
+## Goal
+Open-source tool for in-house OD and talent practitioners on lean teams in mid-sized organizations. Diagnosis and impact measurement are mostly manual today (survey tools, Excel, PowerPoint). V1 (MVP): a practitioner sets up an assessment from a template or from scratch, collects responses from a team through private links, and gets scoring, gap analysis, comment themes, a report and an action plan without help, then reruns it later to show change.
+Full spec: docs/spec.md
+
+## Stack
+- Next.js (App Router) + TypeScript + Tailwind CSS + shadcn/ui
+- Postgres + Drizzle ORM
+- Better Auth with email magic links (practitioners only)
+- Plain SMTP via nodemailer (no vendor email API)
+- Self-host: Docker Compose. Demo: Vercel + free hosted Postgres.
+- Optional AI: org supplies its own API key; keyword grouping fallback.
+Do not add new frameworks, services or paid dependencies without asking. Prefer free, self-hostable parts.
+
+## Architecture
+See docs/architecture.md. One Next.js app serves the practitioner dashboard, the respondent survey pages and the API. Postgres holds orgs, assessments, templates, invites, responses and reports. Scoring is plain, deterministic math; AI is an optional add-on, never required.
+
+## Non-negotiables
+- Respondents never need an account. Each gets a unique, unguessable private link.
+- Never show group results, comments or breakdowns for fewer than 5 responses (the anonymity floor). Enforce this on the server, not just in the UI.
+- Never store respondent identity alongside answers in a way that lets a practitioner link the two.
+- The app must work fully with no AI key set.
+- Everything must run from `docker compose up` with no third-party accounts.
+
+## Design
+- Clean, calm, professional. Practitioners show these reports to leaders.
+- shadcn/ui components and Tailwind defaults; no extra UI libraries.
+- Accessible: keyboard navigable, sufficient contrast, labelled charts.
+- Plain-language copy; avoid HR jargon in respondent-facing pages.
+
+## Rules
+- Never push directly to main. Branch per feature: feature/<name>; fixes: fix/<name>.
+- Open a PR for every feature; small fixes can be one commit.
+- Never commit .env or secrets. Add new env vars to .env.example with a comment.
+- Write or update tests for every feature.
+- Code is MIT. Bundled templates are CC BY 4.0. Never bundle third-party competency models (e.g. ATD's) without a license.
+
+## Commands
+(to be filled in once the app is scaffolded)
+- Dev: npm run dev
+- Test: npm test
+- Lint: npm run lint
+- Build: npm run build
+- Local stack: docker compose up
+
+## Docs to keep current
+After each feature, update docs/changelog.md, docs/project-status.md, and docs/architecture.md if the design changed. End every session by updating docs/project-status.md.
+
+## Lessons learned
+- (Add a line here every time Claude makes a mistake.)
