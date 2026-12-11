@@ -1,6 +1,6 @@
 # Talentz architecture
 
-Status: planned. No code yet. Update this file after each big feature.
+Status: app scaffolded (plan task 1). Update this file after each big feature.
 
 ## Overview
 A single Next.js (App Router, TypeScript) app serves:
@@ -46,3 +46,13 @@ Postgres stores all data, accessed through Drizzle ORM. Email goes out over plai
 - `docker compose up` runs the app, Postgres and Mailpit with no third-party accounts.
 - One-click "Deploy to Vercel" button that provisions a free Neon Postgres database.
 - Demo on Vercel with seeded sample data.
+
+## Code layout
+- `src/app/`: Next.js App Router pages and layouts.
+- `src/components/ui/`: shadcn/ui components (copied into the repo, edited freely).
+- `src/lib/`: shared helpers.
+- `src/**/*.test.ts(x)`: Vitest unit and component tests, next to the code they test.
+- `e2e/`: Playwright browser tests, run against a production build.
+- `.github/workflows/ci.yml`: the pull request check (lint, type check, unit tests, build, browser tests).
+- Fonts use the system font stack so builds and self-hosted installs need no font downloads.
+
