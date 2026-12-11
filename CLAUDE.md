@@ -43,7 +43,7 @@ Needs Node 22 or newer. Run `npm install` first.
 - Browser tests (Playwright, needs a build first): npm run build && npm run test:e2e
   - First time only: npx playwright install chromium
 - Lint: npm run lint
-- Type check: npm run typecheck
+- Type check: npm run typecheck (generates Next.js route types first)
 - Production build: npm run build
 - Add a shadcn/ui component: npx shadcn@latest add <name>
 - Local stack: docker compose up (added in plan task 2)
