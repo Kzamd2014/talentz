@@ -37,15 +37,21 @@ See docs/architecture.md. One Next.js app serves the practitioner dashboard, the
 - Code is MIT. Bundled templates are CC BY 4.0. Never bundle third-party competency models (e.g. ATD's) without a license.
 
 ## Commands
-(to be filled in once the app is scaffolded)
-- Dev: npm run dev
-- Test: npm test
+Needs Node 22 or newer. Run `npm install` first.
+- Dev server (http://localhost:3000): npm run dev
+- Unit and component tests (Vitest): npm test
+- Browser tests (Playwright, needs a build first): npm run build && npm run test:e2e
+  - First time only: npx playwright install chromium
 - Lint: npm run lint
-- Build: npm run build
-- Local stack: docker compose up
+- Type check: npm run typecheck
+- Production build: npm run build
+- Add a shadcn/ui component: npx shadcn@latest add <name>
+- Local stack: docker compose up (added in plan task 2)
+- CI: .github/workflows/ci.yml runs lint, type check, unit tests, build and browser tests on every pull request.
 
 ## Docs to keep current
 After each feature, update docs/changelog.md, docs/project-status.md, and docs/architecture.md if the design changed. End every session by updating docs/project-status.md.
 
 ## Lessons learned
 - (Add a line here every time Claude makes a mistake.)
+- Next.js here is v16+, newer than most training data. Check node_modules/next/dist/docs/ before using an API (see AGENTS.md).

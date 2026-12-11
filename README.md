@@ -4,7 +4,7 @@ Open-source assessment and impact-measurement tools for organization development
 
 Talentz helps in-house OD and talent teams in mid-sized organizations diagnose their teams and show the impact of their work, without an enterprise HR software budget. Pick or build a competency model or assessment, send it to a team, get automatic scoring, gap analysis and comment themes, generate a report and action plan, then rerun it later to show change.
 
-> **Status:** early setup. There is no app code yet. See [docs/project-status.md](docs/project-status.md).
+> **Status:** early build. The app skeleton is in place; features are being added. See [docs/project-status.md](docs/project-status.md).
 
 ## What V1 will do
 
@@ -23,6 +23,20 @@ The full product spec is in [docs/spec.md](docs/spec.md).
 Talentz is built to be self-hosted with Docker Compose, plus a one-click deploy option. Setup instructions will land here with the first release.
 
 A public demo with sample data will run on Vercel.
+
+## Developing
+
+Needs Node 22 or newer.
+
+```sh
+npm install
+npm run dev        # http://localhost:3000
+npm test           # unit tests
+npm run lint
+npm run build
+npx playwright install chromium   # first time only
+npm run test:e2e   # browser tests (after npm run build)
+```
 
 ## Tech stack
 
