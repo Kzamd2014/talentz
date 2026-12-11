@@ -18,7 +18,7 @@ Postgres stores all data, accessed through Drizzle ORM. Email goes out over plai
 | Database | Postgres + Drizzle ORM | Migrations checked into the repo |
 | Email | SMTP (nodemailer) | Mailpit in Docker Compose for local dev |
 | AI (optional) | Org's own API key | Keyword grouping fallback when absent |
-| Reports | Browser charts + PDF export | Approach to be decided |
+| Reports | Browser charts + PDF export | shadcn/ui charts; PDF via print styles and the browser's Save as PDF |
 | Self-host | Docker Compose | app + postgres + mailpit |
 | Demo | Vercel + free hosted Postgres | Seeded sample data |
 
@@ -29,8 +29,9 @@ Postgres stores all data, accessed through Drizzle ORM. Email goes out over plai
 - **assessment**: id, org_id, template_id, name, status (draft | open | closed), round, parent_assessment_id (for reruns), close_at
 - **competency / theme**: id, assessment_id, name, target_level, order
 - **item**: id, assessment_id, competency_id, type (rating | comment), text, scale, order
-- **invite**: id, assessment_id, email, group_tag, token_hash, sent_at, submitted_at
-- **response**: id, assessment_id, group_tag, submitted_at (no invite or email link)
+- **invite**: id, assessment_id, email, group_tag, token_hash, sent_at, used (yes/no only, no submit time)
+- **draft_answer**: in-progress answers keyed to the invite; deleted when the response is submitted
+- **response**: id, assessment_id, group_tag, submitted_on (date only; no invite or email link)
 - **answer**: id, response_id, item_id, value
 - **action_plan**: id, assessment_id, content, generated_by (template | ai)
 
@@ -38,9 +39,10 @@ Postgres stores all data, accessed through Drizzle ORM. Email goes out over plai
 - **Private links:** tokens are random and stored only as hashes. A token can submit once.
 - **Anonymity:** responses do not reference the invite or email. The invite only records that it was used. Any aggregate (overall or per group) with fewer than 5 responses is withheld on the server.
 - **Scoring:** plain deterministic math (means, distributions, gap = target - score). No AI in scoring.
-- **AI:** optional; never required for any flow. Comments sent to AI are stripped of names where possible.
+- **No timing link:** invites never store a submit time and responses store only the date, so the two can't be matched by time.
+- **AI:** optional; Anthropic only in V1, behind a provider interface; never required for any flow. Comments sent to AI are stripped of names where possible.
 
 ## Deployment
 - `docker compose up` runs the app, Postgres and Mailpit with no third-party accounts.
-- One-click deploy button (target to be chosen).
+- One-click "Deploy to Vercel" button that provisions a free Neon Postgres database.
 - Demo on Vercel with seeded sample data.
