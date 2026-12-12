@@ -111,6 +111,13 @@ export function AssessmentControls({ changeId, assessmentId, name, label }: { ch
   const [message, setMessage] = useState<{ text: string; error?: boolean }>();
   const inputId = `label-${assessmentId}`;
   const [editing, setEditing] = useState(false);
+  const editRef = useRef<HTMLButtonElement>(null);
+  const wasEditing = useRef(false);
+  // Keep keyboard focus in place as the controls swap: back to "Edit label" after editing.
+  useEffect(() => {
+    if (!editing && wasEditing.current) editRef.current?.focus();
+    wasEditing.current = editing;
+  }, [editing]);
   if (!editing) {
     return (
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -120,7 +127,7 @@ export function AssessmentControls({ changeId, assessmentId, name, label }: { ch
         >
           See readiness<span className="sr-only"> for {name}</span>
         </Link>
-        <Button size="sm" variant="ghost" onClick={() => setEditing(true)} aria-expanded={false}>
+        <Button ref={editRef} size="sm" variant="ghost" onClick={() => setEditing(true)}>
           Edit label<span className="sr-only"> for {name}</span>
         </Button>
         {message ? (
@@ -150,7 +157,7 @@ export function AssessmentControls({ changeId, assessmentId, name, label }: { ch
           <Label htmlFor={inputId} className="text-xs">
             Label<span className="sr-only"> for {name}</span>
           </Label>
-          <Input id={inputId} name="roundLabel" list="round-labels" defaultValue={label ?? ""} maxLength={60} className="h-8 w-40" />
+          <Input id={inputId} name="roundLabel" list="round-labels" defaultValue={label ?? ""} maxLength={60} className="h-8 w-40" autoFocus />
         </div>
         <Button type="submit" size="sm" variant="outline" disabled={pending}>
           Save<span className="sr-only"> label for {name}</span>
@@ -170,7 +177,7 @@ export function AssessmentControls({ changeId, assessmentId, name, label }: { ch
       >
         Remove from change<span className="sr-only">: {name}</span>
       </Button>
-      <Button size="sm" variant="ghost" disabled={pending} onClick={() => setEditing(false)} aria-expanded>
+      <Button size="sm" variant="ghost" disabled={pending} onClick={() => setEditing(false)}>
         Done<span className="sr-only"> editing {name}</span>
       </Button>
       <p role="status" className={message?.error ? "w-full text-xs text-destructive" : "w-full text-xs text-muted-foreground"}>

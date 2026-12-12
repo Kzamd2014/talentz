@@ -90,6 +90,10 @@ function HeroPicture() {
       />
       <div className="absolute bottom-0 left-4 w-[min(22rem,calc(100%-2rem))] rounded-xl border bg-card p-5 shadow-[0_12px_30px_-12px_rgb(23_48_45/0.3)] lg:-bottom-8 lg:-left-6">
         <p className="mb-2 font-serif font-semibold">Gap to target</p>
+        <p className="sr-only">
+          Example report.{" "}
+          {SAMPLE_GAPS.map((g) => `${g.name}: ${g.score.toFixed(2)} against a target of ${g.target.toFixed(2)}.`).join(" ")}
+        </p>
         <GapChart rows={SAMPLE_GAPS} compact showAxis={false} />
         <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 border-t pt-3 text-xs text-muted-foreground">
           <li className="flex items-center gap-1.5">

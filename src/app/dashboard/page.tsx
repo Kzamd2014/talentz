@@ -166,7 +166,7 @@ function StartHere({ pulseId, readinessId }: { pulseId: string; readinessId?: st
               className="block h-full space-y-1 rounded-lg border bg-background p-4 transition-colors hover:border-primary focus-visible:outline-2 focus-visible:outline-ring"
             >
               <span className="block font-semibold">
-                <span className="text-brass-foreground">{i + 1}.</span> {step.label} →
+                <span className="text-brass-foreground">{i + 1}.</span> {step.label} <span aria-hidden="true">→</span>
               </span>
               <span className="block text-sm text-muted-foreground">{step.text}</span>
             </Link>
