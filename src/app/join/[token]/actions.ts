@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { getDb } from "@/db";
 import { getAuth } from "@/lib/auth/config";
 import { getSignedInUser } from "@/lib/auth/session";
+import { recordActivity } from "@/lib/data/activity";
 import { acceptColleagueInvite } from "@/lib/data/colleagues";
 
 export type JoinState = { error?: string };
@@ -25,6 +26,7 @@ const REFUSED = {
 export async function acceptInviteAction(token: string): Promise<JoinState> {
   const result = await acceptColleagueInvite(getDb(), String(token));
   if (!result.ok) return { error: REFUSED[result.reason] };
+  await recordActivity(getDb(), { orgId: result.orgId, userId: result.userId, email: result.email }, "colleague_joined");
 
   const signedIn = await getSignedInUser();
   if (signedIn?.email === result.email) redirect("/dashboard");

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import * as activity from "@/lib/data/activity";
 import * as reruns from "@/lib/data/reruns";
 import { DB, expectRedirect, ID, OTHER_ID, signIn, signOut } from "@/test/actions";
 import { rerunAction } from "./rerun-actions";
@@ -7,6 +8,7 @@ vi.mock("next/cache", async () => (await import("@/test/actions")).cacheMock);
 vi.mock("next/navigation", async () => (await import("@/test/actions")).navigationMock);
 vi.mock("@/db", async () => (await import("@/test/actions")).dbMock);
 vi.mock("@/lib/auth/session", async () => (await import("@/test/actions")).sessionMock);
+vi.mock("@/lib/data/activity", () => ({ recordActivity: vi.fn() }));
 vi.mock("@/lib/data/reruns", () => ({ createRerun: vi.fn() }));
 
 const createRerun = vi.mocked(reruns.createRerun);
@@ -27,6 +29,7 @@ describe("rerun action", () => {
     createRerun.mockResolvedValue({ ok: true, id: OTHER_ID });
     await expectRedirect(rerunAction(ID), `/dashboard/assessments/${OTHER_ID}/questions`);
     expect(createRerun).toHaveBeenCalledWith(DB, "org-a", ID);
+    expect(activity.recordActivity).toHaveBeenCalledWith(DB, expect.objectContaining({ orgId: "org-a" }), "assessment_rerun", { assessmentId: ID });
   });
 
   it("explains refusals and ignores bad ids", async () => {

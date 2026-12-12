@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import * as activity from "@/lib/data/activity";
 import * as colleagues from "@/lib/data/colleagues";
 import { DB, expectRedirect, sessionMock } from "@/test/actions";
 import { acceptInviteAction } from "./actions";
@@ -9,6 +10,7 @@ vi.mock("next/headers", async () => (await import("@/test/actions")).headersMock
 vi.mock("@/db", async () => (await import("@/test/actions")).dbMock);
 vi.mock("@/lib/auth/session", async () => (await import("@/test/actions")).sessionMock);
 vi.mock("@/lib/auth/config", () => ({ getAuth: () => auth }));
+vi.mock("@/lib/data/activity", () => ({ recordActivity: vi.fn() }));
 vi.mock("@/lib/data/colleagues", () => ({ acceptColleagueInvite: vi.fn() }));
 
 const accept = vi.mocked(colleagues.acceptColleagueInvite);
@@ -20,16 +22,17 @@ beforeEach(() => {
 
 describe("joining an organization from a colleague invite", () => {
   it("joins, then emails a sign-in link to the invited address only", async () => {
-    accept.mockResolvedValue({ ok: true, email: "sam@org-a.test" });
+    accept.mockResolvedValue({ ok: true, email: "sam@org-a.test", orgId: "org-a", userId: "user-s" });
     await expectRedirect(acceptInviteAction("tok"), "/sign-in/check-email");
     expect(accept).toHaveBeenCalledWith(DB, "tok");
+    expect(activity.recordActivity).toHaveBeenCalledWith(DB, { orgId: "org-a", userId: "user-s", email: "sam@org-a.test" }, "colleague_joined");
     expect(auth.api.signInMagicLink).toHaveBeenCalledWith(
       expect.objectContaining({ body: expect.objectContaining({ email: "sam@org-a.test", callbackURL: "/dashboard" }) }),
     );
   });
 
   it("goes straight to the dashboard when already signed in as the invited address", async () => {
-    accept.mockResolvedValue({ ok: true, email: "sam@org-a.test" });
+    accept.mockResolvedValue({ ok: true, email: "sam@org-a.test", orgId: "org-a", userId: "user-s" });
     sessionMock.getSignedInUser.mockResolvedValue({ id: "u", email: "sam@org-a.test", orgId: "org-a", orgName: "Org A" });
     await expectRedirect(acceptInviteAction("tok"), "/dashboard");
     expect(auth.api.signInMagicLink).not.toHaveBeenCalled();

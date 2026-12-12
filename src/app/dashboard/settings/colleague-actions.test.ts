@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import * as activity from "@/lib/data/activity";
 import * as colleagues from "@/lib/data/colleagues";
 import * as demo from "@/lib/demo";
 import * as email from "@/lib/email";
@@ -14,6 +15,7 @@ vi.mock("next/cache", async () => (await import("@/test/actions")).cacheMock);
 vi.mock("next/navigation", async () => (await import("@/test/actions")).navigationMock);
 vi.mock("@/db", async () => (await import("@/test/actions")).dbMock);
 vi.mock("@/lib/auth/session", async () => (await import("@/test/actions")).sessionMock);
+vi.mock("@/lib/data/activity", () => ({ recordActivity: vi.fn() }));
 vi.mock("@/lib/data/colleagues", () => ({
   COLLEAGUE_INVITE_DAYS: 7,
   inviteColleague: vi.fn(),
@@ -61,6 +63,7 @@ describe("colleague actions", () => {
     sessionMock.requirePractitioner.mockResolvedValue({ ...PRACTITIONER, role: "member" });
     for (const call of calls()) expect(await call).toEqual({ error: "Only an owner of your organization can do this." });
     for (const fn of dataFns()) expect(fn).not.toHaveBeenCalled();
+    expect(activity.recordActivity).not.toHaveBeenCalled();
   });
 
   it("are turned off in the demo", async () => {
@@ -78,6 +81,7 @@ describe("colleague actions", () => {
     );
     expect(result).toMatchObject({ ok: true, message: expect.stringContaining("sam@org-a.test") });
     expect(JSON.stringify(result)).not.toContain("tok");
+    expect(activity.recordActivity).toHaveBeenCalledWith(DB, expect.objectContaining({ orgId: "org-a" }), "colleague_invited", { colleagueEmail: "sam@org-a.test" });
   });
 
   it("say plainly when someone already belongs to another organization", async () => {
@@ -97,13 +101,19 @@ describe("colleague actions", () => {
   it("remove, promote and withdraw within the owner's organization", async () => {
     m.remove.mockResolvedValue("ok");
     m.makeOwner.mockResolvedValue("ok");
-    m.cancel.mockResolvedValue(true);
+    m.cancel.mockResolvedValue("kim@org-a.test");
     expect(await removeColleagueAction("user-b")).toEqual({ ok: true });
     expect(m.remove).toHaveBeenCalledWith(DB, "org-a", "user-a", "user-b");
     expect(await makeOwnerAction("user-b")).toEqual({ ok: true });
     expect(m.makeOwner).toHaveBeenCalledWith(DB, "org-a", "user-a", "user-b");
     expect(await cancelColleagueInviteAction(ID)).toEqual({ ok: true });
     expect(m.cancel).toHaveBeenCalledWith(DB, "org-a", "user-a", ID);
+    const recorded = vi.mocked(activity.recordActivity).mock.calls.map((c) => [c[2], c[3]]);
+    expect(recorded).toEqual([
+      ["colleague_removed", { colleagueId: "user-b" }],
+      ["colleague_made_owner", { colleagueId: "user-b" }],
+      ["colleague_invite_withdrawn", { colleagueEmail: "kim@org-a.test" }],
+    ]);
 
     m.remove.mockResolvedValue("self");
     expect((await removeColleagueAction("user-a")).error).toMatch(/can't remove yourself/);

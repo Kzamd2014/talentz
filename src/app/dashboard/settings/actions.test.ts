@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import * as activity from "@/lib/data/activity";
 import * as ai from "@/lib/data/ai";
 import * as demo from "@/lib/demo";
 import { DB, expectRedirect, form, PRACTITIONER, sessionMock, signIn, signOut } from "@/test/actions";
@@ -8,6 +9,7 @@ vi.mock("next/cache", async () => (await import("@/test/actions")).cacheMock);
 vi.mock("next/navigation", async () => (await import("@/test/actions")).navigationMock);
 vi.mock("@/db", async () => (await import("@/test/actions")).dbMock);
 vi.mock("@/lib/auth/session", async () => (await import("@/test/actions")).sessionMock);
+vi.mock("@/lib/data/activity", () => ({ recordActivity: vi.fn() }));
 vi.mock("@/lib/data/ai", () => ({ saveAiSettings: vi.fn() }));
 vi.mock("@/lib/demo", () => ({ isDemo: vi.fn(() => false) }));
 
@@ -33,6 +35,8 @@ describe("AI settings action", () => {
     const result = await saveAiSettingsAction({}, form(fields));
     expect(save).toHaveBeenCalledWith(DB, "org-a", { provider: "anthropic", baseUrl: "", model: "claude-sonnet-5-5", apiKey: "sk-ant-test" });
     expect(result).toMatchObject({ ok: true });
+    expect(activity.recordActivity).toHaveBeenCalledWith(DB, expect.objectContaining({ orgId: "org-a" }), "ai_settings_changed");
+    expect(JSON.stringify(vi.mocked(activity.recordActivity).mock.calls)).not.toContain("sk-ant-test");
     expect(JSON.stringify(result)).not.toContain("sk-ant-test");
     expect(await saveAiSettingsAction({}, form({ provider: "none" }))).toMatchObject({ ok: true, message: expect.stringMatching(/AI is off/) });
   });

@@ -19,6 +19,7 @@ import {
   boolean,
   check,
   date,
+  index,
   integer,
   jsonb,
   numeric,
@@ -158,6 +159,42 @@ export const colleagueInvite = pgTable("colleague_invite", {
   accepted: boolean("accepted").notNull().default(false),
   createdAt: createdAt(),
 });
+
+/**
+ * Who did what in an organization, for practitioners to see. Never records
+ * respondents, survey invite emails or answers: only practitioners' own
+ * actions, with the assessment's name or the colleague concerned.
+ */
+export const activityAction = pgEnum("activity_action", [
+  "assessment_created",
+  "assessment_opened",
+  "invitations_sent",
+  "reminders_sent",
+  "assessment_closed",
+  "assessment_reopened",
+  "assessment_rerun",
+  "assessment_deleted",
+  "colleague_invited",
+  "colleague_invite_withdrawn",
+  "colleague_joined",
+  "colleague_removed",
+  "colleague_made_owner",
+  "ai_settings_changed",
+]);
+
+export const activity = pgTable("activity", {
+  id: id(),
+  organizationId: uuid("organization_id")
+    .notNull()
+    .references(() => organization.id, { onDelete: "cascade" }),
+  userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+  // Kept so the record still says who, after a colleague leaves.
+  actorEmail: text("actor_email").notNull(),
+  action: activityAction("action").notNull(),
+  // The assessment's name, or the colleague's email. Never a respondent.
+  subject: text("subject"),
+  createdAt: createdAt(),
+}, (t) => [index("activity_org_created").on(t.organizationId, t.createdAt)]);
 
 // --- Assessments ----------------------------------------------------------
 

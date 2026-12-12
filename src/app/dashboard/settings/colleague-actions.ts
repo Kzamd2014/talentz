@@ -11,6 +11,7 @@ import {
   type MemberChange,
   removeColleague,
 } from "@/lib/data/colleagues";
+import { type ActivityAction, recordActivity } from "@/lib/data/activity";
 import { isDemo } from "@/lib/demo";
 import { colleagueInviteEmail, sendEmail } from "@/lib/email";
 import { isUuid } from "@/lib/ids";
@@ -51,6 +52,7 @@ export async function inviteColleagueAction(_prev: ColleagueState, form: FormDat
     revalidatePath("/dashboard/settings");
     return { error: "The invite was saved but the email couldn't be sent. Try inviting them again in a minute.", email: typed };
   }
+  await recordActivity(getDb(), practitioner, "colleague_invited", { colleagueEmail: result.email });
   revalidatePath("/dashboard/settings");
   return { ok: true, message: `Invite sent to ${result.email}. The link works for ${COLLEAGUE_INVITE_DAYS} days.` };
 }
@@ -62,24 +64,29 @@ const CHANGE_ERRORS: Record<Exclude<MemberChange, "ok">, string> = {
   "last-owner": "Your organization needs at least one owner. Make someone else an owner first.",
 };
 
-async function change(run: (orgId: string, userId: string) => Promise<MemberChange>, targetId: string): Promise<ColleagueState> {
+async function change(
+  run: (orgId: string, userId: string) => Promise<MemberChange>,
+  targetId: string,
+  action: ActivityAction,
+): Promise<ColleagueState> {
   const practitioner = await requirePractitioner();
   if (isDemo()) return { error: DEMO_OFF };
   if (practitioner.role !== "owner") return { error: ONLY_OWNERS };
   if (typeof targetId !== "string" || !targetId || targetId.length > 100) return { error: CHANGE_ERRORS["not-found"] };
   const result = await run(practitioner.orgId, practitioner.userId);
+  if (result === "ok") await recordActivity(getDb(), practitioner, action, { colleagueId: targetId });
   revalidatePath("/dashboard/settings");
   return result === "ok" ? { ok: true } : { error: CHANGE_ERRORS[result] };
 }
 
 /** Remove a colleague. They lose access on their next request. Owners only. */
 export async function removeColleagueAction(targetId: string): Promise<ColleagueState> {
-  return change((orgId, userId) => removeColleague(getDb(), orgId, userId, targetId), targetId);
+  return change((orgId, userId) => removeColleague(getDb(), orgId, userId, targetId), targetId, "colleague_removed");
 }
 
 /** Make a member an owner. Owners only. */
 export async function makeOwnerAction(targetId: string): Promise<ColleagueState> {
-  return change((orgId, userId) => makeOwner(getDb(), orgId, userId, targetId), targetId);
+  return change((orgId, userId) => makeOwner(getDb(), orgId, userId, targetId), targetId, "colleague_made_owner");
 }
 
 /** Withdraw an invite that hasn't been accepted. Owners only. */
@@ -88,7 +95,8 @@ export async function cancelColleagueInviteAction(inviteId: string): Promise<Col
   if (isDemo()) return { error: DEMO_OFF };
   if (practitioner.role !== "owner") return { error: ONLY_OWNERS };
   if (!isUuid(String(inviteId))) return { error: "That invite was already used or withdrawn." };
-  const ok = await cancelColleagueInvite(getDb(), practitioner.orgId, practitioner.userId, inviteId);
+  const withdrawn = await cancelColleagueInvite(getDb(), practitioner.orgId, practitioner.userId, inviteId);
+  if (withdrawn) await recordActivity(getDb(), practitioner, "colleague_invite_withdrawn", { colleagueEmail: withdrawn });
   revalidatePath("/dashboard/settings");
-  return ok ? { ok: true } : { error: "That invite was already used or withdrawn." };
+  return withdrawn ? { ok: true } : { error: "That invite was already used or withdrawn." };
 }

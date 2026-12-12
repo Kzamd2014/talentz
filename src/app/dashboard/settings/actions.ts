@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { getDb } from "@/db";
 import { ONLY_OWNERS, requirePractitioner } from "@/lib/auth/session";
+import { recordActivity } from "@/lib/data/activity";
 import { saveAiSettings } from "@/lib/data/ai";
 import { isDemo } from "@/lib/demo";
 
@@ -25,6 +26,7 @@ export async function saveAiSettingsAction(_prev: AiSettingsState, form: FormDat
     apiKey: field(form, "apiKey"),
   });
   if (!result.ok) return { error: result.error };
+  await recordActivity(getDb(), practitioner, "ai_settings_changed");
   revalidatePath("/dashboard", "layout");
   return { ok: true, message: provider === "none" ? "AI is off and the key was removed." : "Saved. The key is stored encrypted and won't be shown again." };
 }
