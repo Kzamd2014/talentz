@@ -8,6 +8,7 @@ All notable changes to Talentz. Updated on every merge.
 - Spec and plan: V1 AI supports Claude and any OpenAI-compatible provider (e.g. DeepSeek).
 
 ### Added
+- Reruns: start a new round of an assessment with the same questions and targets (no people or answers), and see the change per competency or theme since the earlier round, withheld unless both rounds have at least 5 responses (plan task 12).
 - Save as PDF: a print layout of the report with the organization and assessment name on the first page, charts sized for the page, no dashboard menus and sensible page breaks (plan task 11).
 - Action plan without AI: a draft of priorities from the largest gaps (with the templates' suggestions) and the biggest comment themes, which the practitioner edits, reorders, adds to and saves; the saved plan appears in the report (plan task 10).
 - Comment themes without AI: open comments grouped by keyword into themes with counts, matched words and example comments, plus a full list of comments by question, only once 5 people have answered (plan task 9).

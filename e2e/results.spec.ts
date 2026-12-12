@@ -158,3 +158,37 @@ test("the report prints cleanly for Save as PDF", async ({ page }) => {
   expect(pdf.byteLength).toBeGreaterThan(20_000);
   expect(pdf.toString("latin1").match(/\/Type\s*\/Page\b/g)!.length).toBeGreaterThanOrEqual(2);
 });
+
+test("run again as a new round and see the change", async ({ page }) => {
+  const id = await newPulse(page);
+  await page.goto(`/dashboard/assessments/${id}`);
+  await expect(page.getByRole("heading", { name: "Run it again" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Open for answers" }).click();
+  await expect(page.getByTestId("status-text")).toHaveText("Open. People with a link can answer.");
+  await addResponses(id, Array.from({ length: 5 }, () => ({ rating: 2, group: null })));
+
+  await page.getByRole("button", { name: "Start round 2" }).click();
+  await expect(page).toHaveURL(/\/questions$/);
+  const round2 = page.url().match(/assessments\/([0-9a-f-]{36})/)![1];
+  expect(round2).not.toBe(id);
+  await expect(page.locator("#assessment-name")).toHaveValue("Spring pulse");
+
+  await page.goto(`/dashboard/assessments/${round2}`);
+  await expect(page.getByTestId("round-text")).toContainText("Round 2");
+  await expect(page.getByTestId("response-count")).toHaveText("0");
+  await page.getByRole("button", { name: "Open for answers" }).click();
+  await expect(page.getByTestId("status-text")).toHaveText("Open. People with a link can answer.");
+
+  // Results stay locked until round 2 has 5 responses; then the change shows.
+  await addResponses(round2, Array.from({ length: 5 }, () => ({ rating: 4, group: null })));
+  await page.goto(`/dashboard/assessments/${round2}/results`);
+  const table = page.getByTestId("change-table");
+  await expect(page.getByRole("heading", { name: "Change since round 1" })).toBeVisible();
+  await expect(table.getByRole("row", { name: /Clarity/ })).toContainText("2.004.00+2.00");
+  await expect(table.getByRole("row", { name: /Overall/ })).toContainText("+2.00");
+  await expectAccessible(page);
+
+  // The dashboard lists both rounds.
+  await page.goto("/dashboard");
+  await expect(page.getByText("Round 2")).toBeVisible();
+});
