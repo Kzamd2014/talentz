@@ -5,7 +5,7 @@
  */
 import { and, asc, count, desc, eq, sql } from "drizzle-orm";
 import type { Db } from "@/db";
-import { assessment, item, response } from "@/db/schema";
+import { assessment, item } from "@/db/schema";
 
 export async function listAssessments(db: Db, orgId: string) {
   return db
