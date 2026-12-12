@@ -1,6 +1,6 @@
 # Talentz architecture
 
-Status: foundation done (plan tasks 1-3); templates, builder (task 4) and invites with private links (task 5). Update this file after each big feature.
+Status: V1 built (plan tasks 1-15, version 1.0.0). Update this file after each big feature.
 
 ## Overview
 A single Next.js (App Router, TypeScript) app serves:
@@ -31,7 +31,7 @@ Defined in `src/db/schema.ts` (Drizzle); migrations in `drizzle/`. All ids are r
 - **competency** (also used for pulse themes): id, assessment_id, name, description, target_level (1-5), position
 - **item**: id, assessment_id, competency_id, type (rating | comment), text, allow_dont_know, position. Ratings use the fixed 1-5 scale.
 - **invite**: id, assessment_id, email, group_tag, token_hash, sent_at, used (yes/no only, no submit time)
-- **draft_answer**: invite_id, item_id, rating, dont_know, comment; deleted when the response is submitted
+- **draft_answer**: invite_id, item_id, rating, dont_know, comment; deleted when the response is submitted. Unsubmitted drafts stay linked to the invite (and its email) until then. No page shows them to practitioners, but anyone with direct database access can read them.
 - **response**: id, assessment_id, group_tag, submitted_on (date only; no invite or email link, no created time)
 - **answer**: response_id, item_id, rating (1-5 or empty), dont_know, comment
 - **action_plan**: id, assessment_id, content (JSON list of items), generated_by (template | ai)
@@ -71,6 +71,8 @@ Deleting an organization deletes everything under it.
 - `getResults` in `src/lib/data/results.ts` is the only way results are read. Under 5 responses it returns just the count and loads nothing else.
 - Group breakdowns: a group shows only with 5 or more responses, and only if the responses left out of shown groups (small groups plus untagged) are none or 5 or more, so a small group can't be worked out by subtracting the others from the total (`groupsToShow`). Withheld groups return only their name.
 - Comments come only with the overall results, never per group, sorted by question then text so their order reveals nothing.
+- Statement floor: a statement with fewer than 5 ratings (for example, most people chose "Don't know") shows no score or spread and is left out of every competency and overall mean, overall and per group (`minRated` in `score`). Its "Don't know" count still shows.
+- Known limit: results aren't frozen at 5 responses. A practitioner who saves the view at 5 and compares it with the view at 6 could work out the newest response. Closing the assessment before reading results avoids this.
 
 ## Results page
 - `/dashboard/assessments/[id]/results` reads only `getResults`. Under 5 responses it shows the count and that results unlock at 5, and the HTML holds nothing else.
@@ -128,6 +130,6 @@ Deleting an organization deletes everything under it.
 - `Dockerfile`, `docker-compose.yml`: local and self-hosted stack. A one-off `migrate` service applies migrations before the app starts.
 - `src/**/*.test.ts(x)`: Vitest unit and component tests, next to the code they test.
 - `e2e/`: Playwright browser tests, run against a production build.
-- `.github/workflows/ci.yml`: the pull request check (lint, type check, unit tests, build, browser tests).
+- `.github/workflows/ci.yml`: the pull request check (lint, type check, unit tests, migration check, build, browser tests, Docker Compose start-up).
 - Look: an evergreen and brass theme on a pale green-grey page, set as shadcn/ui tokens in `src/app/globals.css` (brass marks targets, gaps and progress; use `text-brass-foreground` for brass text). Headings use Source Serif 4 and body text Atkinson Hyperlegible Next, both from `@fontsource-variable` npm packages (SIL Open Font License) so builds and self-hosted installs need no font downloads. Printed reports stay white. Report pieces live in `src/components/report/` (gap chart, score dial); the report headline sentence is built by `src/lib/report/summary.ts` from figures getResults already returned.
 

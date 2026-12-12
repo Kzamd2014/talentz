@@ -3,7 +3,7 @@
 Updated at the end of every session.
 
 ## Current phase
-Phase 3: Build V1. Stages 1 to 3 (foundation, collect responses, results and report) done. Stage 4 (rerun, AI and launch) next.
+Phase 3: Build V1. All four stages done (foundation, collect responses, results and report, rerun, AI and launch). Version 1.0.0 released.
 
 ## Done
 - Phase 1 plan and V1 decisions (Dec 11, 2026).
@@ -33,4 +33,6 @@ Phase 3: Build V1. Stages 1 to 3 (foundation, collect responses, results and rep
 - Validate with real OD practitioners.
 
 ## Where we left off
+Code audit (Dec 2026): anonymity floor, auth and org scoping, tests and docs reviewed. Fixed: statements with fewer than 5 ratings are now hidden (fix/item-level-floor), private AI API addresses are refused (fix/ai-private-urls), stale docs and one pulse statement reworded. Still open: tests for server actions, the 4-vs-5 rerun and AI-below-floor checks, a CI check that the database floor suites ran, and optionally freezing results at close.
+
 Version 1.0.0 released (Dec 12, 2026). The public demo works (the Vercel setting must be named DEMO_MODE in capitals).
