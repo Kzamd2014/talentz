@@ -78,8 +78,8 @@ jobs:
           npm run db:seed
           npm run db:seed
 
-      - name: Unit and database tests
-        run: npm test
+      - name: Unit and database tests (fails if the anonymity floor suites were skipped)
+        run: npm run test:ci
 
       - name: Build
         run: npm run build

@@ -15,6 +15,7 @@ import type { AiTheme } from "@/lib/ai/write";
 import type { Theme } from "@/lib/themes/keywords";
 import { AiThemesButton } from "./ai-themes-button";
 import { DistributionChart, ScoreChart } from "./charts";
+import { FrozenNote } from "./frozen-note";
 import { PrintButton } from "./print-button";
 import { GapChart } from "@/components/report/gap-chart";
 import { ScoreDial } from "@/components/report/score-dial";
@@ -61,6 +62,7 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
             {results.needed} people have answered.
           </p>
         </section>
+        {results.frozenAt ? <FrozenNote frozenAt={results.frozenAt} /> : null}
       </div>
     );
   }
@@ -118,6 +120,7 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
         Scores are averages on a 1 to 5 scale, where 5 is &ldquo;Strongly agree&rdquo;. &ldquo;Don&apos;t know&rdquo;
         answers are left out of scores.
       </p>
+      {results.frozenAt ? <FrozenNote frozenAt={results.frozenAt} /> : null}
 
       <section aria-labelledby="overview-heading" className="space-y-4">
         <h2 id="overview-heading" className="text-xl font-semibold">

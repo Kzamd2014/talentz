@@ -1,0 +1,71 @@
+import { randomUUID } from "node:crypto";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import * as builder from "@/lib/data/builder";
+import { DB, expectRedirect, form, ID, mockedFns, signIn, signOut } from "@/test/actions";
+import { createAssessmentAction, saveDraftAction } from "./actions";
+
+vi.mock("next/navigation", async () => (await import("@/test/actions")).navigationMock);
+vi.mock("@/db", async () => (await import("@/test/actions")).dbMock);
+vi.mock("@/lib/auth/session", async () => (await import("@/test/actions")).sessionMock);
+vi.mock("@/lib/data/builder", () => ({ createAssessment: vi.fn(), saveDraft: vi.fn() }));
+
+const createAssessment = vi.mocked(builder.createAssessment);
+const saveDraft = vi.mocked(builder.saveDraft);
+
+const draft = () =>
+  JSON.stringify({
+    name: "Ops pulse",
+    competencies: [{ id: randomUUID(), name: "Clarity", description: "", targetLevel: 4, items: [{ id: randomUUID(), text: "Clear.", allowDontKnow: true }] }],
+    commentQuestions: [],
+  });
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  signIn();
+});
+
+describe("assessment builder actions", () => {
+  it("need a signed-in practitioner and touch nothing otherwise", async () => {
+    signOut();
+    await expectRedirect(createAssessmentAction({}, form({ name: "X", source: "blank" })), "/sign-in");
+    await expectRedirect(saveDraftAction(ID, draft()), "/sign-in");
+    for (const fn of mockedFns(builder)) expect(fn).not.toHaveBeenCalled();
+  });
+
+  it("create a draft in the practitioner's own organization and open its questions", async () => {
+    createAssessment.mockResolvedValue(ID);
+    await expectRedirect(
+      createAssessmentAction({}, form({ name: "  Ops   pulse ", source: "blank", orgId: "org-b" })),
+      `/dashboard/assessments/${ID}/questions`,
+    );
+    expect(createAssessment).toHaveBeenCalledWith(DB, "org-a", null, "Ops pulse");
+  });
+
+  it("check the name and template before creating", async () => {
+    expect(await createAssessmentAction({}, form({ name: "", source: "blank" }))).toEqual({ error: "Give the assessment a name." });
+    expect(await createAssessmentAction({}, form({ name: "Ops", source: "" }))).toEqual({ error: "Choose a template, or start blank." });
+    expect(await createAssessmentAction({}, form({ name: "Ops", source: "not-a-uuid" }))).toMatchObject({ error: expect.any(String) });
+    createAssessment.mockResolvedValue(null);
+    expect(await createAssessmentAction({}, form({ name: "Ops", source: ID }))).toEqual({ error: "That template isn't available. Choose another." });
+    expect(createAssessment).toHaveBeenCalledTimes(1);
+  });
+
+  it("save a checked draft, scoped to the organization", async () => {
+    saveDraft.mockResolvedValue("saved");
+    const result = await saveDraftAction(ID, draft());
+    expect(result).toMatchObject({ ok: true });
+    expect(saveDraft).toHaveBeenCalledWith(DB, "org-a", ID, expect.objectContaining({ name: "Ops pulse" }));
+
+    saveDraft.mockResolvedValue("not-found");
+    expect(await saveDraftAction(ID, draft())).toEqual({ errors: ["This assessment no longer exists."] });
+    saveDraft.mockResolvedValue("not-draft");
+    expect((await saveDraftAction(ID, draft())).errors?.[0]).toMatch(/no longer a draft/);
+  });
+
+  it("refuse bad ids and bad drafts without saving", async () => {
+    expect(await saveDraftAction("../other", draft())).toEqual({ errors: ["This assessment no longer exists."] });
+    expect((await saveDraftAction(ID, "{not json")).errors).toHaveLength(1);
+    expect((await saveDraftAction(ID, JSON.stringify({ name: "" }))).errors?.length).toBeGreaterThan(0);
+    expect(saveDraft).not.toHaveBeenCalled();
+  });
+});

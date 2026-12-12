@@ -5,8 +5,9 @@
 import { eq, inArray } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createDb } from "@/db";
-import { answer, item, organization, response } from "@/db/schema";
+import { answer, assessment, item, organization, response } from "@/db/schema";
 import { createAssessment, listTemplates } from "./builder";
+import { changeAssessmentStatus, setCloseDate } from "./assessments";
 import { getResults } from "./results";
 
 const hasDb = Boolean(process.env.DATABASE_URL);
@@ -132,5 +133,69 @@ describe.skipIf(!hasDb)("results and the anonymity floor (database)", () => {
     for (let n = 0; n < 5; n++) await addResponse(id, items, 3, null);
     expect(await getResults(db, orgB, id)).toEqual({ state: "not-found" });
     expect((await getResults(db, orgA, id)).state).toBe("ready");
+  });
+  it("freezes results when an assessment closes, until it is reopened", async () => {
+    const { id, items } = await newAssessment();
+    expect(await changeAssessmentStatus(db, orgA, id, "open")).toBe("ok");
+    for (let n = 0; n < 5; n++) await addResponse(id, items, 4, null);
+    const live = await getResults(db, orgA, id);
+    expect(live.state === "ready" && live.frozenAt).toBeUndefined();
+
+    expect(await changeAssessmentStatus(db, orgA, id, "close")).toBe("ok");
+    const frozen = await getResults(db, orgA, id);
+    if (frozen.state !== "ready") throw new Error("expected ready");
+    expect(frozen.frozenAt).toBeTruthy();
+    expect(frozen.scores.overall.mean).toBe(4);
+
+    // A late change (here written straight to the database) doesn't move the report.
+    await addResponse(id, items, 1, null);
+    await db.update(item).set({ text: "Changed later" }).where(eq(item.id, items[0].id));
+    const still = await getResults(db, orgA, id);
+    expect(still).toEqual(frozen);
+    // Renaming is fine: the name is the practitioner's label, not a result.
+    await db.update(assessment).set({ name: "Renamed" }).where(eq(assessment.id, id));
+    expect((await getResults(db, orgA, id)).state === "ready" && (await getResults(db, orgA, id))).toMatchObject({ name: "Renamed", responses: 5 });
+    // Another organization still sees nothing.
+    expect(await getResults(db, orgB, id)).toEqual({ state: "not-found" });
+
+    // Reopening is the only way to change them.
+    expect(await changeAssessmentStatus(db, orgA, id, "reopen")).toBe("ok");
+    const reopened = await getResults(db, orgA, id);
+    if (reopened.state !== "ready") throw new Error("expected ready");
+    expect(reopened.frozenAt).toBeUndefined();
+    expect(reopened.responses).toBe(6);
+    const [row] = await db.select().from(assessment).where(eq(assessment.id, id));
+    expect(row.frozenResults).toBeNull();
+    expect(row.resultsFrozenAt).toBeNull();
+  });
+
+  it("freezes when the close date passes, from that date, and a new close date unfreezes", async () => {
+    const { id, items } = await newAssessment();
+    await changeAssessmentStatus(db, orgA, id, "open");
+    for (let n = 0; n < 4; n++) await addResponse(id, items, 3, null);
+    const passed = new Date("2026-12-01T23:59:59.000Z");
+    await db.update(assessment).set({ closeAt: passed }).where(eq(assessment.id, id));
+
+    // Below the floor, the frozen result is still only the count.
+    const frozen = await getResults(db, orgA, id);
+    expect(frozen).toEqual({ state: "locked", name: "Results test", responses: 4, needed: 5, frozenAt: passed.toISOString() });
+    await addResponse(id, items, 3, null);
+    expect(await getResults(db, orgA, id)).toEqual(frozen);
+
+    await setCloseDate(db, orgA, id, new Date(Date.now() + 86_400_000));
+    const open = await getResults(db, orgA, id);
+    expect(open.state).toBe("ready");
+    expect(open.state === "ready" && open.frozenAt).toBeUndefined();
+  });
+
+  it("takes a new snapshot when an old one has a different version", async () => {
+    const { id, items } = await newAssessment();
+    await changeAssessmentStatus(db, orgA, id, "open");
+    for (let n = 0; n < 5; n++) await addResponse(id, items, 2, null);
+    await changeAssessmentStatus(db, orgA, id, "close");
+    const first = await getResults(db, orgA, id);
+    await db.update(assessment).set({ frozenResults: { version: 0, results: { state: "old" } } }).where(eq(assessment.id, id));
+    const again = await getResults(db, orgA, id);
+    expect(again).toEqual(first);
   });
 });

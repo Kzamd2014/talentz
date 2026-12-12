@@ -138,4 +138,21 @@ describe.skipIf(!hasDb)("AI features (database)", () => {
     expect(ai.completeJson.mock.calls[0][0].prompt).not.toContain("Small");
     expect(await savePlan(db, orgA, id, result.plan, "ai")).toEqual({ ok: true });
   });
+  it("produces no AI output at all below the floor", async () => {
+    const id = await pulseWith(4);
+    const ai = stub({ themes: [{ name: "Workload", summary: "Heavy.", commentIds: [1], quoteIds: [1] }], items: [{ title: "Do a thing" }] });
+    const themes = await generateAiThemes(db, orgA, id, ai.client);
+    const plan = await draftAiPlan(db, orgA, id, ai.client);
+    expect(themes).toEqual({ ok: false, error: "Themes can be written once 5 people have answered." });
+    // No draft plan, not even the fallback, and no figures in the message.
+    expect(plan.ok).toBe(false);
+    expect("plan" in plan && plan.plan).toBeFalsy();
+    expect(JSON.stringify([themes, plan])).not.toMatch(/Priya|workload|\d\.\d/i);
+    expect(ai.completeJson).not.toHaveBeenCalled();
+    expect(await db.select().from(aiThemes).where(eq(aiThemes.assessmentId, id))).toEqual([]);
+
+    // Even if themes were somehow saved for 4 responses, none are returned.
+    await db.insert(aiThemes).values({ assessmentId: id, responses: 4, content: { themes: [{ name: "Leak", summary: "x", count: 4, quotes: ["Priya"] }] } });
+    expect(await getAiThemes(db, orgA, id, 4)).toBeNull();
+  });
 });

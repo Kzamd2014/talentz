@@ -191,8 +191,16 @@ export const assessment = pgTable("assessment", {
     { onDelete: "set null" },
   ),
   closeAt: timestamp("close_at", { withTimezone: true }),
+  // Results are frozen when the assessment closes (or its close date passes),
+  // so a report already shown can't change. Reopening clears both. The
+  // snapshot is exactly what getResults returned, floor already applied.
+  resultsFrozenAt: timestamp("results_frozen_at", { withTimezone: true }),
+  frozenResults: jsonb("frozen_results").$type<FrozenResults>(),
   createdAt: createdAt(),
 });
+
+/** A results snapshot. `version` changes when the shape of results changes. */
+export type FrozenResults = { version: number; results: unknown };
 
 /** A competency (competency templates) or theme (pulse templates). */
 export const competency = pgTable(

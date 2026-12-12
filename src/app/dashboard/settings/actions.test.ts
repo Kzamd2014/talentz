@@ -1,0 +1,48 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import * as ai from "@/lib/data/ai";
+import * as demo from "@/lib/demo";
+import { DB, expectRedirect, form, signIn, signOut } from "@/test/actions";
+import { saveAiSettingsAction } from "./actions";
+
+vi.mock("next/cache", async () => (await import("@/test/actions")).cacheMock);
+vi.mock("next/navigation", async () => (await import("@/test/actions")).navigationMock);
+vi.mock("@/db", async () => (await import("@/test/actions")).dbMock);
+vi.mock("@/lib/auth/session", async () => (await import("@/test/actions")).sessionMock);
+vi.mock("@/lib/data/ai", () => ({ saveAiSettings: vi.fn() }));
+vi.mock("@/lib/demo", () => ({ isDemo: vi.fn(() => false) }));
+
+const save = vi.mocked(ai.saveAiSettings);
+const isDemo = vi.mocked(demo.isDemo);
+const fields = { provider: "anthropic", baseUrl: "", model: "claude-sonnet-5-5", apiKey: "sk-ant-test", orgId: "org-b" };
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  isDemo.mockReturnValue(false);
+  signIn();
+});
+
+describe("AI settings action", () => {
+  it("needs a signed-in practitioner and touches nothing otherwise", async () => {
+    signOut();
+    await expectRedirect(saveAiSettingsAction({}, form(fields)), "/sign-in");
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it("saves settings for the practitioner's organization, ignoring any org id sent", async () => {
+    save.mockResolvedValue({ ok: true });
+    const result = await saveAiSettingsAction({}, form(fields));
+    expect(save).toHaveBeenCalledWith(DB, "org-a", { provider: "anthropic", baseUrl: "", model: "claude-sonnet-5-5", apiKey: "sk-ant-test" });
+    expect(result).toMatchObject({ ok: true });
+    expect(JSON.stringify(result)).not.toContain("sk-ant-test");
+    expect(await saveAiSettingsAction({}, form({ provider: "none" }))).toMatchObject({ ok: true, message: expect.stringMatching(/AI is off/) });
+  });
+
+  it("passes on errors, and is turned off in the demo", async () => {
+    save.mockResolvedValue({ ok: false, error: "Enter the API key." });
+    expect(await saveAiSettingsAction({}, form(fields))).toEqual({ error: "Enter the API key." });
+    save.mockClear();
+    isDemo.mockReturnValue(true);
+    expect(await saveAiSettingsAction({}, form(fields))).toEqual({ error: "AI settings are turned off in the demo." });
+    expect(save).not.toHaveBeenCalled();
+  });
+});
