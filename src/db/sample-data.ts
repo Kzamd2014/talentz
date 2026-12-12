@@ -108,3 +108,15 @@ export const sampleReadinessGroups = [
   ...Array<string>(6).fill("Operations"),
   ...Array<string>(5).fill("Sales"),
 ];
+
+/**
+ * Stakeholders on the sample change, by role only. `was` is where they sat a
+ * month ago, to show a move on the map.
+ */
+export const sampleStakeholders = [
+  { name: "Head of Operations", group: "Operations", influence: 5, support: 4, was: { influence: 5, support: 3 }, action: "Ask them to open the launch briefing", actionOwner: "Change lead" },
+  { name: "Sales director", group: "Sales", influence: 5, support: 2, action: "Meet one to one about shift cover at quarter-end", actionOwner: "Change lead" },
+  { name: "Finance lead", group: "Finance", influence: 4, support: 3, action: "Share the cost comparison", actionOwner: "Project sponsor" },
+  { name: "Shift supervisors", group: "Operations", influence: 3, support: 3, action: "Run a hands-on session before go-live", actionOwner: "Trainer" },
+  { name: "IT service desk", group: "IT", influence: 2, support: 5, action: null, actionOwner: null },
+];
