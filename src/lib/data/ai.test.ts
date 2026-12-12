@@ -81,6 +81,12 @@ describe.skipIf(!hasDb)("AI features (database)", () => {
     expect((await loadAiSettings(db, orgA))?.apiKey).toBe("sk-ant-secret-123");
     expect(await saveAiSettings(db, orgA, { provider: "openai-compatible", baseUrl: "https://api.deepseek.com/v1", model: "deepseek-chat" }))
       .toMatchObject({ ok: false });
+    expect(await saveAiSettings(db, orgA, { provider: "gemini" })).toMatchObject({ ok: false });
+
+    // Gemini needs only a key; its address is fixed and never stored.
+    expect(await saveAiSettings(db, orgA, { provider: "gemini", apiKey: "AIza-gem-key", baseUrl: "https://evil.example" })).toEqual({ ok: true });
+    expect(await getAiSettingsView(db, orgA)).toEqual({ provider: "gemini", baseUrl: null, model: null, hasKey: true });
+    expect((await loadAiSettings(db, orgA))?.apiKey).toBe("AIza-gem-key");
 
     // Turning AI off removes the key.
     expect(await saveAiSettings(db, orgA, { provider: "none" })).toEqual({ ok: true });

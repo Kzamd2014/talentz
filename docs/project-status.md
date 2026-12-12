@@ -34,6 +34,7 @@ Phase 4: Build V2 (change management toolkit, docs/v2-plan.md). V1 1.0.0 release
 - V2 task 6 (issue #48): readiness view, with unit, database and browser tests; merged as PR 59 (Dec 12, 2026).
 - V2 task 5 (issue #47): change readiness template (wording approved by Kelly) and a sample change with baseline and mid-point rounds in the sample data and demo (Dec 12, 2026).
 - Decision: AI supports Claude and any OpenAI-compatible provider (e.g. DeepSeek), org's own key (Dec 11, 2026).
+- ChatGPT, Gemini and DeepSeek as named AI choices that need only a key (Dec 12, 2026).
 
 ## Next
 - Stage 1 ready for Kelly to try: invite a second email as a colleague on a local install.
@@ -43,6 +44,8 @@ Phase 4: Build V2 (change management toolkit, docs/v2-plan.md). V1 1.0.0 release
 - Validate with real OD practitioners.
 
 ## Where we left off
+AI settings now offer ChatGPT, Gemini and DeepSeek by name, as well as Claude and any other OpenAI-compatible service (Dec 12, 2026). Not yet tried against the live OpenAI and Gemini services (no keys in the build environment); tests use stand-ins.
+
 V2 task 5 is built and tested (Dec 12, 2026): the Change readiness template is in the builder, and the sample data and demo now include a change with a baseline and a mid-point readiness round. That completes Stage 2, so it is ready for Kelly to show two or three practitioners before stage 3 starts.
 
 Version 1.0.0 released (Dec 12, 2026). The public demo works (the Vercel setting must be named DEMO_MODE in capitals).
