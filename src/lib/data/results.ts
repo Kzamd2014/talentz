@@ -89,7 +89,7 @@ export async function getResults(db: Db, orgId: string, assessmentId: string): P
   const scoring: ScoringResponse[] = responses.map((r) => ({ groupTag: r.groupTag, answers: byResponse.get(r.id)! }));
 
   const competencies = comps.map((c) => ({ ...c, targetLevel: c.targetLevel === null ? null : Number(c.targetLevel) }));
-  const scoreSet = (set: ScoringResponse[]) => score(competencies, items, set);
+  const scoreSet = (set: ScoringResponse[]) => score(competencies, items, set, ANONYMITY_FLOOR);
 
   const sizes = new Map<string | null, number>();
   for (const r of scoring) sizes.set(r.groupTag, (sizes.get(r.groupTag) ?? 0) + 1);

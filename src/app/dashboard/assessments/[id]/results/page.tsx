@@ -365,8 +365,16 @@ function StatementTable({ competency: c, itemText }: { competency: CompetencySco
               <th scope="row" className="px-4 py-2 text-left font-normal">
                 {itemText.get(i.itemId)}
               </th>
-              <td className="px-4 py-2 text-right tabular-nums">{fmt(i.mean)}</td>
-              <td className="px-4 py-2 text-right tabular-nums">{i.rated}</td>
+              {i.suppressed ? (
+                <td colSpan={2} className="px-4 py-2 text-right text-muted-foreground">
+                  Too few answers to show
+                </td>
+              ) : (
+                <>
+                  <td className="px-4 py-2 text-right tabular-nums">{fmt(i.mean)}</td>
+                  <td className="px-4 py-2 text-right tabular-nums">{i.rated}</td>
+                </>
+              )}
               <td className="px-4 py-2 text-right tabular-nums">{i.dontKnow}</td>
             </tr>
           ))}

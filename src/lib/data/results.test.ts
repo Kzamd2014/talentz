@@ -91,6 +91,30 @@ describe.skipIf(!hasDb)("results and the anonymity floor (database)", () => {
     expect(JSON.stringify(results.groups)).not.toContain("Secret");
   });
 
+  it("hides a statement with fewer than 5 ratings even when 5 people responded", async () => {
+    const { id, items } = await newAssessment();
+    const rated = items.filter((i) => i.type === "rating");
+    const [quiet, ...others] = rated;
+    // Five responses. Everyone rates every statement 4, except the first
+    // statement: four say "Don't know" and one rates it 1.
+    for (let n = 0; n < 5; n++) {
+      const [r] = await db.insert(response).values({ assessmentId: id, groupTag: null, submittedOn: "2026-12-12" }).returning();
+      await db.insert(answer).values([
+        n === 0
+          ? { responseId: r.id, itemId: quiet.id, rating: 1, dontKnow: false, comment: null }
+          : { responseId: r.id, itemId: quiet.id, rating: null, dontKnow: true, comment: null },
+        ...others.map((i) => ({ responseId: r.id, itemId: i.id, rating: 4, dontKnow: false, comment: null })),
+      ]);
+    }
+    const results = await getResults(db, orgA, id);
+    if (results.state !== "ready") throw new Error("expected ready");
+    const hidden = results.scores.competencies.flatMap((c) => c.items).find((s) => s.itemId === quiet.id)!;
+    expect(hidden).toMatchObject({ suppressed: true, mean: null, rated: 1, dontKnow: 4 });
+    expect(hidden.distribution).toEqual([0, 0, 0, 0, 0]);
+    // Left out of the overall score, which comes from the other statements only.
+    expect(results.scores.overall.mean).toBe(4);
+  });
+
   it("withholds a passing group when the rest could be worked out by subtraction", async () => {
     const { id, items } = await newAssessment();
     for (let n = 0; n < 6; n++) await addResponse(id, items, 4, "Ops");
