@@ -66,6 +66,12 @@ Deleting an organization deletes everything under it.
 - Submitting (`submitResponse`) runs in one transaction that locks the invite row: it re-checks the link, keeps only valid answers to this survey's questions (`src/lib/survey/answers.ts`), requires every rating statement, creates a `response` (assessment, group, date only) with its `answer` rows, deletes the drafts and marks the invite used. Two submits at the same moment produce one response.
 - Server actions for the survey are in `src/app/s/[token]/actions.ts`; the token is the only permission and is re-checked on every call.
 
+## Scoring and the anonymity floor
+- `src/lib/scoring/score.ts` holds all the math, with no database or AI: per statement, the mean of 1-5 ratings and the count of each rating; per competency or theme, the mean of its statement scores (each statement counts equally); gap = target minus score. "Don't know" is counted but left out of scores. Means and gaps are rounded to 2 places.
+- `getResults` in `src/lib/data/results.ts` is the only way results are read. Under 5 responses it returns just the count and loads nothing else.
+- Group breakdowns: a group shows only with 5 or more responses, and only if the responses left out of shown groups (small groups plus untagged) are none or 5 or more, so a small group can't be worked out by subtracting the others from the total (`groupsToShow`). Withheld groups return only their name.
+- Comments come only with the overall results, never per group, sorted by question then text so their order reveals nothing.
+
 ## Key rules
 - **Private links:** tokens are random and stored only as hashes. A token can submit once.
 - **Anonymity:** responses do not reference the invite or email. The invite only records that it was used. Any aggregate (overall or per group) with fewer than 5 responses is withheld on the server.

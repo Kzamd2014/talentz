@@ -8,6 +8,7 @@ All notable changes to Talentz. Updated on every merge.
 - Spec and plan: V1 AI supports Claude and any OpenAI-compatible provider (e.g. DeepSeek).
 
 ### Added
+- Scoring and the anonymity floor: means, rating counts and gaps per statement and per competency or theme, "Don't know" left out; results, comments and group breakdowns are withheld on the server under 5 responses, including groups that could be worked out by subtraction (plan task 7).
 - Respondent survey page: statements grouped by theme with a 1-5 scale and "Don't know", optional open questions, autosave and "Save and finish later" with progress restored from the same link, a list of unanswered statements before sending, a thank-you page, and one submission per link. Keyboard and screen-reader friendly, checked with axe, and laid out for phones (plan task 6).
 - Invites and private links: add people by pasting or CSV (with bad rows and duplicates reported), email links or copy them once, open and close an assessment, optional close date, reminders to people who haven't answered (count only), response counts on the dashboard, and the respondent link page with invalid, closed and already-answered messages (plan task 5).
 - Bundled templates (CC BY 4.0): Leadership competencies (24 statements) and Engagement pulse (12 statements). Assessment builder: create from a template or blank, edit names, descriptions, targets, statements, open questions, order and the "Don't know" option, and save as a draft (plan task 4).
