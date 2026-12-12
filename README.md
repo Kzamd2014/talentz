@@ -4,7 +4,9 @@ Open-source assessment and impact-measurement tools for organization development
 
 Talentz helps in-house OD and talent teams in mid-sized organizations diagnose their teams and show the impact of their work, without an enterprise HR software budget. Pick or build a competency model or assessment, send it to a team, get automatic scoring, gap analysis and comment themes, generate a report and action plan, then rerun it later to show change.
 
-> **Status:** V1 is nearly complete. See [docs/project-status.md](docs/project-status.md).
+**Try it:** a live demo is at <https://talentz-orcin.vercel.app>. Click **Try the demo** to get your own sample organization, no email needed.
+
+> **Status:** Version 1.0 is out. Version 2, a lean change management toolkit, is being built: the first two stages are done (see below). See [docs/project-status.md](docs/project-status.md).
 
 ## What it does
 
@@ -15,6 +17,15 @@ Talentz helps in-house OD and talent teams in mid-sized organizations diagnose t
 - Group open comments into themes, with optional AI using your organization's own API key.
 - View reports with charts in the browser and export them to PDF.
 - Rerun an assessment later and compare results over time.
+- Results are frozen when an assessment closes, so a report you have already shown can't change. Reopening it is the only way to change them.
+
+### New in version 2 (so far)
+
+- **Work with colleagues.** Owners invite colleagues by email from **Settings**. Colleagues see the same assessments; only owners can invite or remove people or change AI settings.
+- **Activity record.** **Settings** lists who created, sent, closed or reran assessments and who changed colleagues or AI settings. It never records anything about respondents.
+- **Changes.** Group the assessments for one initiative (a new system, a restructure) under a change with a start and go-live date. Label each round (Baseline, Mid-point, After go-live) and see them on one timeline.
+- **Change readiness.** A new change readiness survey (19 statements in 5 themes) and a **Readiness** view: overall readiness (Ready, Getting there or Not ready yet), the weakest areas first, readiness by group, and how it moved between rounds.
+- **Sample change.** Sample data and the demo include a sample change, "New scheduling system", with two rounds so you can see the Readiness view in action.
 
 The full product spec is in [docs/spec.md](docs/spec.md).
 
@@ -47,7 +58,7 @@ Your site's address is picked up automatically. If you later use your own domain
 1. Install [Docker Desktop](https://www.docker.com/products/docker-desktop/) (or Docker on your server).
 2. Download Talentz: `git clone https://github.com/Kzamd2014/talentz.git` then `cd talentz`.
 3. Run `docker compose up`. The first start takes a few minutes.
-4. Open <http://localhost:3000> and sign in. While you try it out, emails are not really sent: they appear in a test inbox at <http://localhost:8025>.
+4. Open <http://localhost:3000> and sign in. Sign-in works by emailed link, so Talentz always needs email (SMTP) settings. While you try it out, emails are not really sent: they appear in a test inbox at <http://localhost:8025>.
 5. Optional: add sample data with `docker compose run --rm migrate npm run db:seed`.
 
 To use it for real, set your own values before starting. Create a file called `.env` next to `docker-compose.yml` with:
@@ -61,7 +72,7 @@ Then point email at your organization's SMTP server by changing the `SMTP_*` and
 
 ### Email settings
 
-Any SMTP account works. Some common ones:
+Talentz signs people in by emailing them a link, so email must be set up before anyone can sign in (the public demo is the only exception). It needs six settings: `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD` and `EMAIL_FROM`. Any SMTP account works. Some common ones:
 
 | Provider | SMTP_HOST | SMTP_PORT | SMTP_SECURE | SMTP_USER | SMTP_PASSWORD |
 |---|---|---|---|---|---|
