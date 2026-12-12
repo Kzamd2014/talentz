@@ -125,5 +125,5 @@ Deleting an organization deletes everything under it.
 - `src/**/*.test.ts(x)`: Vitest unit and component tests, next to the code they test.
 - `e2e/`: Playwright browser tests, run against a production build.
 - `.github/workflows/ci.yml`: the pull request check (lint, type check, unit tests, build, browser tests).
-- Look: an evergreen and brass theme on a pale green-grey page, set as shadcn/ui tokens in `src/app/globals.css` (brass marks targets, gaps and progress; use `text-brass-foreground` for brass text). Headings use Source Serif 4 and body text Atkinson Hyperlegible Next, both from `@fontsource-variable` npm packages (SIL Open Font License) so builds and self-hosted installs need no font downloads. Printed reports stay white.
+- Look: an evergreen and brass theme on a pale green-grey page, set as shadcn/ui tokens in `src/app/globals.css` (brass marks targets, gaps and progress; use `text-brass-foreground` for brass text). Headings use Source Serif 4 and body text Atkinson Hyperlegible Next, both from `@fontsource-variable` npm packages (SIL Open Font License) so builds and self-hosted installs need no font downloads. Printed reports stay white. Report pieces live in `src/components/report/` (gap chart, score dial); the report headline sentence is built by `src/lib/report/summary.ts` from figures getResults already returned.
 
