@@ -58,14 +58,8 @@ describe.skipIf(!hasDb)("readiness (database)", () => {
     // Never for another organization.
     expect(await hasReadinessView(db, orgB, plain)).toBe(false);
 
-    const other = await openPulse(orgA, "Template keyed");
-    const [{ templateId }] = await db.select({ templateId: assessment.templateId }).from(assessment).where(eq(assessment.id, other));
-    const [t] = await db.select().from(template).where(eq(template.id, templateId!));
-    const [readinessTemplate] = await db
-      .insert(template)
-      .values({ ...t, id: undefined, key: READINESS_TEMPLATE_KEY, orgId: orgA, name: "Readiness copy" })
-      .returning();
-    await db.update(assessment).set({ templateId: readinessTemplate.id }).where(eq(assessment.id, other));
+    const readiness = (await db.select().from(template).where(eq(template.key, READINESS_TEMPLATE_KEY)))[0];
+    const other = (await createAssessment(db, orgA, readiness.id, "Readiness check"))!;
     expect(await hasReadinessView(db, orgA, other)).toBe(true);
   });
 

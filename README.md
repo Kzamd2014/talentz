@@ -8,7 +8,7 @@ Talentz helps in-house OD and talent teams in mid-sized organizations diagnose t
 
 ## What it does
 
-- Start from a template (a leadership competency set or a short engagement pulse) or build your own assessment.
+- Start from a template (a leadership competency set, a short engagement pulse or a change readiness check) or build your own assessment.
 - Send respondents private links. They answer without creating an account.
 - Protect anonymity: group results stay hidden until at least 5 people respond.
 - Score results and show gaps automatically.

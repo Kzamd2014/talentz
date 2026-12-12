@@ -6,12 +6,26 @@
 import { createHash, randomBytes } from "node:crypto";
 import { and, asc, eq } from "drizzle-orm";
 import { createAssessment } from "../lib/data/builder";
+import { attachAssessment, createChange } from "../lib/data/changes";
 import { getPlan, savePlan } from "../lib/data/plan";
 import type { Db } from "./index";
-import { answer, assessment, competency, invite, item, response, template } from "./schema";
+import {
+  answer,
+  assessment,
+  competency,
+  invite,
+  item,
+  response,
+  template,
+} from "./schema";
 import {
   sampleAssessmentName,
+  sampleChange,
   sampleComments,
+  sampleReadinessComments,
+  sampleReadinessGroups,
+  sampleReadinessRounds,
+  sampleReadinessTemplateKey,
   sampleRespondents,
   sampleTemplateKey,
   typicalScores,
@@ -27,23 +41,26 @@ export function seededRandom(seed: number) {
 }
 
 /** Add the sample assessment to an organization. Bundled templates must be loaded. Returns its id. */
-export async function loadSampleAssessment(db: Db, orgId: string, random = seededRandom(42)): Promise<string> {
-  const [pulse] = await db.select().from(template).where(eq(template.key, sampleTemplateKey));
-  const assessmentId = await createAssessment(db, orgId, pulse.id, sampleAssessmentName);
+export async function loadSampleAssessment(
+  db: Db,
+  orgId: string,
+  random = seededRandom(42),
+): Promise<string> {
+  const [pulse] = await db
+    .select()
+    .from(template)
+    .where(eq(template.key, sampleTemplateKey));
+  const assessmentId = await createAssessment(
+    db,
+    orgId,
+    pulse.id,
+    sampleAssessmentName,
+  );
   if (!assessmentId) throw new Error("Could not create the sample assessment.");
-  await db.update(assessment).set({ status: "open" }).where(eq(assessment.id, assessmentId));
-
-  const ratingItems = await db
-    .select({ id: item.id, theme: competency.name })
-    .from(item)
-    .innerJoin(competency, eq(competency.id, item.competencyId))
-    .where(and(eq(item.assessmentId, assessmentId), eq(item.type, "rating")))
-    .orderBy(asc(item.position));
-  const commentItems = await db
-    .select({ id: item.id })
-    .from(item)
-    .where(and(eq(item.assessmentId, assessmentId), eq(item.type, "comment")))
-    .orderBy(asc(item.position));
+  await db
+    .update(assessment)
+    .set({ status: "open" })
+    .where(eq(assessment.id, assessmentId));
 
   // Invites. Only token hashes are stored; the sample tokens are thrown away.
   await db.insert(invite).values(
@@ -58,30 +75,117 @@ export async function loadSampleAssessment(db: Db, orgId: string, random = seede
   );
 
   // Responses, with no link back to the invites above.
+  await addSampleResponses(
+    db,
+    assessmentId,
+    sampleRespondents.filter((p) => p.responded).map((p) => p.group),
+    typicalScores,
+    sampleComments,
+    random,
+  );
+
+  // Save the drafted action plan so it shows in the report.
+  const plan = await getPlan(db, orgId, assessmentId);
+  if (plan.state === "ready")
+    await savePlan(db, orgId, assessmentId, plan.plan);
+  return assessmentId;
+}
+
+/** Submitted responses, one per group tag, rated around each theme's typical score. */
+async function addSampleResponses(
+  db: Db,
+  assessmentId: string,
+  groups: string[],
+  scores: Record<string, number>,
+  comments: string[][],
+  random: () => number,
+) {
+  const ratingItems = await db
+    .select({ id: item.id, theme: competency.name })
+    .from(item)
+    .innerJoin(competency, eq(competency.id, item.competencyId))
+    .where(and(eq(item.assessmentId, assessmentId), eq(item.type, "rating")))
+    .orderBy(asc(item.position));
+  const commentItems = await db
+    .select({ id: item.id })
+    .from(item)
+    .where(and(eq(item.assessmentId, assessmentId), eq(item.type, "comment")))
+    .orderBy(asc(item.position));
+
   const today = new Date().toISOString().slice(0, 10);
-  for (const [index, person] of sampleRespondents.filter((p) => p.responded).entries()) {
+  for (const [index, group] of groups.entries()) {
     const [responseRow] = await db
       .insert(response)
-      .values({ assessmentId, groupTag: person.group, submittedOn: today })
+      .values({ assessmentId, groupTag: group, submittedOn: today })
       .returning();
-
     await db.insert(answer).values([
       ...ratingItems.map(({ id, theme }) => {
         const dontKnow = random() < 0.05;
-        const bias = typicalScores[theme] ?? 3;
-        const rating = Math.min(5, Math.max(1, Math.round(bias + (random() - 0.5) * 2.4)));
-        return { responseId: responseRow.id, itemId: id, rating: dontKnow ? null : rating, dontKnow };
+        const bias = scores[theme] ?? 3;
+        const rating = Math.min(
+          5,
+          Math.max(1, Math.round(bias + (random() - 0.5) * 2.4)),
+        );
+        return {
+          responseId: responseRow.id,
+          itemId: id,
+          rating: dontKnow ? null : rating,
+          dontKnow,
+        };
       }),
       ...commentItems.map(({ id }, q) => ({
         responseId: responseRow.id,
         itemId: id,
-        comment: sampleComments[q][index % sampleComments[q].length],
+        comment: comments[q][index % comments[q].length],
       })),
     ]);
   }
+}
 
-  // Save the drafted action plan so it shows in the report.
-  const plan = await getPlan(db, orgId, assessmentId);
-  if (plan.state === "ready") await savePlan(db, orgId, assessmentId, plan.plan);
-  return assessmentId;
+/**
+ * Add the sample change: a readiness baseline (closed) and mid-point (open),
+ * both past the floor, so the readiness view shows movement. Returns the change id.
+ */
+export async function loadSampleChange(
+  db: Db,
+  orgId: string,
+  random = seededRandom(7),
+): Promise<string> {
+  const [readiness] = await db
+    .select()
+    .from(template)
+    .where(eq(template.key, sampleReadinessTemplateKey));
+  const changeId = await createChange(db, orgId, sampleChange);
+  for (const round of sampleReadinessRounds) {
+    const assessmentId = await createAssessment(
+      db,
+      orgId,
+      readiness.id,
+      round.name,
+    );
+    if (!assessmentId)
+      throw new Error("Could not create a sample readiness round.");
+    if (
+      !(await attachAssessment(db, orgId, changeId, assessmentId, round.label))
+    )
+      throw new Error("Could not add a sample round to the change.");
+    await db
+      .update(assessment)
+      .set({ status: "open" })
+      .where(eq(assessment.id, assessmentId));
+    await addSampleResponses(
+      db,
+      assessmentId,
+      sampleReadinessGroups,
+      round.scores,
+      sampleReadinessComments,
+      random,
+    );
+    if (round.status === "closed")
+      await db
+        .update(assessment)
+        .set({ status: "closed" })
+        .where(eq(assessment.id, assessmentId));
+  }
+  return changeId;
 }
