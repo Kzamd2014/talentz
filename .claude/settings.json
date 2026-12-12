@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.local)",
+      "Read(./.env.development)",
+      "Read(./.env.development.local)",
+      "Read(./.env.production)",
+      "Read(./.env.production.local)",
+      "Read(./.env.test.local)",
+      "Read(./.vercel/**)",
+      "Read(./.data/**)",
+      "Read(./**/*.pem)",
+      "Edit(./.env)",
+      "Edit(./.env.local)",
+      "Edit(./.env.production)",
+      "Edit(./.env.production.local)",
+      "Bash(git push origin main)",
+      "Bash(git push origin main *)",
+      "Bash(git push origin HEAD:main)",
+      "Bash(git push origin HEAD:main *)",
+      "Bash(git push --force *)",
+      "Bash(git push -f *)",
+      "Bash(npx drizzle-kit drop *)",
+      "Bash(npx drizzle-kit push *)",
+      "Bash(drizzle-kit drop *)",
+      "Bash(drizzle-kit push *)",
+      "Bash(dropdb *)",
+      "Bash(vercel env pull *)",
+      "Bash(npx vercel env pull *)",
+      "mcp__neon__delete_project",
+      "mcp__neon__delete_branch",
+      "mcp__neon__reset_from_parent",
+      "mcp__neon__restore_snapshot",
+      "mcp__neon__run_sql_transaction",
+      "mcp__neon__get_connection_string"
+    ],
+    "ask": [
+      "Bash(docker compose down -v)",
+      "Bash(docker compose down -v *)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/.claude/hooks/guard-bash.mjs"
+            ],
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/.claude/hooks/check-before-done.mjs"
+            ],
+            "timeout": 600
+          }
+        ]
+      }
+    ]
+  },
+  "enabledMcpjsonServers": [
+    "playwright",
+    "neon",
+    "vercel"
+  ],
+  "extraKnownMarketplaces": {
+    "claude-plugins-official": {
+      "source": {
+        "source": "github",
+        "repo": "anthropics/claude-plugins-official"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "security-guidance@claude-plugins-official": true,
+    "frontend-design@claude-plugins-official": true,
+    "feature-dev@claude-plugins-official": true
+  }
+}

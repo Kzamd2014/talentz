@@ -3,6 +3,9 @@
 All notable changes to Talentz. Updated on every merge.
 
 ## Unreleased
+### Added
+- Claude Code setup for contributors (docs/claude-code.md): checks that run lint, type check and tests before Claude finishes; a guard that blocks secrets in commits, pushes to main and destructive SQL on hosted databases; Playwright, Neon (read-only) and Vercel MCP servers; recommended plugins; anonymity, accessibility and docs subagents; a Claude GitHub Action for `@claude` mentions and pull request reviews; and draft weekly and nightly routines (docs/claude-routines.md). No change to the app.
+
 ### Fixed
 - "Try the demo" showed a server error when pressed a second time (or after returning to the home page during a demo). It now takes you back to your demo; other start-up failures show a message instead of an error page.
 

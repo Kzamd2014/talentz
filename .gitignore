@@ -36,3 +36,6 @@ next-env.d.ts
 
 # Claude Code local settings
 .claude/settings.local.json
+
+# Claude Code hook state
+.claude/.last-check

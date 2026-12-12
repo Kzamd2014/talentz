@@ -54,6 +54,13 @@ Needs Node 22 or newer. Run `npm install` first.
 - Apply migrations / load sample data locally: npm run db:migrate / npm run db:seed
 - CI: .github/workflows/ci.yml runs lint, type check, unit tests, migration checks, build, browser tests and a Docker Compose start-up on every pull request.
 
+## Claude Code setup
+Hooks, deny rules, MCP servers, plugins, subagents and the GitHub Action are described in docs/claude-code.md.
+- A Stop hook runs lint, type check and unit tests when code changed; finish only when they pass. A command guard blocks secrets in commits, pushes to main and destructive SQL on hosted databases. Don't work around either; fix the cause or ask.
+- Use the subagents in .claude/agents/: anonymity-reviewer for any change touching responses, results, comments, groups, invites, reruns, AI or the schema; accessibility-tester for any UI change; docs-updater after each feature or fix.
+- Neon MCP is read-only on purpose. Never point Claude at real survey data; use the demo or local database.
+- Scheduled routine drafts: docs/claude-routines.md.
+
 ## Docs to keep current
 After each feature, update docs/changelog.md, docs/project-status.md, and docs/architecture.md if the design changed. End every session by updating docs/project-status.md.
 
