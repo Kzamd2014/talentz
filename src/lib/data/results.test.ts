@@ -85,6 +85,9 @@ describe.skipIf(!hasDb)("results and the anonymity floor (database)", () => {
 
     // Comments come only with the overall results, never per group.
     expect(results.comments.length).toBe(10 * items.filter((i) => i.type === "comment").length);
+    // Themes come from the same comments, and never carry a group.
+    expect(results.themes.reduce((n, t) => n + t.count, 0)).toBe(results.comments.length);
+    expect(JSON.stringify(results.themes)).not.toMatch(/groupTag/);
     expect(JSON.stringify(results.groups)).not.toContain("Secret");
   });
 

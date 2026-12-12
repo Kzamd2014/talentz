@@ -21,6 +21,7 @@ import {
   type ScoringResponse,
   score,
 } from "@/lib/scoring/score";
+import { type Theme, themeComments } from "@/lib/themes/keywords";
 
 export type GroupResult = { name: string; shown: true; scores: Scores } | { name: string; shown: false };
 
@@ -37,6 +38,8 @@ export type Results =
       responses: number;
       scores: Scores;
       comments: Comment[];
+      /** Keyword themes from all comments (no AI). */
+      themes: Theme[];
       groups: GroupResult[];
       items: { id: string; text: string; competencyId: string | null }[];
     };
@@ -114,6 +117,7 @@ export async function getResults(db: Db, orgId: string, assessmentId: string): P
     responses: total,
     scores: scoreSet(scoring),
     comments,
+    themes: themeComments(comments),
     groups,
     items: items.filter((i) => i.type === "rating").map(({ id, text, competencyId }) => ({ id, text, competencyId })),
   };
