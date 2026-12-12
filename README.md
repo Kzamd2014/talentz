@@ -25,6 +25,7 @@ Talentz helps in-house OD and talent teams in mid-sized organizations diagnose t
 - **Activity record.** **Settings** lists who created, sent, closed or reran assessments and who changed colleagues or AI settings. It never records anything about respondents.
 - **Changes.** Group the assessments for one initiative (a new system, a restructure) under a change with a start and go-live date. Label each round (Baseline, Mid-point, After go-live) and see them on one timeline.
 - **Change readiness.** A new change readiness survey (19 statements in 5 themes) and a **Readiness** view: overall readiness (Ready, Getting there or Not ready yet), the weakest areas first, readiness by group, and how it moved between rounds.
+- **More AI choices.** AI settings now offer Claude, ChatGPT, Gemini and DeepSeek by name (or any other OpenAI-compatible service). Pick one and paste your organization's key. AI stays optional.
 - **Sample change.** Sample data and the demo include a sample change, "New scheduling system", with two rounds so you can see the Readiness view in action.
 
 The full product spec is in [docs/spec.md](docs/spec.md).
@@ -82,7 +83,7 @@ Talentz signs people in by emailing them a link, so email must be set up before 
 
 ### Optional AI
 
-Talentz works fully without AI. To have AI write comment themes and draft action plans, open **Settings** after signing in and add your organization's own key for Claude or any OpenAI-compatible service (such as DeepSeek). The key is stored encrypted.
+Talentz works fully without AI. To have AI write comment themes and draft action plans, open **Settings** after signing in and pick Claude, ChatGPT, Gemini, DeepSeek or another OpenAI-compatible service, and paste your organization's own API key. The key is stored encrypted.
 
 ### Public demo
 

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { CompetencyScore } from "@/lib/scoring/score";
-import { type AiClient, openAiCompatibleClient, parseJson } from "./provider";
+import { type AiClient, clientFor, openAiCompatibleClient, parseJson } from "./provider";
 import { validateAiSettings } from "./settings";
 import { draftPlanWithAi, writeThemes } from "./write";
 
@@ -92,6 +92,45 @@ describe("openAiCompatibleClient", () => {
   });
 });
 
+describe("clientFor", () => {
+  const answer = () => Response.json({ choices: [{ message: { content: "{}" } }] });
+  const call = async (settings: Parameters<typeof clientFor>[0]) => {
+    const fetcher = vi.fn(async () => answer());
+    vi.stubGlobal("fetch", fetcher);
+    try {
+      await clientFor(settings).completeJson({ system: "s", prompt: "p", schema: { type: "object" } });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    const [url, init] = fetcher.mock.calls[0] as unknown as [string, RequestInit];
+    return { url, body: JSON.parse(init.body as string), headers: init.headers as Record<string, string> };
+  };
+
+  it("sends ChatGPT requests to OpenAI with the default model and a JSON schema", async () => {
+    const { url, body, headers } = await call({ provider: "openai", baseUrl: null, model: null, apiKey: "sk-o" });
+    expect(url).toBe("https://api.openai.com/v1/chat/completions");
+    expect(headers.authorization).toBe("Bearer sk-o");
+    expect(body.model).toBe("gpt-6.2-sol");
+    expect(body.response_format).toEqual({ type: "json_schema", json_schema: { name: "answer", schema: { type: "object" }, strict: true } });
+  });
+
+  it("sends Gemini requests to Google's OpenAI-compatible address, never a saved address", async () => {
+    const { url, body } = await call({ provider: "gemini", baseUrl: "https://evil.example", model: "gemini-4-argon", apiKey: "g" });
+    expect(url).toBe("https://generativelanguage.googleapis.com/v1beta/openai/chat/completions");
+    expect(body.model).toBe("gemini-4-argon");
+    expect(body.response_format.type).toBe("json_schema");
+  });
+
+  it("asks DeepSeek and other services for plain JSON", async () => {
+    const deepseek = await call({ provider: "deepseek", baseUrl: null, model: null, apiKey: "d" });
+    expect(deepseek.url).toBe("https://api.deepseek.com/chat/completions");
+    expect(deepseek.body).toMatchObject({ model: "deepseek-flash", response_format: { type: "json_object" } });
+    const other = await call({ provider: "openai-compatible", baseUrl: "https://llm.example/v1", model: "m", apiKey: "k" });
+    expect(other.url).toBe("https://llm.example/v1/chat/completions");
+    expect(other.body.response_format).toEqual({ type: "json_object" });
+  });
+});
+
 describe("parseJson", () => {
   it("accepts a fenced answer", () => expect(parseJson('```json\n{"a":1}\n```')).toEqual({ a: 1 }));
 });
@@ -103,6 +142,22 @@ describe("validateAiSettings", () => {
     expect(validateAiSettings({ provider: "anthropic", apiKey: "" }, false)).toMatchObject({ ok: false });
     expect(validateAiSettings({ provider: "anthropic", apiKey: "" }, true)).toMatchObject({ ok: true, apiKey: null });
     expect(validateAiSettings({ provider: "anthropic", apiKey: " sk-a " }, false)).toMatchObject({ ok: true, apiKey: "sk-a", baseUrl: null });
+  });
+
+  it("needs only a key for ChatGPT, Gemini and DeepSeek", () => {
+    for (const provider of ["openai", "gemini", "deepseek"]) {
+      expect(validateAiSettings({ provider, apiKey: "k", baseUrl: "https://evil.example", model: " " }, false)).toEqual({
+        ok: true,
+        off: false,
+        provider,
+        baseUrl: null,
+        model: null,
+        apiKey: "k",
+      });
+    }
+    expect(validateAiSettings({ provider: "gemini", apiKey: "", model: "gemini-4-argon" }, true)).toMatchObject({ ok: true, model: "gemini-4-argon" });
+    expect(validateAiSettings({ provider: "gemini", apiKey: "" }, false)).toMatchObject({ ok: false });
+    expect(validateAiSettings({ provider: "grok", apiKey: "k" }, false)).toMatchObject({ ok: false });
   });
 
   it("needs an https address and a model for OpenAI-compatible services", () => {
