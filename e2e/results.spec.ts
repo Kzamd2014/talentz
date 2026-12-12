@@ -124,3 +124,37 @@ test("results at 5+ responses: scores, gaps largest first, groups under 5 hidden
 
   await expectAccessible(page);
 });
+
+test("the report prints cleanly for Save as PDF", async ({ page }) => {
+  const id = await newPulse(page);
+  await addResponses(id, Array.from({ length: 6 }, (_, n) => ({ rating: 2 + (n % 3), group: n < 5 ? "Ops" : null })));
+  await page.goto(`/dashboard/assessments/${id}/results`);
+  await expect(page.getByRole("button", { name: "Save as PDF" })).toBeVisible();
+  await expect(page.getByTestId("print-chart").first()).toBeHidden();
+
+  await page.emulateMedia({ media: "print" });
+  // No dashboard menus or buttons; organization and assessment name at the top.
+  await expect(page.getByRole("button", { name: "Sign out" })).toBeHidden();
+  await expect(page.getByRole("navigation", { name: "Assessment sections" })).toBeHidden();
+  await expect(page.getByRole("button", { name: "Save as PDF" })).toBeHidden();
+  await expect(page.getByRole("button", { name: "Show as table" })).toHaveCount(0);
+  await expect(page.getByTestId("report-org")).toHaveText("Results Co");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Results: Spring pulse");
+  // An empty action plan section isn't printed.
+  await expect(page.getByRole("heading", { name: "Action plan" })).toBeHidden();
+
+  // Charts print at a fixed width that fits the page.
+  const printCharts = page.getByTestId("print-chart");
+  await expect(printCharts).toHaveCount(2);
+  for (const chart of await printCharts.all()) {
+    await expect(chart).toBeVisible();
+    const svg = chart.locator("svg.recharts-surface").first();
+    await expect(svg).toHaveAttribute("width", "600");
+    expect(await svg.locator(".recharts-rectangle").count()).toBeGreaterThan(0);
+  }
+
+  // Chromium can make the PDF itself.
+  const pdf = await page.pdf({ format: "A4", printBackground: true, path: "test-results/report.pdf" });
+  expect(pdf.byteLength).toBeGreaterThan(20_000);
+  expect(pdf.toString("latin1").match(/\/Type\s*\/Page\b/g)!.length).toBeGreaterThanOrEqual(2);
+});

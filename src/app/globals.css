@@ -95,3 +95,31 @@
     @apply bg-background text-foreground;
   }
 }
+
+/* Printing and "Save as PDF": the report only, with sensible page breaks. */
+@media print {
+  @page {
+    margin: 15mm;
+  }
+  html,
+  body {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    background: #fff;
+  }
+  .shadow-sm {
+    box-shadow: none;
+  }
+  figure,
+  tr,
+  blockquote,
+  .print-keep {
+    break-inside: avoid;
+  }
+  h1,
+  h2,
+  h3,
+  caption {
+    break-after: avoid;
+  }
+}

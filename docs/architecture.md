@@ -86,6 +86,11 @@ Deleting an organization deletes everything under it.
 - The practitioner edits, adds, removes and reorders priorities (title, details, who, by when) and saves. `savePlan` re-checks the floor and validates the plan (`validatePlan`), then stores it in `action_plan` (one per assessment, `generated_by = template`). "Start over" deletes the saved plan after a second click.
 - The saved plan appears at the end of the results page. AI drafting (task 13) will fill the same plan.
 
+## Printing and PDF
+- "Save as PDF" on the results page opens the browser's print dialog; there is no server-side PDF rendering.
+- Print styles (`print:` classes and `@media print` in `src/app/globals.css`) hide the dashboard header, tabs and buttons, keep cards, figures and table rows from splitting across pages, and print colors exactly. The organization and assessment name head the first page.
+- Charts resize with the screen, which doesn't happen for the printed page, so each chart also renders a fixed 600px copy that shows only in print (fits A4 and Letter with 15mm margins).
+
 ## Key rules
 - **Private links:** tokens are random and stored only as hashes. A token can submit once.
 - **Anonymity:** responses do not reference the invite or email. The invite only records that it was used. Any aggregate (overall or per group) with fewer than 5 responses is withheld on the server.

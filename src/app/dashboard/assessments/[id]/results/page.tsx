@@ -11,6 +11,7 @@ import { byLargestGap, type CompetencyScore } from "@/lib/scoring/score";
 import type { Comment } from "@/lib/data/results";
 import type { Theme } from "@/lib/themes/keywords";
 import { DistributionChart, ScoreChart } from "./charts";
+import { PrintButton } from "./print-button";
 
 export const metadata: Metadata = { title: "Results · Talentz" };
 
@@ -65,7 +66,15 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
   return (
     <div className="space-y-10">
       <header className="space-y-2">
-        <h1 className="text-2xl font-semibold">Results: {results.name}</h1>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="space-y-1">
+            <p className="text-sm font-medium text-muted-foreground" data-testid="report-org">
+              {practitioner.orgName}
+            </p>
+            <h1 className="text-2xl font-semibold">Results: {results.name}</h1>
+          </div>
+          <PrintButton />
+        </div>
         <p className="text-sm text-muted-foreground">
           Based on {plural(results.responses, "response", "responses")}. Scores are averages on a 1 to 5 scale, where 5 is
           &ldquo;Strongly agree&rdquo;. &ldquo;Don&apos;t know&rdquo; answers are left out of scores.
@@ -221,14 +230,14 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
         ) : null}
       </section>
 
-      <section aria-labelledby="plan-heading" className="space-y-4">
+      <section aria-labelledby="plan-heading" className={plan && plan.content.items.length ? "space-y-4" : "space-y-4 print:hidden"}>
         <h2 id="plan-heading" className="text-lg font-semibold">
           Action plan
         </h2>
         {plan && plan.content.items.length ? (
           <ol className="space-y-3" data-testid="report-plan">
             {plan.content.items.map((item, n) => (
-              <li key={n} className="rounded-xl border bg-card p-4 shadow-sm">
+              <li key={n} className="print-keep rounded-xl border bg-card p-4 shadow-sm">
                 <p className="font-medium">
                   {n + 1}. {item.title}
                 </p>
@@ -300,7 +309,7 @@ function CommentThemes({ themes, comments }: { themes: Theme[]; comments: Commen
           </p>
           <ul className="grid gap-4 md:grid-cols-2" data-testid="theme-list">
             {themes.map((t) => (
-              <li key={t.name} className="space-y-3 rounded-xl border bg-card p-4 shadow-sm sm:p-5">
+              <li key={t.name} className="print-keep space-y-3 rounded-xl border bg-card p-4 shadow-sm sm:p-5">
                 <div className="flex items-baseline justify-between gap-3">
                   <h3 className="font-semibold">{t.name}</h3>
                   <span className="shrink-0 text-sm text-muted-foreground tabular-nums">
@@ -320,7 +329,7 @@ function CommentThemes({ themes, comments }: { themes: Theme[]; comments: Commen
               </li>
             ))}
           </ul>
-          <details className="rounded-xl border bg-card p-4 shadow-sm sm:p-5">
+          <details className="rounded-xl border bg-card p-4 shadow-sm sm:p-5 print:hidden">
             <summary className="cursor-pointer text-sm font-medium">Read all {plural(comments.length, "comment", "comments")}</summary>
             <div className="mt-4 space-y-6">
               {questions.map((q) => (
