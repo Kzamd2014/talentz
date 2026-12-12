@@ -48,11 +48,12 @@ export function AiSettingsForm({ view }: { view: AiSettingsView }) {
             type="url"
             placeholder="https://api.example.com/v1"
             key={`url-${provider}`}
+            aria-required="true"
             defaultValue={saved ? (view.baseUrl ?? "") : ""}
             aria-describedby="ai-base-url-help"
           />
           <p id="ai-base-url-help" className="text-xs text-muted-foreground">
-            The address your provider gives for its chat completions API, without /chat/completions.
+            Starts with https://. Use the base address your provider gives you, for example https://api.example.com/v1.
           </p>
         </div>
       ) : null}
@@ -68,6 +69,7 @@ export function AiSettingsForm({ view }: { view: AiSettingsView }) {
               placeholder={info.defaultModel ?? "model-name"}
               defaultValue={saved ? (view.model ?? "") : ""}
               aria-describedby="ai-model-help"
+              aria-required={info.defaultModel ? undefined : "true"}
             />
             <p id="ai-model-help" className="text-xs text-muted-foreground">
               {info.defaultModel
@@ -82,6 +84,7 @@ export function AiSettingsForm({ view }: { view: AiSettingsView }) {
               name="apiKey"
               type="password"
               autoComplete="off"
+              aria-required={keySaved ? undefined : "true"}
               placeholder={keySaved ? "Leave blank to keep the saved key" : ""}
               aria-describedby="ai-key-help"
             />
@@ -94,8 +97,7 @@ export function AiSettingsForm({ view }: { view: AiSettingsView }) {
               <p className="text-xs text-muted-foreground">
                 No key yet?{" "}
                 <a href={info.keyUrl} target="_blank" rel="noreferrer" className="underline underline-offset-2">
-                  Create one at {info.company}
-                  <span className="sr-only"> (opens in a new tab)</span>
+                  Create one at {info.company} (opens in a new tab)
                 </a>
                 . Usage is billed to your organization&apos;s account with them.{info.note ? ` ${info.note}` : ""}
               </p>

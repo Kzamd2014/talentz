@@ -24,7 +24,7 @@ export type ProviderInfo = {
 export const PROVIDER_INFO: Record<AiProvider, ProviderInfo> = {
   anthropic: { label: "Claude (Anthropic)", defaultModel: DEFAULT_ANTHROPIC_MODEL, keyUrl: "https://console.anthropic.com/settings/keys", company: "Anthropic" },
   openai: { label: "ChatGPT (OpenAI)", defaultModel: "gpt-6.2-sol", keyUrl: "https://platform.openai.com/api-keys", company: "OpenAI", note: "API keys are separate from a ChatGPT subscription." },
-  gemini: { label: "Gemini (Google)", defaultModel: "gemini-3.8-flash", keyUrl: "https://aistudio.google.com/apikey", company: "Google AI Studio" },
+  gemini: { label: "Gemini (Google)", defaultModel: "gemini-3.8-flash", keyUrl: "https://aistudio.google.com/apikey", company: "Google AI Studio", note: "Turn on billing for the key: on Google's free tier, what you send may be used to improve Google's products." },
   deepseek: { label: "DeepSeek", defaultModel: "deepseek-flash", keyUrl: "https://platform.deepseek.com/api_keys", company: "DeepSeek" },
   "openai-compatible": { label: "Other OpenAI-compatible service", defaultModel: null, keyUrl: null, company: null },
 };
