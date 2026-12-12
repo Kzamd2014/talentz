@@ -111,8 +111,8 @@ describe("validateAiSettings", () => {
     expect(validateAiSettings({ ...base, baseUrl: "http://10.0.0.1/v1" }, false)).toMatchObject({ ok: false });
     vi.stubEnv("AI_ALLOW_HTTP_BASE_URL", "on");
     expect(validateAiSettings({ ...base, baseUrl: "http://127.0.0.1:9/v1" }, false)).toMatchObject({ ok: true });
-    vi.unstubAllEnvs();
     // Internal addresses are refused unless the local-testing switch is on, even over https.
+    vi.stubEnv("AI_ALLOW_HTTP_BASE_URL", "");
     for (const baseUrl of ["https://169.254.169.254/v1", "https://10.0.0.1/v1", "https://localhost/v1", "https://[::1]/v1"]) {
       expect(validateAiSettings({ ...base, baseUrl }, false)).toMatchObject({ ok: false });
     }
