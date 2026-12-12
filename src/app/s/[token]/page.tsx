@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { CenteredCard } from "@/components/centered-card";
 import { getDb } from "@/db";
-import { lookUpLink } from "@/lib/data/survey";
+import { getDraftAnswers, getSurveySections, lookUpLink } from "@/lib/data/survey";
+import { SurveyForm } from "./survey-form";
 
 export const metadata: Metadata = {
   title: "Your views · Talentz",
@@ -39,15 +40,26 @@ async function Survey({ params }: { params: Promise<{ token: string }> }) {
     return <CenteredCard title="You've already answered" description="Thank you. Your answers have been saved, and there's nothing more to do." />;
   }
 
+  const db = getDb();
+  const [sections, initial] = await Promise.all([getSurveySections(db, link.assessmentId), getDraftAnswers(db, link.inviteId)]);
+  const hasProgress = Object.keys(initial).length > 0;
+
   return (
-    <CenteredCard title={link.assessmentName} description={`${link.orgName} would like your views.`}>
-      <p className="text-sm">
-        Your answers are combined with everyone else&apos;s. Results are only shown when at least 5 people have
-        answered, and nobody can see which answers are yours.
-      </p>
-      <p className="text-sm text-muted-foreground" data-testid="survey-coming">
-        The questions will appear here.
-      </p>
-    </CenteredCard>
+    <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:py-12">
+      <header className="mb-8 space-y-3">
+        <p className="text-sm text-muted-foreground">{link.orgName} would like your views.</p>
+        <h1 className="text-2xl font-semibold tracking-tight">{link.assessmentName}</h1>
+        <p className="text-sm">
+          For each statement, choose how much you agree. Your answers are combined with everyone else&apos;s. Results
+          are only shown when at least 5 people have answered, and nobody can see which answers are yours.
+        </p>
+        {hasProgress ? (
+          <p className="rounded-lg bg-muted px-3 py-2 text-sm" data-testid="welcome-back">
+            Welcome back. Your earlier answers are filled in below.
+          </p>
+        ) : null}
+      </header>
+      <SurveyForm token={token} sections={sections} initial={initial} />
+    </main>
   );
 }

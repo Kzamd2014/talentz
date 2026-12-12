@@ -59,6 +59,13 @@ Deleting an organization deletes everything under it.
 - Reminders issue fresh links to people who were sent one and haven't answered. The practitioner only sees how many were sent. The invite list never shows who has answered, and nobody can be removed once their link is sent (removal would reveal it).
 - Opening an assessment fixes its questions. It needs at least one question.
 
+## Answering a survey
+- `/s/[token]` checks the link on every load (`lookUpLink` in `src/lib/data/survey.ts`). Broken, closed and used links get a plain message that names nothing about the assessment.
+- An open link shows the statements grouped by theme, each a radio group (1-5 plus "Don't know" where allowed), then the optional open questions. Native radios inside labelled fieldsets, so arrow keys work; on a phone the choices stack as full-width rows.
+- Progress autosaves about a second after each change, and on "Save and finish later", into `draft_answer` rows tied to the invite. Coming back with the same link restores them. Saved progress is the only thing tied to a person, and it is deleted on submit.
+- Submitting (`submitResponse`) runs in one transaction that locks the invite row: it re-checks the link, keeps only valid answers to this survey's questions (`src/lib/survey/answers.ts`), requires every rating statement, creates a `response` (assessment, group, date only) with its `answer` rows, deletes the drafts and marks the invite used. Two submits at the same moment produce one response.
+- Server actions for the survey are in `src/app/s/[token]/actions.ts`; the token is the only permission and is re-checked on every call.
+
 ## Key rules
 - **Private links:** tokens are random and stored only as hashes. A token can submit once.
 - **Anonymity:** responses do not reference the invite or email. The invite only records that it was used. Any aggregate (overall or per group) with fewer than 5 responses is withheld on the server.
