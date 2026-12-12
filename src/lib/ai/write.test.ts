@@ -107,7 +107,11 @@ describe("validateAiSettings", () => {
 
   it("needs an https address and a model for OpenAI-compatible services", () => {
     const base = { provider: "openai-compatible", apiKey: "k", model: "deepseek-chat" };
+    vi.stubEnv("AI_ALLOW_HTTP_BASE_URL", "");
     expect(validateAiSettings({ ...base, baseUrl: "http://10.0.0.1/v1" }, false)).toMatchObject({ ok: false });
+    vi.stubEnv("AI_ALLOW_HTTP_BASE_URL", "on");
+    expect(validateAiSettings({ ...base, baseUrl: "http://127.0.0.1:9/v1" }, false)).toMatchObject({ ok: true });
+    vi.unstubAllEnvs();
     expect(validateAiSettings({ ...base, baseUrl: "nonsense" }, false)).toMatchObject({ ok: false });
     expect(validateAiSettings({ ...base, model: "", baseUrl: "https://api.deepseek.com/v1" }, false)).toMatchObject({ ok: false });
     expect(validateAiSettings({ ...base, baseUrl: "https://api.deepseek.com/v1/" }, false)).toMatchObject({
