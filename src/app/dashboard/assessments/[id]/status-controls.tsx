@@ -1,0 +1,117 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { changeStatusAction, setCloseDateAction } from "./invite-actions";
+
+const STATUS_TEXT = {
+  draft: "Draft. Nobody can answer yet. Open it when the questions are final.",
+  open: "Open. People with a link can answer.",
+  closed: "Closed. Links show a \"this survey is closed\" page.",
+} as const;
+
+/** yyyy-mm-dd of a date in this browser's time zone. */
+const localDay = (iso: string) => {
+  const d = new Date(iso);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+
+export function StatusControls({
+  assessmentId,
+  status,
+  closeAt,
+}: {
+  assessmentId: string;
+  status: "draft" | "open" | "closed";
+  closeAt: string | null;
+}) {
+  const [pending, start] = useTransition();
+  const [error, setError] = useState<string>();
+  const [day, setDay] = useState(closeAt ? localDay(closeAt) : "");
+
+  const run = (fn: () => Promise<{ error?: string }>) =>
+    start(async () => {
+      const result = await fn();
+      setError(result.error);
+    });
+
+  return (
+    <section aria-labelledby="status-heading" className="space-y-4 rounded-lg border p-4">
+      <h2 id="status-heading" className="text-lg font-semibold">
+        Status
+      </h2>
+      <p className="text-sm" data-testid="status-text">{STATUS_TEXT[status]}</p>
+
+      <div className="flex flex-wrap gap-3">
+        {status === "draft" ? (
+          <Button disabled={pending} onClick={() => run(() => changeStatusAction(assessmentId, "open"))}>
+            Open for answers
+          </Button>
+        ) : null}
+        {status === "open" ? (
+          <Button variant="outline" disabled={pending} onClick={() => run(() => changeStatusAction(assessmentId, "close"))}>
+            Close now
+          </Button>
+        ) : null}
+        {status === "closed" ? (
+          <Button variant="outline" disabled={pending} onClick={() => run(() => changeStatusAction(assessmentId, "reopen"))}>
+            Reopen
+          </Button>
+        ) : null}
+      </div>
+      {status === "draft" ? (
+        <p className="text-sm text-muted-foreground">Once it is open, the questions can&apos;t be changed.</p>
+      ) : null}
+
+      <form
+        className="flex flex-wrap items-end gap-3"
+        onSubmit={(e) => {
+          e.preventDefault();
+          // Close at the end of the chosen day, in this browser's time zone.
+          const iso = day ? new Date(`${day}T23:59:59`).toISOString() : "";
+          run(() => setCloseDateAction(assessmentId, iso));
+        }}
+      >
+        <div className="space-y-2">
+          <Label htmlFor="close-date">Close date (optional)</Label>
+          <Input
+            id="close-date"
+            type="date"
+            value={day}
+            onChange={(e) => setDay(e.target.value)}
+            className="w-auto"
+            // The date is shown in this browser's time zone, which the server can't know.
+            suppressHydrationWarning
+          />
+        </div>
+        <Button type="submit" variant="outline" disabled={pending}>
+          Save close date
+        </Button>
+        {closeAt ? (
+          <Button
+            type="button"
+            variant="ghost"
+            disabled={pending}
+            onClick={() => {
+              setDay("");
+              run(() => setCloseDateAction(assessmentId, ""));
+            }}
+          >
+            Remove close date
+          </Button>
+        ) : null}
+      </form>
+      <p className="text-sm text-muted-foreground" suppressHydrationWarning>
+        {closeAt ? `Closes at the end of ${new Date(closeAt).toLocaleDateString(undefined, { dateStyle: "full" })}.` : "No close date set."}
+      </p>
+
+      {error ? (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      ) : null}
+    </section>
+  );
+}

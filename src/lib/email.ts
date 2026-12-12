@@ -55,3 +55,71 @@ export function signInEmail(to: string, url: string, minutesValid: number): Emai
 
   return { to, subject: "Your Talentz sign-in link", text, html };
 }
+
+/** "It closes on Friday, March 5." in the practitioner's time zone. */
+export function closeDateText(closeAt: Date | null, timeZone = "UTC") {
+  if (!closeAt) return "";
+  let zone = timeZone;
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: zone });
+  } catch {
+    zone = "UTC";
+  }
+  const day = closeAt.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: zone });
+  return `It closes on ${day}.`;
+}
+
+/** The invitation or reminder a respondent receives. Plain language, no HR jargon. */
+export function surveyEmail(opts: {
+  to: string;
+  url: string;
+  orgName: string;
+  assessmentName: string;
+  closeAt: Date | null;
+  reminder: boolean;
+  /** The practitioner's time zone, for showing the close date. */
+  timeZone?: string;
+}): Email {
+  const { to, url, orgName, assessmentName, closeAt, reminder, timeZone } = opts;
+  const intro = reminder
+    ? `A reminder: ${orgName} would still like your views in "${assessmentName}".`
+    : `${orgName} would like your views in "${assessmentName}".`;
+  const privacy =
+    "Your answers are combined with everyone else's. Results are only shown when at least 5 people have answered, and nobody can see which answers are yours.";
+  const linkNote = reminder
+    ? "This link is just for you. It replaces any earlier link, and anything you already started is saved."
+    : "This link is just for you, so please don't forward it.";
+  const closing = closeDateText(closeAt, timeZone);
+
+  const text = [
+    "Hello,",
+    "",
+    intro,
+    "",
+    "Answer here (it takes a few minutes):",
+    url,
+    "",
+    privacy,
+    linkNote,
+    closing,
+  ]
+    .filter((line, i, all) => line !== "" || all[i - 1] !== "")
+    .join("\n")
+    .trim();
+
+  const safeUrl = escapeHtml(url);
+  const html = `<!doctype html>
+<html><body style="font-family: system-ui, sans-serif; color: #171717; line-height: 1.5;">
+  <p>Hello,</p>
+  <p>${escapeHtml(intro)}</p>
+  <p><a href="${safeUrl}" style="display: inline-block; background: #171717; color: #ffffff; padding: 10px 16px; border-radius: 6px; text-decoration: none;">Answer the questions</a></p>
+  <p>Or copy this link into your browser:<br><a href="${safeUrl}">${safeUrl}</a></p>
+  <p>${escapeHtml(privacy)}</p>
+  <p>${escapeHtml(linkNote)} ${escapeHtml(closing)}</p>
+</body></html>`;
+
+  const subject = reminder
+    ? `Reminder: ${orgName} would like your views`
+    : `${orgName} would like your views`;
+  return { to, subject, text, html };
+}

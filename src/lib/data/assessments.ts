@@ -3,9 +3,9 @@
  * and only ever reads or changes rows in that organization. Pages and actions
  * get the id from requirePractitioner(), never from the browser.
  */
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, asc, count, desc, eq, sql } from "drizzle-orm";
 import type { Db } from "@/db";
-import { assessment } from "@/db/schema";
+import { assessment, item, response } from "@/db/schema";
 
 export async function listAssessments(db: Db, orgId: string) {
   return db
@@ -15,6 +15,7 @@ export async function listAssessments(db: Db, orgId: string) {
       status: assessment.status,
       round: assessment.round,
       createdAt: assessment.createdAt,
+      responses: sql<number>`(select count(*) from ${response} where ${response.assessmentId} = ${assessment.id})`.mapWith(Number),
     })
     .from(assessment)
     .where(eq(assessment.orgId, orgId))
@@ -52,4 +53,52 @@ export async function deleteAssessment(db: Db, orgId: string, id: string) {
     .where(and(eq(assessment.orgId, orgId), eq(assessment.id, id)))
     .returning({ id: assessment.id });
   return deleted.length > 0;
+}
+
+/** Whether an assessment is accepting answers right now. */
+export function isAcceptingAnswers(a: { status: string; closeAt: Date | null }, now = new Date()) {
+  return a.status === "open" && !(a.closeAt && a.closeAt <= now);
+}
+
+export type StatusChange = "open" | "close" | "reopen";
+export type StatusResult = "ok" | "not-found" | "not-allowed" | "no-questions";
+
+/**
+ * Open a draft (its questions are then fixed), close an open assessment, or
+ * reopen a closed one. Reopening clears a close date that has passed.
+ */
+export async function changeAssessmentStatus(
+  db: Db,
+  orgId: string,
+  id: string,
+  change: StatusChange,
+): Promise<StatusResult> {
+  const a = await getAssessment(db, orgId, id);
+  if (!a) return "not-found";
+  if (change === "open") {
+    if (a.status !== "draft") return "not-allowed";
+    const [{ n }] = await db.select({ n: count() }).from(item).where(eq(item.assessmentId, id));
+    if (n === 0) return "no-questions";
+    await db.update(assessment).set({ status: "open" }).where(eq(assessment.id, id));
+    return "ok";
+  }
+  if (change === "close") {
+    if (a.status !== "open") return "not-allowed";
+    await db.update(assessment).set({ status: "closed" }).where(eq(assessment.id, id));
+    return "ok";
+  }
+  if (a.status !== "closed" && !(a.status === "open" && a.closeAt && a.closeAt <= new Date())) return "not-allowed";
+  const closeAt = a.closeAt && a.closeAt <= new Date() ? null : a.closeAt;
+  await db.update(assessment).set({ status: "open", closeAt }).where(eq(assessment.id, id));
+  return "ok";
+}
+
+/** Set or clear the close date. Returns false if not in this organization. */
+export async function setCloseDate(db: Db, orgId: string, id: string, closeAt: Date | null) {
+  const updated = await db
+    .update(assessment)
+    .set({ closeAt })
+    .where(and(eq(assessment.orgId, orgId), eq(assessment.id, id)))
+    .returning({ id: assessment.id });
+  return updated.length > 0;
 }

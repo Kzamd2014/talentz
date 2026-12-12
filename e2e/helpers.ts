@@ -9,6 +9,21 @@ export function uniqueEmail(label: string) {
 
 /** Wait for the newest Mailpit email sent to `to` and return its sign-in link. */
 export async function getSignInLink(to: string): Promise<string> {
+  return getLinkFromEmail(to, /https?:\/\/\S+magic-link\/verify\S+/);
+}
+
+/** All messages Mailpit has for `to`, newest first. */
+export async function getEmails(to: string): Promise<{ Subject: string; Text: string }[]> {
+  const search = await fetch(`${MAILPIT_URL}/api/v1/search?query=${encodeURIComponent(`to:"${to}"`)}`).then((r) => r.json());
+  return Promise.all(
+    (search.messages ?? []).map((m: { ID: string }) =>
+      fetch(`${MAILPIT_URL}/api/v1/message/${m.ID}`).then((r) => r.json()),
+    ),
+  );
+}
+
+/** Wait for the newest Mailpit email to `to` and return the first link matching `pattern`. */
+export async function getLinkFromEmail(to: string, pattern: RegExp): Promise<string> {
   let link: string | undefined;
   await expect
     .poll(
@@ -21,10 +36,10 @@ export async function getSignInLink(to: string): Promise<string> {
         const message = await fetch(`${MAILPIT_URL}/api/v1/message/${id}`).then(
           (r) => r.json(),
         );
-        link = (message.Text as string).match(/https?:\/\/\S+magic-link\/verify\S+/)?.[0];
+        link = (message.Text as string).match(pattern)?.[0];
         return link;
       },
-      { message: `sign-in email to ${to}`, timeout: 15_000 },
+      { message: `email to ${to}`, timeout: 15_000 },
     )
     .toBeTruthy();
   return link!;

@@ -52,7 +52,7 @@ async function AssessmentList() {
             {a.name}
           </Link>
           <span className="text-sm text-muted-foreground">
-            {STATUS_LABEL[a.status]}
+            {a.responses} {a.responses === 1 ? "response" : "responses"} · {STATUS_LABEL[a.status]}
             {a.round > 1 ? ` · Round ${a.round}` : ""}
           </span>
         </li>

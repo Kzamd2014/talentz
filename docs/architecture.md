@@ -1,6 +1,6 @@
 # Talentz architecture
 
-Status: foundation done (plan tasks 1-3); templates and assessment builder added (task 4). Update this file after each big feature.
+Status: foundation done (plan tasks 1-3); templates, builder (task 4) and invites with private links (task 5). Update this file after each big feature.
 
 ## Overview
 A single Next.js (App Router, TypeScript) app serves:
@@ -50,6 +50,14 @@ Deleting an organization deletes everything under it.
 - Creating an assessment copies the template's sections and questions into `competency` and `item` rows, so editing an assessment never changes the template.
 - The builder (`/dashboard/assessments/[id]`) edits a draft in the browser and saves it in one go. The server re-validates everything (`src/lib/builder/draft.ts`) and replaces the draft's sections and questions in one transaction (`src/lib/data/builder.ts`). Only drafts can be edited.
 - Rating statements belong to a competency or theme; open questions have no competency. Every rating uses the 1-5 scale with "Don't know" on by default.
+
+## Invites and private links
+- Pages: `/dashboard/assessments/[id]` (overview: counts, open/close, close date), `/questions` (builder), `/people` (add people, send links, reminders). The respondent page is `/s/[token]`.
+- People are added by pasting or uploading a CSV (`src/lib/invites/parse.ts`): email plus optional group, with bad rows and duplicates reported by line.
+- A link's token is 32 random bytes; only its SHA-256 hash is stored (`src/lib/invites/token.ts`). Tokens are issued when links are sent: emailed, or shown once to copy. Issuing a new link replaces the old one.
+- Links can only be issued while the assessment is open. A link shows "closed" once the assessment is closed or its close date has passed (`isAcceptingAnswers`).
+- Reminders issue fresh links to people who were sent one and haven't answered. The practitioner only sees how many were sent. The invite list never shows who has answered, and nobody can be removed once their link is sent (removal would reveal it).
+- Opening an assessment fixes its questions. It needs at least one question.
 
 ## Key rules
 - **Private links:** tokens are random and stored only as hashes. A token can submit once.

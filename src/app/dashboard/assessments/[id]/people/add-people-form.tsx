@@ -1,0 +1,81 @@
+"use client";
+
+import { useActionState } from "react";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { addPeopleAction, type AddPeopleState } from "../invite-actions";
+
+export function AddPeopleForm({ assessmentId }: { assessmentId: string }) {
+  const [state, formAction, pending] = useActionState<AddPeopleState, FormData>(
+    addPeopleAction.bind(null, assessmentId),
+    {},
+  );
+
+  const problems = [...(state.invalid ?? []), ...(state.duplicates ?? [])].sort((a, b) => a.line - b.line);
+
+  return (
+    <form action={formAction} className="space-y-4">
+      <div className="space-y-2">
+        <Label htmlFor="pasted">Paste email addresses</Label>
+        <Textarea
+          id="pasted"
+          name="pasted"
+          rows={5}
+          aria-describedby="pasted-help"
+          placeholder={"kim@example.com, Sales\nlee@example.com, Operations\nsam@example.com"}
+        />
+        <p id="pasted-help" className="text-sm text-muted-foreground">
+          One person per line. Add a comma and a group name if you want results broken down by group.
+        </p>
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="csv">Or upload a CSV file</Label>
+        <input
+          id="csv"
+          name="csv"
+          type="file"
+          accept=".csv,text/csv,text/plain"
+          aria-describedby="csv-help"
+          className="block text-sm file:mr-3 file:rounded-md file:border file:border-input file:bg-background file:px-3 file:py-1.5 file:text-sm"
+        />
+        <p id="csv-help" className="text-sm text-muted-foreground">
+          Columns: email, then an optional group. A header row is fine.
+        </p>
+      </div>
+      <Button type="submit" disabled={pending}>
+        {pending ? "Adding…" : "Add people"}
+      </Button>
+
+      <div aria-live="polite" className="space-y-2 text-sm">
+        {state.error ? (
+          <p role="alert" className="text-destructive">
+            {state.error}
+          </p>
+        ) : null}
+        {state.ok ? (
+          <p data-testid="add-summary">
+            Added {state.added} {state.added === 1 ? "person" : "people"}.
+            {state.alreadyInvited?.length ? ` ${state.alreadyInvited.length} already invited, skipped.` : ""}
+            {problems.length ? ` ${problems.length} ${problems.length === 1 ? "row" : "rows"} skipped:` : ""}
+          </p>
+        ) : null}
+        {state.ok && problems.length ? (
+          <ul className="list-disc space-y-1 pl-5" data-testid="add-problems">
+            {problems.map((p) => (
+              <li key={`${p.line}-${p.text}`}>
+                Line {p.line} ({p.text}): {p.reason}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {state.ok && state.alreadyInvited?.length ? (
+          <p className="text-muted-foreground">Already invited: {state.alreadyInvited.join(", ")}</p>
+        ) : null}
+        {state.tooMany ? (
+          <p className="text-destructive">Only the first 2,000 people were added. Add the rest in another batch.</p>
+        ) : null}
+      </div>
+    </form>
+  );
+}

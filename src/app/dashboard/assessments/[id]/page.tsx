@@ -1,42 +1,61 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
-import { getAssessmentForBuilder } from "@/lib/data/builder";
-import { Builder } from "./builder";
+import { getAssessment, isAcceptingAnswers } from "@/lib/data/assessments";
+import { getInviteCounts } from "@/lib/data/invites";
+import { isUuid } from "@/lib/ids";
+import { StatusControls } from "./status-controls";
 
-export const metadata: Metadata = { title: "Edit assessment · Talentz" };
+export const metadata: Metadata = { title: "Assessment · Talentz" };
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-export default function AssessmentPage({ params }: PageProps<"/dashboard/assessments/[id]">) {
+export default function OverviewPage({ params }: PageProps<"/dashboard/assessments/[id]">) {
   return (
-    <div className="space-y-6">
-      <Link href="/dashboard" className="text-sm text-muted-foreground underline-offset-4 hover:underline">
-        ← All assessments
-      </Link>
-      <Suspense fallback={<p className="text-sm text-muted-foreground">Loading…</p>}>
-        <AssessmentEditor params={params} />
-      </Suspense>
-    </div>
+    <Suspense fallback={<p className="text-sm text-muted-foreground">Loading…</p>}>
+      <Overview params={params} />
+    </Suspense>
   );
 }
 
-async function AssessmentEditor({ params }: { params: Promise<{ id: string }> }) {
+async function Overview({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const practitioner = await requirePractitioner();
-  if (!UUID.test(id)) notFound();
-  const assessment = await getAssessmentForBuilder(getDb(), practitioner.orgId, id);
-  if (!assessment) notFound();
+  if (!isUuid(id)) notFound();
+  const db = getDb();
+  const a = await getAssessment(db, practitioner.orgId, id);
+  if (!a) notFound();
+  const counts = (await getInviteCounts(db, practitioner.orgId, id))!;
+  const accepting = isAcceptingAnswers(a);
+  const pastCloseDate = a.status === "open" && !accepting;
 
   return (
-    <Builder
-      assessmentId={assessment.id}
-      initialDraft={assessment.draft}
-      templateName={assessment.templateName}
-      readOnly={assessment.status !== "draft"}
-    />
+    <div className="space-y-8">
+      <h1 className="text-2xl font-semibold">{a.name}</h1>
+
+      <dl className="grid gap-4 sm:grid-cols-3">
+        <div className="rounded-lg border p-4">
+          <dt className="text-sm text-muted-foreground">Responses</dt>
+          <dd className="text-3xl font-semibold" data-testid="response-count">{counts.responses}</dd>
+        </div>
+        <div className="rounded-lg border p-4">
+          <dt className="text-sm text-muted-foreground">People invited</dt>
+          <dd className="text-3xl font-semibold">{counts.invited}</dd>
+        </div>
+        <div className="rounded-lg border p-4">
+          <dt className="text-sm text-muted-foreground">Links sent</dt>
+          <dd className="text-3xl font-semibold">{counts.sent}</dd>
+        </div>
+      </dl>
+      <p className="text-sm text-muted-foreground">
+        Talentz counts responses but never shows who has answered. Results appear once at least 5 people respond.
+      </p>
+
+      <StatusControls
+        assessmentId={a.id}
+        status={pastCloseDate ? "closed" : a.status}
+        closeAt={a.closeAt ? a.closeAt.toISOString() : null}
+      />
+    </div>
   );
 }
