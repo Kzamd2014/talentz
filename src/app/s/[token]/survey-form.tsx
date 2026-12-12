@@ -1,0 +1,269 @@
+"use client";
+
+import { useEffect, useRef, useState, useTransition } from "react";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import type { SurveySection } from "@/lib/data/survey";
+import { type Answer, type Answers, COMMENT_MAX } from "@/lib/survey/answers";
+import { cn } from "@/lib/utils";
+import { saveProgressAction, submitAction } from "./actions";
+
+const SCALE = [
+  { value: 1, label: "Strongly disagree" },
+  { value: 2, label: "Disagree" },
+  { value: 3, label: "Neither agree nor disagree" },
+  { value: 4, label: "Agree" },
+  { value: 5, label: "Strongly agree" },
+] as const;
+
+const AUTOSAVE_MS = 1200;
+
+type SaveStatus = { kind: "idle" | "saving" | "saved" | "error"; text: string };
+
+export function SurveyForm({
+  token,
+  sections,
+  initial,
+}: {
+  token: string;
+  sections: SurveySection[];
+  initial: Answers;
+}) {
+  const [answers, setAnswers] = useState<Answers>(initial);
+  const [saveStatus, setSaveStatus] = useState<SaveStatus>({ kind: "idle", text: "" });
+  const [missing, setMissing] = useState<string[]>([]);
+  const [error, setError] = useState("");
+  const [stopped, setStopped] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [submitting, startSubmit] = useTransition();
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const latest = useRef(answers);
+  const errorRef = useRef<HTMLDivElement>(null);
+
+  const ratingItems = sections.flatMap((s) => s.items).filter((i) => i.type === "rating");
+  const answeredCount = ratingItems.filter((i) => answers[i.id]?.dontKnow || answers[i.id]?.rating).length;
+
+  const cancelAutosave = () => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+  };
+
+  const save = async (manual: boolean) => {
+    cancelAutosave();
+    setSaveStatus({ kind: "saving", text: "Saving…" });
+    const result = await saveProgressAction(token, latest.current);
+    if (result.ok) {
+      setSaveStatus({
+        kind: "saved",
+        text: manual
+          ? "Saved. Open the same link from your email any time to carry on."
+          : "Your answers are saved as you go.",
+      });
+    } else {
+      setSaveStatus({ kind: "error", text: result.message ?? "Your answers couldn't be saved." });
+      setStopped(true);
+    }
+  };
+
+  useEffect(() => cancelAutosave, []);
+
+  const update = (itemId: string, change: Answer) => {
+    const next = { ...latest.current, [itemId]: change };
+    latest.current = next;
+    setAnswers(next);
+    if (missing.includes(itemId)) setMissing(missing.filter((m) => m !== itemId));
+    if (stopped) return;
+    cancelAutosave();
+    timer.current = setTimeout(() => void save(false), AUTOSAVE_MS);
+  };
+
+  const submit = () =>
+    startSubmit(async () => {
+      cancelAutosave();
+      const result = await submitAction(token, latest.current);
+      if (result.ok) {
+        setSent(true);
+        window.scrollTo({ top: 0 });
+        return;
+      }
+      setError(result.message);
+      setMissing(result.missing ?? []);
+      if (result.done) setStopped(true);
+      requestAnimationFrame(() => errorRef.current?.focus());
+    });
+
+  if (sent) {
+    return (
+      <section aria-labelledby="thanks-heading" className="rounded-xl border bg-card p-6 shadow-sm" data-testid="survey-thanks">
+        <h2 id="thanks-heading" className="text-lg font-semibold">
+          Thank you, your answers have been sent
+        </h2>
+        <p className="mt-2 text-sm text-muted-foreground">
+          There&apos;s nothing more to do. You can close this page.
+        </p>
+      </section>
+    );
+  }
+
+  return (
+    <form
+      className="space-y-8"
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault();
+        submit();
+      }}
+    >
+      {error ? (
+        <div
+          ref={errorRef}
+          tabIndex={-1}
+          role="alert"
+          id="survey-error"
+          className="rounded-lg border border-destructive/50 bg-destructive/5 p-4 text-sm"
+        >
+          <p className="font-medium">{error}</p>
+          {missing.length ? (
+            <ul className="mt-2 list-disc space-y-1 pl-5">
+              {ratingItems
+                .filter((i) => missing.includes(i.id))
+                .map((i) => (
+                  <li key={i.id}>
+                    <a className="underline underline-offset-2" href={`#q-${i.id}`}>
+                      {i.text}
+                    </a>
+                  </li>
+                ))}
+            </ul>
+          ) : null}
+        </div>
+      ) : null}
+
+      {sections.map((section, s) => (
+        <section key={section.name ?? "open"} aria-labelledby={`section-${s}`} className="space-y-4">
+          <h2 id={`section-${s}`} className="text-lg font-semibold">
+            {section.name ?? "In your own words"}
+          </h2>
+          {section.name === null ? (
+            <p className="text-sm text-muted-foreground">These are optional. Please don&apos;t include names.</p>
+          ) : null}
+          {section.items.map((item) =>
+            item.type === "rating" ? (
+              <RatingQuestion
+                key={item.id}
+                id={item.id}
+                text={item.text}
+                allowDontKnow={item.allowDontKnow}
+                value={answers[item.id]}
+                missing={missing.includes(item.id)}
+                onChange={(a) => update(item.id, a)}
+              />
+            ) : (
+              <div key={item.id} className="space-y-2 rounded-xl border bg-card p-4 shadow-sm sm:p-5">
+                <label htmlFor={`q-${item.id}`} className="block font-medium">
+                  {item.text}
+                </label>
+                <Textarea
+                  id={`q-${item.id}`}
+                  rows={4}
+                  maxLength={COMMENT_MAX}
+                  value={answers[item.id]?.comment ?? ""}
+                  onChange={(e) => update(item.id, { comment: e.target.value })}
+                />
+              </div>
+            ),
+          )}
+        </section>
+      ))}
+
+      <div className="sticky bottom-0 -mx-4 space-y-3 border-t bg-background/95 px-4 py-4 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:px-0">
+        <p className="text-sm text-muted-foreground" data-testid="answered-count">
+          {answeredCount} of {ratingItems.length} statements answered
+        </p>
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <Button type="submit" disabled={submitting || stopped} className="sm:w-auto">
+            {submitting ? "Sending…" : "Send my answers"}
+          </Button>
+          <Button type="button" variant="outline" disabled={submitting || stopped} onClick={() => void save(true)}>
+            Save and finish later
+          </Button>
+        </div>
+        <p
+          role="status"
+          aria-live="polite"
+          data-testid="save-status"
+          className={cn("min-h-5 text-sm", saveStatus.kind === "error" ? "text-destructive" : "text-muted-foreground")}
+        >
+          {saveStatus.text}
+        </p>
+      </div>
+    </form>
+  );
+}
+
+function RatingQuestion({
+  id,
+  text,
+  allowDontKnow,
+  value,
+  missing,
+  onChange,
+}: {
+  id: string;
+  text: string;
+  allowDontKnow: boolean;
+  value: Answer | undefined;
+  missing: boolean;
+  onChange: (a: Answer) => void;
+}) {
+  const selected = value?.dontKnow ? "dk" : value?.rating ? String(value.rating) : "";
+  const options = [
+    ...SCALE.map((o) => ({ key: String(o.value), label: o.label, num: String(o.value) })),
+    ...(allowDontKnow ? [{ key: "dk", label: "Don't know", num: "" }] : []),
+  ];
+  return (
+    <fieldset
+      id={`q-${id}`}
+      tabIndex={-1}
+      aria-invalid={missing || undefined}
+      aria-describedby={missing ? `q-${id}-missing` : undefined}
+      className={cn(
+        "scroll-mt-6 space-y-3 rounded-xl border bg-card p-4 shadow-sm sm:p-5",
+        missing && "border-destructive ring-1 ring-destructive",
+      )}
+    >
+      <legend className="sr-only">{text}</legend>
+      <p aria-hidden="true" className="font-medium">
+        {text}
+      </p>
+      {missing ? (
+        <p id={`q-${id}-missing`} className="text-sm text-destructive">
+          Please choose an answer.
+        </p>
+      ) : null}
+      <div className="grid gap-2 sm:grid-cols-5 sm:gap-2">
+        {options.map((o) => (
+          <label
+            key={o.key}
+            className={cn(
+              "flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2.5 text-sm transition-colors",
+              "has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:checked]:border-primary has-[:checked]:bg-muted has-[:checked]:font-medium",
+              "sm:flex-col sm:gap-1 sm:px-2 sm:text-center",
+              o.key === "dk" && "sm:col-span-5 sm:flex-row sm:justify-center",
+            )}
+          >
+            <input
+              type="radio"
+              className="size-4 accent-primary"
+              name={`q-${id}`}
+              value={o.key}
+              checked={selected === o.key}
+              onChange={() => onChange(o.key === "dk" ? { dontKnow: true } : { rating: Number(o.key) })}
+            />
+            <span>{o.label}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}

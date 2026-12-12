@@ -48,7 +48,7 @@ test("invite people, send private links, remind and close", async ({ page }) => 
   expect(new Set(links).size).toBe(3);
   await page.goto(links[0]);
   await expect(page.getByText("Invite Co would like your views.")).toBeVisible();
-  await expect(page.getByTestId("survey-coming")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Send my answers" })).toBeVisible();
 
   // Copy links: someone added later gets a link shown once.
   await page.goto(`${base}/people`);
@@ -60,7 +60,7 @@ test("invite people, send private links, remind and close", async ({ page }) => 
   await expect(copied).toContainText(person("dee"));
   const copiedLink = (await copied.textContent())!.match(SURVEY_LINK)![0];
   await page.goto(copiedLink);
-  await expect(page.getByTestId("survey-coming")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Send my answers" })).toBeVisible();
 
   // Pretend ana has answered, then remind: only the other 3 get a reminder,
   // and the page says how many, never who.

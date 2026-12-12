@@ -14,11 +14,12 @@ Phase 3: Build V1. Stage 1 (foundation) done. Stage 2 (collect responses) in pro
 - Plan task 3 (issue #4): practitioner sign-in with email links, organization setup, org-scoped data access (Dec 12, 2026).
 - Plan task 4 (issue #5): bundled templates and assessment builder (Dec 12, 2026).
 - Plan task 5 (issue #6): invites, private links, open/close, close date, reminders (Dec 12, 2026).
+- Plan task 6 (issue #7): respondent survey pages with saved progress and one submission per link (Dec 12, 2026).
 - Leadership competency set: Claude's original draft approved by Kelly (Dec 12, 2026).
 - Decision: AI supports Claude and any OpenAI-compatible provider (e.g. DeepSeek), org's own key (Dec 11, 2026).
 
 ## Next
-- Plan task 6 (issue #7): respondent survey pages (the link page currently says the questions will appear there).
+- Plan task 7 (issue #8): scoring and the 5-response anonymity floor.
 
 ## Where we left off
-Task 5 pull request open, waiting for review.
+Task 6 pull request open, waiting for review.
