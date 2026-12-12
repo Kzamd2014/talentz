@@ -9,11 +9,13 @@
  * getResults, which withholds it). Comments have names and contact details
  * removed first.
  */
-import type { ActionPlanContent, AiThemesContent } from "@/db/schema";
+import type { ActionPlanContent, AiThemesContent, ChangePlanContent } from "@/db/schema";
+import { type ChangePlanInputs, MAX_CHANGE_ITEMS, needsWinningOver, validateChangePlan } from "@/lib/changes/plan";
+import { influenceWord, supportWord } from "@/lib/stakeholders/validate";
 import { MAX_ITEMS, validatePlan } from "@/lib/plan/draft";
 import type { CompetencyScore } from "@/lib/scoring/score";
 import { type AiClient, AiError, AI_TIMEOUT_MS, parseJson } from "./provider";
-import { redact } from "./redact";
+import { redact, redact as redactText } from "./redact";
 
 export type AiTheme = AiThemesContent["themes"][number];
 
@@ -135,6 +137,86 @@ export async function draftPlanWithAi(client: AiClient, input: PlanInput, timeou
   const answer = await ask(client, PLAN_SYSTEM, lines.join("\n"), PLAN_SCHEMA, timeoutMs);
   const items = isRecord(answer) && Array.isArray(answer.items) ? answer.items.slice(0, MAX_ITEMS) : [];
   const check = validatePlan({ items });
+  if (!check.ok || check.plan.items.length === 0) throw new AiError("The AI answer had no usable plan.");
+  return check.plan;
+}
+
+const CHANGE_PLAN_SCHEMA = {
+  type: "object",
+  properties: {
+    items: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          stage: { type: "string", enum: ["prepare", "launch", "sustain"] },
+          title: { type: "string" },
+          detail: { type: "string" },
+        },
+        required: ["stage", "title", "detail"],
+        additionalProperties: false,
+      },
+    },
+  },
+  required: ["items"],
+  additionalProperties: false,
+};
+
+const CHANGE_PLAN_SYSTEM = `You help an in-house organization development practitioner plan an organizational change.
+Write 6 to 10 actions, grouped into three stages: "prepare" (before go-live), "launch" (around go-live) and "sustain" (after go-live).
+Base them on the lowest readiness areas, what the comment themes say, the stakeholders with high influence and low support, and adoption measures that are behind target.
+For each action give:
+- stage: prepare, launch or sustain.
+- title: a short action, starting with a verb.
+- detail: two plain sentences: why (quote the figure, theme or stakeholder position) and a practical first step.
+Readiness scores are averages on a 1 to 5 scale. Stakeholders are described only by group and position on purpose; do not guess who they are. Write calmly and plainly, for leaders. No HR jargon.`;
+
+/**
+ * What the AI is told about a change. Readiness figures come from getResults;
+ * stakeholders appear only as their group and grid position, never their
+ * name, role or notes.
+ */
+const ROLE_WORDS = new Set(["the", "and", "head", "director", "manager", "lead", "chief", "officer", "senior", "team", "group", "vice", "president"]);
+
+export function changePlanPrompt(name: string, inputs: ChangePlanInputs): string {
+  const fmt = (n: number | null) => (n === null ? "none" : n.toFixed(2));
+  const r = inputs.readiness;
+  const focus = inputs.stakeholders.filter(needsWinningOver);
+  // Stakeholder names (and owners) are taken out of every free-text label, wherever they appear.
+  // The part before a comma or bracket is taken as the name ("Priya Shah, Sales director").
+  const names = [
+    ...new Set(
+      inputs.stakeholders
+        .flatMap((s) => [s.name, s.actionOwner ?? ""])
+        .flatMap((n) => (n.split(/[,(–—]| - /)[0] ?? "").toLowerCase().split(/[^\p{L}]+/u))
+        .filter((w) => w.length >= 3 && !ROLE_WORDS.has(w)),
+    ),
+  ];
+  const redact = (text: string) => redactText(text, names);
+  const lines = [
+    `Change: ${redact(name)}`,
+    inputs.goLiveDate ? `Go-live date: ${inputs.goLiveDate}` : "No go-live date set yet.",
+    r ? `Readiness by area (overall, all respondents, ${redact(r.round)} round):` : "No readiness round has 5 or more responses yet.",
+    ...(r?.dimensions ?? []).map((d) => `- ${d.name}: average ${fmt(d.score)}, target ${fmt(d.target)}`),
+    r?.themes.length ? "Comment themes (number of comments):" : "No comment themes.",
+    ...(r?.themes ?? []).map((t) => `- ${redact(t.name)} (${t.count})`),
+    focus.length ? "Stakeholders with high influence and low support:" : "No stakeholders with high influence and low support.",
+    ...focus.map(
+      (s, n) => `- Stakeholder ${n + 1}${s.group ? ` (group: ${redact(s.group)})` : ""}: ${influenceWord(s.influence).toLowerCase()} influence, ${supportWord(s.support).toLowerCase()}`,
+    ),
+    inputs.adoption.length ? "Adoption measures (latest value, target):" : "No adoption measures yet.",
+    ...inputs.adoption.map((m) => `- ${redact(m.name)}: latest ${m.latest ?? "none"}, target ${m.target ?? "none"}${m.unit ? ` (${redact(m.unit)})` : ""}`),
+  ];
+  return lines.join("\n");
+}
+
+/** An AI-drafted change plan, checked with the same rules as a practitioner's edits. */
+export async function draftChangePlanWithAi(client: AiClient, name: string, inputs: ChangePlanInputs, timeoutMs = AI_TIMEOUT_MS): Promise<ChangePlanContent> {
+  const answer = await ask(client, CHANGE_PLAN_SYSTEM, changePlanPrompt(name, inputs), CHANGE_PLAN_SCHEMA, timeoutMs);
+  const raw = isRecord(answer) && Array.isArray(answer.items) ? answer.items : [];
+  // Drop actions with no usable stage or title rather than the whole answer.
+  const items = raw.filter((i) => isRecord(i) && ["prepare", "launch", "sustain"].includes(String(i.stage)) && str(i.title, 200)).slice(0, MAX_CHANGE_ITEMS);
+  const check = validateChangePlan({ items });
   if (!check.ok || check.plan.items.length === 0) throw new AiError("The AI answer had no usable plan.");
   return check.plan;
 }

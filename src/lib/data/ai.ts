@@ -74,7 +74,7 @@ export async function loadAiSettings(db: Db, orgId: string): Promise<AiSettings 
 }
 
 /** The org's AI client, or null when AI is off. Tests pass their own client instead. */
-async function aiClient(db: Db, orgId: string, client?: AiClient): Promise<AiClient | null> {
+export async function aiClient(db: Db, orgId: string, client?: AiClient): Promise<AiClient | null> {
   if (client) return client;
   const settings = await loadAiSettings(db, orgId);
   return settings ? clientFor(settings) : null;

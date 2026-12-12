@@ -7,6 +7,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { and, asc, eq } from "drizzle-orm";
 import { createAssessment } from "../lib/data/builder";
 import { createMeasure, recordValues } from "../lib/data/adoption";
+import { getChangePlan, saveChangePlan } from "../lib/data/change-plan";
 import { attachAssessment, createChange } from "../lib/data/changes";
 import { createStakeholder, updateStakeholder } from "../lib/data/stakeholders";
 import { getPlan, savePlan } from "../lib/data/plan";
@@ -211,5 +212,9 @@ export async function loadSampleChange(
     if (!measureId) throw new Error("Could not add a sample adoption measure.");
     await recordValues(db, orgId, changeId, measureId, values);
   }
+
+  // Save the drafted change plan so it shows in the change report.
+  const plan = await getChangePlan(db, orgId, changeId);
+  if (plan) await saveChangePlan(db, orgId, changeId, plan.plan);
   return changeId;
 }
