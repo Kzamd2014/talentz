@@ -1,0 +1,179 @@
+"use client";
+
+import { useRef, useState, useTransition } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { LIMITS, MAX_ITEMS, type PlanItem } from "@/lib/plan/draft";
+import { resetPlanAction, savePlanAction } from "./actions";
+
+type Row = PlanItem & { key: number };
+
+export function PlanEditor({ assessmentId, initial, saved }: { assessmentId: string; initial: PlanItem[]; saved: boolean }) {
+  const nextKey = useRef(initial.length);
+  const [rows, setRows] = useState<Row[]>(initial.map((item, key) => ({ ...item, key })));
+  const [status, setStatus] = useState<{ kind: "idle" | "ok" | "error"; text: string }>({ kind: "idle", text: "" });
+  const [dirty, setDirty] = useState(false);
+  const [pending, start] = useTransition();
+  const [confirming, setConfirming] = useState(false);
+
+  const change = (next: Row[]) => {
+    setRows(next);
+    setDirty(true);
+    setStatus({ kind: "idle", text: "" });
+  };
+  const update = (key: number, patch: Partial<PlanItem>) => change(rows.map((r) => (r.key === key ? { ...r, ...patch } : r)));
+  const move = (index: number, by: -1 | 1) => {
+    const next = [...rows];
+    [next[index], next[index + by]] = [next[index + by], next[index]];
+    change(next);
+    // Keep keyboard focus on the same button after the move.
+    requestAnimationFrame(() => document.getElementById(`move-${by === -1 ? "up" : "down"}-${next[index + by].key}`)?.focus());
+  };
+  const add = () => {
+    const key = nextKey.current++;
+    change([...rows, { key, title: "" }]);
+    requestAnimationFrame(() => document.getElementById(`title-${key}`)?.focus());
+  };
+
+  const save = () =>
+    start(async () => {
+      const result = await savePlanAction(assessmentId, { items: rows.map((r) => ({ title: r.title, detail: r.detail, owner: r.owner, due: r.due })) });
+      if (result.ok) {
+        setDirty(false);
+        setStatus({ kind: "ok", text: "Plan saved. It now appears at the end of the report." });
+      } else setStatus({ kind: "error", text: result.error ?? "The plan couldn't be saved." });
+    });
+
+  const reset = () =>
+    start(async () => {
+      const result = await resetPlanAction(assessmentId);
+      if (result.ok) window.location.reload();
+      else setStatus({ kind: "error", text: result.error ?? "Couldn't start over." });
+    });
+
+  return (
+    <div className="space-y-4">
+      {rows.length === 0 ? (
+        <p className="rounded-xl border p-4 text-sm text-muted-foreground">No priorities yet. Add one below.</p>
+      ) : null}
+      <ol className="space-y-4" aria-label="Priorities">
+        {rows.map((r, i) => (
+          <li key={r.key} className="space-y-3 rounded-xl border bg-card p-4 shadow-sm sm:p-5" data-testid="plan-item">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-sm font-medium text-muted-foreground">Priority {i + 1}</span>
+              <div className="flex gap-2">
+                <Button
+                  id={`move-up-${r.key}`}
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={i === 0}
+                  onClick={() => move(i, -1)}
+                  aria-label={`Move priority ${i + 1} up`}
+                >
+                  Up
+                </Button>
+                <Button
+                  id={`move-down-${r.key}`}
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={i === rows.length - 1}
+                  onClick={() => move(i, 1)}
+                  aria-label={`Move priority ${i + 1} down`}
+                >
+                  Down
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => change(rows.filter((x) => x.key !== r.key))}
+                  aria-label={`Remove priority ${i + 1}`}
+                >
+                  Remove
+                </Button>
+              </div>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor={`title-${r.key}`}>Priority</Label>
+              <Input
+                id={`title-${r.key}`}
+                value={r.title}
+                maxLength={LIMITS.title}
+                onChange={(e) => update(r.key, { title: e.target.value })}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor={`detail-${r.key}`}>Details</Label>
+              <Textarea
+                id={`detail-${r.key}`}
+                rows={3}
+                value={r.detail ?? ""}
+                maxLength={LIMITS.detail}
+                onChange={(e) => update(r.key, { detail: e.target.value })}
+              />
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor={`owner-${r.key}`}>Who (optional)</Label>
+                <Input
+                  id={`owner-${r.key}`}
+                  value={r.owner ?? ""}
+                  maxLength={LIMITS.owner}
+                  onChange={(e) => update(r.key, { owner: e.target.value })}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor={`due-${r.key}`}>By when (optional)</Label>
+                <Input
+                  id={`due-${r.key}`}
+                  value={r.due ?? ""}
+                  maxLength={LIMITS.due}
+                  placeholder="e.g. end of March"
+                  onChange={(e) => update(r.key, { due: e.target.value })}
+                />
+              </div>
+            </div>
+          </li>
+        ))}
+      </ol>
+
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="button" variant="outline" onClick={add} disabled={rows.length >= MAX_ITEMS}>
+          Add a priority
+        </Button>
+        <Button type="button" onClick={save} disabled={pending}>
+          {pending ? "Saving…" : "Save plan"}
+        </Button>
+        {saved && !confirming ? (
+          <Button type="button" variant="ghost" onClick={() => setConfirming(true)} disabled={pending}>
+            Start over from the suggestions
+          </Button>
+        ) : null}
+        {confirming ? (
+          <span className="flex flex-wrap items-center gap-2 text-sm">
+            This deletes your saved plan.
+            <Button type="button" variant="destructive" size="sm" onClick={reset} disabled={pending}>
+              Delete and start over
+            </Button>
+            <Button type="button" variant="ghost" size="sm" onClick={() => setConfirming(false)}>
+              Keep my plan
+            </Button>
+          </span>
+        ) : null}
+        {dirty ? <span className="text-sm text-muted-foreground">Unsaved changes</span> : null}
+      </div>
+      <p
+        role="status"
+        aria-live="polite"
+        data-testid="plan-status"
+        className={status.kind === "error" ? "text-sm text-destructive" : "text-sm text-muted-foreground"}
+      >
+        {status.text}
+      </p>
+    </div>
+  );
+}

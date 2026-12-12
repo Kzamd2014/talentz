@@ -8,6 +8,7 @@ All notable changes to Talentz. Updated on every merge.
 - Spec and plan: V1 AI supports Claude and any OpenAI-compatible provider (e.g. DeepSeek).
 
 ### Added
+- Action plan without AI: a draft of priorities from the largest gaps (with the templates' suggestions) and the biggest comment themes, which the practitioner edits, reorders, adds to and saves; the saved plan appears in the report (plan task 10).
 - Comment themes without AI: open comments grouped by keyword into themes with counts, matched words and example comments, plus a full list of comments by question, only once 5 people have answered (plan task 9).
 - Results page: overview, scores by competency or theme with targets, how people answered, gap analysis (largest first), scores by statement and group breakdowns, with a table view for every chart. Locked with a plain explanation until 5 responses (plan task 8).
 - Scoring and the anonymity floor: means, rating counts and gaps per statement and per competency or theme, "Don't know" left out; results, comments and group breakdowns are withheld on the server under 5 responses, including groups that could be worked out by subtraction (plan task 7).
