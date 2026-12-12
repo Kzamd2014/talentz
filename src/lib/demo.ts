@@ -7,5 +7,7 @@
 export const DEMO_EMAIL_DOMAIN = "demo.talentz.invalid";
 export const DEMO_HOURS = 24;
 
-export const isDemo = () => process.env.DEMO_MODE === "on";
+/** On for "on", "true", "yes" or "1", in any case and with stray spaces or quotes. */
+export const isDemo = () =>
+  ["on", "true", "yes", "1"].includes((process.env.DEMO_MODE ?? "").trim().replace(/^["']|["']$/g, "").toLowerCase());
 export const isDemoEmail = (email: string) => email.endsWith(`@${DEMO_EMAIL_DOMAIN}`);
