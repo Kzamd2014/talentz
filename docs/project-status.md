@@ -3,7 +3,7 @@
 Updated at the end of every session.
 
 ## Current phase
-Phase 3: Build V1. All four stages done (foundation, collect responses, results and report, rerun, AI and launch). Version 1.0.0 released.
+Phase 4: Build V2 (change management toolkit, docs/v2-plan.md). V1 1.0.0 released.
 
 ## Done
 - Phase 1 plan and V1 decisions (Dec 11, 2026).
@@ -27,15 +27,16 @@ Phase 3: Build V1. All four stages done (foundation, collect responses, results 
 - Visual design: evergreen and brass theme approved by Kelly and applied to every page (Dec 12, 2026).
 - Leadership competency set: Claude's original draft approved by Kelly (Dec 12, 2026).
 - Claude Code setup for contributors: hooks, deny rules, MCP servers, plugins, subagents, GitHub Action and draft routines (docs/claude-code.md) (Dec 12, 2026).
+- V2 task 1 (issue #43): V1 audit leftovers closed: server action tests, 4-vs-5 rerun and AI-below-floor tests, CI check that the floor suites ran, results frozen at close (Dec 12, 2026).
 - Decision: AI supports Claude and any OpenAI-compatible provider (e.g. DeepSeek), org's own key (Dec 11, 2026).
 
 ## Next
-- V2 (change management toolkit) planned: docs/v2-plan.md, 12 tasks as GitHub issues labelled v2. Kelly: add SMTP settings in Vercel so email sign-in works on the live site.
+- V2 task 2 (issue #44): invite colleagues. Live-site email works (Kelly set up SMTP, Dec 12).
 - Kelly: the one-time Claude Code steps in docs/claude-code.md (trust the folder, install 3 plugins, sign in to Neon and Vercel, run /install-github-app).
 - Kelly: try the Deploy button on a fresh Vercel account, have a colleague follow the README setup guide, and run a first-time practitioner walkthrough.
 - Validate with real OD practitioners.
 
 ## Where we left off
-Code audit (Dec 2026): anonymity floor, auth and org scoping, tests and docs reviewed. Fixed: statements with fewer than 5 ratings are now hidden (fix/item-level-floor), private AI API addresses are refused (fix/ai-private-urls), stale docs and one pulse statement reworded. Still open: tests for server actions, the 4-vs-5 rerun and AI-below-floor checks, a CI check that the database floor suites ran, and optionally freezing results at close.
+Code audit (Dec 2026): anonymity floor, auth and org scoping, tests and docs reviewed. Fixed: statements with fewer than 5 ratings are now hidden (fix/item-level-floor), private AI API addresses are refused (fix/ai-private-urls), stale docs and one pulse statement reworded. All audit items are now closed (V2 task 1).
 
 Version 1.0.0 released (Dec 12, 2026). The public demo works (the Vercel setting must be named DEMO_MODE in capitals).

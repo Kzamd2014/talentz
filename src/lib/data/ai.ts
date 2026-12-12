@@ -14,7 +14,7 @@ import { namesFromEmails } from "@/lib/ai/redact";
 import { type AiSettingsInput, validateAiSettings } from "@/lib/ai/settings";
 import { type AiTheme, draftPlanWithAi, writeThemes } from "@/lib/ai/write";
 import { getPlan } from "./plan";
-import { getResults } from "./results";
+import { getResults, passesFloor } from "./results";
 
 /** What the settings page may show. Never includes the key. */
 export type AiSettingsView = { provider: AiProvider | null; baseUrl: string | null; model: string | null; hasKey: boolean };
@@ -82,6 +82,8 @@ async function aiClient(db: Db, orgId: string, client?: AiClient): Promise<AiCli
 
 /** Saved AI themes, if they were written from the current set of responses. */
 export async function getAiThemes(db: Db, orgId: string, assessmentId: string, responses: number): Promise<AiTheme[] | null> {
+  // Belt and braces: themes are only written above the floor, but never show any below it.
+  if (!passesFloor(responses)) return null;
   const [row] = await db
     .select({ content: aiThemes.content, responses: aiThemes.responses })
     .from(aiThemes)

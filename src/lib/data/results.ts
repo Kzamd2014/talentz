@@ -9,10 +9,13 @@
  *   when doing so can't expose a smaller set by subtraction (groupsToShow).
  * - Comments are returned only with the overall results, never per group,
  *   and sorted by text so their order says nothing about who wrote them.
+ * - Once an assessment stops taking answers (closed, or its close date has
+ *   passed), its results are frozen: the first read stores a snapshot and
+ *   every later read returns it, with `frozenAt`. Reopening clears it.
  */
-import { and, asc, count, eq } from "drizzle-orm";
+import { and, asc, count, eq, isNull } from "drizzle-orm";
 import type { Db } from "@/db";
-import { answer, assessment, competency, item, response, template } from "@/db/schema";
+import { answer, assessment, competency, type FrozenResults, item, response, template } from "@/db/schema";
 import {
   ANONYMITY_FLOOR,
   groupsToShow,
@@ -29,9 +32,18 @@ export type Comment = { itemId: string; question: string; text: string };
 
 export type Results =
   | { state: "not-found" }
-  | { state: "locked"; name: string; responses: number; needed: number }
+  | {
+      state: "locked";
+      name: string;
+      responses: number;
+      needed: number;
+      /** When the results were frozen (ISO time). Only present once frozen. */
+      frozenAt?: string;
+    }
   | {
       state: "ready";
+      /** When the results were frozen (ISO time). Only present once frozen. */
+      frozenAt?: string;
       name: string;
       /** What the template calls its sections: "competency", "theme", or "section" for a blank start. */
       sectionLabel: "competency" | "theme" | "section";
@@ -47,13 +59,65 @@ export type Results =
 /** The single guard: true only when a set of responses may be shown. */
 export const passesFloor = (responses: number) => responses >= ANONYMITY_FLOOR;
 
+/** Bump when the shape of Results changes, so older snapshots are taken again. */
+export const RESULTS_VERSION = 1;
+
+type Owned = { id: string; name: string; kind: "competency" | "pulse" | null };
+type Shown = Exclude<Results, { state: "not-found" }>;
+
 export async function getResults(db: Db, orgId: string, assessmentId: string): Promise<Results> {
   const [owned] = await db
-    .select({ id: assessment.id, name: assessment.name, kind: template.kind })
+    .select({
+      id: assessment.id,
+      name: assessment.name,
+      kind: template.kind,
+      status: assessment.status,
+      closeAt: assessment.closeAt,
+      frozenAt: assessment.resultsFrozenAt,
+      frozen: assessment.frozenResults,
+    })
     .from(assessment)
     .leftJoin(template, eq(template.id, assessment.templateId))
     .where(and(eq(assessment.orgId, orgId), eq(assessment.id, assessmentId)));
   if (!owned) return { state: "not-found" };
+
+  const now = new Date();
+  const finished = owned.status === "closed" || (owned.status === "open" && owned.closeAt !== null && owned.closeAt <= now);
+  if (!finished) return computeResults(db, owned);
+
+  // The name is the practitioner's label and may be changed; the figures may not.
+  if (owned.frozen?.version === RESULTS_VERSION && owned.frozenAt) {
+    return { ...(owned.frozen.results as Shown), name: owned.name, frozenAt: owned.frozenAt.toISOString() };
+  }
+  const results = await computeResults(db, owned);
+  // A close date that passed counts from that date; a manual close from now.
+  const frozenAt = owned.frozenAt ?? (owned.status === "open" && owned.closeAt ? owned.closeAt : now);
+  const snapshot: FrozenResults = { version: RESULTS_VERSION, results };
+  // Only the first reader stores it, so two at once can't disagree.
+  const [stored] = await db
+    .update(assessment)
+    .set({ frozenResults: snapshot, resultsFrozenAt: frozenAt })
+    .where(
+      owned.frozenAt
+        ? and(eq(assessment.id, owned.id), eq(assessment.resultsFrozenAt, owned.frozenAt))
+        : and(eq(assessment.id, owned.id), isNull(assessment.resultsFrozenAt)),
+    )
+    .returning({ id: assessment.id });
+  if (!stored) return getResults(db, orgId, assessmentId);
+  return { ...results, frozenAt: frozenAt.toISOString() };
+}
+
+/** Clear a snapshot, for reopening. Callers have already checked the organization. */
+export async function unfreezeResults(db: Db, assessmentId: string) {
+  await db
+    .update(assessment)
+    .set({ frozenResults: null, resultsFrozenAt: null })
+    .where(eq(assessment.id, assessmentId));
+}
+
+/** Results from the responses as they are now. */
+async function computeResults(db: Db, owned: Owned): Promise<Shown> {
+  const assessmentId = owned.id;
 
   const [{ total }] = await db.select({ total: count() }).from(response).where(eq(response.assessmentId, assessmentId));
   if (!passesFloor(total)) return { state: "locked", name: owned.name, responses: total, needed: ANONYMITY_FLOOR };

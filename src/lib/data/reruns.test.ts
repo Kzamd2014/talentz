@@ -119,4 +119,28 @@ describe.skipIf(!hasDb)("reruns and comparison (database)", () => {
     await addResponses(third.id, 3, 5);
     expect(await getComparison(db, orgA, third.id)).toEqual({ state: "withheld", round: 2 });
   });
+  it("withholds the comparison when either round has 4 responses and the other 5", async () => {
+    // Earlier round 4, later round 5.
+    const a1 = await openPulse();
+    await addResponses(a1, 4, 2);
+    const a2 = await createRerun(db, orgA, a1);
+    if (!a2.ok) throw new Error(a2.reason);
+    await db.update(assessment).set({ status: "open" }).where(eq(assessment.id, a2.id));
+    await addResponses(a2.id, 5, 4);
+    const first = await getComparison(db, orgA, a2.id);
+    expect(first).toEqual({ state: "withheld", round: 1 });
+
+    // Earlier round 5, later round 4.
+    const b1 = await openPulse();
+    await addResponses(b1, 5, 2);
+    const b2 = await createRerun(db, orgA, b1);
+    if (!b2.ok) throw new Error(b2.reason);
+    await db.update(assessment).set({ status: "open" }).where(eq(assessment.id, b2.id));
+    await addResponses(b2.id, 4, 4);
+    const second = await getComparison(db, orgA, b2.id);
+    expect(second).toEqual({ state: "withheld", round: 1 });
+
+    // No score from either side leaks in the withheld result.
+    for (const c of [first, second]) expect(JSON.stringify(c)).not.toMatch(/before|after|change|2|4\./);
+  });
 });

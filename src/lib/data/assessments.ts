@@ -3,9 +3,10 @@
  * and only ever reads or changes rows in that organization. Pages and actions
  * get the id from requirePractitioner(), never from the browser.
  */
-import { and, asc, count, desc, eq, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, getTableColumns, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import { assessment, item } from "@/db/schema";
+import { getResults, unfreezeResults } from "./results";
 
 export async function listAssessments(db: Db, orgId: string) {
   return db
@@ -24,10 +25,14 @@ export async function listAssessments(db: Db, orgId: string) {
     .orderBy(desc(assessment.createdAt), asc(assessment.name));
 }
 
+// The frozen results snapshot is read only through getResults, never with the assessment.
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+const { frozenResults: _frozen, ...assessmentColumns } = getTableColumns(assessment);
+
 /** One assessment, or null if it doesn't exist in this organization. */
 export async function getAssessment(db: Db, orgId: string, id: string) {
   const [row] = await db
-    .select()
+    .select(assessmentColumns)
     .from(assessment)
     .where(and(eq(assessment.orgId, orgId), eq(assessment.id, id)));
   return row ?? null;
@@ -87,20 +92,28 @@ export async function changeAssessmentStatus(
   if (change === "close") {
     if (a.status !== "open") return "not-allowed";
     await db.update(assessment).set({ status: "closed" }).where(eq(assessment.id, id));
+    // Freeze the results now, so the report can't change until it is reopened.
+    await getResults(db, orgId, id);
     return "ok";
   }
   if (a.status !== "closed" && !(a.status === "open" && a.closeAt && a.closeAt <= new Date())) return "not-allowed";
   const closeAt = a.closeAt && a.closeAt <= new Date() ? null : a.closeAt;
   await db.update(assessment).set({ status: "open", closeAt }).where(eq(assessment.id, id));
+  await unfreezeResults(db, id);
   return "ok";
 }
 
-/** Set or clear the close date. Returns false if not in this organization. */
+/**
+ * Set or clear the close date. Returns false if not in this organization.
+ * On an open assessment this takes it back from a passed close date, so any
+ * results frozen when that date passed are cleared (as reopening does).
+ */
 export async function setCloseDate(db: Db, orgId: string, id: string, closeAt: Date | null) {
   const updated = await db
     .update(assessment)
     .set({ closeAt })
     .where(and(eq(assessment.orgId, orgId), eq(assessment.id, id)))
-    .returning({ id: assessment.id });
+    .returning({ id: assessment.id, status: assessment.status });
+  if (updated[0]?.status === "open") await unfreezeResults(db, id);
   return updated.length > 0;
 }

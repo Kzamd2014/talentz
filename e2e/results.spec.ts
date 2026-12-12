@@ -192,3 +192,27 @@ test("run again as a new round and see the change", async ({ page }) => {
   await page.goto("/dashboard");
   await expect(page.getByText("Round 2")).toBeVisible();
 });
+
+test("closing freezes the report until it is reopened", async ({ page }) => {
+  const id = await newPulse(page);
+  await page.goto(`/dashboard/assessments/${id}`);
+  await page.getByRole("button", { name: "Open for answers" }).click();
+  await expect(page.getByTestId("status-text")).toHaveText("Open. People with a link can answer.");
+  await addResponses(id, Array.from({ length: 5 }, () => ({ rating: 4, group: null })));
+
+  await page.getByRole("button", { name: "Close now" }).click();
+  await expect(page.getByTestId("status-text")).toContainText("Closed.");
+  // A late change to the database doesn't move a report already shown.
+  await addResponses(id, [{ rating: 1, group: null }]);
+  await page.goto(`/dashboard/assessments/${id}/results`);
+  await expect(page.getByTestId("results-frozen")).toContainText("Results frozen on");
+  await expect(page.getByTestId("report-summary")).toContainText("5 people");
+  await expectAccessible(page);
+
+  await page.goto(`/dashboard/assessments/${id}`);
+  await page.getByRole("button", { name: "Reopen" }).click();
+  await expect(page.getByTestId("status-text")).toHaveText("Open. People with a link can answer.");
+  await page.goto(`/dashboard/assessments/${id}/results`);
+  await expect(page.getByTestId("report-summary")).toContainText("6 people");
+  await expect(page.getByTestId("results-frozen")).toHaveCount(0);
+});
