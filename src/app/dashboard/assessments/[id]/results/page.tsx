@@ -16,6 +16,9 @@ import type { Theme } from "@/lib/themes/keywords";
 import { AiThemesButton } from "./ai-themes-button";
 import { DistributionChart, ScoreChart } from "./charts";
 import { PrintButton } from "./print-button";
+import { GapChart } from "@/components/report/gap-chart";
+import { ScoreDial } from "@/components/report/score-dial";
+import { reportSummary } from "@/lib/report/summary";
 
 export const metadata: Metadata = { title: "Results · Talentz" };
 
@@ -74,24 +77,47 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
   const shownGroups = groups.filter((g) => g.shown);
   const hiddenGroups = groups.filter((g) => !g.shown);
   const itemText = new Map(results.items.map((i) => [i.id, i.text]));
+  const comparisonRound = comparison.state === "ready" ? comparison.round : null;
+  const summary = reportSummary({
+    responses: results.responses,
+    overall: scores.overall.mean,
+    competencies: comps,
+    label,
+    change: comparison.state === "ready" ? { by: comparison.overall.change, round: comparison.round } : null,
+  });
 
   return (
     <div className="space-y-10">
-      <header className="space-y-2">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="space-y-1">
-            <p className="text-sm font-medium text-muted-foreground" data-testid="report-org">
-              {practitioner.orgName}
+      <header className="print-keep rounded-2xl bg-ink px-6 py-7 text-white sm:px-9 sm:py-9 print:rounded-none print:border-t-4 print:border-brass print:bg-white print:px-0 print:text-foreground">
+        <div className="flex flex-wrap items-start justify-between gap-6">
+          <div className="max-w-2xl min-w-0 flex-1 space-y-3">
+            <p className="text-sm text-[#9fc2ba] print:text-muted-foreground">
+              <span data-testid="report-org">{practitioner.orgName}</span>
+              {comparisonRound ? `, round ${comparisonRound + 1}` : null}
             </p>
-            <h1 className="text-3xl font-semibold">Results: {results.name}</h1>
+            <h1 className="text-3xl leading-tight font-medium sm:text-4xl">{results.name}</h1>
+            <p className="leading-relaxed text-[#c9dad6] sm:text-lg print:text-foreground" data-testid="report-summary">
+              {summary.map((part, n) =>
+                part.strong ? (
+                  <strong key={n} className="font-semibold text-white print:text-foreground">
+                    {part.text}
+                  </strong>
+                ) : (
+                  <span key={n}>{part.text}</span>
+                ),
+              )}
+            </p>
           </div>
-          <PrintButton />
+          <div className="flex flex-col items-end gap-4">
+            {scores.overall.mean !== null ? <ScoreDial score={scores.overall.mean} className="size-36 sm:size-44" /> : null}
+            <PrintButton />
+          </div>
         </div>
-        <p className="text-sm text-muted-foreground">
-          Based on {plural(results.responses, "response", "responses")}. Scores are averages on a 1 to 5 scale, where 5
-          is &ldquo;Strongly agree&rdquo;. &ldquo;Don&apos;t know&rdquo; answers are left out of scores.
-        </p>
       </header>
+      <p className="text-sm text-muted-foreground">
+        Scores are averages on a 1 to 5 scale, where 5 is &ldquo;Strongly agree&rdquo;. &ldquo;Don&apos;t know&rdquo;
+        answers are left out of scores.
+      </p>
 
       <section aria-labelledby="overview-heading" className="space-y-4">
         <h2 id="overview-heading" className="text-xl font-semibold">
@@ -146,6 +172,11 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
             <p className="text-sm text-muted-foreground">
               Gap is the target minus the score, largest first. A positive gap means the score is below target.
             </p>
+            <div className="print-keep rounded-xl border bg-card p-5 shadow-sm sm:p-6">
+              <GapChart
+                rows={gaps.map((c) => ({ name: c.name, score: c.mean!, target: c.target! }))}
+              />
+            </div>
             <div className="overflow-x-auto rounded-xl border bg-card shadow-sm">
               <table className="w-full text-sm" data-testid="gap-table">
                 <caption className="sr-only">Gap analysis, largest gap first</caption>
