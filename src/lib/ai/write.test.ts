@@ -200,20 +200,21 @@ describe("draftChangePlanWithAi", () => {
     const { client, completeJson } = stub({
       items: [
         { stage: "sustain", title: "Measure again", detail: "After go-live." },
-        { stage: "prepare", title: "Meet the sales group", detail: "Very high influence." },
+        { stage: "prepare", title: "Meet Stakeholder 1", detail: "Very high influence." },
         { stage: "sometime", title: "Dropped", detail: "x" },
       ],
     });
     const plan = await draftChangePlanWithAi(client, "New rota", changeInputs);
-    expect(plan.items.map((i) => [i.stage, i.title])).toEqual([
-      ["prepare", "Meet the sales group"],
-      ["sustain", "Measure again"],
+    // The action about a stakeholder is marked, so the report can leave it out with the map.
+    expect(plan.items.map((i) => [i.stage, i.title, i.stakeholder ?? false])).toEqual([
+      ["prepare", "Meet Stakeholder 1", true],
+      ["sustain", "Measure again", false],
     ]);
     const sent = completeJson.mock.calls[0][0].prompt;
     expect(sent).toContain("- Capacity: average 2.40, target 3.50");
-    expect(sent).toContain("- Stakeholder 1 (group: Sales): very high influence, resisting");
+    expect(sent).toContain("- Stakeholder 1: very high influence, resisting");
     expect(sent).toContain("- Teams using the rota: latest 41, target 80 (%)");
-    for (const secret of ["Priya", "Shah", "director", "Lunch", "Kim", "Head of Ops"]) expect(sent).not.toContain(secret);
+    for (const secret of ["Priya", "Shah", "director", "Lunch", "Kim", "Head of Ops", "Sales"]) expect(sent).not.toContain(secret);
 
     await expect(draftChangePlanWithAi(stub({ items: [{ stage: "later", title: "x" }] }).client, "New rota", changeInputs)).rejects.toThrow("no usable plan");
   });
@@ -222,12 +223,11 @@ describe("draftChangePlanWithAi", () => {
     const { client, completeJson } = stub({ items: [{ stage: "prepare", title: "Meet early" }] });
     const inputs = {
       ...changeInputs,
-      stakeholders: [{ ...changeInputs.stakeholders[0], group: "Priya's reports" }],
       adoption: [{ name: "kim's dashboard logins", unit: null, target: 10, latest: 2 }],
     };
     await draftChangePlanWithAi(client, "Shah rota", inputs);
     const sent = completeJson.mock.calls[0][0].prompt;
-    expect(sent).toContain("Stakeholder 1 (group: [name]'s reports)");
+    expect(sent).toContain("[name]'s dashboard logins");
     for (const secret of ["Priya", "Shah", "kim"]) expect(sent).not.toContain(secret);
   });
 });

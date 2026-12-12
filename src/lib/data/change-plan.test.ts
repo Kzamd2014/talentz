@@ -99,7 +99,8 @@ describe.skipIf(!hasDb)("change plans (database)", () => {
     expect(result).toEqual({ ok: true, plan: { items: [{ stage: "prepare", title: "Talk with the sales group", detail: "Influence is very high." }] } });
     const sent = completeJson.mock.calls[0][0].prompt;
     expect(sent).toContain("Readiness by area (overall, all respondents, Baseline round):");
-    expect(sent).toContain("- Stakeholder 1 (group: Sales): very high influence, resisting");
+    expect(sent).toContain("- Stakeholder 1: very high influence, resisting");
+    expect(sent).not.toContain("Sales");
     for (const secret of ["Priya", "Shah", "unhappy", "Lunch", "Kim", "More training before the switch", "Ops"]) {
       expect(sent).not.toContain(secret);
     }

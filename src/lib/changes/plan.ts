@@ -72,6 +72,7 @@ export function draftChangePlan(inputs: ChangePlanInputs): ChangePlanContent {
       title: `Win support from ${s.name}`,
       detail: s.action ? `${where} Planned: ${s.action}` : `${where} Meet one to one to hear their concerns and agree what would help.`,
       ...(s.actionOwner ? { owner: s.actionOwner } : {}),
+      stakeholder: true,
     });
   }
 
@@ -134,6 +135,7 @@ export function validateChangePlan(input: unknown): ChangePlanCheck {
     if (detail) item.detail = detail;
     if (owner) item.owner = owner;
     if (due) item.due = due;
+    if (r.stakeholder === true) item.stakeholder = true;
     items.push(item);
   }
   items.sort((a, b) => STAGES.indexOf(a.stage) - STAGES.indexOf(b.stage));

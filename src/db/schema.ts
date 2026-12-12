@@ -249,6 +249,8 @@ export const change = pgTable("change", {
   description: text("description"),
   startDate: date("start_date").notNull(),
   goLiveDate: date("go_live_date"),
+  /** The change report leaves the private stakeholder map out unless the practitioner turns this on. */
+  reportShowsMap: boolean("report_shows_map").notNull().default(false),
   createdAt: createdAt(),
 });
 
@@ -494,7 +496,8 @@ export const actionPlan = pgTable("action_plan", {
 export type ChangePlanStage = "prepare" | "launch" | "sustain";
 
 export type ChangePlanContent = {
-  items: { stage: ChangePlanStage; title: string; detail?: string; owner?: string; due?: string }[];
+  /** stakeholder marks an action about someone on the private stakeholder map; the change report leaves it out unless the map is included. */
+  items: { stage: ChangePlanStage; title: string; detail?: string; owner?: string; due?: string; stakeholder?: boolean }[];
 };
 
 /** The plan for a change: actions by stage, drafted from its data and edited by the practitioner. */
