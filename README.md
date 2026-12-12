@@ -6,7 +6,7 @@ Talentz helps in-house OD and talent teams in mid-sized organizations diagnose t
 
 **Try it:** a live demo is at <https://talentz-orcin.vercel.app>. Click **Try the demo** to get your own sample organization, no email needed.
 
-> **Status:** Version 1.0 is out. Version 2, a lean change management toolkit, is being built: the first two stages are done (see below). See [docs/project-status.md](docs/project-status.md).
+> **Status:** Version 1.0 is out. Version 2, a lean change management toolkit, is built and in its final checks (see below). See [docs/project-status.md](docs/project-status.md).
 
 ## What it does
 
@@ -26,9 +26,25 @@ Talentz helps in-house OD and talent teams in mid-sized organizations diagnose t
 - **Changes.** Group the assessments for one initiative (a new system, a restructure) under a change with a start and go-live date. Label each round (Baseline, Mid-point, After go-live) and see them on one timeline.
 - **Change readiness.** A new change readiness survey (19 statements in 5 themes) and a **Readiness** view: overall readiness (Ready, Getting there or Not ready yet), the weakest areas first, readiness by group, and how it moved between rounds.
 - **More AI choices.** AI settings now offer Claude, ChatGPT, Gemini and DeepSeek by name (or any other OpenAI-compatible service). Pick one and paste your organization's key. AI stays optional.
-- **Sample change.** Sample data and the demo include a sample change, "New scheduling system", with two rounds so you can see the Readiness view in action.
+- **Stakeholder map.** Place the people and roles who can make or break a change on an influence and support grid, note what you plan to do with each, and see who has moved. Only practitioners see it.
+- **Adoption tracking.** Record a few measures over time (typed in or pasted from a spreadsheet) and see them against a target, with readiness rounds marked on the chart.
+- **Change plan.** A Prepare, Launch and Sustain plan drafted from readiness, comment themes, the stakeholder map and adoption, which you edit and save. Optional AI can draft it too, without seeing anyone's name.
+- **Change report.** One printable report for leaders: readiness over time, adoption against targets and the plan. The stakeholder map stays out unless you include it.
+- **Sample change.** Sample data and the demo include a sample change, "New scheduling system", with two readiness rounds, a stakeholder map, two adoption measures and a saved plan.
 
 The full product spec is in [docs/spec.md](docs/spec.md).
+
+## Running a change
+
+A short walkthrough for a change such as a new system or a restructure. In the demo, open **New scheduling system (sample)** on the dashboard to see each step already filled in.
+
+1. **Create the change.** On the dashboard, choose **New change project** and give it a name, a start date and, if you know it, a go-live date.
+2. **Run a baseline readiness round.** On the change page, choose **New assessment for this change**, pick the **Change readiness** template and label the round "Baseline". Send the private links. Results show once at least 5 people have answered.
+3. **Map your stakeholders.** Open **Stakeholder map** and add the people or roles who matter most, with how much influence they have and where they stand today. The map is private to practitioners.
+4. **Pick adoption measures.** Open **Adoption** and add two or three measures with a target, such as the share of teams using the new process. Add values as they come in.
+5. **Draft the plan.** Open **Change plan**. Talentz drafts actions for before, around and after go-live from what you have so far. Edit it and save.
+6. **Measure again.** Run a "Mid-point" or "After go-live" round the same way. The **Readiness** view shows how each area moved between rounds.
+7. **Share the report.** Open **Change report** and choose **Save as PDF**. The stakeholder map, and plan actions about the people on it, stay out unless you include the map.
 
 ## Set up your own Talentz
 
@@ -87,7 +103,7 @@ Talentz works fully without AI. To have AI write comment themes and draft action
 
 ### Public demo
 
-Setting `DEMO_MODE=on` turns a site into a public demo: visitors get a **Try the demo** button that gives each of them their own organization with sample data, without an email. Survey emails and AI settings are turned off, and demo data is deleted after a day. Don't turn this on for your real install.
+Setting `DEMO_MODE=on` turns a site into a public demo: visitors get a **Try the demo** button that gives each of them their own organization with sample data, without an email. Survey emails, colleague invites and AI settings are turned off, and demo data is deleted after a day. Don't turn this on for your real install.
 
 ## Developing
 
