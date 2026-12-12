@@ -6,7 +6,7 @@ Talentz helps in-house OD and talent teams in mid-sized organizations diagnose t
 
 **Try it:** a live demo is at <https://talentz-orcin.vercel.app>. Click **Try the demo** to get your own sample organization, no email needed.
 
-> **Status:** Version 1.0 is out. Version 2, a lean change management toolkit, is built and in its final checks (see below). See [docs/project-status.md](docs/project-status.md).
+> **Status:** Version 2.0 adds a lean change management toolkit (see below). See [docs/project-status.md](docs/project-status.md).
 
 ## What it does
 
@@ -19,7 +19,7 @@ Talentz helps in-house OD and talent teams in mid-sized organizations diagnose t
 - Rerun an assessment later and compare results over time.
 - Results are frozen when an assessment closes, so a report you have already shown can't change. Reopening it is the only way to change them.
 
-### New in version 2 (so far)
+### New in version 2
 
 - **Work with colleagues.** Owners invite colleagues by email from **Settings**. Colleagues see the same assessments; only owners can invite or remove people or change AI settings.
 - **Activity record.** **Settings** lists who created, sent, closed or reran assessments and who changed colleagues or AI settings. It never records anything about respondents.

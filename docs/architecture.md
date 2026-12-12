@@ -124,7 +124,7 @@ Deleting an organization deletes everything under it.
 
 ## Change report
 - `/dashboard/changes/[id]/report` ("Change report" on the change page), printable with "Save as PDF". `getChangeReport` (`src/lib/data/change-report.ts`, checked against the organization) returns readiness over time (rounds table via `getReadinessOverTime`, movement withheld unless both rounds pass the floor), readiness by area for the latest round with 5 or more responses, adoption measures with values, and the saved plan by stage. No group breakdowns or comments.
-- The stakeholder map (grid plus names and positions only) is returned only when `report_shows_map` is on ("Include the map in the report", `setReportShowsMap`). While it is off, stakeholder-tagged plan actions are dropped; with it on, they are shown without details or owners.
+- The stakeholder map (grid plus names and positions only) is returned only when `report_shows_map` is on ("Include the map in the report", `setReportShowsMap`). While it is off, stakeholder-tagged plan actions are dropped, and so is any action that mentions someone on the map by name (`reportPlan`); with it on, they are shown without details or owners.
 
 ## Readiness view
 - `/dashboard/assessments/[id]/readiness`, with a Readiness tab shown only when `hasReadinessView` (`src/lib/data/readiness.ts`) finds the assessment is in a change or built from the template with key `change-readiness`.
