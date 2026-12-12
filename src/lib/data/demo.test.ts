@@ -12,6 +12,7 @@ import { getReadinessOverTime, hasReadinessView } from "./readiness";
 import { listStakeholders } from "./stakeholders";
 import { listMeasures } from "./adoption";
 import { getSavedChangePlan } from "./change-plan";
+import { getChangeReport } from "./change-report";
 import { getResults } from "./results";
 
 const hasDb = Boolean(process.env.DATABASE_URL);
@@ -92,6 +93,13 @@ describe.skipIf(!hasDb)("demo organizations (database)", () => {
     expect(plan.content.items.map((i) => i.title)).toEqual(expect.arrayContaining(["Win support from Sales director", "Lift teams using the new rota"]));
     expect(plan.content.items.some((i) => i.detail?.includes("Mid-point round"))).toBe(true);
     expect(map.filter((s) => s.previous)).toEqual([expect.objectContaining({ name: "Head of Operations", support: 4, previous: expect.objectContaining({ support: 3 }) })]);
+    // The change report is ready to show, with the private map and actions about named people left out.
+    const report = (await getChangeReport(db, orgId, c.id))!;
+    expect(report.latest?.round).toBe("Mid-point");
+    expect(report.adoption).toHaveLength(2);
+    expect(report.stakeholders).toBeNull();
+    expect(report.plan?.leftOut).toBeGreaterThan(0);
+    expect(JSON.stringify(report)).not.toContain("Sales director");
   });
 
   it("deletes demo visitors and their organizations after a day, and nobody else", async () => {

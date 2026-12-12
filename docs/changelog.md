@@ -2,7 +2,16 @@
 
 All notable changes to Talentz. Updated on every merge.
 
-## Unreleased
+## 2.0.0 (2026-12-12)
+Version 2: a lean change management toolkit (colleagues, change projects, readiness, stakeholder map, adoption, change plan and change report).
+
+### Security
+- V2 security and accessibility review (docs/security-review.md). With the stakeholder map left out of a change report, plan actions that mention anyone on the map by name are left out too, not only the ones Talentz marked.
+- The accessibility check now covers every V2 page.
+
+### Documentation
+- README: a "Running a change" walkthrough (create a change, baseline round, stakeholder map, adoption measures, plan, next round, change report) and the full list of what is new in version 2.
+
 ### Changed
 - First-time guidance, from a walkthrough as a new practitioner: the dashboard has a "Start here" panel while the sample assessments are there (see a finished report, see readiness move, make your own), and an empty dashboard lists the four steps to a first assessment.
 - Each assessment's Overview opens with a "Next step" card that follows its state: add people, open it, send links, wait for answers (with how many more are needed), read the results, or agree an action plan.

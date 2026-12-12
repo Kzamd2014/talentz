@@ -1,4 +1,4 @@
-# V1 security and accessibility review
+# Security and accessibility review
 
 Done for plan task 15 on December 12, 2026, before the v1.0 release. It covers private links, sign-in, the anonymity floor, separation between organizations, AI and the demo, plus an accessibility check of every page.
 
@@ -39,3 +39,31 @@ Done for plan task 15 on December 12, 2026, before the v1.0 release. It covers p
 - `e2e/accessibility.spec.ts` runs axe on every page a practitioner or respondent reaches: home, sign-in, check email, expired link, welcome, dashboard, new assessment, questions, overview, people, results, plan, settings and the broken survey link. Results with data, the plan, the survey form and the AI pages are covered by their own browser tests.
 - **Fixed:** the Questions page had no main heading.
 - Charts are paired with tables, the survey works by keyboard and on phones, and error messages are announced and focused. **Fixed:** a race where the survey error sometimes didn't receive focus.
+
+# V2 review
+
+Done for V2 task 12 (issue #54) on December 12, 2026, before the v2.0 release. It covers colleague roles, the stakeholder map, the change plan and change report, and an accessibility check of every new page.
+
+## Colleague roles
+- One organization per person, with an owner or member role stored on the user. `requirePractitioner()` reads the role from the database on every request, so a removed colleague loses access on their next request and a role change applies at once.
+- Inviting, withdrawing invites, removing colleagues, making owners and changing AI settings are owner-only. Each is checked twice: in the server action and again inside the data function's transaction. An owner can't remove themselves, and an organization always keeps at least one owner. All of this is off in the demo.
+- Invite links are 32 random bytes, stored only as a hash, last 7 days and work once. Accepting an invite never signs anyone in directly: a sign-in link goes to the invited address, so a forwarded invite gives nobody else access.
+
+## Stakeholder map
+- Practitioner-only: it is never shown on respondent pages, has no link to invites, responses or answers, and is not written to the activity record.
+- Every read and write checks that the change belongs to the practitioner's organization. Stakeholders and their moves are deleted with the change.
+- AI never receives stakeholder names, groups, notes, actions or owners. A change plan draft describes them only as "Stakeholder 1" with a grid position, and stakeholder names are also stripped from every other label sent (change and measure names).
+
+## Change plan and change report
+- The report reads readiness only through `getResults`, so the 5-response floor holds. It shows overall figures and areas only: no group breakdowns and no comments, so the map can't be lined up against survey groups.
+- The stakeholder map is left out unless the practitioner turns it on (`change.report_shows_map`, off by default), checked in `getChangeReport` on the server. With it on, only names and grid positions appear, never notes, groups or planned actions.
+- **Fixed during review:** a saved change plan could name a stakeholder in the report while the map was off. Plan actions about stakeholders are now marked by both drafters and left out with the map off. With the map on they appear without their details or owner. As a second guard, with the map off, any plan action that mentions someone on the map by name is left out too, in case it was typed by hand or saved before actions were marked.
+
+## Known limits (accepted for V2)
+- Members see everything owners see except the owner-only settings. Finer permissions are out of scope.
+- Stakeholder notes are stored as plain text in the database, like the rest of the practitioner's own data. They are protected by organization separation, not by encryption.
+- The name guard in the report matches whole names as written on the map. A nickname or a role written differently in a plan action isn't caught, so the page tells practitioners which actions were left out.
+
+## Accessibility
+- `e2e/accessibility.spec.ts` now also runs axe on the new change project page, the change page, editing a change, the stakeholder map, adoption, the change plan, the change report and a broken colleague invite link. The stakeholder, adoption, change plan and change report browser tests run axe with data on the page, the map included and the save-error and confirm states showing.
+- Charts and the stakeholder grid are hidden from screen readers and paired with tables. Focus is kept after every add, move, remove and redirect, and status messages are announced.

@@ -109,6 +109,12 @@ describe.skipIf(!hasDb)("change report (database)", () => {
     expect(await setReportShowsMap(db, orgA, changeId, false)).toBe(true);
     report = (await getChangeReport(db, orgA, changeId))!;
     expect(report.plan?.leftOut).toBe(1);
+
+    // An untagged action that names someone on the map (typed by hand, or saved before tagging) is left out too.
+    await saveChangePlan(db, orgA, changeId, { items: [{ stage: "launch", title: "Coffee with priya shah" }, { stage: "launch", title: "Huddles" }] });
+    report = (await getChangeReport(db, orgA, changeId))!;
+    expect(report.plan?.content.items.map((i) => i.title)).toEqual(["Huddles"]);
+    expect(report.plan?.leftOut).toBe(1);
     for (const hidden of ["Priya", "Lunch", "Kim", "Finance", "unhappy"]) expect(JSON.stringify(report)).not.toContain(hidden);
     expect((await getChangeReport(db, orgA, changeId))!.stakeholders).toBeNull();
     expect(await getChangeReport(db, orgB, changeId)).toBeNull();

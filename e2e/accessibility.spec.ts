@@ -57,6 +57,26 @@ test("every page passes the accessibility check", async ({ page }) => {
     await expectAccessible(page, name);
   }
 
+  // Version 2: a change project and its pages, empty as a new practitioner first sees them.
+  await page.goto("/dashboard/changes/new");
+  await expectAccessible(page, "new change");
+  await page.locator("#change-name").fill("New rota");
+  await page.getByLabel("Start date").fill("2027-01-10");
+  await page.getByRole("button", { name: "Create change project" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "New rota" })).toBeVisible();
+  const change = page.url();
+  for (const [path, name] of [
+    ["", "change"],
+    ["/edit", "edit change"],
+    ["/stakeholders", "stakeholder map"],
+    ["/adoption", "adoption"],
+    ["/plan", "change plan"],
+    ["/report", "change report"],
+  ] as const) {
+    await page.goto(change + path);
+    await expectAccessible(page, name);
+  }
+
   await page.goto("/dashboard");
   await expectAccessible(page, "dashboard");
   await page.goto("/dashboard/settings");
@@ -65,4 +85,8 @@ test("every page passes the accessibility check", async ({ page }) => {
   // A link that doesn't work, as a respondent sees it.
   await page.goto(`/s/${"x".repeat(43)}`);
   await expectAccessible(page, "broken survey link");
+
+  // A colleague invite link that doesn't work.
+  await page.goto(`/join/${"x".repeat(43)}`);
+  await expectAccessible(page, "broken colleague invite");
 });

@@ -48,10 +48,11 @@ export type ChangeReport = {
 export async function getChangeReport(db: Db, orgId: string, changeId: string): Promise<ChangeReport | null> {
   const found = await getChange(db, orgId, changeId);
   if (!found) return null;
-  const [overTime, measures, plan] = await Promise.all([
+  const [overTime, measures, plan, map] = await Promise.all([
     getReadinessOverTime(db, orgId, changeId),
     listMeasures(db, orgId, changeId),
     getSavedChangePlan(db, orgId, changeId),
+    listStakeholders(db, orgId, changeId),
   ]);
 
   let latest: ChangeReport["latest"] = null;
@@ -66,7 +67,7 @@ export async function getChangeReport(db: Db, orgId: string, changeId: string): 
 
   // Checked here, not in the page, so the map can't reach a report by accident.
   const stakeholders = found.reportShowsMap
-    ? ((await listStakeholders(db, orgId, changeId)) ?? []).map((s) => ({ name: s.name, influence: s.influence, support: s.support, focus: needsWinningOver(s) }))
+    ? (map ?? []).map((s) => ({ name: s.name, influence: s.influence, support: s.support, focus: needsWinningOver(s) }))
     : null;
 
   return {
@@ -80,15 +81,25 @@ export async function getChangeReport(db: Db, orgId: string, changeId: string): 
     latest,
     markers: found.assessments.map((a) => ({ date: a.createdAt.toISOString().slice(0, 10), label: a.roundLabel ?? a.name })),
     adoption: (measures ?? []).map((m) => ({ name: m.name, unit: m.unit, target: m.target, values: m.values.map((v) => ({ date: v.recordedOn, value: v.value })) })),
-    plan: plan ? reportPlan(plan, found.reportShowsMap) : null,
+    plan: plan ? reportPlan(plan, found.reportShowsMap, (map ?? []).map((s) => s.name)) : null,
     stakeholders,
   };
 }
 
-/** The plan as leaders see it: actions about people on the map follow the map setting, and never carry the private action or its owner. */
-function reportPlan(plan: { content: ChangePlanContent; updatedAt: Date }, showsMap: boolean) {
+/**
+ * The plan as leaders see it: actions about people on the map follow the map
+ * setting, and never carry the private action or its owner. With the map off,
+ * an action that mentions anyone on the map by name is left out too, in case
+ * it was typed by hand or saved before actions were marked.
+ */
+export function reportPlan(plan: { content: ChangePlanContent; updatedAt: Date }, showsMap: boolean, names: string[]) {
+  const lower = names.map((n) => n.trim().toLowerCase()).filter((n) => n.length >= 3);
+  const mentions = (i: ChangePlanContent["items"][number]) => {
+    const text = [i.title, i.detail, i.owner, i.due].filter(Boolean).join(" ").toLowerCase();
+    return lower.some((n) => text.includes(n));
+  };
   const items = plan.content.items.flatMap((i) => {
-    if (!i.stakeholder) return [i];
+    if (!i.stakeholder) return showsMap || !mentions(i) ? [i] : [];
     return showsMap ? [{ stage: i.stage, title: i.title, ...(i.due ? { due: i.due } : {}) }] : [];
   });
   return { content: { items }, updatedAt: plan.updatedAt, leftOut: plan.content.items.length - items.length };
