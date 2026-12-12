@@ -1,0 +1,122 @@
+"use client";
+
+import { createContext, type ReactNode, useActionState, useContext, useEffect, useRef, useState, useTransition } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  cancelColleagueInviteAction,
+  type ColleagueState,
+  inviteColleagueAction,
+  makeOwnerAction,
+  removeColleagueAction,
+} from "./colleague-actions";
+
+export const COLLEAGUES_HEADING_ID = "colleagues-heading";
+
+const Announce = createContext<(message: string) => void>(() => {});
+
+/**
+ * Holds one status line for the Colleagues section. After a change the row
+ * (and its button) may disappear, so the outcome is announced here and focus
+ * moves to the section heading instead of being lost.
+ */
+export function ColleagueChanges({ children }: { children: ReactNode }) {
+  const [message, setMessage] = useState("");
+  const announce = (text: string) => {
+    setMessage(text);
+    document.getElementById(COLLEAGUES_HEADING_ID)?.focus();
+  };
+  return (
+    <Announce.Provider value={announce}>
+      {children}
+      <p role="status" className="text-sm" data-testid="colleague-change-status">
+        {message}
+      </p>
+    </Announce.Provider>
+  );
+}
+
+export function InviteColleagueForm() {
+  const [state, formAction, pending] = useActionState<ColleagueState, FormData>(inviteColleagueAction, {});
+  const formRef = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (state.ok) formRef.current?.reset();
+  }, [state]);
+  return (
+    <form ref={formRef} action={formAction} className="space-y-3" noValidate>
+      <div className="space-y-2">
+        <Label htmlFor="colleague-email">Colleague&apos;s work email</Label>
+        <div className="flex flex-wrap gap-2">
+          <Input
+            id="colleague-email"
+            name="email"
+            type="email"
+            autoComplete="off"
+            className="max-w-sm"
+            defaultValue={state.ok ? "" : state.email}
+            aria-describedby="colleague-email-hint colleague-email-status"
+            aria-invalid={state.error ? true : undefined}
+            required
+          />
+          <Button type="submit" disabled={pending}>
+            {pending ? "Sending…" : "Send invite"}
+          </Button>
+        </div>
+      </div>
+      <p id="colleague-email-status" role="status" className="text-sm" data-testid="colleague-status">
+        {state.error ? <span className="text-destructive">{state.error}</span> : state.message}
+      </p>
+    </form>
+  );
+}
+
+const RUN = { remove: removeColleagueAction, "make-owner": makeOwnerAction, cancel: cancelColleagueInviteAction };
+const DONE = {
+  remove: (who: string) => `${who} was removed.`,
+  "make-owner": (who: string) => `${who} is now an owner.`,
+  cancel: (who: string) => `The invite to ${who} was withdrawn.`,
+};
+
+/** A short button for an owner action. The email is in its name for screen readers only, so it can wrap on phones. */
+export function MemberButton({
+  label,
+  action,
+  id,
+  email,
+  variant = "outline",
+}: {
+  label: string;
+  action: keyof typeof RUN;
+  id: string;
+  email: string;
+  variant?: "outline" | "ghost";
+}) {
+  const announce = useContext(Announce);
+  const [pending, start] = useTransition();
+  const [error, setError] = useState<string>();
+  return (
+    <span className="inline-flex flex-col items-end gap-1">
+      <Button
+        size="sm"
+        variant={variant}
+        disabled={pending}
+        onClick={() =>
+          start(async () => {
+            const result = await RUN[action](id);
+            setError(result.error);
+            if (result.ok) announce(DONE[action](email));
+          })
+        }
+      >
+        {label}
+        <span className="sr-only"> {email}</span>
+      </Button>
+      {error ? (
+        <span role="alert" className="max-w-xs text-right text-xs text-destructive">
+          {error}
+        </span>
+      ) : null}
+    </span>
+  );
+}

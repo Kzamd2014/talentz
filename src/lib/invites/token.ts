@@ -19,3 +19,8 @@ export function looksLikeToken(value: string): boolean {
 export function surveyUrl(token: string): string {
   return `${appUrl()}/s/${token}`;
 }
+
+/** The link a colleague follows to join an organization. */
+export function colleagueInviteUrl(token: string): string {
+  return `${appUrl()}/join/${token}`;
+}

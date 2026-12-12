@@ -28,10 +28,11 @@ Phase 4: Build V2 (change management toolkit, docs/v2-plan.md). V1 1.0.0 release
 - Leadership competency set: Claude's original draft approved by Kelly (Dec 12, 2026).
 - Claude Code setup for contributors: hooks, deny rules, MCP servers, plugins, subagents, GitHub Action and draft routines (docs/claude-code.md) (Dec 12, 2026).
 - V2 task 1 (issue #43): V1 audit leftovers closed: server action tests, 4-vs-5 rerun and AI-below-floor tests, CI check that the floor suites ran, results frozen at close (Dec 12, 2026).
+- V2 task 2 (issue #44): invite colleagues, owner and member roles (Dec 12, 2026).
 - Decision: AI supports Claude and any OpenAI-compatible provider (e.g. DeepSeek), org's own key (Dec 11, 2026).
 
 ## Next
-- V2 task 2 (issue #44): invite colleagues. Live-site email works (Kelly set up SMTP, Dec 12).
+- V2 task 3 (issue #45): activity record.
 - Kelly: the one-time Claude Code steps in docs/claude-code.md (trust the folder, install 3 plugins, sign in to Neon and Vercel, run /install-github-app).
 - Kelly: try the Deploy button on a fresh Vercel account, have a colleague follow the README setup guide, and run a first-time practitioner walkthrough.
 - Validate with real OD practitioners.

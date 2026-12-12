@@ -1,0 +1,45 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import * as colleagues from "@/lib/data/colleagues";
+import { DB, expectRedirect, sessionMock } from "@/test/actions";
+import { acceptInviteAction } from "./actions";
+
+const auth = vi.hoisted(() => ({ api: { signInMagicLink: vi.fn() } }));
+vi.mock("next/navigation", async () => (await import("@/test/actions")).navigationMock);
+vi.mock("next/headers", async () => (await import("@/test/actions")).headersMock);
+vi.mock("@/db", async () => (await import("@/test/actions")).dbMock);
+vi.mock("@/lib/auth/session", async () => (await import("@/test/actions")).sessionMock);
+vi.mock("@/lib/auth/config", () => ({ getAuth: () => auth }));
+vi.mock("@/lib/data/colleagues", () => ({ acceptColleagueInvite: vi.fn() }));
+
+const accept = vi.mocked(colleagues.acceptColleagueInvite);
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  sessionMock.getSignedInUser.mockResolvedValue(null);
+});
+
+describe("joining an organization from a colleague invite", () => {
+  it("joins, then emails a sign-in link to the invited address only", async () => {
+    accept.mockResolvedValue({ ok: true, email: "sam@org-a.test" });
+    await expectRedirect(acceptInviteAction("tok"), "/sign-in/check-email");
+    expect(accept).toHaveBeenCalledWith(DB, "tok");
+    expect(auth.api.signInMagicLink).toHaveBeenCalledWith(
+      expect.objectContaining({ body: expect.objectContaining({ email: "sam@org-a.test", callbackURL: "/dashboard" }) }),
+    );
+  });
+
+  it("goes straight to the dashboard when already signed in as the invited address", async () => {
+    accept.mockResolvedValue({ ok: true, email: "sam@org-a.test" });
+    sessionMock.getSignedInUser.mockResolvedValue({ id: "u", email: "sam@org-a.test", orgId: "org-a", orgName: "Org A" });
+    await expectRedirect(acceptInviteAction("tok"), "/dashboard");
+    expect(auth.api.signInMagicLink).not.toHaveBeenCalled();
+  });
+
+  it("explains links that can't be used, plainly", async () => {
+    accept.mockResolvedValue({ ok: false, reason: "other-org" });
+    expect((await acceptInviteAction("tok")).error).toMatch(/already belongs to another organization/);
+    accept.mockResolvedValue({ ok: false, reason: "expired" });
+    expect((await acceptInviteAction("tok")).error).toMatch(/expired/);
+    expect(auth.api.signInMagicLink).not.toHaveBeenCalled();
+  });
+});

@@ -1,0 +1,94 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { getDb } from "@/db";
+import { ONLY_OWNERS, requirePractitioner } from "@/lib/auth/session";
+import {
+  cancelColleagueInvite,
+  COLLEAGUE_INVITE_DAYS,
+  inviteColleague,
+  makeOwner,
+  type MemberChange,
+  removeColleague,
+} from "@/lib/data/colleagues";
+import { isDemo } from "@/lib/demo";
+import { colleagueInviteEmail, sendEmail } from "@/lib/email";
+import { isUuid } from "@/lib/ids";
+import { colleagueInviteUrl } from "@/lib/invites/token";
+
+export type ColleagueState = { ok?: boolean; error?: string; message?: string; email?: string };
+
+const DEMO_OFF = "Inviting colleagues is turned off in the demo.";
+
+const INVITE_ERRORS = {
+  "not-owner": ONLY_OWNERS,
+  "invalid-email": "Enter a valid email address.",
+  "already-member": "That person is already in your organization.",
+  "other-org":
+    "That person already uses Talentz with another organization. Each person can belong to one organization, so they would need to leave it first.",
+} as const;
+
+/** Email a colleague a link to join the organization. Owners only. */
+export async function inviteColleagueAction(_prev: ColleagueState, form: FormData): Promise<ColleagueState> {
+  const practitioner = await requirePractitioner();
+  if (isDemo()) return { error: DEMO_OFF };
+  if (practitioner.role !== "owner") return { error: ONLY_OWNERS };
+  const typed = String(form.get("email") ?? "");
+  const result = await inviteColleague(getDb(), practitioner.orgId, practitioner.userId, typed);
+  if (!result.ok) return { error: INVITE_ERRORS[result.reason], email: typed };
+  try {
+    await sendEmail(
+      colleagueInviteEmail({
+        to: result.email,
+        url: colleagueInviteUrl(result.token),
+        orgName: result.orgName,
+        inviterEmail: practitioner.email,
+        days: COLLEAGUE_INVITE_DAYS,
+      }),
+    );
+  } catch (error) {
+    console.error("Could not send colleague invite", error);
+    revalidatePath("/dashboard/settings");
+    return { error: "The invite was saved but the email couldn't be sent. Try inviting them again in a minute.", email: typed };
+  }
+  revalidatePath("/dashboard/settings");
+  return { ok: true, message: `Invite sent to ${result.email}. The link works for ${COLLEAGUE_INVITE_DAYS} days.` };
+}
+
+const CHANGE_ERRORS: Record<Exclude<MemberChange, "ok">, string> = {
+  "not-owner": ONLY_OWNERS,
+  "not-found": "That person isn't in your organization any more. Reload the page.",
+  self: "You can't remove yourself. Ask another owner to do it.",
+  "last-owner": "Your organization needs at least one owner. Make someone else an owner first.",
+};
+
+async function change(run: (orgId: string, userId: string) => Promise<MemberChange>, targetId: string): Promise<ColleagueState> {
+  const practitioner = await requirePractitioner();
+  if (isDemo()) return { error: DEMO_OFF };
+  if (practitioner.role !== "owner") return { error: ONLY_OWNERS };
+  if (typeof targetId !== "string" || !targetId || targetId.length > 100) return { error: CHANGE_ERRORS["not-found"] };
+  const result = await run(practitioner.orgId, practitioner.userId);
+  revalidatePath("/dashboard/settings");
+  return result === "ok" ? { ok: true } : { error: CHANGE_ERRORS[result] };
+}
+
+/** Remove a colleague. They lose access on their next request. Owners only. */
+export async function removeColleagueAction(targetId: string): Promise<ColleagueState> {
+  return change((orgId, userId) => removeColleague(getDb(), orgId, userId, targetId), targetId);
+}
+
+/** Make a member an owner. Owners only. */
+export async function makeOwnerAction(targetId: string): Promise<ColleagueState> {
+  return change((orgId, userId) => makeOwner(getDb(), orgId, userId, targetId), targetId);
+}
+
+/** Withdraw an invite that hasn't been accepted. Owners only. */
+export async function cancelColleagueInviteAction(inviteId: string): Promise<ColleagueState> {
+  const practitioner = await requirePractitioner();
+  if (isDemo()) return { error: DEMO_OFF };
+  if (practitioner.role !== "owner") return { error: ONLY_OWNERS };
+  if (!isUuid(String(inviteId))) return { error: "That invite was already used or withdrawn." };
+  const ok = await cancelColleagueInvite(getDb(), practitioner.orgId, practitioner.userId, inviteId);
+  revalidatePath("/dashboard/settings");
+  return ok ? { ok: true } : { error: "That invite was already used or withdrawn." };
+}

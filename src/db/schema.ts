@@ -42,6 +42,8 @@ export const assessmentStatus = pgEnum("assessment_status", [
 ]);
 export const itemType = pgEnum("item_type", ["rating", "comment"]);
 export const planSource = pgEnum("plan_source", ["template", "ai"]);
+/** Owners manage colleagues and AI settings; members do everything else. */
+export const memberRole = pgEnum("member_role", ["owner", "member"]);
 
 export const organization = pgTable("organization", {
   id: id(),
@@ -66,9 +68,11 @@ export const user = pgTable("user", {
   // Demo site visitors (Better Auth's anonymous sign-in). Always false elsewhere.
   isAnonymous: boolean("is_anonymous").default(false),
   // Set on first sign-in, when the practitioner names their organization.
+  // One organization per person (V2). Set with the role.
   organizationId: uuid("organization_id").references(() => organization.id, {
     onDelete: "set null",
   }),
+  organizationRole: memberRole("organization_role"),
   createdAt: createdAt(),
   updatedAt: timestamp("updated_at", { withTimezone: true })
     .notNull()
@@ -135,6 +139,24 @@ export const verification = pgTable("verification", {
   updatedAt: timestamp("updated_at", { withTimezone: true })
     .notNull()
     .defaultNow(),
+});
+
+/**
+ * An invitation for a colleague to join an organization. Only a hash of the
+ * link's token is stored, like respondent links. Single use and expiring.
+ */
+export const colleagueInvite = pgTable("colleague_invite", {
+  id: id(),
+  organizationId: uuid("organization_id")
+    .notNull()
+    .references(() => organization.id, { onDelete: "cascade" }),
+  email: text("email").notNull(),
+  tokenHash: text("token_hash").notNull().unique(),
+  role: memberRole("role").notNull().default("member"),
+  invitedBy: text("invited_by").references(() => user.id, { onDelete: "set null" }),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  accepted: boolean("accepted").notNull().default(false),
+  createdAt: createdAt(),
 });
 
 // --- Assessments ----------------------------------------------------------

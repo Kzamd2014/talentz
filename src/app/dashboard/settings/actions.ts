@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { getDb } from "@/db";
-import { requirePractitioner } from "@/lib/auth/session";
+import { ONLY_OWNERS, requirePractitioner } from "@/lib/auth/session";
 import { saveAiSettings } from "@/lib/data/ai";
 import { isDemo } from "@/lib/demo";
 
@@ -16,6 +16,7 @@ const field = (form: FormData, name: string) => {
 export async function saveAiSettingsAction(_prev: AiSettingsState, form: FormData): Promise<AiSettingsState> {
   const practitioner = await requirePractitioner();
   if (isDemo()) return { error: "AI settings are turned off in the demo." };
+  if (practitioner.role !== "owner") return { error: ONLY_OWNERS };
   const provider = field(form, "provider");
   const result = await saveAiSettings(getDb(), practitioner.orgId, {
     provider,

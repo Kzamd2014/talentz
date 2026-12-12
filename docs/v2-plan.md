@@ -133,7 +133,7 @@ Done when:
 
 ## Data model additions
 
-- **organization_member** replaces `user.organization_id`: user_id, organization_id, role (owner or member), created_at. One organization per user in V2.
+- **user.organization_role** (owner or member) alongside `user.organization_id`. With one organization per person this does the job of a membership table and keeps "one organization" enforced by the shape of the data (changed from a separate organization_member table while building task 2).
 - **colleague_invite**: organization_id, email, token_hash, role, invited_by, expires_at, accepted (yes/no).
 - **activity**: organization_id, user_id, action, subject (assessment or setting), created_at.
 - **change**: organization_id, name, description, start_date, go_live_date. **assessment.change_id** (optional) and **assessment.round_label** (baseline, mid-point, after go-live, or free text).
