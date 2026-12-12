@@ -91,6 +91,10 @@ Deleting an organization deletes everything under it.
 - Print styles (`print:` classes and `@media print` in `src/app/globals.css`) hide the dashboard header, tabs and buttons, keep cards, figures and table rows from splitting across pages, and print colors exactly. The organization and assessment name head the first page.
 - Charts resize with the screen, which doesn't happen for the printed page, so each chart also renders a fixed 600px copy that shows only in print (fits A4 and Letter with 15mm margins).
 
+## Reruns and comparison
+- "Start round N" on the overview of an open or closed assessment (`createRerun` in `src/lib/data/reruns.ts`) copies its sections, statements, open questions and targets into a new draft with `round + 1` and `parent_assessment_id` set. People, links, answers, close date and plan are not copied.
+- `getComparison` compares a round with its parent, matching competencies or themes by name. It loads both through `getResults`, so if either round has fewer than 5 responses no figures are returned at all. The results page shows a "Change since round N" table with before, now and change, plus overall.
+
 ## Key rules
 - **Private links:** tokens are random and stored only as hashes. A token can submit once.
 - **Anonymity:** responses do not reference the invite or email. The invite only records that it was used. Any aggregate (overall or per group) with fewer than 5 responses is withheld on the server.

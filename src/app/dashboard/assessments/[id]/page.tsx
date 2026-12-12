@@ -6,6 +6,8 @@ import { requirePractitioner } from "@/lib/auth/session";
 import { getAssessment, isAcceptingAnswers } from "@/lib/data/assessments";
 import { getInviteCounts } from "@/lib/data/invites";
 import { isUuid } from "@/lib/ids";
+import Link from "next/link";
+import { RerunButton } from "./rerun-button";
 import { StatusControls } from "./status-controls";
 
 export const metadata: Metadata = { title: "Assessment · Talentz" };
@@ -31,7 +33,23 @@ async function Overview({ params }: { params: Promise<{ id: string }> }) {
 
   return (
     <div className="space-y-8">
-      <h1 className="text-2xl font-semibold">{a.name}</h1>
+      <div className="space-y-1">
+        <h1 className="text-2xl font-semibold">{a.name}</h1>
+        {a.round > 1 ? (
+          <p className="text-sm text-muted-foreground" data-testid="round-text">
+            Round {a.round}
+            {a.parentAssessmentId ? (
+              <>
+                {" "}
+                ·{" "}
+                <Link href={`/dashboard/assessments/${a.parentAssessmentId}`} className="underline underline-offset-4">
+                  See round {a.round - 1}
+                </Link>
+              </>
+            ) : null}
+          </p>
+        ) : null}
+      </div>
 
       <dl className="grid gap-4 sm:grid-cols-3">
         <div className="rounded-lg border p-4">
@@ -56,6 +74,8 @@ async function Overview({ params }: { params: Promise<{ id: string }> }) {
         status={pastCloseDate ? "closed" : a.status}
         closeAt={a.closeAt ? a.closeAt.toISOString() : null}
       />
+
+      {a.status !== "draft" ? <RerunButton assessmentId={a.id} round={a.round} /> : null}
     </div>
   );
 }

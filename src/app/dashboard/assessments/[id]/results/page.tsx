@@ -6,6 +6,7 @@ import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
 import { getSavedPlan } from "@/lib/data/plan";
 import { getResults } from "@/lib/data/results";
+import { type Comparison, getComparison } from "@/lib/data/reruns";
 import { isUuid } from "@/lib/ids";
 import { byLargestGap, type CompetencyScore } from "@/lib/scoring/score";
 import type { Comment } from "@/lib/data/results";
@@ -56,7 +57,10 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
   }
 
   const { scores, sectionLabel: label, groups } = results;
-  const plan = await getSavedPlan(getDb(), practitioner.orgId, id);
+  const [plan, comparison] = await Promise.all([
+    getSavedPlan(getDb(), practitioner.orgId, id),
+    getComparison(getDb(), practitioner.orgId, id),
+  ]);
   const comps = scores.competencies.filter((c) => c.items.length > 0);
   const gaps = byLargestGap(comps);
   const shownGroups = groups.filter((g) => g.shown);
@@ -121,6 +125,8 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
           rows={comps.map((c) => ({ name: c.name, counts: [...c.distribution], dontKnow: c.dontKnow }))}
         />
       </section>
+
+      <ChangeSinceLastRound comparison={comparison} label={label} />
 
       <section aria-labelledby="gaps-heading" className="space-y-4">
         <h2 id="gaps-heading" className="text-lg font-semibold">
@@ -348,6 +354,63 @@ function CommentThemes({ themes, comments }: { themes: Theme[]; comments: Commen
               ))}
             </div>
           </details>
+        </>
+      )}
+    </section>
+  );
+}
+
+function ChangeSinceLastRound({ comparison: c, label }: { comparison: Comparison; label: string }) {
+  if (c.state === "none") return null;
+  return (
+    <section aria-labelledby="change-heading" className="space-y-4">
+      <h2 id="change-heading" className="text-lg font-semibold">
+        Change since round {c.round}
+      </h2>
+      {c.state === "withheld" ? (
+        <p className="text-sm text-muted-foreground" data-testid="change-withheld">
+          Round {c.round} had fewer than 5 responses, so its results are hidden and no comparison can be shown.
+        </p>
+      ) : (
+        <>
+          <p className="text-sm text-muted-foreground">
+            Average scores out of 5 in round {c.round} ({plural(c.responses, "response", "responses")}) and now. A positive
+            change means the score went up.
+          </p>
+          <div className="overflow-x-auto rounded-xl border bg-card shadow-sm">
+            <table className="w-full text-sm" data-testid="change-table">
+              <caption className="sr-only">Change in score since round {c.round}</caption>
+              <thead>
+                <tr className="border-b text-left">
+                  <th scope="col" className="px-4 py-2 font-medium">
+                    {label[0].toUpperCase() + label.slice(1)}
+                  </th>
+                  <th scope="col" className="px-4 py-2 text-right font-medium">Round {c.round}</th>
+                  <th scope="col" className="px-4 py-2 text-right font-medium">Now</th>
+                  <th scope="col" className="px-4 py-2 text-right font-medium">Change</th>
+                </tr>
+              </thead>
+              <tbody>
+                {[...c.rows, c.overall].map((r) => (
+                  <tr key={r.name} className={r === c.overall ? "border-t-2 font-medium" : "border-b last:border-0"}>
+                    <th scope="row" className="px-4 py-2 text-left font-normal">
+                      {r === c.overall ? <span className="font-medium">Overall</span> : r.name}
+                    </th>
+                    <td className="px-4 py-2 text-right tabular-nums">{fmt(r.before)}</td>
+                    <td className="px-4 py-2 text-right tabular-nums">{fmt(r.after)}</td>
+                    <td className="px-4 py-2 text-right tabular-nums">
+                      {r.change === null ? "–" : r.change === 0 ? "No change" : signed(r.change)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {c.rows.some((r) => r.before === null) ? (
+            <p className="text-sm text-muted-foreground">
+              A dash means that {label} wasn&apos;t in round {c.round} under the same name, or had no scores.
+            </p>
+          ) : null}
         </>
       )}
     </section>

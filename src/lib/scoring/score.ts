@@ -154,3 +154,24 @@ export function groupsToShow(groupSizes: Map<string | null, number>): Set<string
   // A single shown group covering everyone repeats the overall result; that's fine.
   return new Set(shown.map(([name]) => name));
 }
+
+export type ChangeRow = { name: string; before: number | null; after: number | null; change: number | null };
+
+/**
+ * Change between two rounds, per competency or theme matched by name (in the
+ * later round's order), plus overall. Change = later minus earlier.
+ */
+export function compareScores(before: Scores, after: Scores): { overall: ChangeRow; rows: ChangeRow[] } {
+  const diff = (a: number | null, b: number | null) => (a === null || b === null ? null : round2(b - a));
+  const earlier = new Map(before.competencies.map((c) => [c.name, c.mean]));
+  const rows = after.competencies
+    .filter((c) => c.items.length > 0)
+    .map((c) => {
+      const prev = earlier.get(c.name) ?? null;
+      return { name: c.name, before: prev, after: c.mean, change: diff(prev, c.mean) };
+    });
+  return {
+    overall: { name: "Overall", before: before.overall.mean, after: after.overall.mean, change: diff(before.overall.mean, after.overall.mean) },
+    rows,
+  };
+}

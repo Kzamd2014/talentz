@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   ANONYMITY_FLOOR,
   byLargestGap,
+  compareScores,
   gap,
   groupsToShow,
   mean,
@@ -119,5 +120,29 @@ describe("groupsToShow", () => {
   it("shows every group when nothing small is left over", () => {
     expect([...groupsToShow(sizes([["Ops", 5], ["Sales", 5]]))].sort()).toEqual(["Ops", "Sales"]);
     expect([...groupsToShow(sizes([["Ops", 5], ["Sales", 3], ["HR", 2]]))]).toEqual(["Ops"]);
+  });
+});
+
+describe("compareScores", () => {
+  const comps = [
+    { id: "c1", name: "Clarity", targetLevel: null },
+    { id: "c2", name: "Support", targetLevel: null },
+  ];
+  const items = [
+    { id: "a", competencyId: "c1", type: "rating" as const },
+    { id: "b", competencyId: "c2", type: "rating" as const },
+  ];
+  it("shows the change per competency by name, and overall", () => {
+    const before = score(comps, items, [resp([rate("a", 2), rate("b", 4)])]);
+    const laterComps = [comps[1], comps[0], { id: "c3", name: "New", targetLevel: null }];
+    const laterItems = [...items, { id: "c", competencyId: "c3", type: "rating" as const }];
+    const after = score(laterComps, laterItems, [resp([rate("a", 3.0), rate("b", 4), rate("c", 5)])]);
+    const result = compareScores(before, after);
+    expect(result.rows).toEqual([
+      { name: "Support", before: 4, after: 4, change: 0 },
+      { name: "Clarity", before: 2, after: 3, change: 1 },
+      { name: "New", before: null, after: 5, change: null },
+    ]);
+    expect(result.overall).toEqual({ name: "Overall", before: 3, after: 4, change: 1 });
   });
 });
