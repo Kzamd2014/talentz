@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as ai from "@/lib/data/ai";
 import * as demo from "@/lib/demo";
-import { DB, expectRedirect, form, signIn, signOut } from "@/test/actions";
+import { DB, expectRedirect, form, PRACTITIONER, sessionMock, signIn, signOut } from "@/test/actions";
 import { saveAiSettingsAction } from "./actions";
 
 vi.mock("next/cache", async () => (await import("@/test/actions")).cacheMock);
@@ -35,6 +35,12 @@ describe("AI settings action", () => {
     expect(result).toMatchObject({ ok: true });
     expect(JSON.stringify(result)).not.toContain("sk-ant-test");
     expect(await saveAiSettingsAction({}, form({ provider: "none" }))).toMatchObject({ ok: true, message: expect.stringMatching(/AI is off/) });
+  });
+
+  it("refuses members: only owners change AI settings", async () => {
+    sessionMock.requirePractitioner.mockResolvedValue({ ...PRACTITIONER, role: "member" });
+    expect(await saveAiSettingsAction({}, form(fields))).toEqual({ error: "Only an owner of your organization can do this." });
+    expect(save).not.toHaveBeenCalled();
   });
 
   it("passes on errors, and is turned off in the demo", async () => {

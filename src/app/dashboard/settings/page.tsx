@@ -3,8 +3,15 @@ import { Suspense } from "react";
 import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
 import { getAiSettingsView } from "@/lib/data/ai";
+import { COLLEAGUE_INVITE_DAYS, listColleagues } from "@/lib/data/colleagues";
 import { isDemo } from "@/lib/demo";
 import { AiSettingsForm } from "./ai-settings-form";
+import {
+  ColleagueChanges,
+  COLLEAGUES_HEADING_ID,
+  InviteColleagueForm,
+  MemberButton,
+} from "./colleagues";
 
 export const metadata: Metadata = { title: "Settings · Talentz" };
 
@@ -12,7 +19,10 @@ export default function SettingsPage() {
   return (
     <div className="space-y-6">
       <h1 className="text-3xl font-semibold">Settings</h1>
-      <Suspense fallback={<p className="text-sm text-muted-foreground">Loading…</p>}>
+      <Suspense
+        fallback={<p className="text-sm text-muted-foreground">Loading…</p>}
+      >
+        <Colleagues />
         <AiSettings />
       </Suspense>
     </div>
@@ -23,26 +33,163 @@ async function AiSettings() {
   const practitioner = await requirePractitioner();
   const view = await getAiSettingsView(getDb(), practitioner.orgId);
   return (
-    <section aria-labelledby="ai-heading" className="max-w-2xl space-y-4 rounded-xl border bg-card p-6 shadow-sm">
+    <section
+      aria-labelledby="ai-heading"
+      className="max-w-2xl space-y-4 rounded-xl border bg-card p-6 shadow-sm"
+    >
       <div className="space-y-2">
         <h2 id="ai-heading" className="text-xl font-semibold">
           AI features (optional)
         </h2>
         <p className="text-sm text-muted-foreground">
-          Talentz works fully without AI. If you add your organization&apos;s own API key, it can also write comment
-          themes with short summaries and draft an action plan for you to edit. Names, email addresses and phone
-          numbers are removed from comments before they are sent, and nothing is sent until at least 5 people have
-          answered. Group breakdowns are never sent.
+          Talentz works fully without AI. If you add your organization&apos;s
+          own API key, it can also write comment themes with short summaries and
+          draft an action plan for you to edit. Names, email addresses and phone
+          numbers are removed from comments before they are sent, and nothing is
+          sent until at least 5 people have answered. Group breakdowns are never
+          sent.
         </p>
       </div>
       {isDemo() ? (
         <p className="text-sm" data-testid="demo-ai-off">
-          AI settings are turned off in the demo. On your own Talentz install, you can add your organization&apos;s key
-          here.
+          AI settings are turned off in the demo. On your own Talentz install,
+          you can add your organization&apos;s key here.
+        </p>
+      ) : practitioner.role !== "owner" ? (
+        <p className="text-sm" data-testid="member-ai-note">
+          AI is {view.provider ? "on" : "off"} for your organization. Only an
+          owner can change these settings.
         </p>
       ) : (
         <AiSettingsForm view={view} />
       )}
+    </section>
+  );
+}
+
+const dateText = (d: Date) =>
+  d.toLocaleDateString("en", { dateStyle: "medium", timeZone: "UTC" });
+
+async function Colleagues() {
+  const practitioner = await requirePractitioner();
+  const owner = practitioner.role === "owner";
+  const { members, invites } = await listColleagues(
+    getDb(),
+    practitioner.orgId,
+  );
+  return (
+    <section
+      aria-labelledby={COLLEAGUES_HEADING_ID}
+      className="max-w-2xl space-y-4 rounded-xl border bg-card p-6 shadow-sm"
+    >
+      <ColleagueChanges>
+        <div className="space-y-2">
+          <h2
+            id={COLLEAGUES_HEADING_ID}
+            tabIndex={-1}
+            className="text-xl font-semibold outline-none"
+          >
+            Colleagues
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            Everyone here sees and works on the same assessments and reports.
+            Owners can also invite and remove colleagues and change AI settings.
+          </p>
+        </div>
+        <ul className="divide-y rounded-lg border" data-testid="colleague-list">
+          {members.map((m) => (
+            <li
+              key={m.id}
+              className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
+            >
+              <span className="min-w-0 break-all text-sm">
+                {m.email}
+                {m.id === practitioner.userId ? (
+                  <span className="text-muted-foreground"> (you)</span>
+                ) : null}
+              </span>
+              <span className="flex flex-wrap items-center gap-2">
+                <span className="rounded-full bg-secondary px-2.5 py-0.5 text-xs font-medium">
+                  {m.role === "owner" ? "Owner" : "Member"}
+                </span>
+                {owner && !isDemo() && m.id !== practitioner.userId ? (
+                  <>
+                    {m.role === "member" ? (
+                      <MemberButton
+                        label="Make owner"
+                        action="make-owner"
+                        id={m.id}
+                        email={m.email}
+                      />
+                    ) : null}
+                    <MemberButton
+                      label="Remove"
+                      action="remove"
+                      id={m.id}
+                      email={m.email}
+                    />
+                  </>
+                ) : null}
+              </span>
+            </li>
+          ))}
+        </ul>
+        {invites.length ? (
+          <div className="space-y-2">
+            <h3 className="text-sm font-semibold">Invites waiting</h3>
+            <ul
+              className="divide-y rounded-lg border"
+              data-testid="colleague-invites"
+            >
+              {invites.map((i) => (
+                <li
+                  key={i.id}
+                  className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
+                >
+                  <span className="min-w-0 break-all text-sm">
+                    {i.email}{" "}
+                    <span className="text-muted-foreground">
+                      · link works until {dateText(i.expiresAt)}
+                    </span>
+                  </span>
+                  {owner && !isDemo() ? (
+                    <MemberButton
+                      label="Withdraw invite"
+                      action="cancel"
+                      id={i.id}
+                      email={i.email}
+                      variant="ghost"
+                    />
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+        {isDemo() ? (
+          <p className="text-sm" data-testid="demo-colleagues-off">
+            Inviting colleagues is turned off in the demo. On your own Talentz
+            install, owners can invite colleagues here.
+          </p>
+        ) : owner ? (
+          <div className="space-y-2">
+            <h3 className="text-sm font-semibold">Invite a colleague</h3>
+            <p
+              id="colleague-email-hint"
+              className="text-sm text-muted-foreground"
+            >
+              We&apos;ll email them a link that works once and expires in{" "}
+              {COLLEAGUE_INVITE_DAYS} days. Someone who already uses Talentz
+              with another organization can&apos;t join.
+            </p>
+            <InviteColleagueForm />
+          </div>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            Only an owner can invite or remove colleagues.
+          </p>
+        )}
+      </ColleagueChanges>
     </section>
   );
 }

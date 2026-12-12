@@ -13,8 +13,8 @@ export function cleanOrgName(raw: unknown): string | null {
 }
 
 /**
- * Create an organization and attach the practitioner to it. Does nothing if
- * they already belong to one (V1 has one practitioner per organization).
+ * Create an organization and make the practitioner its owner. Does nothing if
+ * they already belong to one (one organization per person).
  * Returns the practitioner's organization id.
  */
 export async function createOrganizationForUser(
@@ -34,7 +34,7 @@ export async function createOrganizationForUser(
     const [org] = await tx.insert(organization).values({ name }).returning();
     await tx
       .update(user)
-      .set({ organizationId: org.id, updatedAt: new Date() })
+      .set({ organizationId: org.id, organizationRole: "owner", updatedAt: new Date() })
       .where(and(eq(user.id, userId), isNull(user.organizationId)));
     return org.id;
   });

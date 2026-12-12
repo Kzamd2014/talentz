@@ -11,7 +11,11 @@ export type Practitioner = {
   email: string;
   orgId: string;
   orgName: string;
+  /** Owners manage colleagues and AI settings. */
+  role: "owner" | "member";
 };
+
+export const ONLY_OWNERS = "Only an owner of your organization can do this.";
 
 /** The signed-in user, or null. Organization may not be set up yet. */
 export async function getSignedInUser() {
@@ -27,6 +31,7 @@ export async function getSignedInUser() {
       email: user.email,
       orgId: user.organizationId,
       orgName: organization.name,
+      role: user.organizationRole,
     })
     .from(user)
     .leftJoin(organization, eq(organization.id, user.organizationId))
@@ -47,5 +52,6 @@ export async function requirePractitioner(): Promise<Practitioner> {
     email: signedIn.email,
     orgId: signedIn.orgId,
     orgName: signedIn.orgName,
+    role: signedIn.role === "owner" ? "owner" : "member",
   };
 }

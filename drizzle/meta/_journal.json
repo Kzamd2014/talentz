@@ -50,6 +50,13 @@
       "when": 1797098966437,
       "tag": "0006_frozen_results",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797099610616,
+      "tag": "0007_colleagues",
+      "breakpoints": true
     }
   ]
 }

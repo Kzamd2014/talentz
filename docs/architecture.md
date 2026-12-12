@@ -25,7 +25,8 @@ Postgres stores all data, accessed through Drizzle ORM. Email goes out over plai
 ## Data model
 Defined in `src/db/schema.ts` (Drizzle); migrations in `drizzle/`. All ids are random UUIDs.
 - **organization**: id, name, ai_provider (anthropic | openai-compatible), ai_base_url, ai_model, ai_key_encrypted, created_at
-- **user / session / account / verification**: Better Auth tables. `user.organization_id` links a practitioner to their one organization (set on first sign-in). Sign-in link tokens are stored hashed in `verification`.
+- **user / session / account / verification**: Better Auth tables. `user.organization_id` links a practitioner to their one organization and `user.organization_role` is `owner` or `member`. Sign-in link tokens are stored hashed in `verification`.
+- **colleague_invite**: an owner's invitation for a colleague (email, token hash, role, who invited, expiry, accepted yes/no). Never linked to respondents, invites or answers.
 - **template**: id, org_id (null for bundled), key (bundled only), name, description, kind (competency | pulse), license, content (JSON: competencies with rating statements and suggested actions, plus open questions)
 - **assessment**: id, org_id, template_id, name, status (draft | open | closed), round, parent_assessment_id (for reruns), close_at
 - **competency** (also used for pulse themes): id, assessment_id, name, description, target_level (1-5), position
@@ -40,7 +41,8 @@ Deleting an organization deletes everything under it.
 
 ## Sign-in and access
 - Practitioners sign in with an emailed link (Better Auth magic-link plugin, `src/lib/auth/config.ts`). A link works once and expires after 15 minutes; a used or expired link lands on `/sign-in/link-expired`.
-- New emails become new accounts. First sign-in goes to `/welcome` to name the organization, which creates it (one practitioner per organization in V1).
+- New emails become new accounts. First sign-in goes to `/welcome` to name the organization, which creates it and makes them its owner. Each person belongs to one organization.
+- Colleagues (`src/lib/data/colleagues.ts`, Settings): an owner invites a colleague by email. The link (`/join/<token>`, 7 days, single use, only its hash stored) opens a page that changes nothing; its Join button adds the invited address as a member and emails that address a sign-in link, so a forwarded invite gives nobody else access. Someone already in another organization can't be invited or join, and is told so. Owners can remove colleagues (their sessions are deleted, so they lose access on their next request) and make members owners; owners can't remove themselves, so an organization always keeps an owner. Every owner change re-checks the role inside a transaction that locks the organization row. Only owners can change AI settings. Demo mode turns colleague invites off.
 - `src/proxy.ts` sends visitors with no session cookie away from `/dashboard` and `/welcome` before rendering. That is only a quick first check.
 - The real check is `requirePractitioner()` in `src/lib/auth/session.ts`, called by every dashboard page and server action. It returns the practitioner's `orgId`, which every query in `src/lib/data/` requires. Data functions filter by that org id, so another organization's rows can't be read or changed (tested in `src/lib/data/org-isolation.test.ts`).
 - Session reads sit inside `<Suspense>` because Cache Components is on: pages prerender a static shell and the signed-in parts stream in.

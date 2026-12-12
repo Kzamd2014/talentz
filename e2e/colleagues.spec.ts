@@ -1,0 +1,71 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, type Page, test } from "@playwright/test";
+import { getLinkFromEmail, getSignInLink, signUp, uniqueEmail } from "./helpers";
+
+async function expectAccessible(page: Page) {
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(async () => {
+    const axe = await new AxeBuilder({ page }).analyze();
+    expect(axe.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" ")}`)).toEqual([]);
+  }).toPass({ timeout: 5000 });
+}
+
+const JOIN_LINK = /https?:\/\/\S+\/join\/[A-Za-z0-9_-]{43}/;
+
+test("an owner invites a colleague, who joins, shares the assessments, and loses access when removed", async ({ page, browser }) => {
+  const owner = uniqueEmail("owner");
+  const colleague = uniqueEmail("colleague");
+  await signUp(page, owner, "Shared Co");
+
+  await page.goto("/dashboard/assessments/new");
+  await page.getByRole("radio", { name: /Engagement pulse/ }).check();
+  await page.getByLabel("Assessment name").fill("Team pulse");
+  await page.getByRole("button", { name: "Create draft" }).click();
+  await expect(page).toHaveURL(/\/questions$/);
+
+  await page.goto("/dashboard/settings");
+  await expect(page.getByTestId("colleague-list")).toContainText(`${owner} (you)`);
+  await page.getByLabel("Colleague's work email").fill(colleague);
+  await page.getByRole("button", { name: "Send invite" }).click();
+  await expect(page.getByTestId("colleague-status")).toContainText(`Invite sent to ${colleague}`);
+  await expect(page.getByTestId("colleague-invites")).toContainText(colleague);
+  await expectAccessible(page);
+
+  // The colleague follows the emailed link in their own browser.
+  const theirs = await browser.newContext();
+  const them = await theirs.newPage();
+  await them.goto(await getLinkFromEmail(colleague, JOIN_LINK));
+  await expect(them.getByRole("heading", { name: "Join Shared Co" })).toBeVisible();
+  await expectAccessible(them);
+  await them.getByRole("button", { name: "Join Shared Co" }).click();
+  await expect(them.getByRole("heading", { name: "Check your email" })).toBeVisible();
+  await them.goto(await getSignInLink(colleague));
+  await expect(them).toHaveURL(/\/dashboard$/);
+  await expect(them.getByText("Team pulse")).toBeVisible();
+
+  // A member sees colleagues but can't invite or change AI settings.
+  await them.goto("/dashboard/settings");
+  await expect(them.getByTestId("colleague-list")).toContainText(owner);
+  await expect(them.getByLabel("Colleague's work email")).toHaveCount(0);
+  await expect(them.getByTestId("member-ai-note")).toBeVisible();
+  await expectAccessible(them);
+
+  // The owner removes them; their next request goes to sign-in.
+  await page.reload();
+  await expect(page.getByRole("button", { name: `Make owner ${colleague}` })).toBeVisible();
+  await expectAccessible(page);
+  await page.getByRole("button", { name: `Remove ${colleague}` }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("colleague-change-status")).toHaveText(`${colleague} was removed.`);
+  await expect(page.getByTestId("colleague-list")).not.toContainText(colleague);
+  await expect(page.getByRole("heading", { name: "Colleagues" })).toBeFocused();
+  await them.goto("/dashboard");
+  await expect(them).toHaveURL(/\/sign-in$/);
+  await theirs.close();
+});
+
+test("a used or made-up invite link says so plainly", async ({ page }) => {
+  await page.goto(`/join/${"a".repeat(43)}`);
+  await expect(page.getByRole("heading", { name: "This invite link doesn't work" })).toBeVisible();
+  await expectAccessible(page);
+});

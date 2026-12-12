@@ -23,6 +23,7 @@ export const PRACTITIONER: Practitioner = {
   email: "pat@org-a.test",
   orgId: "org-a",
   orgName: "Org A",
+  role: "owner",
 };
 
 /** A uuid that belongs to no one, for ids sent from the browser. */
@@ -50,6 +51,7 @@ export const cacheMock = { revalidatePath: vi.fn() };
 export const dbMock = { getDb: vi.fn(() => DB) };
 
 export const sessionMock = {
+  ONLY_OWNERS: "Only an owner of your organization can do this.",
   requirePractitioner: vi.fn<() => Promise<Practitioner>>(),
   getSignedInUser: vi.fn(),
 };
