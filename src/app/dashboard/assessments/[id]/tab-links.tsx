@@ -8,7 +8,7 @@ export function TabLinks({ links }: { links: { href: string; label: string }[] }
   const pathname = usePathname();
   return (
     <nav aria-label="Assessment sections" className="border-b">
-      <ul className="flex gap-1">
+      <ul className="flex gap-1 overflow-x-auto">
         {links.map((l) => {
           const current = pathname === l.href;
           return (

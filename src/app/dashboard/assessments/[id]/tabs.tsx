@@ -9,6 +9,7 @@ export async function AssessmentTabs({ params }: { params: Promise<{ id: string 
         { href: base, label: "Overview" },
         { href: `${base}/questions`, label: "Questions" },
         { href: `${base}/people`, label: "People and links" },
+        { href: `${base}/results`, label: "Results" },
       ]}
     />
   );

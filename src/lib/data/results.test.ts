@@ -52,7 +52,7 @@ describe.skipIf(!hasDb)("results and the anonymity floor (database)", () => {
       await addResponse(id, items, rating, group);
     }
     const results = await getResults(db, orgA, id);
-    expect(results).toEqual({ state: "locked", responses: 4, needed: 5 });
+    expect(results).toEqual({ state: "locked", name: "Results test", responses: 4, needed: 5 });
     // Nothing else leaks: no scores, comments, group names or statements.
     const json = JSON.stringify(results);
     for (const leak of ["Secret", "Ops", "Sales", "mean", items[0].text]) expect(json).not.toContain(leak);
@@ -68,6 +68,7 @@ describe.skipIf(!hasDb)("results and the anonymity floor (database)", () => {
     const results = await getResults(db, orgA, id);
     if (results.state !== "ready") throw new Error(`expected ready, got ${results.state}`);
     expect(results.responses).toBe(10);
+    expect(results.sectionLabel).toBe("theme");
     // Overall: 5 x 4, 2 x 1, 3 x 2 per statement = 28 / 10 = 2.8.
     expect(results.scores.overall.mean).toBe(2.8);
     expect(results.scores.competencies.every((c) => c.mean === 2.8)).toBe(true);
