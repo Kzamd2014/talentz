@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { AiSettingsView } from "@/lib/data/ai";
-import { DEFAULT_ANTHROPIC_MODEL } from "@/lib/ai/constants";
+import { type AiProvider, PROVIDER_INFO, PROVIDERS } from "@/lib/ai/constants";
 import { type AiSettingsState, saveAiSettingsAction } from "./actions";
 
 const selectClass =
@@ -15,6 +15,9 @@ export function AiSettingsForm({ view }: { view: AiSettingsView }) {
   const [state, formAction, pending] = useActionState<AiSettingsState, FormData>(saveAiSettingsAction, {});
   const [provider, setProvider] = useState<string>(view.provider ?? "none");
   const keySaved = view.hasKey && provider === view.provider;
+  const info = provider === "none" ? null : PROVIDER_INFO[provider as AiProvider];
+  // Saved values only belong to the saved provider; switching starts blank.
+  const saved = provider === view.provider;
 
   return (
     <form action={formAction} className="space-y-4" noValidate>
@@ -28,8 +31,11 @@ export function AiSettingsForm({ view }: { view: AiSettingsView }) {
           onChange={(e) => setProvider(e.target.value)}
         >
           <option value="none">None (no AI)</option>
-          <option value="anthropic">Claude (Anthropic)</option>
-          <option value="openai-compatible">OpenAI-compatible service (DeepSeek, OpenAI, others)</option>
+          {PROVIDERS.map((p) => (
+            <option key={p} value={p}>
+              {PROVIDER_INFO[p].label}
+            </option>
+          ))}
         </select>
       </div>
 
@@ -40,8 +46,9 @@ export function AiSettingsForm({ view }: { view: AiSettingsView }) {
             id="ai-base-url"
             name="baseUrl"
             type="url"
-            placeholder="https://api.deepseek.com/v1"
-            defaultValue={view.baseUrl ?? ""}
+            placeholder="https://api.example.com/v1"
+            key={`url-${provider}`}
+            defaultValue={saved ? (view.baseUrl ?? "") : ""}
             aria-describedby="ai-base-url-help"
           />
           <p id="ai-base-url-help" className="text-xs text-muted-foreground">
@@ -50,16 +57,23 @@ export function AiSettingsForm({ view }: { view: AiSettingsView }) {
         </div>
       ) : null}
 
-      {provider !== "none" ? (
+      {info ? (
         <>
           <div className="space-y-2">
-            <Label htmlFor="ai-model">Model{provider === "anthropic" ? " (optional)" : ""}</Label>
+            <Label htmlFor="ai-model">Model{info.defaultModel ? " (optional)" : ""}</Label>
             <Input
               id="ai-model"
               name="model"
-              placeholder={provider === "anthropic" ? DEFAULT_ANTHROPIC_MODEL : "deepseek-chat"}
-              defaultValue={view.model ?? ""}
+              key={`model-${provider}`}
+              placeholder={info.defaultModel ?? "model-name"}
+              defaultValue={saved ? (view.model ?? "") : ""}
+              aria-describedby="ai-model-help"
             />
+            <p id="ai-model-help" className="text-xs text-muted-foreground">
+              {info.defaultModel
+                ? `Leave blank to use ${info.defaultModel}, a good fit for this work.`
+                : "The model name your service gives you."}
+            </p>
           </div>
           <div className="space-y-2">
             <Label htmlFor="ai-key">API key</Label>
@@ -76,6 +90,16 @@ export function AiSettingsForm({ view }: { view: AiSettingsView }) {
                 ? "A key is saved. It is stored encrypted and is never shown again. Enter a new one to replace it."
                 : "Stored encrypted. It is never shown again after you save."}
             </p>
+            {info.keyUrl ? (
+              <p className="text-xs text-muted-foreground">
+                No key yet?{" "}
+                <a href={info.keyUrl} target="_blank" rel="noreferrer" className="underline underline-offset-2">
+                  Create one at {info.company}
+                  <span className="sr-only"> (opens in a new tab)</span>
+                </a>
+                . Usage is billed to your organization&apos;s account with them.{info.note ? ` ${info.note}` : ""}
+              </p>
+            ) : null}
           </div>
         </>
       ) : null}

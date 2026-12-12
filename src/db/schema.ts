@@ -50,7 +50,8 @@ export const organization = pgTable("organization", {
   id: id(),
   name: text("name").notNull(),
   // Optional AI settings. The org brings its own key; the app works without it.
-  // Provider is "anthropic" or "openai-compatible" (DeepSeek, OpenAI, local models...).
+  // Provider is "anthropic", "openai", "gemini", "deepseek" or "openai-compatible"
+  // (any other service with an OpenAI-style API). Only "openai-compatible" uses ai_base_url.
   aiProvider: text("ai_provider"),
   aiBaseUrl: text("ai_base_url"),
   aiModel: text("ai_model"),

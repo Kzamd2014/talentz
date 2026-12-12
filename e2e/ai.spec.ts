@@ -88,6 +88,13 @@ test("AI is optional: off by default, then themes and a plan from the org's own 
   // Add a key in Settings.
   await page.goto("/dashboard/settings");
   await expectAccessible(page);
+  // ChatGPT and Gemini need only a key: no address, and the model is optional.
+  for (const [provider, model] of [["openai", "gpt-6.2-sol"], ["gemini", "gemini-3.8-flash"]]) {
+    await page.locator("#ai-provider").selectOption(provider);
+    await expect(page.locator("#ai-base-url")).toHaveCount(0);
+    await expect(page.locator("#ai-model")).toHaveAttribute("placeholder", model);
+    await expect(page.locator("#ai-model-help")).toContainText(`Leave blank to use ${model}`);
+  }
   await page.locator("#ai-provider").selectOption("openai-compatible");
   await page.locator("#ai-base-url").fill(baseUrl);
   await page.locator("#ai-model").fill("fake-model");
