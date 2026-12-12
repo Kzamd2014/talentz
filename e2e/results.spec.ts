@@ -22,16 +22,24 @@ async function newPulse(page: Page) {
   return page.url().match(/assessments\/([0-9a-f-]{36})/)![1];
 }
 
+const COMMENTS = [
+  "The workload is too much right now.",
+  "More updates from leadership, please.",
+  "Our laptops are slow.",
+  "Workload has been heavy since spring.",
+  "Parking near the office.",
+];
+
 /** Add submitted responses straight to the database: each rates every statement `rating`. */
 async function addResponses(assessmentId: string, list: { rating: number; group: string | null }[]) {
   const sql = db();
   try {
     const items = await sql`select id, type from item where assessment_id = ${assessmentId}`;
-    for (const { rating, group } of list) {
+    for (const [n, { rating, group }] of list.entries()) {
       const [r] = await sql`insert into response (assessment_id, group_tag, submitted_on) values (${assessmentId}, ${group}, current_date) returning id`;
       for (const i of items) {
         if (i.type === "rating") await sql`insert into answer (response_id, item_id, rating) values (${r.id}, ${i.id}, ${rating})`;
-        else await sql`insert into answer (response_id, item_id, comment) values (${r.id}, ${i.id}, ${`Private comment ${group}`})`;
+        else await sql`insert into answer (response_id, item_id, comment) values (${r.id}, ${i.id}, ${COMMENTS[n % COMMENTS.length]})`;
       }
     }
   } finally {
@@ -56,7 +64,7 @@ test("results stay locked below 5 responses, with nothing sent to the browser", 
   // The page the server sends holds no scores, statements, groups or comments.
   const html = await (await page.request.get(`/dashboard/assessments/${id}/results`)).text();
   expect(html).toContain("Results unlock at");
-  for (const leak of ["Private comment", "Ops", "Sales", "My priorities", "Clarity", "3.00", "Overall score"]) {
+  for (const leak of ["workload", "Workload", "laptops", "Ops", "Sales", "My priorities", "Clarity", "3.00", "Overall score"]) {
     expect(html).not.toContain(leak);
   }
 });
@@ -103,8 +111,16 @@ test("results at 5+ responses: scores, gaps largest first, groups under 5 hidden
   await expect(page.getByRole("table", { name: "Score by theme", exact: true })).toBeVisible();
   await expect(page.getByRole("table", { name: "Score by theme", exact: true }).getByRole("row", { name: /Clarity/ })).toContainText("2.70");
 
-  // Comments are never shown per group (they aren't shown at all until the themes task).
-  await expect(page.getByText("Private comment")).toHaveCount(0);
+  // Comment themes, biggest first, with counts and examples. Each response
+  // answered every open question, so each comment text appears once per question.
+  const perQuestion = await page.locator("#themes-heading ~ p").first().textContent();
+  expect(perQuestion).toMatch(/^\d+ comments/);
+  const firstTheme = page.getByTestId("theme-list").locator(":scope > li").first();
+  await expect(firstTheme.getByRole("heading")).toHaveText("Workload and time");
+  await expect(firstTheme).toContainText("Workload has been heavy since spring.");
+  await expect(page.getByTestId("theme-list")).toContainText("Other comments");
+  // Comments are never shown by group.
+  await expect(page.getByTestId("group-table")).not.toContainText("laptops");
 
   await expectAccessible(page);
 });

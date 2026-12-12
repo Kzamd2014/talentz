@@ -6,6 +6,8 @@ import { requirePractitioner } from "@/lib/auth/session";
 import { getResults } from "@/lib/data/results";
 import { isUuid } from "@/lib/ids";
 import { byLargestGap, type CompetencyScore } from "@/lib/scoring/score";
+import type { Comment } from "@/lib/data/results";
+import type { Theme } from "@/lib/themes/keywords";
 import { DistributionChart, ScoreChart } from "./charts";
 
 export const metadata: Metadata = { title: "Results · Talentz" };
@@ -151,6 +153,8 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
         )}
       </section>
 
+      <CommentThemes themes={results.themes} comments={results.comments} />
+
       <section aria-labelledby="statements-heading" className="space-y-4">
         <h2 id="statements-heading" className="text-lg font-semibold">
           Scores by statement
@@ -213,10 +217,6 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
           </p>
         ) : null}
       </section>
-
-      <p className="text-sm text-muted-foreground">
-        Comments and themes from the open questions will appear here in a later update.
-      </p>
     </div>
   );
 }
@@ -246,5 +246,67 @@ function StatementTable({ competency: c, itemText }: { competency: CompetencySco
         </tbody>
       </table>
     </div>
+  );
+}
+
+function CommentThemes({ themes, comments }: { themes: Theme[]; comments: Comment[] }) {
+  const questions = [...new Set(comments.map((c) => c.question))];
+  return (
+    <section aria-labelledby="themes-heading" className="space-y-4">
+      <h2 id="themes-heading" className="text-lg font-semibold">
+        Comment themes
+      </h2>
+      {themes.length === 0 ? (
+        <p className="text-sm text-muted-foreground">Nobody left a comment.</p>
+      ) : (
+        <>
+          <p className="text-sm text-muted-foreground">
+            {plural(comments.length, "comment", "comments")}, grouped by the words they use. A comment can fall under more
+            than one theme. Comments are never broken down by group.
+          </p>
+          <ul className="grid gap-4 md:grid-cols-2" data-testid="theme-list">
+            {themes.map((t) => (
+              <li key={t.name} className="space-y-3 rounded-xl border bg-card p-4 shadow-sm sm:p-5">
+                <div className="flex items-baseline justify-between gap-3">
+                  <h3 className="font-semibold">{t.name}</h3>
+                  <span className="shrink-0 text-sm text-muted-foreground tabular-nums">
+                    {plural(t.count, "comment", "comments")}
+                  </span>
+                </div>
+                {t.keywords.length ? (
+                  <p className="text-xs text-muted-foreground">Words: {t.keywords.slice(0, 6).join(", ")}</p>
+                ) : null}
+                <ul className="space-y-2">
+                  {t.examples.map((e, n) => (
+                    <li key={n}>
+                      <blockquote className="border-l-2 pl-3 text-sm">&ldquo;{e.text}&rdquo;</blockquote>
+                    </li>
+                  ))}
+                </ul>
+              </li>
+            ))}
+          </ul>
+          <details className="rounded-xl border bg-card p-4 shadow-sm sm:p-5">
+            <summary className="cursor-pointer text-sm font-medium">Read all {plural(comments.length, "comment", "comments")}</summary>
+            <div className="mt-4 space-y-6">
+              {questions.map((q) => (
+                <div key={q} className="space-y-2">
+                  <h3 className="text-sm font-semibold">{q}</h3>
+                  <ul className="space-y-2">
+                    {comments
+                      .filter((c) => c.question === q)
+                      .map((c, n) => (
+                        <li key={n} className="border-l-2 pl-3 text-sm">
+                          {c.text}
+                        </li>
+                      ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          </details>
+        </>
+      )}
+    </section>
   );
 }

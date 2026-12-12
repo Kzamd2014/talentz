@@ -77,6 +77,10 @@ Deleting an organization deletes everything under it.
 - Shows an overview (overall score, responses, largest gap), a score bar chart with target marks, a diverging stacked bar of how people answered (reds disagree, gray neutral, blues agree), the gap table sorted largest first, per-statement tables, and the group table with hidden groups named.
 - Charts use shadcn/ui charts (Recharts). Each chart is hidden from screen readers and paired with a table of the same numbers, always present for screen readers and shown to everyone with "Show as table". Colors were checked for contrast and color-blind separation; text never relies on color.
 
+## Comment themes (no AI)
+- `src/lib/themes/keywords.ts` groups comments into a fixed list of workplace themes (workload, communication, managers, growth, recognition and so on) by word stems. A comment joins every theme it matches; the rest go under "Other comments". Themes sort biggest first, with up to 3 example comments chosen by a fixed rule and never repeated, so the same comments always give the same result.
+- `getResults` adds the themes to the guarded results, so they follow the 5-response floor and are never broken down by group. The results page shows each theme with its count, matched words and examples, and all comments by question behind "Read all comments". Optional AI themes (task 13) will sit behind the same results.
+
 ## Key rules
 - **Private links:** tokens are random and stored only as hashes. A token can submit once.
 - **Anonymity:** responses do not reference the invite or email. The invite only records that it was used. Any aggregate (overall or per group) with fewer than 5 responses is withheld on the server.
