@@ -100,7 +100,7 @@ export function SurveyForm({
   if (sent) {
     return (
       <section aria-labelledby="thanks-heading" className="rounded-xl border bg-card p-6 shadow-sm" data-testid="survey-thanks">
-        <h2 id="thanks-heading" className="text-lg font-semibold">
+        <h2 id="thanks-heading" className="text-xl font-semibold">
           Thank you, your answers have been sent
         </h2>
         <p className="mt-2 text-sm text-muted-foreground">
@@ -146,7 +146,7 @@ export function SurveyForm({
 
       {sections.map((section, s) => (
         <section key={section.name ?? "open"} aria-labelledby={`section-${s}`} className="space-y-4">
-          <h2 id={`section-${s}`} className="text-lg font-semibold">
+          <h2 id={`section-${s}`} className="text-xl font-semibold">
             {section.name ?? "In your own words"}
           </h2>
           {section.name === null ? (
@@ -182,9 +182,17 @@ export function SurveyForm({
       ))}
 
       <div className="sticky bottom-0 -mx-4 space-y-3 border-t bg-background/95 px-4 py-4 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:px-0">
-        <p className="text-sm text-muted-foreground" data-testid="answered-count">
-          {answeredCount} of {ratingItems.length} statements answered
-        </p>
+        <div className="flex items-center gap-3">
+          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-border" aria-hidden="true">
+            <div
+              className="h-full rounded-full bg-brass transition-[width] motion-reduce:transition-none"
+              style={{ width: `${ratingItems.length ? (answeredCount / ratingItems.length) * 100 : 0}%` }}
+            />
+          </div>
+          <p className="text-sm text-muted-foreground" data-testid="answered-count">
+            {answeredCount} of {ratingItems.length} statements answered
+          </p>
+        </div>
         <div className="flex flex-col gap-3 sm:flex-row">
           <Button type="submit" disabled={submitting || stopped} className="sm:w-auto">
             {submitting ? "Sending…" : "Send my answers"}
@@ -238,7 +246,7 @@ function RatingQuestion({
       )}
     >
       <legend className="sr-only">{text}</legend>
-      <p aria-hidden="true" className="font-medium">
+      <p aria-hidden="true" className="text-[1.0625rem] leading-snug font-medium">
         {text}
       </p>
       {missing ? (
@@ -251,15 +259,16 @@ function RatingQuestion({
           <label
             key={o.key}
             className={cn(
-              "flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2.5 text-sm transition-colors",
-              "has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:checked]:border-primary has-[:checked]:bg-muted has-[:checked]:font-medium",
+              "flex cursor-pointer items-center gap-3 rounded-lg border-[1.5px] border-input bg-card px-3 py-2.5 text-sm transition-colors hover:border-primary/60 hover:bg-secondary/50",
+              "has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2",
+              "has-[:checked]:border-primary has-[:checked]:bg-primary has-[:checked]:font-semibold has-[:checked]:text-primary-foreground has-[:checked]:hover:bg-primary",
               "sm:flex-col sm:gap-1 sm:px-2 sm:text-center",
               o.key === "dk" && "sm:col-span-5 sm:flex-row sm:justify-center",
             )}
           >
             <input
               type="radio"
-              className="size-4 accent-primary"
+              className="size-4 accent-primary checked:accent-white"
               name={`q-${id}`}
               value={o.key}
               checked={selected === o.key}

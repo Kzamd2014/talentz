@@ -43,9 +43,9 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
     const left = results.needed - results.responses;
     return (
       <div className="space-y-6">
-        <h1 className="text-2xl font-semibold">Results: {results.name}</h1>
+        <h1 className="text-3xl font-semibold">Results: {results.name}</h1>
         <section className="max-w-xl space-y-3 rounded-xl border bg-card p-6 shadow-sm" data-testid="results-locked">
-          <h2 className="text-lg font-semibold">Results unlock at {results.needed} responses</h2>
+          <h2 className="text-xl font-semibold">Results unlock at {results.needed} responses</h2>
           <p className="text-sm">
             So far{" "}
             <span className="font-semibold" data-testid="locked-count">
@@ -83,7 +83,7 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
             <p className="text-sm font-medium text-muted-foreground" data-testid="report-org">
               {practitioner.orgName}
             </p>
-            <h1 className="text-2xl font-semibold">Results: {results.name}</h1>
+            <h1 className="text-3xl font-semibold">Results: {results.name}</h1>
           </div>
           <PrintButton />
         </div>
@@ -94,26 +94,27 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
       </header>
 
       <section aria-labelledby="overview-heading" className="space-y-4">
-        <h2 id="overview-heading" className="text-lg font-semibold">
+        <h2 id="overview-heading" className="text-xl font-semibold">
           Overview
         </h2>
-        <dl className="grid gap-4 sm:grid-cols-3">
-          <div className="rounded-xl border bg-card p-4 shadow-sm">
+        <dl className="grid divide-y rounded-xl border bg-card shadow-sm sm:grid-cols-[1fr_1fr_1.4fr] sm:divide-x sm:divide-y-0">
+          <div className="px-5 py-4 sm:px-6 sm:py-5">
             <dt className="text-sm text-muted-foreground">Overall score</dt>
-            <dd className="text-3xl font-semibold tabular-nums" data-testid="overall-score">
+            <dd className="mt-1 font-serif text-4xl font-semibold tabular-nums" data-testid="overall-score">
               {fmt(scores.overall.mean)} <span className="text-base font-normal text-muted-foreground">of 5</span>
             </dd>
           </div>
-          <div className="rounded-xl border bg-card p-4 shadow-sm">
+          <div className="px-5 py-4 sm:px-6 sm:py-5">
             <dt className="text-sm text-muted-foreground">Responses</dt>
-            <dd className="text-3xl font-semibold tabular-nums">{results.responses}</dd>
+            <dd className="mt-1 font-serif text-4xl font-semibold tabular-nums">{results.responses}</dd>
           </div>
-          <div className="rounded-xl border bg-card p-4 shadow-sm">
+          <div className="px-5 py-4 sm:px-6 sm:py-5">
             <dt className="text-sm text-muted-foreground">Largest gap to target</dt>
-            <dd className="text-lg font-semibold">
+            <dd className="mt-2 font-serif text-xl font-semibold leading-snug">
               {gaps[0] ? (
                 <>
-                  {gaps[0].name} <span className="tabular-nums">({signed(gaps[0].gap!)})</span>
+                  {gaps[0].name}{" "}
+                  <span className="font-sans text-lg tabular-nums text-brass-foreground">({signed(gaps[0].gap!)})</span>
                 </>
               ) : (
                 <span className="text-base font-normal text-muted-foreground">No targets set</span>
@@ -124,7 +125,7 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
       </section>
 
       <section aria-labelledby="scores-heading" className="space-y-4">
-        <h2 id="scores-heading" className="text-lg font-semibold">
+        <h2 id="scores-heading" className="text-xl font-semibold">
           Scores by {label}
         </h2>
         <ScoreChart label={label} rows={comps.map((c) => ({ name: c.name, score: c.mean, target: c.target }))} />
@@ -137,7 +138,7 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
       <ChangeSinceLastRound comparison={comparison} label={label} />
 
       <section aria-labelledby="gaps-heading" className="space-y-4">
-        <h2 id="gaps-heading" className="text-lg font-semibold">
+        <h2 id="gaps-heading" className="text-xl font-semibold">
           Gap analysis
         </h2>
         {gaps.length ? (
@@ -149,7 +150,7 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
               <table className="w-full text-sm" data-testid="gap-table">
                 <caption className="sr-only">Gap analysis, largest gap first</caption>
                 <thead>
-                  <tr className="border-b text-left">
+                  <tr className="border-b bg-secondary/60 text-left">
                     <th scope="col" className="px-4 py-2 font-medium">
                       {label[0].toUpperCase() + label.slice(1)}
                     </th>
@@ -199,7 +200,7 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
       />
 
       <section aria-labelledby="statements-heading" className="space-y-4">
-        <h2 id="statements-heading" className="text-lg font-semibold">
+        <h2 id="statements-heading" className="text-xl font-semibold">
           Scores by statement
         </h2>
         {comps.map((c) => (
@@ -208,7 +209,7 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
       </section>
 
       <section aria-labelledby="groups-heading" className="space-y-4">
-        <h2 id="groups-heading" className="text-lg font-semibold">
+        <h2 id="groups-heading" className="text-xl font-semibold">
           Groups
         </h2>
         {groups.length === 0 ? (
@@ -219,7 +220,7 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
             <table className="w-full text-sm" data-testid="group-table">
               <caption className="sr-only">Score by {label} for each group</caption>
               <thead>
-                <tr className="border-b text-left">
+                <tr className="border-b bg-secondary/60 text-left">
                   <th scope="col" className="px-4 py-2 font-medium">
                     {label[0].toUpperCase() + label.slice(1)}
                   </th>
@@ -271,7 +272,7 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
         aria-labelledby="plan-heading"
         className={plan && plan.content.items.length ? "space-y-4" : "space-y-4 print:hidden"}
       >
-        <h2 id="plan-heading" className="text-lg font-semibold">
+        <h2 id="plan-heading" className="text-xl font-semibold">
           Action plan
         </h2>
         {plan && plan.content.items.length ? (
@@ -312,7 +313,7 @@ function StatementTable({ competency: c, itemText }: { competency: CompetencySco
       <table className="w-full text-sm">
         <caption className="px-4 pt-3 text-left font-medium">{c.name}</caption>
         <thead>
-          <tr className="border-b text-left">
+          <tr className="border-b bg-secondary/60 text-left">
             <th scope="col" className="px-4 py-2 font-medium">
               Statement
             </th>
@@ -358,7 +359,7 @@ function CommentThemes({
   const questions = [...new Set(comments.map((c) => c.question))];
   return (
     <section aria-labelledby="themes-heading" className="space-y-4">
-      <h2 id="themes-heading" className="text-lg font-semibold">
+      <h2 id="themes-heading" className="text-xl font-semibold">
         Comment themes
       </h2>
       {themes.length === 0 ? (
@@ -454,7 +455,7 @@ function ChangeSinceLastRound({ comparison: c, label }: { comparison: Comparison
   if (c.state === "none") return null;
   return (
     <section aria-labelledby="change-heading" className="space-y-4">
-      <h2 id="change-heading" className="text-lg font-semibold">
+      <h2 id="change-heading" className="text-xl font-semibold">
         Change since round {c.round}
       </h2>
       {c.state === "withheld" ? (
@@ -471,7 +472,7 @@ function ChangeSinceLastRound({ comparison: c, label }: { comparison: Comparison
             <table className="w-full text-sm" data-testid="change-table">
               <caption className="sr-only">Change in score since round {c.round}</caption>
               <thead>
-                <tr className="border-b text-left">
+                <tr className="border-b bg-secondary/60 text-left">
                   <th scope="col" className="px-4 py-2 font-medium">
                     {label[0].toUpperCase() + label.slice(1)}
                   </th>

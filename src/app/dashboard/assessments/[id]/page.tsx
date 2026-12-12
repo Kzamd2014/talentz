@@ -34,7 +34,7 @@ async function Overview({ params }: { params: Promise<{ id: string }> }) {
   return (
     <div className="space-y-8">
       <div className="space-y-1">
-        <h1 className="text-2xl font-semibold">{a.name}</h1>
+        <h1 className="text-3xl font-semibold">{a.name}</h1>
         {a.round > 1 ? (
           <p className="text-sm text-muted-foreground" data-testid="round-text">
             Round {a.round}
@@ -51,18 +51,18 @@ async function Overview({ params }: { params: Promise<{ id: string }> }) {
         ) : null}
       </div>
 
-      <dl className="grid gap-4 sm:grid-cols-3">
-        <div className="rounded-lg border p-4">
+      <dl className="grid divide-y rounded-xl border bg-card shadow-sm sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+        <div className="px-5 py-4 sm:px-6 sm:py-5">
           <dt className="text-sm text-muted-foreground">Responses</dt>
-          <dd className="text-3xl font-semibold" data-testid="response-count">{counts.responses}</dd>
+          <dd className="mt-1 font-serif text-4xl font-semibold tabular-nums" data-testid="response-count">{counts.responses}</dd>
         </div>
-        <div className="rounded-lg border p-4">
+        <div className="px-5 py-4 sm:px-6 sm:py-5">
           <dt className="text-sm text-muted-foreground">People invited</dt>
-          <dd className="text-3xl font-semibold">{counts.invited}</dd>
+          <dd className="mt-1 font-serif text-4xl font-semibold tabular-nums">{counts.invited}</dd>
         </div>
-        <div className="rounded-lg border p-4">
+        <div className="px-5 py-4 sm:px-6 sm:py-5">
           <dt className="text-sm text-muted-foreground">Links sent</dt>
-          <dd className="text-3xl font-semibold">{counts.sent}</dd>
+          <dd className="mt-1 font-serif text-4xl font-semibold tabular-nums">{counts.sent}</dd>
         </div>
       </dl>
       <p className="text-sm text-muted-foreground">
