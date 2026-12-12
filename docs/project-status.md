@@ -18,7 +18,6 @@ Phase 3: Build V1. Stage 1 (foundation) done. Stage 2 (collect responses) in pro
 
 ## Next
 - Plan task 5 (issue #6): invites and private links.
-- Kelly: review the engagement pulse wording (src/templates/engagement-pulse.ts).
 
 ## Where we left off
 Task 4 pull request open, waiting for review.
