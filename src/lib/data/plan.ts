@@ -24,12 +24,13 @@ async function templateSuggestions(db: Db, orgId: string, assessmentId: string) 
   return new Map((row?.content.competencies ?? []).map((c) => [c.name, c.suggestions ?? []]));
 }
 
-export async function getPlan(db: Db, orgId: string, assessmentId: string): Promise<PlanView> {
+/** With draft: true, always returns a fresh template draft, even if a plan is saved. */
+export async function getPlan(db: Db, orgId: string, assessmentId: string, options: { draft?: boolean } = {}): Promise<PlanView> {
   const results = await getResults(db, orgId, assessmentId);
   if (results.state === "not-found") return results;
   if (results.state === "locked") return { state: "locked", responses: results.responses, needed: results.needed };
 
-  const [saved] = await db.select().from(actionPlan).where(eq(actionPlan.assessmentId, assessmentId));
+  const [saved] = options.draft ? [] : await db.select().from(actionPlan).where(eq(actionPlan.assessmentId, assessmentId));
   if (saved) return { state: "ready", name: results.name, plan: saved.content, saved: true, updatedAt: saved.updatedAt };
 
   const suggestions = await templateSuggestions(db, orgId, assessmentId);
@@ -44,8 +45,17 @@ export async function getPlan(db: Db, orgId: string, assessmentId: string): Prom
 
 export type SavePlanResult = { ok: true } | { ok: false; error: string };
 
-/** Save the practitioner's edited plan. Only after the anonymity floor is passed. */
-export async function savePlan(db: Db, orgId: string, assessmentId: string, input: unknown): Promise<SavePlanResult> {
+/**
+ * Save the practitioner's edited plan. Only after the anonymity floor is
+ * passed. source records whether it started from an AI draft.
+ */
+export async function savePlan(
+  db: Db,
+  orgId: string,
+  assessmentId: string,
+  input: unknown,
+  source: "template" | "ai" = "template",
+): Promise<SavePlanResult> {
   const results = await getResults(db, orgId, assessmentId);
   if (results.state === "not-found") return { ok: false, error: "This assessment wasn't found." };
   if (results.state === "locked") return { ok: false, error: "An action plan can be made once 5 people have answered." };
@@ -53,8 +63,11 @@ export async function savePlan(db: Db, orgId: string, assessmentId: string, inpu
   if (!check.ok) return check;
   await db
     .insert(actionPlan)
-    .values({ assessmentId, content: check.plan, generatedBy: "template" })
-    .onConflictDoUpdate({ target: actionPlan.assessmentId, set: { content: check.plan, updatedAt: new Date() } });
+    .values({ assessmentId, content: check.plan, generatedBy: source })
+    .onConflictDoUpdate({
+      target: actionPlan.assessmentId,
+      set: { content: check.plan, generatedBy: source, updatedAt: new Date() },
+    });
   return { ok: true };
 }
 

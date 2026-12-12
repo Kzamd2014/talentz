@@ -28,6 +28,7 @@ jobs:
       EMAIL_FROM: Talentz <no-reply@talentz.local>
       MAILPIT_URL: http://localhost:8025
       AUTH_RATE_LIMIT: "off"
+      AI_ALLOW_HTTP_BASE_URL: "on"
     services:
       postgres:
         image: postgres:17-alpine

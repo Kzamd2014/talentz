@@ -304,3 +304,24 @@ export const actionPlan = pgTable("action_plan", {
     .notNull()
     .defaultNow(),
 });
+
+export type AiThemesContent = {
+  themes: { name: string; summary: string; count: number; quotes: string[] }[];
+};
+
+/**
+ * Comment themes written by the organization's AI provider, kept so the
+ * report doesn't call the AI on every view. Only written once the assessment
+ * passes the anonymity floor, and only from overall comments. Ignored when
+ * the number of responses has changed since.
+ */
+export const aiThemes = pgTable("ai_themes", {
+  id: id(),
+  assessmentId: uuid("assessment_id")
+    .notNull()
+    .unique()
+    .references(() => assessment.id, { onDelete: "cascade" }),
+  responses: integer("responses").notNull(),
+  content: jsonb("content").$type<AiThemesContent>().notNull(),
+  createdAt: createdAt(),
+});

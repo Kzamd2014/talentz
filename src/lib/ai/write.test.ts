@@ -1,0 +1,123 @@
+import { describe, expect, it, vi } from "vitest";
+import type { CompetencyScore } from "@/lib/scoring/score";
+import { type AiClient, openAiCompatibleClient, parseJson } from "./provider";
+import { validateAiSettings } from "./settings";
+import { draftPlanWithAi, writeThemes } from "./write";
+
+const stub = (answer: unknown) => {
+  const completeJson = vi.fn<AiClient["completeJson"]>(async () => (typeof answer === "string" ? answer : JSON.stringify(answer)));
+  return { client: { completeJson } satisfies AiClient, completeJson };
+};
+
+const comments = [
+  { question: "What would help?", text: "Sarah never replies to email" },
+  { question: "What would help?", text: "Too many meetings" },
+  { question: "What would help?", text: "More training please" },
+];
+
+describe("writeThemes", () => {
+  it("sends comments with names removed and maps quotes back to the original text", async () => {
+    const { client, completeJson } = stub({
+      themes: [
+        { name: "Communication", summary: "Replies are slow.", commentIds: [1, 2, 99], quoteIds: [1] },
+        { name: "Growth", summary: "People want training.", commentIds: [3], quoteIds: [] },
+        { name: "", summary: "dropped", commentIds: [1], quoteIds: [] },
+      ],
+    });
+    const themes = await writeThemes(client, comments, ["sarah"]);
+    const sent = completeJson.mock.calls[0][0].prompt;
+    expect(sent).not.toContain("Sarah");
+    expect(sent).toContain("[1] (What would help?) [name] never replies to email");
+    expect(themes).toEqual([
+      { name: "Communication", summary: "Replies are slow.", count: 2, quotes: ["Sarah never replies to email"] },
+      { name: "Growth", summary: "People want training.", count: 1, quotes: ["More training please"] },
+    ]);
+  });
+
+  it("fails on unusable answers, errors and slow answers", async () => {
+    await expect(writeThemes(stub("not json").client, comments)).rejects.toThrow("valid JSON");
+    await expect(writeThemes(stub({ themes: [] }).client, comments)).rejects.toThrow("no usable themes");
+    const failing: AiClient = { completeJson: async () => Promise.reject(new Error("503")) };
+    await expect(writeThemes(failing, comments)).rejects.toThrow("503");
+    const slow: AiClient = { completeJson: () => new Promise(() => {}) };
+    await expect(writeThemes(slow, comments, [], 50)).rejects.toThrow("too long");
+  });
+});
+
+const comp = (name: string, mean: number, target: number | null): CompetencyScore => ({
+  competencyId: name,
+  name,
+  target,
+  mean,
+  gap: target === null ? null : Math.round((target - mean) * 100) / 100,
+  rated: 5,
+  dontKnow: 0,
+  distribution: [0, 0, 0, 0, 0],
+  items: [],
+});
+
+describe("draftPlanWithAi", () => {
+  it("sends only overall scores and themes, and checks the answer", async () => {
+    const { client, completeJson } = stub({
+      items: [{ title: "Clarify priorities", detail: "Scored 2.8 against 4." }, { title: " ", detail: "" }],
+    });
+    const input = { name: "Pulse", sectionLabel: "theme", competencies: [comp("Clarity", 2.8, 4)], themes: [{ name: "Workload", count: 4 }] };
+    await expect(draftPlanWithAi(client, input)).rejects.toThrow("no usable plan");
+    const prompt = completeJson.mock.calls[0][0].prompt;
+    expect(prompt).toContain("- Clarity: average 2.80, target 4.00, gap 1.20");
+    expect(prompt).toContain("- Workload (4)");
+
+    const good = stub({ items: [{ title: "Clarify priorities", detail: "Scored 2.8 against 4." }] });
+    expect(await draftPlanWithAi(good.client, input)).toEqual({
+      items: [{ title: "Clarify priorities", detail: "Scored 2.8 against 4." }],
+    });
+  });
+});
+
+describe("openAiCompatibleClient", () => {
+  it("posts to chat completions with the key and reads the answer", async () => {
+    const fetcher = vi.fn(async () => Response.json({ choices: [{ message: { content: '{"ok":true}' } }] }));
+    const client = openAiCompatibleClient("https://api.example.com/v1/", "sk-1", "m-1", fetcher as unknown as typeof fetch);
+    expect(await client.completeJson({ system: "s", prompt: "p", schema: {} })).toBe('{"ok":true}');
+    const [url, init] = fetcher.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe("https://api.example.com/v1/chat/completions");
+    expect((init.headers as Record<string, string>).authorization).toBe("Bearer sk-1");
+    expect(JSON.parse(init.body as string).model).toBe("m-1");
+  });
+
+  it("throws on an error status", async () => {
+    const fetcher = async () => new Response("no", { status: 401 });
+    const client = openAiCompatibleClient("https://x.io", "k", "m", fetcher as typeof fetch);
+    await expect(client.completeJson({ system: "s", prompt: "p", schema: {} })).rejects.toThrow("401");
+  });
+});
+
+describe("parseJson", () => {
+  it("accepts a fenced answer", () => expect(parseJson('```json\n{"a":1}\n```')).toEqual({ a: 1 }));
+});
+
+describe("validateAiSettings", () => {
+  it("turns AI off", () => expect(validateAiSettings({ provider: "none" }, true)).toEqual({ ok: true, off: true }));
+
+  it("needs a key unless one is saved", () => {
+    expect(validateAiSettings({ provider: "anthropic", apiKey: "" }, false)).toMatchObject({ ok: false });
+    expect(validateAiSettings({ provider: "anthropic", apiKey: "" }, true)).toMatchObject({ ok: true, apiKey: null });
+    expect(validateAiSettings({ provider: "anthropic", apiKey: " sk-a " }, false)).toMatchObject({ ok: true, apiKey: "sk-a", baseUrl: null });
+  });
+
+  it("needs an https address and a model for OpenAI-compatible services", () => {
+    const base = { provider: "openai-compatible", apiKey: "k", model: "deepseek-chat" };
+    vi.stubEnv("AI_ALLOW_HTTP_BASE_URL", "");
+    expect(validateAiSettings({ ...base, baseUrl: "http://10.0.0.1/v1" }, false)).toMatchObject({ ok: false });
+    vi.stubEnv("AI_ALLOW_HTTP_BASE_URL", "on");
+    expect(validateAiSettings({ ...base, baseUrl: "http://127.0.0.1:9/v1" }, false)).toMatchObject({ ok: true });
+    vi.unstubAllEnvs();
+    expect(validateAiSettings({ ...base, baseUrl: "nonsense" }, false)).toMatchObject({ ok: false });
+    expect(validateAiSettings({ ...base, model: "", baseUrl: "https://api.deepseek.com/v1" }, false)).toMatchObject({ ok: false });
+    expect(validateAiSettings({ ...base, baseUrl: "https://api.deepseek.com/v1/" }, false)).toMatchObject({
+      ok: true,
+      baseUrl: "https://api.deepseek.com/v1",
+      model: "deepseek-chat",
+    });
+  });
+});

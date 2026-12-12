@@ -1,0 +1,143 @@
+/**
+ * Optional AI features against a fake OpenAI-compatible service started by
+ * this test. No real AI provider is ever called. The app must run with
+ * AI_ALLOW_HTTP_BASE_URL=on so it may call the fake service over plain http.
+ */
+import { createServer, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
+import AxeBuilder from "@axe-core/playwright";
+import { expect, type Page, test } from "@playwright/test";
+import { db, signUp, uniqueEmail } from "./helpers";
+
+let server: Server;
+let baseUrl = "";
+let mode: "ok" | "fail" = "ok";
+const requests: string[] = [];
+
+test.beforeAll(async () => {
+  server = createServer((req, res) => {
+    let body = "";
+    req.on("data", (chunk) => (body += chunk));
+    req.on("end", () => {
+      requests.push(body);
+      if (mode === "fail") {
+        res.writeHead(503).end("overloaded");
+        return;
+      }
+      const wantsPlan = body.includes("action plan");
+      const content = wantsPlan
+        ? { items: [{ title: "Share weekly priorities", detail: "Clarity is the largest gap. Start a short weekly check-in." }] }
+        : { themes: [{ name: "Heavy workload", summary: "Several people say the workload is too high.", commentIds: [1, 2, 3, 4, 5], quoteIds: [1] }] };
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({ choices: [{ message: { content: JSON.stringify(content) } }] }));
+    });
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}/v1`;
+});
+
+test.afterAll(async () => {
+  await new Promise((resolve) => server.close(resolve));
+});
+
+async function expectAccessible(page: Page) {
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(async () => {
+    const axe = await new AxeBuilder({ page }).analyze();
+    expect(axe.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" ")}`)).toEqual([]);
+  }).toPass({ timeout: 5000 });
+}
+
+/** A pulse with 5 responses whose comments mention an invited person by name. */
+async function pulseWithComments(page: Page) {
+  await signUp(page, uniqueEmail("ai"), "AI Co");
+  await page.goto("/dashboard/assessments/new");
+  await page.getByRole("radio", { name: /Engagement pulse/ }).check();
+  await page.getByLabel("Assessment name").fill("AI pulse");
+  await page.getByRole("button", { name: "Create draft" }).click();
+  await expect(page).toHaveURL(/\/questions$/);
+  const id = page.url().match(/assessments\/([0-9a-f-]{36})/)![1];
+  const sql = db();
+  try {
+    await sql`insert into invite (assessment_id, email, token_hash) values (${id}, 'dana.ruiz@example.com', ${crypto.randomUUID()})`;
+    const items = await sql`select id, type from item where assessment_id = ${id}`;
+    for (let n = 0; n < 5; n++) {
+      const [r] = await sql`insert into response (assessment_id, group_tag, submitted_on) values (${id}, 'Ops', current_date) returning id`;
+      for (const i of items) {
+        if (i.type === "rating") await sql`insert into answer (response_id, item_id, rating) values (${r.id}, ${i.id}, 3)`;
+        else await sql`insert into answer (response_id, item_id, comment) values (${r.id}, ${i.id}, ${`dana gives us too much work ${n}`})`;
+      }
+    }
+  } finally {
+    await sql.end();
+  }
+  return id;
+}
+
+test("AI is optional: off by default, then themes and a plan from the org's own key, with fallback", async ({ page }) => {
+  const id = await pulseWithComments(page);
+
+  // No key: no AI buttons, keyword themes and template plan as before.
+  await page.goto(`/dashboard/assessments/${id}/results`);
+  await expect(page.getByTestId("theme-list")).toBeVisible();
+  await expect(page.getByRole("button", { name: /with AI/ })).toHaveCount(0);
+  await page.goto(`/dashboard/assessments/${id}/plan`);
+  await expect(page.getByTestId("plan-item").first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Draft with AI" })).toHaveCount(0);
+
+  // Add a key in Settings.
+  await page.goto("/dashboard/settings");
+  await expectAccessible(page);
+  await page.locator("#ai-provider").selectOption("openai-compatible");
+  await page.locator("#ai-base-url").fill(baseUrl);
+  await page.locator("#ai-model").fill("fake-model");
+  await page.locator("#ai-key").fill("sk-fake-key-123456");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("status")).toContainText("won't be shown again");
+  await page.reload();
+  await expect(page.getByTestId("key-status")).toContainText("A key is saved");
+  await expect(page.locator("#ai-key")).toHaveValue("");
+  const settingsHtml = await (await page.request.get("/dashboard/settings")).text();
+  expect(settingsHtml).not.toContain("sk-fake-key-123456");
+  await expectAccessible(page);
+
+  // A failing AI shows the keyword themes and a plain message.
+  mode = "fail";
+  await page.goto(`/dashboard/assessments/${id}/results`);
+  await page.getByRole("button", { name: "Write themes with AI" }).click();
+  await expect(page.getByTestId("ai-error")).toContainText("results without AI are shown");
+  await expect(page.getByTestId("theme-list")).toBeVisible();
+
+  // A working AI writes themes. Names never reach it, and groups are never sent.
+  mode = "ok";
+  requests.length = 0;
+  await page.getByRole("button", { name: "Write themes with AI" }).click();
+  await expect(page.getByTestId("ai-theme-list")).toContainText("Heavy workload");
+  await expect(page.getByTestId("ai-theme-list")).toContainText("dana gives us too much work 0");
+  expect(requests).toHaveLength(1);
+  expect(requests[0]).toContain("[name] gives us too much work");
+  expect(requests[0].toLowerCase()).not.toContain("dana");
+  expect(requests[0]).not.toContain("Ops");
+  await expectAccessible(page);
+
+  // AI plan draft, edited and saved.
+  await page.goto(`/dashboard/assessments/${id}/plan`);
+  await page.getByRole("button", { name: "Draft with AI" }).click();
+  await expect(page.getByTestId("plan-status")).toContainText("Drafted with AI");
+  await expect(page.getByTestId("plan-item")).toHaveCount(1);
+  await expect(page.locator("[id^=title-]").first()).toHaveValue("Share weekly priorities");
+  await page.getByRole("button", { name: "Save plan" }).click();
+  await expect(page.getByTestId("plan-status")).toContainText("Plan saved");
+
+  // Back to keyword themes, then turn AI off.
+  await page.goto(`/dashboard/assessments/${id}/results`);
+  await page.getByRole("button", { name: "Use keyword themes instead" }).click();
+  await expect(page.getByTestId("theme-list")).toBeVisible();
+  await page.goto("/dashboard/settings");
+  await page.locator("#ai-provider").selectOption("none");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("status")).toContainText("AI is off");
+  await page.goto(`/dashboard/assessments/${id}/results`);
+  await expect(page.getByTestId("theme-list")).toBeVisible();
+  await expect(page.getByRole("button", { name: /with AI/ })).toHaveCount(0);
+});
