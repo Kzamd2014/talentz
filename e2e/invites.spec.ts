@@ -39,6 +39,8 @@ test("invite people, send private links, remind and close", async ({ page }) => 
   await page.getByRole("link", { name: "Overview" }).click();
   await expect(page.getByTestId("next-step")).toContainText("Open it for answers");
   await page.getByRole("link", { name: "People and links" }).click();
+  // Wait for the page itself: the Overview, kept hidden after leaving it, has the same button.
+  await expect(page).toHaveURL(/\/people$/);
   await page.getByRole("button", { name: "Open for answers" }).click();
 
   // Email everyone: each gets a working, unique link.
