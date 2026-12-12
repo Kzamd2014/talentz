@@ -8,6 +8,7 @@ import { isUuid } from "@/lib/ids";
 import { updateChangeAction } from "../../actions";
 import { ChangeForm } from "../../change-form";
 import { DeleteChangeButton } from "../change-controls";
+import { PageSkeleton } from "@/components/page-skeleton";
 
 export async function generateMetadata({ params }: PageProps<"/dashboard/changes/[id]/edit">): Promise<Metadata> {
   const { id } = await params;
@@ -20,7 +21,7 @@ export default function EditChangePage({ params }: PageProps<"/dashboard/changes
   return (
     <div className="max-w-2xl space-y-6">
       <h1 className="text-3xl font-semibold">Edit change</h1>
-      <Suspense fallback={<p className="text-sm text-muted-foreground">Loading…</p>}>
+      <Suspense fallback={<PageSkeleton />}>
         <Edit params={params} />
       </Suspense>
     </div>

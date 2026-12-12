@@ -6,12 +6,13 @@ import { requirePractitioner } from "@/lib/auth/session";
 import { getAssessmentForBuilder } from "@/lib/data/builder";
 import { isUuid } from "@/lib/ids";
 import { Builder } from "./builder";
+import { PageSkeleton } from "@/components/page-skeleton";
 
 export const metadata: Metadata = { title: "Questions · Talentz" };
 
 export default function QuestionsPage({ params }: PageProps<"/dashboard/assessments/[id]/questions">) {
   return (
-    <Suspense fallback={<p className="text-sm text-muted-foreground">Loading…</p>}>
+    <Suspense fallback={<PageSkeleton />}>
       <AssessmentEditor params={params} />
     </Suspense>
   );

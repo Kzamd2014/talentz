@@ -1,3 +1,4 @@
+import { formatGap } from "@/lib/report/gap";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -23,6 +24,7 @@ import {
 } from "@/lib/readiness/view";
 import { cn } from "@/lib/utils";
 import { PrintButton } from "../results/print-button";
+import { PageSkeleton } from "@/components/page-skeleton";
 
 export const metadata: Metadata = { title: "Readiness · Talentz" };
 
@@ -31,7 +33,7 @@ export default function ReadinessPage({
 }: PageProps<"/dashboard/assessments/[id]/readiness">) {
   return (
     <Suspense
-      fallback={<p className="text-sm text-muted-foreground">Loading…</p>}
+      fallback={<PageSkeleton />}
     >
       <Readiness params={params} />
     </Suspense>
@@ -242,7 +244,7 @@ function ReadyView({
                     <Num n={d.target} none="No target" />
                   </td>
                   <td className="px-4 py-2 text-right tabular-nums">
-                    <Num n={d.gap} none="No gap" sign />
+                    {d.gap === null ? <Num n={null} none="No gap" /> : formatGap(d.gap)}
                   </td>
                   <td className="px-4 py-2">{levelText(d.score)}</td>
                 </tr>

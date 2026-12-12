@@ -3,6 +3,13 @@
 All notable changes to Talentz. Updated on every merge.
 
 ## Unreleased
+### Changed
+- Gaps to target read the same everywhere (results summary, gap chart, gap table, readiness): a shortfall shows as −0.77, a score above target as +0.15, and an exact match as "On target", so a deficit never looks like a gain. The gap chart key says "Points below target" and the table column is "Gap to target".
+- "How people answered" shows how many people the shares come from (n = 7 people) beside the bars, with a caution when fewer than 20 answered.
+- Chart notes that describe chart marks (the gold target line) hide when the chart is shown as a table.
+- Pages show a calm placeholder of the page's shape while loading instead of a bare "Loading…" line.
+- With an odd number of comment themes, the last one spans the full width instead of leaving a gap.
+
 ### Added
 - Home page, from tester feedback that the site wasn't intuitive: less space above the headline, "Read the project on GitHub" is now a quiet text link (buttons are kept for "Try the demo" and "Sign in"), the sample gap chart has a key (team score, target, points below target), and a "How it works" strip under the hero shows the three steps: private survey links, gaps and comment themes, an action plan for leaders.
 - Change readiness template (V2 task 5, issue #47), CC BY 4.0, original wording approved by Kelly: 19 statements in 5 themes (Understanding why, Belief in the change, Ability and support, Leadership backing, Capacity) and 2 open questions. Pick it in the builder; an assessment built from it gets the Readiness tab. Sample data and "Try the demo" now include a sample change, "New scheduling system (sample)", with a closed baseline and an open mid-point readiness round (11 responses each, groups Operations and Sales), so the Readiness tab shows movement per theme.
@@ -15,6 +22,7 @@ All notable changes to Talentz. Updated on every merge.
 - Claude Code setup for contributors (docs/claude-code.md): checks that run lint, type check and tests before Claude finishes; a guard that blocks secrets in commits, pushes to main and destructive SQL on hosted databases; Playwright, Neon (read-only) and Vercel MCP servers; recommended plugins; anonymity, accessibility and docs subagents; a Claude GitHub Action for `@claude` mentions and pull request reviews; and draft weekly and nightly routines (docs/claude-routines.md). No change to the app.
 
 ### Fixed
+- A stray vertical scrollbar on the assessment tab bar.
 - The "Save as PDF" button now shows a clear white outline when reached by keyboard on the dark report header (results and readiness pages).
 - "Try the demo" showed a server error when pressed a second time (or after returning to the home page during a demo). It now takes you back to your demo; other start-up failures show a message instead of an error page.
 - The AI settings refuse an API address that points to this machine or a private network (loopback, private ranges, cloud metadata, `.local` and `.internal` names), so a signed-in user can't make the server call internal hosts. `AI_ALLOW_HTTP_BASE_URL=on` still allows them for tests and local models.

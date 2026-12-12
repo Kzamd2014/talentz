@@ -10,12 +10,13 @@ import { isUuid } from "@/lib/ids";
 import Link from "next/link";
 import { RerunButton } from "./rerun-button";
 import { StatusControls } from "./status-controls";
+import { PageSkeleton } from "@/components/page-skeleton";
 
 export const metadata: Metadata = { title: "Assessment · Talentz" };
 
 export default function OverviewPage({ params }: PageProps<"/dashboard/assessments/[id]">) {
   return (
-    <Suspense fallback={<p className="text-sm text-muted-foreground">Loading…</p>}>
+    <Suspense fallback={<PageSkeleton />}>
       <Overview params={params} />
     </Suspense>
   );

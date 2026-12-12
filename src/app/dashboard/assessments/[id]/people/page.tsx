@@ -9,12 +9,13 @@ import { isUuid } from "@/lib/ids";
 import { AddPeopleForm } from "./add-people-form";
 import { RemoveButton } from "./remove-button";
 import { SendPanel } from "./send-panel";
+import { PageSkeleton } from "@/components/page-skeleton";
 
 export const metadata: Metadata = { title: "People and links · Talentz" };
 
 export default function PeoplePage({ params }: PageProps<"/dashboard/assessments/[id]/people">) {
   return (
-    <Suspense fallback={<p className="text-sm text-muted-foreground">Loading…</p>}>
+    <Suspense fallback={<PageSkeleton />}>
       <People params={params} />
     </Suspense>
   );

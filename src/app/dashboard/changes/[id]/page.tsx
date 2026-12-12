@@ -8,6 +8,7 @@ import { requirePractitioner } from "@/lib/auth/session";
 import { type ChangeAssessment, getChange, listUnattachedAssessments } from "@/lib/data/changes";
 import { isUuid } from "@/lib/ids";
 import { AssessmentControls, AttachForm, RoundLabelOptions, TIMELINE_HEADING_ID, TimelineChanges } from "./change-controls";
+import { PageSkeleton } from "@/components/page-skeleton";
 
 export async function generateMetadata({ params }: PageProps<"/dashboard/changes/[id]">): Promise<Metadata> {
   const { id } = await params;
@@ -18,7 +19,7 @@ export async function generateMetadata({ params }: PageProps<"/dashboard/changes
 
 export default function ChangePage({ params }: PageProps<"/dashboard/changes/[id]">) {
   return (
-    <Suspense fallback={<p className="text-sm text-muted-foreground">Loading…</p>}>
+    <Suspense fallback={<PageSkeleton />}>
       <Change params={params} />
     </Suspense>
   );

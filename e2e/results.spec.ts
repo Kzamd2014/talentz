@@ -95,7 +95,7 @@ test("results at 5+ responses: scores, gaps largest first, groups under 5 hidden
   const gapRows = page.getByTestId("gap-table").locator("tbody tr");
   await expect(gapRows).toHaveCount(2);
   await expect(gapRows.nth(0)).toContainText("Clarity");
-  await expect(gapRows.nth(0)).toContainText("+1.80");
+  await expect(gapRows.nth(0)).toContainText("\u22121.80");
   await expect(gapRows.nth(1)).toContainText("Support");
 
   // Ops shows; Sales and Fin are hidden. Together they are 5, so Ops can't be used to work them out.

@@ -7,12 +7,13 @@ import { getAiSettingsView } from "@/lib/data/ai";
 import { getPlan } from "@/lib/data/plan";
 import { isUuid } from "@/lib/ids";
 import { PlanEditor } from "./plan-editor";
+import { PageSkeleton } from "@/components/page-skeleton";
 
 export const metadata: Metadata = { title: "Action plan · Talentz" };
 
 export default function PlanPage({ params }: PageProps<"/dashboard/assessments/[id]/plan">) {
   return (
-    <Suspense fallback={<p className="text-sm text-muted-foreground">Loading…</p>}>
+    <Suspense fallback={<PageSkeleton />}>
       <Plan params={params} />
     </Suspense>
   );

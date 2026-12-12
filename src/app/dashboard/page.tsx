@@ -7,6 +7,7 @@ import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
 import { listAssessments } from "@/lib/data/assessments";
 import { listChanges } from "@/lib/data/changes";
+import { PageSkeleton } from "@/components/page-skeleton";
 
 export const metadata: Metadata = { title: "Dashboard · Talentz" };
 
@@ -21,7 +22,7 @@ export default function DashboardPage() {
           <Link href="/dashboard/assessments/new">New assessment</Link>
         </Button>
       </div>
-      <Suspense fallback={<p className="text-sm text-muted-foreground">Loading…</p>}>
+      <Suspense fallback={<PageSkeleton />}>
         <AssessmentList />
       </Suspense>
       <section aria-labelledby="changes-heading" className="space-y-4 pt-4">
@@ -33,7 +34,7 @@ export default function DashboardPage() {
             <Link href="/dashboard/changes/new">New change</Link>
           </Button>
         </div>
-        <Suspense fallback={<p className="text-sm text-muted-foreground">Loading…</p>}>
+        <Suspense fallback={<PageSkeleton />}>
           <ChangeList />
         </Suspense>
       </section>
