@@ -5,7 +5,10 @@ import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
 import { getAssessmentForBuilder } from "@/lib/data/builder";
 import { isUuid } from "@/lib/ids";
+import Link from "next/link";
+import { Eye } from "lucide-react";
 import { Builder } from "./builder";
+import { QuestionList } from "./question-list";
 import { PageSkeleton } from "@/components/page-skeleton";
 
 export const metadata: Metadata = { title: "Questions · Talentz" };
@@ -26,11 +29,26 @@ async function AssessmentEditor({ params }: { params: Promise<{ id: string }> })
   if (!assessment) notFound();
 
   return (
-    <Builder
-      assessmentId={assessment.id}
-      initialDraft={assessment.draft}
-      templateName={assessment.templateName}
-      readOnly={assessment.status !== "draft"}
-    />
+    <div className="space-y-4">
+      <p className="flex justify-end">
+        <Link
+          href={`/dashboard/assessments/${assessment.id}/preview`}
+          className="inline-flex items-center gap-1.5 text-sm font-medium underline underline-offset-4"
+        >
+          <Eye aria-hidden="true" className="size-4" />
+          Preview the survey as people will see it
+        </Link>
+      </p>
+      {assessment.status !== "draft" ? (
+        <QuestionList draft={assessment.draft} sectionLabel="Competencies and themes" />
+      ) : (
+        <Builder
+          assessmentId={assessment.id}
+          initialDraft={assessment.draft}
+          templateName={assessment.templateName}
+          readOnly={false}
+        />
+      )}
+    </div>
   );
 }

@@ -35,13 +35,13 @@ test("invite people, send private links, remind and close", async ({ page }) => 
   await expect(page.getByRole("cell", { name: person("cam"), exact: true })).toBeVisible();
 
   // Links can't go out until the assessment is open.
-  await expect(page.getByText("Open the assessment on the Overview tab to send their links.")).toBeVisible();
+  // The Overview's next step says to open it; opening also works right here.
   await page.getByRole("link", { name: "Overview" }).click();
+  await expect(page.getByTestId("next-step")).toContainText("Open it for answers");
+  await page.getByRole("link", { name: "People and links" }).click();
   await page.getByRole("button", { name: "Open for answers" }).click();
-  await expect(page.getByTestId("status-text")).toHaveText("Open. People with a link can answer.");
 
   // Email everyone: each gets a working, unique link.
-  await page.getByRole("link", { name: "People and links" }).click();
   await page.getByRole("button", { name: "Email links to 3 people" }).click();
   await expect(page.getByTestId("send-summary")).toHaveText("Sent 3 invitations.");
   const links = await Promise.all(["ana", "ben", "cam"].map((n) => getLinkFromEmail(person(n), SURVEY_LINK)));

@@ -42,6 +42,7 @@ async function People({ params }: { params: Promise<{ id: string }> }) {
           assessmentId={id}
           accepting={isAcceptingAnswers(a)}
           status={a.status}
+          invited={invites.length}
           unsent={unsent}
           sent={counts.sent}
           responses={counts.responses}
@@ -66,7 +67,7 @@ async function People({ params }: { params: Promise<{ id: string }> }) {
           least 5 responses.
         </p>
         {invites.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Nobody yet.</p>
+          <p className="text-sm text-muted-foreground">Nobody yet.{a.name.endsWith("(sample)") && counts.responses > 0 ? " The sample answers were added without links." : ""}</p>
         ) : (
           <div className="overflow-x-auto rounded-lg border">
             <table className="w-full text-sm">

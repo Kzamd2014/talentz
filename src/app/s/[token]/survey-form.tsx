@@ -24,10 +24,13 @@ export function SurveyForm({
   token,
   sections,
   initial,
+  preview = false,
 }: {
   token: string;
   sections: SurveySection[];
   initial: Answers;
+  /** The practitioner's preview: everything works on screen, but nothing is saved or sent. */
+  preview?: boolean;
 }) {
   const [answers, setAnswers] = useState<Answers>(initial);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>({ kind: "idle", text: "" });
@@ -55,6 +58,10 @@ export function SurveyForm({
 
   const save = async (manual: boolean) => {
     cancelAutosave();
+    if (preview) {
+      setSaveStatus({ kind: "saved", text: "Preview: nothing is saved." });
+      return;
+    }
     setSaveStatus({ kind: "saving", text: "Saving…" });
     const result = await saveProgressAction(token, latest.current);
     if (result.ok) {
@@ -77,7 +84,7 @@ export function SurveyForm({
     latest.current = next;
     setAnswers(next);
     if (missing.includes(itemId)) setMissing(missing.filter((m) => m !== itemId));
-    if (stopped) return;
+    if (stopped || preview) return;
     cancelAutosave();
     timer.current = setTimeout(() => void save(false), AUTOSAVE_MS);
   };
@@ -85,6 +92,11 @@ export function SurveyForm({
   const submit = () =>
     startSubmit(async () => {
       cancelAutosave();
+      if (preview) {
+        setSent(true);
+        window.scrollTo({ top: 0 });
+        return;
+      }
       const result = await submitAction(token, latest.current);
       if (result.ok) {
         setSent(true);
@@ -104,7 +116,9 @@ export function SurveyForm({
           Thank you, your answers have been sent
         </h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          There&apos;s nothing more to do. You can close this page.
+          {preview
+            ? "This is the thank-you page people see. In this preview, nothing was sent or saved."
+            : "There's nothing more to do. You can close this page."}
         </p>
       </section>
     );

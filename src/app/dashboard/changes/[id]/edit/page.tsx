@@ -9,18 +9,20 @@ import { updateChangeAction } from "../../actions";
 import { ChangeForm } from "../../change-form";
 import { DeleteChangeButton } from "../change-controls";
 import { PageSkeleton } from "@/components/page-skeleton";
+import { BackToDashboard } from "@/components/back-link";
 
 export async function generateMetadata({ params }: PageProps<"/dashboard/changes/[id]/edit">): Promise<Metadata> {
   const { id } = await params;
   const practitioner = await requirePractitioner();
   const change = isUuid(id) ? await getChange(getDb(), practitioner.orgId, id) : null;
-  return { title: change ? `Edit ${change.name} · Talentz` : "Edit change · Talentz" };
+  return { title: change ? `Edit ${change.name} · Talentz` : "Edit change project · Talentz" };
 }
 
 export default function EditChangePage({ params }: PageProps<"/dashboard/changes/[id]/edit">) {
   return (
     <div className="max-w-2xl space-y-6">
-      <h1 className="text-3xl font-semibold">Edit change</h1>
+      <BackToDashboard />
+      <h1 className="text-3xl font-semibold">Edit change project</h1>
       <Suspense fallback={<PageSkeleton />}>
         <Edit params={params} />
       </Suspense>

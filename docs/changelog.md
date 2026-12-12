@@ -4,6 +4,15 @@ All notable changes to Talentz. Updated on every merge.
 
 ## Unreleased
 ### Changed
+- First-time guidance, from a walkthrough as a new practitioner: the dashboard has a "Start here" panel while the sample assessments are there (see a finished report, see readiness move, make your own), and an empty dashboard lists the four steps to a first assessment.
+- Each assessment's Overview opens with a "Next step" card that follows its state: add people, open it, send links, wait for answers (with how many more are needed), read the results, or agree an action plan.
+- "Preview the survey" (Questions tab and the Next step card) shows the survey exactly as people see it; nothing entered there is saved or sent.
+- An assessment can be opened for answers from the People and links tab as well as Overview. An empty people list no longer says everyone has been sent a link.
+- An opened assessment's Questions tab is a plain list of themes, targets and statements instead of a locked form.
+- Results and Readiness each say in one line what they are for, when an assessment has both.
+- The change timeline shows each round with "See readiness" and "Edit label"; the label box and "Remove from change" appear only when editing.
+- Every dashboard page has the same "← Dashboard" link back. "Changes" are now "Change projects".
+- Inside a change project, "Run it again" offers "Start the next round for this change".
 - Gaps to target read the same everywhere (results summary, gap chart, gap table, readiness): a shortfall shows as −0.77, a score above target as +0.15, and an exact match as "On target", so a deficit never looks like a gain. The gap chart key says "Points below target" and the table column is "Gap to target".
 - "How people answered" shows how many people the shares come from (n = 7 people) beside the bars, with a caution when fewer than 20 answered.
 - Chart notes that describe chart marks (the gold target line) hide when the chart is shown as a table.

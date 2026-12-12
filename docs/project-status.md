@@ -44,7 +44,7 @@ Phase 4: Build V2 (change management toolkit, docs/v2-plan.md). V1 1.0.0 release
 - Validate with real OD practitioners.
 
 ## Where we left off
-A practitioner tester found the site unintuitive (Dec 12, 2026). Home page fixes are in; a walkthrough of the dashboard and assessment pages found more (no starting point after the demo opens, no next step on an assessment, no survey preview, gap numbers shown with a + sign). Those wait for Kelly's go before stage 3.
+A practitioner tester found the site unintuitive (Dec 12, 2026). Kelly's home page, results and data-viz fixes and the ten walkthrough fixes Kelly approved (Start here panel, Next step card, survey preview and smaller ones) are built in PR 61. Next: Kelly shows the demo to the tester again, then stage 3 (#49) resumes.
 
 V2 task 5 is built and tested (Dec 12, 2026): the Change readiness template is in the builder, and the sample data and demo now include a change with a baseline and a mid-point readiness round. That completes Stage 2, so it is ready for Kelly to show two or three practitioners before stage 3 starts.
 

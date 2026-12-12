@@ -2,7 +2,13 @@
 
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
-import { copyLinksAction, sendInvitationsAction, sendRemindersAction, type SendState } from "../invite-actions";
+import {
+  changeStatusAction,
+  copyLinksAction,
+  sendInvitationsAction,
+  sendRemindersAction,
+  type SendState,
+} from "../invite-actions";
 
 const timeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
@@ -12,6 +18,7 @@ export function SendPanel({
   assessmentId,
   accepting,
   status,
+  invited,
   unsent,
   sent,
   responses,
@@ -19,6 +26,7 @@ export function SendPanel({
   assessmentId: string;
   accepting: boolean;
   status: "draft" | "open" | "closed";
+  invited: number;
   unsent: number;
   sent: number;
   responses: number;
@@ -37,12 +45,37 @@ export function SendPanel({
     URL.revokeObjectURL(url);
   };
 
+  if (status === "draft") {
+    return (
+      <div className="space-y-3 rounded-xl border bg-card p-5 shadow-sm">
+        <p className="text-sm">
+          Add people below. When the questions are final, open the assessment here, then send the links. Once it is
+          open, the questions can&apos;t change.
+        </p>
+        <Button
+          disabled={pending}
+          onClick={() =>
+            start(async () => {
+              const r = await changeStatusAction(assessmentId, "open");
+              setResult(r.error ? { error: r.error } : {});
+            })
+          }
+        >
+          Open for answers
+        </Button>
+        {result.error ? (
+          <p role="alert" className="text-sm text-destructive">
+            {result.error}
+          </p>
+        ) : null}
+      </div>
+    );
+  }
+
   if (!accepting) {
     return (
       <p className="rounded-xl border bg-card p-5 shadow-sm text-sm">
-        {status === "draft"
-          ? "You can add people now. Open the assessment on the Overview tab to send their links."
-          : "This assessment is closed, so no links can be sent. Reopen it on the Overview tab to send more."}
+        This assessment is closed, so no links can be sent. Reopen it on the Overview tab to send more.
       </p>
     );
   }
@@ -50,7 +83,9 @@ export function SendPanel({
   return (
     <div className="space-y-4 rounded-xl border bg-card p-5 shadow-sm">
       <p className="text-sm">
-        {unsent === 0
+        {invited === 0
+          ? "Nobody is on the list yet. Add people below, then send their links here."
+          : unsent === 0
           ? "Everyone on the list has been sent a link."
           : `${unsent} ${unsent === 1 ? "person hasn't" : "people haven't"} been sent a link yet.`}
       </p>

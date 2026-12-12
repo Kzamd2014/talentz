@@ -12,7 +12,7 @@ test("a sign-in link arrives by email, signs in and sets up the organization", a
   const email = uniqueEmail("new");
   await signUp(page, email, "Acme Health");
   await expect(page.getByText(`Acme Health · ${email}`)).toBeVisible();
-  await expect(page.getByText("No assessments yet")).toBeVisible();
+  await expect(page.getByText("Your first assessment, in four steps")).toBeVisible();
 
   // Signing out and back in goes straight to the dashboard.
   await page.getByRole("button", { name: "Sign out" }).click();

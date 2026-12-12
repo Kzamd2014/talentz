@@ -7,6 +7,7 @@ import { requirePractitioner } from "@/lib/auth/session";
 import { getAiSettingsView, getAiThemes } from "@/lib/data/ai";
 import { getSavedPlan } from "@/lib/data/plan";
 import { getResults } from "@/lib/data/results";
+import { hasReadinessView } from "@/lib/data/readiness";
 import { type Comparison, getComparison } from "@/lib/data/reruns";
 import { isUuid } from "@/lib/ids";
 import { byLargestGap, type CompetencyScore } from "@/lib/scoring/score";
@@ -70,11 +71,12 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
   }
 
   const { scores, sectionLabel: label, groups } = results;
-  const [plan, comparison, ai, aiThemes] = await Promise.all([
+  const [plan, comparison, ai, aiThemes, readiness] = await Promise.all([
     getSavedPlan(getDb(), practitioner.orgId, id),
     getComparison(getDb(), practitioner.orgId, id),
     getAiSettingsView(getDb(), practitioner.orgId),
     getAiThemes(getDb(), practitioner.orgId, id, results.responses),
+    hasReadinessView(getDb(), practitioner.orgId, id),
   ]);
   const comps = scores.competencies.filter((c) => c.items.length > 0);
   const gaps = byLargestGap(comps);
@@ -92,6 +94,12 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
 
   return (
     <div className="space-y-10">
+      {readiness ? (
+        <p className="-mb-4 text-sm text-muted-foreground print:hidden" data-testid="tab-purpose">
+          The full report: every score, gap, comment theme and group. For where the team stands on the change, and how
+          that moved between rounds, see the Readiness tab.
+        </p>
+      ) : null}
       <header className="print-keep rounded-2xl bg-ink px-6 py-7 text-white sm:px-9 sm:py-9 print:rounded-none print:border-t-4 print:border-brass print:bg-white print:px-0 print:text-foreground">
         <div className="flex flex-wrap items-start justify-between gap-6">
           <div className="max-w-2xl min-w-0 flex-1 space-y-3">
