@@ -8,6 +8,10 @@
  *   counts equally however many people answered it.
  * - Gap = target minus score (positive means below target).
  * - Means and gaps are rounded to 2 decimal places.
+ * - Item floor: with `minRated` set, a statement with fewer ratings than that
+ *   shows no score or spread and is left out of every competency and overall
+ *   mean. Otherwise one person's rating could show as the score (for example
+ *   when everyone else chose "Don't know").
  */
 
 /** Results built from fewer responses than this are never shown. */
@@ -28,6 +32,8 @@ export type ItemScore = {
   dontKnow: number;
   mean: number | null;
   distribution: Distribution;
+  /** True when fewer than `minRated` ratings: mean is null and distribution is empty. */
+  suppressed: boolean;
 };
 
 export type CompetencyScore = {
@@ -65,7 +71,7 @@ function addDistributions(list: Distribution[]): Distribution {
   return total;
 }
 
-export function scoreItem(itemId: string, answers: ScoringAnswer[]): ItemScore {
+export function scoreItem(itemId: string, answers: ScoringAnswer[], minRated = 0): ItemScore {
   const distribution = emptyDistribution();
   const ratings: number[] = [];
   let dontKnow = 0;
@@ -77,7 +83,10 @@ export function scoreItem(itemId: string, answers: ScoringAnswer[]): ItemScore {
       distribution[a.rating - 1]++;
     }
   }
-  return { itemId, rated: ratings.length, dontKnow, mean: mean(ratings), distribution };
+  if (ratings.length < minRated) {
+    return { itemId, rated: ratings.length, dontKnow, mean: null, distribution: emptyDistribution(), suppressed: true };
+  }
+  return { itemId, rated: ratings.length, dontKnow, mean: mean(ratings), distribution, suppressed: false };
 }
 
 /** Gap = target minus score. Null when either is missing. */
@@ -86,15 +95,19 @@ export function gap(target: number | null, score: number | null): number | null 
   return round2(target - score);
 }
 
-/** Score a set of responses. Callers must apply the anonymity floor first. */
+/**
+ * Score a set of responses. Callers must apply the response-level anonymity
+ * floor first, and pass `minRated: ANONYMITY_FLOOR` for anything shown.
+ */
 export function score(
   competencies: ScoringCompetency[],
   items: ScoringItem[],
   responses: ScoringResponse[],
+  minRated = 0,
 ): Scores {
   const answers = responses.flatMap((r) => r.answers);
   const ratingItems = items.filter((i) => i.type === "rating");
-  const itemScores = new Map(ratingItems.map((i) => [i.id, scoreItem(i.id, answers)]));
+  const itemScores = new Map(ratingItems.map((i) => [i.id, scoreItem(i.id, answers, minRated)]));
 
   const comps: CompetencyScore[] = competencies.map((c) => {
     const scored = ratingItems.filter((i) => i.competencyId === c.id).map((i) => itemScores.get(i.id)!);
@@ -106,7 +119,7 @@ export function score(
       target: c.targetLevel,
       mean: compMean,
       gap: gap(c.targetLevel, compMean),
-      rated: scored.reduce((n, s) => n + s.rated, 0),
+      rated: scored.reduce((n, s) => n + (s.suppressed ? 0 : s.rated), 0),
       dontKnow: scored.reduce((n, s) => n + s.dontKnow, 0),
       distribution: addDistributions(scored.map((s) => s.distribution)),
       items: scored,
@@ -119,7 +132,7 @@ export function score(
     responses: responses.length,
     overall: {
       mean: mean(overallMeans),
-      rated: all.reduce((n, s) => n + s.rated, 0),
+      rated: all.reduce((n, s) => n + (s.suppressed ? 0 : s.rated), 0),
       dontKnow: all.reduce((n, s) => n + s.dontKnow, 0),
       distribution: addDistributions(all.map((s) => s.distribution)),
     },

@@ -34,10 +34,10 @@ describe("mean and gap", () => {
 describe("scoreItem", () => {
   it("counts each rating and leaves out Don't know", () => {
     const s = scoreItem("a", [rate("a", 5), rate("a", 4), dk("a"), rate("a", 4), rate("b", 1)]);
-    expect(s).toEqual({ itemId: "a", rated: 3, dontKnow: 1, mean: 4.33, distribution: [0, 0, 0, 2, 1] });
+    expect(s).toEqual({ itemId: "a", rated: 3, dontKnow: 1, mean: 4.33, distribution: [0, 0, 0, 2, 1], suppressed: false });
   });
   it("gives no score to an item with only Don't know or no answers", () => {
-    expect(scoreItem("a", [dk("a"), dk("a")])).toEqual({ itemId: "a", rated: 0, dontKnow: 2, mean: null, distribution: [0, 0, 0, 0, 0] });
+    expect(scoreItem("a", [dk("a"), dk("a")])).toEqual({ itemId: "a", rated: 0, dontKnow: 2, mean: null, distribution: [0, 0, 0, 0, 0], suppressed: false });
     expect(scoreItem("a", []).mean).toBeNull();
   });
   it("ignores ratings outside 1-5", () => {
@@ -144,5 +144,64 @@ describe("compareScores", () => {
       { name: "New", before: null, after: 5, change: null },
     ]);
     expect(result.overall).toEqual({ name: "Overall", before: 3, after: 4, change: 1 });
+  });
+});
+
+describe("item floor (minRated)", () => {
+  const comps = [{ id: "c1", name: "Trust", targetLevel: 4 }];
+  const items = [
+    { id: "a", competencyId: "c1", type: "rating" as const },
+    { id: "b", competencyId: "c1", type: "rating" as const },
+  ];
+  // Five people. On "a" everyone rates 4. On "b" four say Don't know and one rates 1.
+  const responses = [
+    resp([rate("a", 4), rate("b", 1)]),
+    ...[1, 2, 3, 4].map(() => resp([rate("a", 4), dk("b")])),
+  ];
+
+  it("hides a statement rated by fewer than the floor, with its score and spread", () => {
+    const s = scoreItem("b", responses.flatMap((r) => r.answers), ANONYMITY_FLOOR);
+    expect(s).toEqual({ itemId: "b", rated: 1, dontKnow: 4, mean: null, distribution: [0, 0, 0, 0, 0], suppressed: true });
+  });
+
+  it("leaves a hidden statement out of competency and overall means, so it can't be worked out", () => {
+    const s = score(comps, items, responses, ANONYMITY_FLOOR);
+    expect(s.competencies[0].mean).toBe(4); // from "a" alone, not (4 + 1) / 2
+    expect(s.competencies[0].rated).toBe(5);
+    expect(s.competencies[0].distribution).toEqual([0, 0, 0, 5, 0]);
+    expect(s.competencies[0].dontKnow).toBe(4);
+    expect(s.overall.mean).toBe(4);
+    expect(s.overall.rated).toBe(5);
+  });
+
+  it("gives no competency score when every statement is hidden", () => {
+    const only = [items[1]];
+    const s = score(comps, only, responses, ANONYMITY_FLOOR);
+    expect(s.competencies[0].mean).toBeNull();
+    expect(s.competencies[0].gap).toBeNull();
+    expect(s.overall.mean).toBeNull();
+  });
+
+  it("shows a statement with exactly the floor of ratings", () => {
+    const five = [1, 2, 3, 4, 5].map(() => resp([rate("b", 2)]));
+    expect(scoreItem("b", five.flatMap((r) => r.answers), ANONYMITY_FLOOR).mean).toBe(2);
+  });
+});
+
+describe("groupsToShow edge cases", () => {
+  const sizes = (entries: [string | null, number][]) => new Map<string | null, number>(entries);
+  it("shows a single group that is everyone", () => {
+    expect([...groupsToShow(sizes([["Ops", 7]]))]).toEqual(["Ops"]);
+  });
+  it("shows nothing when nobody is tagged", () => {
+    expect([...groupsToShow(sizes([[null, 8]]))]).toEqual([]);
+  });
+  it("shows a group when untagged responses left over reach the floor", () => {
+    expect([...groupsToShow(sizes([["Ops", 5], [null, 5]]))]).toEqual(["Ops"]);
+    expect([...groupsToShow(sizes([["Ops", 5], [null, 4]]))]).toEqual([]);
+  });
+  it("counts several small groups together as the left-over set", () => {
+    expect([...groupsToShow(sizes([["Ops", 6], ["A", 3], ["B", 2]]))]).toEqual(["Ops"]);
+    expect([...groupsToShow(sizes([["Ops", 6], ["A", 2], ["B", 2]]))]).toEqual([]);
   });
 });
