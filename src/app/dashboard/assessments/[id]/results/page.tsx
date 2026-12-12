@@ -1,0 +1,250 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { getDb } from "@/db";
+import { requirePractitioner } from "@/lib/auth/session";
+import { getResults } from "@/lib/data/results";
+import { isUuid } from "@/lib/ids";
+import { byLargestGap, type CompetencyScore } from "@/lib/scoring/score";
+import { DistributionChart, ScoreChart } from "./charts";
+
+export const metadata: Metadata = { title: "Results · Talentz" };
+
+export default function ResultsPage({ params }: PageProps<"/dashboard/assessments/[id]/results">) {
+  return (
+    <Suspense fallback={<p className="text-sm text-muted-foreground">Loading…</p>}>
+      <Results params={params} />
+    </Suspense>
+  );
+}
+
+const fmt = (n: number | null) => (n === null ? "–" : n.toFixed(2));
+const signed = (n: number) => (n > 0 ? `+${n.toFixed(2)}` : n.toFixed(2));
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+async function Results({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const practitioner = await requirePractitioner();
+  if (!isUuid(id)) notFound();
+  // The only source of results. It enforces the 5-response floor on the server.
+  const results = await getResults(getDb(), practitioner.orgId, id);
+  if (results.state === "not-found") notFound();
+
+  if (results.state === "locked") {
+    const left = results.needed - results.responses;
+    return (
+      <div className="space-y-6">
+        <h1 className="text-2xl font-semibold">Results: {results.name}</h1>
+        <section className="max-w-xl space-y-3 rounded-xl border bg-card p-6 shadow-sm" data-testid="results-locked">
+          <h2 className="text-lg font-semibold">Results unlock at {results.needed} responses</h2>
+          <p className="text-sm">
+            So far <span className="font-semibold" data-testid="locked-count">{plural(results.responses, "person has", "people have")}</span>{" "}
+            answered. {plural(left, "more response is", "more responses are")} needed.
+          </p>
+          <p className="text-sm text-muted-foreground">
+            To protect people&apos;s anonymity, Talentz shows no scores, comments or breakdowns until at least{" "}
+            {results.needed} people have answered.
+          </p>
+        </section>
+      </div>
+    );
+  }
+
+  const { scores, sectionLabel: label, groups } = results;
+  const comps = scores.competencies.filter((c) => c.items.length > 0);
+  const gaps = byLargestGap(comps);
+  const shownGroups = groups.filter((g) => g.shown);
+  const hiddenGroups = groups.filter((g) => !g.shown);
+  const itemText = new Map(results.items.map((i) => [i.id, i.text]));
+
+  return (
+    <div className="space-y-10">
+      <header className="space-y-2">
+        <h1 className="text-2xl font-semibold">Results: {results.name}</h1>
+        <p className="text-sm text-muted-foreground">
+          Based on {plural(results.responses, "response", "responses")}. Scores are averages on a 1 to 5 scale, where 5 is
+          &ldquo;Strongly agree&rdquo;. &ldquo;Don&apos;t know&rdquo; answers are left out of scores.
+        </p>
+      </header>
+
+      <section aria-labelledby="overview-heading" className="space-y-4">
+        <h2 id="overview-heading" className="text-lg font-semibold">
+          Overview
+        </h2>
+        <dl className="grid gap-4 sm:grid-cols-3">
+          <div className="rounded-xl border bg-card p-4 shadow-sm">
+            <dt className="text-sm text-muted-foreground">Overall score</dt>
+            <dd className="text-3xl font-semibold tabular-nums" data-testid="overall-score">
+              {fmt(scores.overall.mean)} <span className="text-base font-normal text-muted-foreground">of 5</span>
+            </dd>
+          </div>
+          <div className="rounded-xl border bg-card p-4 shadow-sm">
+            <dt className="text-sm text-muted-foreground">Responses</dt>
+            <dd className="text-3xl font-semibold tabular-nums">{results.responses}</dd>
+          </div>
+          <div className="rounded-xl border bg-card p-4 shadow-sm">
+            <dt className="text-sm text-muted-foreground">Largest gap to target</dt>
+            <dd className="text-lg font-semibold">
+              {gaps[0] ? (
+                <>
+                  {gaps[0].name} <span className="tabular-nums">({signed(gaps[0].gap!)})</span>
+                </>
+              ) : (
+                <span className="text-base font-normal text-muted-foreground">No targets set</span>
+              )}
+            </dd>
+          </div>
+        </dl>
+      </section>
+
+      <section aria-labelledby="scores-heading" className="space-y-4">
+        <h2 id="scores-heading" className="text-lg font-semibold">
+          Scores by {label}
+        </h2>
+        <ScoreChart label={label} rows={comps.map((c) => ({ name: c.name, score: c.mean, target: c.target }))} />
+        <DistributionChart
+          label={label}
+          rows={comps.map((c) => ({ name: c.name, counts: [...c.distribution], dontKnow: c.dontKnow }))}
+        />
+      </section>
+
+      <section aria-labelledby="gaps-heading" className="space-y-4">
+        <h2 id="gaps-heading" className="text-lg font-semibold">
+          Gap analysis
+        </h2>
+        {gaps.length ? (
+          <>
+            <p className="text-sm text-muted-foreground">
+              Gap is the target minus the score, largest first. A positive gap means the score is below target.
+            </p>
+            <div className="overflow-x-auto rounded-xl border bg-card shadow-sm">
+              <table className="w-full text-sm" data-testid="gap-table">
+                <caption className="sr-only">Gap analysis, largest gap first</caption>
+                <thead>
+                  <tr className="border-b text-left">
+                    <th scope="col" className="px-4 py-2 font-medium">
+                      {label[0].toUpperCase() + label.slice(1)}
+                    </th>
+                    <th scope="col" className="px-4 py-2 text-right font-medium">Target</th>
+                    <th scope="col" className="px-4 py-2 text-right font-medium">Score</th>
+                    <th scope="col" className="px-4 py-2 text-right font-medium">Gap</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {gaps.map((c) => (
+                    <tr key={c.competencyId} className="border-b last:border-0">
+                      <th scope="row" className="px-4 py-2 text-left font-normal">{c.name}</th>
+                      <td className="px-4 py-2 text-right tabular-nums">{fmt(c.target)}</td>
+                      <td className="px-4 py-2 text-right tabular-nums">{fmt(c.mean)}</td>
+                      <td className="px-4 py-2 text-right font-medium tabular-nums">{signed(c.gap!)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            No target levels were set for this assessment, so there are no gaps to show. Targets are set per {label} in
+            the builder before the assessment opens.
+          </p>
+        )}
+      </section>
+
+      <section aria-labelledby="statements-heading" className="space-y-4">
+        <h2 id="statements-heading" className="text-lg font-semibold">
+          Scores by statement
+        </h2>
+        {comps.map((c) => (
+          <StatementTable key={c.competencyId} competency={c} itemText={itemText} />
+        ))}
+      </section>
+
+      <section aria-labelledby="groups-heading" className="space-y-4">
+        <h2 id="groups-heading" className="text-lg font-semibold">
+          Groups
+        </h2>
+        {groups.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Nobody was given a group, so there are no group breakdowns.</p>
+        ) : null}
+        {shownGroups.length ? (
+          <div className="overflow-x-auto rounded-xl border bg-card shadow-sm">
+            <table className="w-full text-sm" data-testid="group-table">
+              <caption className="sr-only">Score by {label} for each group</caption>
+              <thead>
+                <tr className="border-b text-left">
+                  <th scope="col" className="px-4 py-2 font-medium">
+                    {label[0].toUpperCase() + label.slice(1)}
+                  </th>
+                  <th scope="col" className="px-4 py-2 text-right font-medium">Everyone</th>
+                  {shownGroups.map((g) => (
+                    <th key={g.name} scope="col" className="px-4 py-2 text-right font-medium">
+                      {g.name}
+                      {g.shown ? (
+                        <span className="block text-xs font-normal text-muted-foreground">
+                          {plural(g.scores.responses, "response", "responses")}
+                        </span>
+                      ) : null}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {comps.map((c) => (
+                  <tr key={c.competencyId} className="border-b last:border-0">
+                    <th scope="row" className="px-4 py-2 text-left font-normal">{c.name}</th>
+                    <td className="px-4 py-2 text-right tabular-nums">{fmt(c.mean)}</td>
+                    {shownGroups.map((g) => (
+                      <td key={g.name} className="px-4 py-2 text-right tabular-nums">
+                        {g.shown ? fmt(g.scores.competencies.find((x) => x.competencyId === c.competencyId)?.mean ?? null) : null}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : null}
+        {hiddenGroups.length ? (
+          <p className="text-sm text-muted-foreground" data-testid="hidden-groups">
+            Hidden to protect anonymity: {hiddenGroups.map((g) => g.name).join(", ")}. A group is shown only when at
+            least 5 people in it answered, and when showing it wouldn&apos;t let someone work out the answers of a smaller
+            group.
+          </p>
+        ) : null}
+      </section>
+
+      <p className="text-sm text-muted-foreground">
+        Comments and themes from the open questions will appear here in a later update.
+      </p>
+    </div>
+  );
+}
+
+function StatementTable({ competency: c, itemText }: { competency: CompetencyScore; itemText: Map<string, string> }) {
+  return (
+    <div className="overflow-x-auto rounded-xl border bg-card shadow-sm">
+      <table className="w-full text-sm">
+        <caption className="px-4 pt-3 text-left font-medium">{c.name}</caption>
+        <thead>
+          <tr className="border-b text-left">
+            <th scope="col" className="px-4 py-2 font-medium">Statement</th>
+            <th scope="col" className="px-4 py-2 text-right font-medium">Score</th>
+            <th scope="col" className="px-4 py-2 text-right font-medium">Answers</th>
+            <th scope="col" className="px-4 py-2 text-right font-medium">Don&apos;t know</th>
+          </tr>
+        </thead>
+        <tbody>
+          {c.items.map((i) => (
+            <tr key={i.itemId} className="border-b last:border-0">
+              <th scope="row" className="px-4 py-2 text-left font-normal">{itemText.get(i.itemId)}</th>
+              <td className="px-4 py-2 text-right tabular-nums">{fmt(i.mean)}</td>
+              <td className="px-4 py-2 text-right tabular-nums">{i.rated}</td>
+              <td className="px-4 py-2 text-right tabular-nums">{i.dontKnow}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}

@@ -1,0 +1,110 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, type Page, test } from "@playwright/test";
+import { db, signUp, uniqueEmail } from "./helpers";
+
+/** No axe violations, once the streamed page has settled. */
+async function expectAccessible(page: Page) {
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(async () => {
+    const axe = await new AxeBuilder({ page }).analyze();
+    expect(axe.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" ")}`)).toEqual([]);
+  }).toPass({ timeout: 5000 });
+}
+
+/** Create an engagement pulse through the UI and return its id. */
+async function newPulse(page: Page) {
+  await signUp(page, uniqueEmail("results"), "Results Co");
+  await page.goto("/dashboard/assessments/new");
+  await page.getByRole("radio", { name: /Engagement pulse/ }).check();
+  await page.getByLabel("Assessment name").fill("Spring pulse");
+  await page.getByRole("button", { name: "Create draft" }).click();
+  await expect(page).toHaveURL(/\/questions$/);
+  return page.url().match(/assessments\/([0-9a-f-]{36})/)![1];
+}
+
+/** Add submitted responses straight to the database: each rates every statement `rating`. */
+async function addResponses(assessmentId: string, list: { rating: number; group: string | null }[]) {
+  const sql = db();
+  try {
+    const items = await sql`select id, type from item where assessment_id = ${assessmentId}`;
+    for (const { rating, group } of list) {
+      const [r] = await sql`insert into response (assessment_id, group_tag, submitted_on) values (${assessmentId}, ${group}, current_date) returning id`;
+      for (const i of items) {
+        if (i.type === "rating") await sql`insert into answer (response_id, item_id, rating) values (${r.id}, ${i.id}, ${rating})`;
+        else await sql`insert into answer (response_id, item_id, comment) values (${r.id}, ${i.id}, ${`Private comment ${group}`})`;
+      }
+    }
+  } finally {
+    await sql.end();
+  }
+}
+
+test("results stay locked below 5 responses, with nothing sent to the browser", async ({ page }) => {
+  const id = await newPulse(page);
+  await addResponses(id, [
+    { rating: 5, group: "Ops" },
+    { rating: 4, group: "Ops" },
+    { rating: 2, group: "Sales" },
+    { rating: 1, group: null },
+  ]);
+
+  await page.goto(`/dashboard/assessments/${id}/results`);
+  await expect(page.getByTestId("results-locked")).toContainText("Results unlock at 5 responses");
+  await expect(page.getByTestId("locked-count")).toHaveText("4 people have");
+  await expectAccessible(page);
+
+  // The page the server sends holds no scores, statements, groups or comments.
+  const html = await (await page.request.get(`/dashboard/assessments/${id}/results`)).text();
+  expect(html).toContain("Results unlock at");
+  for (const leak of ["Private comment", "Ops", "Sales", "My priorities", "Clarity", "3.00", "Overall score"]) {
+    expect(html).not.toContain(leak);
+  }
+});
+
+test("results at 5+ responses: scores, gaps largest first, groups under 5 hidden", async ({ page }) => {
+  const id = await newPulse(page);
+  // Targets so there are gaps: Clarity 4.5, Support 4, others none.
+  const sql = db();
+  try {
+    await sql`update competency set target_level = null where assessment_id = ${id}`;
+    await sql`update competency set target_level = 4.5 where assessment_id = ${id} and name = 'Clarity'`;
+    await sql`update competency set target_level = 4 where assessment_id = ${id} and name = 'Support'`;
+  } finally {
+    await sql.end();
+  }
+  // Ops 5 x rating 4, Sales 3 x rating 1, Fin 2 x rating 2: overall (20 + 3 + 4) / 10 = 2.7.
+  await addResponses(id, [
+    ...Array.from({ length: 5 }, () => ({ rating: 4, group: "Ops" })),
+    ...Array.from({ length: 3 }, () => ({ rating: 1, group: "Sales" })),
+    ...Array.from({ length: 2 }, () => ({ rating: 2, group: "Fin" })),
+  ]);
+
+  await page.goto(`/dashboard/assessments/${id}`);
+  await page.getByRole("link", { name: "Results" }).click();
+  await expect(page.getByTestId("overall-score")).toContainText("2.70");
+
+  // Gap table: Clarity (4.5 - 2.7 = 1.80) before Support (1.30).
+  const gapRows = page.getByTestId("gap-table").locator("tbody tr");
+  await expect(gapRows).toHaveCount(2);
+  await expect(gapRows.nth(0)).toContainText("Clarity");
+  await expect(gapRows.nth(0)).toContainText("+1.80");
+  await expect(gapRows.nth(1)).toContainText("Support");
+
+  // Ops shows; Sales and Fin are hidden. Together they are 5, so Ops can't be used to work them out.
+  const groupTable = page.getByTestId("group-table");
+  await expect(groupTable.getByRole("columnheader", { name: /Ops/ })).toBeVisible();
+  await expect(groupTable).not.toContainText("Sales");
+  await expect(page.getByTestId("hidden-groups")).toContainText("Fin, Sales");
+
+  // Every chart has a table a screen reader can read, and can be shown as a table.
+  await expect(page.getByRole("table", { name: "Score by theme", exact: true })).toBeAttached();
+  await expect(page.getByRole("table", { name: /How people answered/ })).toBeAttached();
+  await page.getByRole("button", { name: "Show as table" }).first().click();
+  await expect(page.getByRole("table", { name: "Score by theme", exact: true })).toBeVisible();
+  await expect(page.getByRole("table", { name: "Score by theme", exact: true }).getByRole("row", { name: /Clarity/ })).toContainText("2.70");
+
+  // Comments are never shown per group (they aren't shown at all until the themes task).
+  await expect(page.getByText("Private comment")).toHaveCount(0);
+
+  await expectAccessible(page);
+});

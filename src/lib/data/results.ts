@@ -12,7 +12,7 @@
  */
 import { and, asc, count, eq } from "drizzle-orm";
 import type { Db } from "@/db";
-import { answer, assessment, competency, item, response } from "@/db/schema";
+import { answer, assessment, competency, item, response, template } from "@/db/schema";
 import {
   ANONYMITY_FLOOR,
   groupsToShow,
@@ -28,9 +28,12 @@ export type Comment = { itemId: string; question: string; text: string };
 
 export type Results =
   | { state: "not-found" }
-  | { state: "locked"; responses: number; needed: number }
+  | { state: "locked"; name: string; responses: number; needed: number }
   | {
       state: "ready";
+      name: string;
+      /** What the template calls its sections: "competency", "theme", or "section" for a blank start. */
+      sectionLabel: "competency" | "theme" | "section";
       responses: number;
       scores: Scores;
       comments: Comment[];
@@ -43,13 +46,14 @@ export const passesFloor = (responses: number) => responses >= ANONYMITY_FLOOR;
 
 export async function getResults(db: Db, orgId: string, assessmentId: string): Promise<Results> {
   const [owned] = await db
-    .select({ id: assessment.id })
+    .select({ id: assessment.id, name: assessment.name, kind: template.kind })
     .from(assessment)
+    .leftJoin(template, eq(template.id, assessment.templateId))
     .where(and(eq(assessment.orgId, orgId), eq(assessment.id, assessmentId)));
   if (!owned) return { state: "not-found" };
 
   const [{ total }] = await db.select({ total: count() }).from(response).where(eq(response.assessmentId, assessmentId));
-  if (!passesFloor(total)) return { state: "locked", responses: total, needed: ANONYMITY_FLOOR };
+  if (!passesFloor(total)) return { state: "locked", name: owned.name, responses: total, needed: ANONYMITY_FLOOR };
 
   const comps = await db
     .select({ id: competency.id, name: competency.name, targetLevel: competency.targetLevel })
@@ -105,6 +109,8 @@ export async function getResults(db: Db, orgId: string, assessmentId: string): P
 
   return {
     state: "ready",
+    name: owned.name,
+    sectionLabel: owned.kind === "competency" ? "competency" : owned.kind === "pulse" ? "theme" : "section",
     responses: total,
     scores: scoreSet(scoring),
     comments,

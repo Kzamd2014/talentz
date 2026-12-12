@@ -16,11 +16,12 @@ Phase 3: Build V1. Stages 1 (foundation) and 2 (collect responses) done. Stage 3
 - Plan task 5 (issue #6): invites, private links, open/close, close date, reminders (Dec 12, 2026).
 - Plan task 6 (issue #7): respondent survey pages with saved progress and one submission per link (Dec 12, 2026).
 - Plan task 7 (issue #8): scoring and the 5-response anonymity floor (Dec 12, 2026).
+- Plan task 8 (issue #9): results and report page (Dec 12, 2026).
 - Leadership competency set: Claude's original draft approved by Kelly (Dec 12, 2026).
 - Decision: AI supports Claude and any OpenAI-compatible provider (e.g. DeepSeek), org's own key (Dec 11, 2026).
 
 ## Next
-- Plan task 8 (issue #9): results and report page.
+- Plan task 9 (issue #10): comment themes (no AI).
 
 ## Where we left off
-Task 7 pull request open, waiting for review.
+Task 8 pull request open, waiting for review.

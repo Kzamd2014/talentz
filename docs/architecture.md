@@ -72,6 +72,11 @@ Deleting an organization deletes everything under it.
 - Group breakdowns: a group shows only with 5 or more responses, and only if the responses left out of shown groups (small groups plus untagged) are none or 5 or more, so a small group can't be worked out by subtracting the others from the total (`groupsToShow`). Withheld groups return only their name.
 - Comments come only with the overall results, never per group, sorted by question then text so their order reveals nothing.
 
+## Results page
+- `/dashboard/assessments/[id]/results` reads only `getResults`. Under 5 responses it shows the count and that results unlock at 5, and the HTML holds nothing else.
+- Shows an overview (overall score, responses, largest gap), a score bar chart with target marks, a diverging stacked bar of how people answered (reds disagree, gray neutral, blues agree), the gap table sorted largest first, per-statement tables, and the group table with hidden groups named.
+- Charts use shadcn/ui charts (Recharts). Each chart is hidden from screen readers and paired with a table of the same numbers, always present for screen readers and shown to everyone with "Show as table". Colors were checked for contrast and color-blind separation; text never relies on color.
+
 ## Key rules
 - **Private links:** tokens are random and stored only as hashes. A token can submit once.
 - **Anonymity:** responses do not reference the invite or email. The invite only records that it was used. Any aggregate (overall or per group) with fewer than 5 responses is withheld on the server.
