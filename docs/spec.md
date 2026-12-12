@@ -68,7 +68,7 @@ A practitioner can set up an assessment, collect responses from a team and get a
 ## Decisions (Dec 11, 2026)
 - One-click deploy: a "Deploy to Vercel" button that also creates a free Neon Postgres database. Docker Compose for self-hosting.
 - PDF export: browser print styles and "Save as PDF". No server-side rendering.
-- AI providers: Anthropic only in V1, behind a provider interface. An OpenAI-compatible option is the likely next one.
+- AI providers: Anthropic (Claude) and any OpenAI-compatible provider (for example DeepSeek, OpenAI or a local model) in V1, behind a provider interface. Each organization picks one and brings its own key (decided Dec 11, 2026).
 - V1 assessments rate a team or organization as a whole; no 360s on a named person.
 - One practitioner per organization in V1; colleague invites in V2.
 - Rating items use a fixed 1 to 5 scale plus an optional "Don't know" answer, left out of scores.

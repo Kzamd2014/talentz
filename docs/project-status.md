@@ -10,10 +10,12 @@ Phase 3: Build V1. Stage 1 (foundation) in progress.
 - Repo created with starter docs: CLAUDE.md, spec, architecture, changelog, .env.example.
 - Spec open questions settled and V1 build plan merged: docs/v1-plan.md (Dec 11, 2026).
 - Plan task 1 (issue #2): app scaffold with Next.js, Tailwind, shadcn/ui, ESLint, Vitest, Playwright and the CI check (Dec 11, 2026).
+- Plan task 2 (issue #3): Docker Compose stack, database schema and migrations, sample data (Dec 12, 2026).
+- Decision: AI supports Claude and any OpenAI-compatible provider (e.g. DeepSeek), org's own key (Dec 11, 2026).
 
 ## Next
-- Plan task 2 (issue #3): Docker Compose, Postgres, Drizzle schema, Mailpit, seed data.
+- Plan task 3 (issue #4): practitioner sign-in with email magic links.
 - Kelly: write the leadership competency set (needed by plan task 4).
 
 ## Where we left off
-Task 1 pull request open, waiting for review.
+Task 2 pull request open, waiting for review.

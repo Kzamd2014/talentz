@@ -8,7 +8,7 @@ This plan breaks V1 (the MVP) into ordered tasks. Each task is one branch and on
 
 - One-click setup: a "Deploy to Vercel" button that also creates a free Neon Postgres database. Docker Compose for self-hosting on your own server.
 - PDF: the browser's own "Save as PDF" from a print-friendly report layout. No server-side PDF rendering.
-- AI: Anthropic (Claude) only in V1, behind a small provider interface so others can be added later.
+- AI: Anthropic (Claude) or any OpenAI-compatible provider (DeepSeek, OpenAI, local models) in V1, behind a small provider interface. Each organization picks one and brings its own key.
 - Assessments are about a team or organization as a whole, rated by its members. No 360s on a named person in V1.
 - One practitioner per organization in V1. Inviting colleagues comes in V2.
 - Every rating question uses a fixed 1 to 5 scale, plus an optional "Don't know" answer that is left out of scores.
@@ -130,13 +130,13 @@ Done when:
 - The report shows change per competency or theme between rounds.
 - Comparison respects the floor: if either round has fewer than 5 responses for a figure, that figure is withheld.
 
-### 13. Optional AI (Claude)
-An organization settings page where the practitioner can add an Anthropic API key, stored encrypted. When a key is set: AI-written comment themes with representative quotes, and an AI-drafted action plan the practitioner edits. Names are stripped from comments before they are sent. If the AI call fails, Talentz falls back to the keyword themes and template plan.
+### 13. Optional AI (Claude or OpenAI-compatible)
+An organization settings page where the practitioner can choose a provider (Claude, or any OpenAI-compatible service such as DeepSeek, with its base URL and model) and add an API key, stored encrypted. When a key is set: AI-written comment themes with representative quotes, and an AI-drafted action plan the practitioner edits. Names are stripped from comments before they are sent. If the AI call fails, Talentz falls back to the keyword themes and template plan.
 
 Done when:
 - With no key, every flow works exactly as in stages 1 to 3 (test).
 - The key is never shown again after saving and is encrypted in the database (test).
-- AI features are tested with a stand-in for the API, so tests never call Anthropic or need a key.
+- AI features are tested with a stand-in for the API, so tests never call a real provider or need a key.
 - A failed or slow AI call shows the non-AI result instead of an error.
 - The floor still applies: no AI output for groups under 5.
 
@@ -165,4 +165,4 @@ The draft data model in docs/architecture.md is mostly right. Three refinements 
 
 ## Out of scope for V1
 
-360 assessments on named people; colleague accounts and roles; custom rating scales; AI providers other than Anthropic; server-side PDF; anything in the V2 and V3 milestones.
+360 assessments on named people; colleague accounts and roles; custom rating scales; AI providers that are neither Anthropic nor OpenAI-compatible; server-side PDF; anything in the V2 and V3 milestones.

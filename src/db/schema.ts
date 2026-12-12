@@ -1,0 +1,229 @@
+/**
+ * Talentz database schema (Drizzle ORM, Postgres).
+ *
+ * Anonymity rules built into the shape of these tables (see docs/architecture.md):
+ * - `response` has no link to `invite` or to any email address.
+ * - `invite` records only whether it was used, never when.
+ * - `response` stores only the submit date, never the time, so invites and
+ *   responses can't be matched up by timing.
+ * - In-progress answers (`draft_answer`) belong to the invite until submit;
+ *   on submit they are copied into a new, unlinked response and deleted.
+ *
+ * Better Auth's own tables (practitioner accounts and sessions) are added
+ * with sign-in in plan task 3.
+ */
+import { sql } from "drizzle-orm";
+import {
+  type AnyPgColumn,
+  boolean,
+  check,
+  date,
+  integer,
+  jsonb,
+  numeric,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  unique,
+  uuid,
+} from "drizzle-orm/pg-core";
+
+const id = () => uuid("id").primaryKey().defaultRandom();
+const createdAt = () =>
+  timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
+
+export const templateKind = pgEnum("template_kind", ["competency", "pulse"]);
+export const assessmentStatus = pgEnum("assessment_status", [
+  "draft",
+  "open",
+  "closed",
+]);
+export const itemType = pgEnum("item_type", ["rating", "comment"]);
+export const planSource = pgEnum("plan_source", ["template", "ai"]);
+
+export const organization = pgTable("organization", {
+  id: id(),
+  name: text("name").notNull(),
+  // Optional AI settings. The org brings its own key; the app works without it.
+  // Provider is "anthropic" or "openai-compatible" (DeepSeek, OpenAI, local models...).
+  aiProvider: text("ai_provider"),
+  aiBaseUrl: text("ai_base_url"),
+  aiModel: text("ai_model"),
+  aiKeyEncrypted: text("ai_key_encrypted"),
+  createdAt: createdAt(),
+});
+
+/**
+ * Template content, copied into an assessment when one is created from it.
+ * Rating items use the fixed 1-5 scale; "Don't know" is allowed unless turned off.
+ */
+export type TemplateContent = {
+  competencies: {
+    name: string;
+    description?: string;
+    targetLevel?: number;
+    items: { type: "rating" | "comment"; text: string; allowDontKnow?: boolean }[];
+    /** Suggested actions used when drafting an action plan without AI. */
+    suggestions?: string[];
+  }[];
+};
+
+export const template = pgTable("template", {
+  id: id(),
+  // Null for templates bundled with Talentz.
+  orgId: uuid("org_id").references(() => organization.id, {
+    onDelete: "cascade",
+  }),
+  name: text("name").notNull(),
+  description: text("description"),
+  kind: templateKind("kind").notNull(),
+  license: text("license"),
+  content: jsonb("content").$type<TemplateContent>().notNull(),
+  createdAt: createdAt(),
+});
+
+export const assessment = pgTable("assessment", {
+  id: id(),
+  orgId: uuid("org_id")
+    .notNull()
+    .references(() => organization.id, { onDelete: "cascade" }),
+  templateId: uuid("template_id").references(() => template.id, {
+    onDelete: "set null",
+  }),
+  name: text("name").notNull(),
+  status: assessmentStatus("status").notNull().default("draft"),
+  round: integer("round").notNull().default(1),
+  // Earlier round this one reruns, for comparisons over time.
+  parentAssessmentId: uuid("parent_assessment_id").references(
+    (): AnyPgColumn => assessment.id,
+    { onDelete: "set null" },
+  ),
+  closeAt: timestamp("close_at", { withTimezone: true }),
+  createdAt: createdAt(),
+});
+
+/** A competency (competency templates) or theme (pulse templates). */
+export const competency = pgTable(
+  "competency",
+  {
+    id: id(),
+    assessmentId: uuid("assessment_id")
+      .notNull()
+      .references(() => assessment.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    description: text("description"),
+    // Target on the 1-5 scale; gap = target minus score.
+    targetLevel: numeric("target_level", { precision: 3, scale: 2 }),
+    position: integer("position").notNull().default(0),
+  },
+  (t) => [
+    check(
+      "competency_target_level_range",
+      sql`${t.targetLevel} IS NULL OR (${t.targetLevel} >= 1 AND ${t.targetLevel} <= 5)`,
+    ),
+  ],
+);
+
+export const item = pgTable("item", {
+  id: id(),
+  assessmentId: uuid("assessment_id")
+    .notNull()
+    .references(() => assessment.id, { onDelete: "cascade" }),
+  competencyId: uuid("competency_id").references(() => competency.id, {
+    onDelete: "set null",
+  }),
+  type: itemType("type").notNull(),
+  text: text("text").notNull(),
+  allowDontKnow: boolean("allow_dont_know").notNull().default(true),
+  position: integer("position").notNull().default(0),
+});
+
+export const invite = pgTable("invite", {
+  id: id(),
+  assessmentId: uuid("assessment_id")
+    .notNull()
+    .references(() => assessment.id, { onDelete: "cascade" }),
+  email: text("email").notNull(),
+  groupTag: text("group_tag"),
+  // Only a hash of the private link's token is stored.
+  tokenHash: text("token_hash").notNull().unique(),
+  sentAt: timestamp("sent_at", { withTimezone: true }),
+  // Used yes/no only. Never store when it was used.
+  used: boolean("used").notNull().default(false),
+  createdAt: createdAt(),
+});
+
+/** In-progress answers, deleted when the response is submitted. */
+export const draftAnswer = pgTable(
+  "draft_answer",
+  {
+    id: id(),
+    inviteId: uuid("invite_id")
+      .notNull()
+      .references(() => invite.id, { onDelete: "cascade" }),
+    itemId: uuid("item_id")
+      .notNull()
+      .references(() => item.id, { onDelete: "cascade" }),
+    rating: integer("rating"),
+    dontKnow: boolean("dont_know").notNull().default(false),
+    comment: text("comment"),
+  },
+  (t) => [
+    unique("draft_answer_invite_item").on(t.inviteId, t.itemId),
+    check(
+      "draft_answer_rating_range",
+      sql`${t.rating} IS NULL OR (${t.rating} >= 1 AND ${t.rating} <= 5)`,
+    ),
+  ],
+);
+
+/** A submitted response. Deliberately has no invite, email or submit time. */
+export const response = pgTable("response", {
+  id: id(),
+  assessmentId: uuid("assessment_id")
+    .notNull()
+    .references(() => assessment.id, { onDelete: "cascade" }),
+  groupTag: text("group_tag"),
+  submittedOn: date("submitted_on").notNull(),
+});
+
+export const answer = pgTable(
+  "answer",
+  {
+    id: id(),
+    responseId: uuid("response_id")
+      .notNull()
+      .references(() => response.id, { onDelete: "cascade" }),
+    itemId: uuid("item_id")
+      .notNull()
+      .references(() => item.id, { onDelete: "cascade" }),
+    rating: integer("rating"),
+    dontKnow: boolean("dont_know").notNull().default(false),
+    comment: text("comment"),
+  },
+  (t) => [
+    unique("answer_response_item").on(t.responseId, t.itemId),
+    check(
+      "answer_rating_range",
+      sql`${t.rating} IS NULL OR (${t.rating} >= 1 AND ${t.rating} <= 5)`,
+    ),
+  ],
+);
+
+export type ActionPlanContent = {
+  items: { title: string; detail?: string; owner?: string; due?: string }[];
+};
+
+export const actionPlan = pgTable("action_plan", {
+  id: id(),
+  assessmentId: uuid("assessment_id")
+    .notNull()
+    .unique()
+    .references(() => assessment.id, { onDelete: "cascade" }),
+  content: jsonb("content").$type<ActionPlanContent>().notNull(),
+  generatedBy: planSource("generated_by").notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});

@@ -46,8 +46,13 @@ Needs Node 22 or newer. Run `npm install` first.
 - Type check: npm run typecheck (generates Next.js route types first)
 - Production build: npm run build
 - Add a shadcn/ui component: npx shadcn@latest add <name>
-- Local stack: docker compose up (added in plan task 2)
-- CI: .github/workflows/ci.yml runs lint, type check, unit tests, build and browser tests on every pull request.
+- Local stack (app, Postgres, Mailpit): docker compose up
+  - App http://localhost:3000, mail inbox http://localhost:8025
+  - Sample data: docker compose run --rm migrate npm run db:seed
+- Database only, for npm run dev: docker compose up db mailpit (then cp .env.example .env)
+- Change the schema: edit src/db/schema.ts, then npm run db:generate and commit drizzle/
+- Apply migrations / load sample data locally: npm run db:migrate / npm run db:seed
+- CI: .github/workflows/ci.yml runs lint, type check, unit tests, migration checks, build, browser tests and a Docker Compose start-up on every pull request.
 
 ## Docs to keep current
 After each feature, update docs/changelog.md, docs/project-status.md, and docs/architecture.md if the design changed. End every session by updating docs/project-status.md.
@@ -55,3 +60,4 @@ After each feature, update docs/changelog.md, docs/project-status.md, and docs/a
 ## Lessons learned
 - (Add a line here every time Claude makes a mistake.)
 - Next.js here is v16+, newer than most training data. Check node_modules/next/dist/docs/ before using an API (see AGENTS.md).
+- Run the type check from a clean checkout (no .next/) before pushing; generated route types hid a CI failure once.
