@@ -21,11 +21,12 @@ Phase 3: Build V1. Stages 1 to 3 (foundation, collect responses, results and rep
 - Plan task 10 (issue #11): action plan without AI (Dec 12, 2026).
 - Plan task 11 (issue #12): Save as PDF print layout (Dec 12, 2026).
 - Plan task 12 (issue #13): reruns and comparison between rounds (Dec 12, 2026).
+- Plan task 13 (issue #14): optional AI with the org's own Claude or OpenAI-compatible key (Dec 12, 2026).
 - Leadership competency set: Claude's original draft approved by Kelly (Dec 12, 2026).
 - Decision: AI supports Claude and any OpenAI-compatible provider (e.g. DeepSeek), org's own key (Dec 11, 2026).
 
 ## Next
-- Plan task 13 (issue #14): optional AI (Claude or OpenAI-compatible, org's own key).
+- Plan task 14 (issue #15): one-click deploy and public demo.
 
 ## Where we left off
-Task 12 pull request open, waiting for review.
+Task 13 pull request open; it is merged once both checks pass, then task 14 starts.

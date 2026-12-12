@@ -29,6 +29,9 @@ async function AccountMenu() {
       <span className="text-muted-foreground">
         {practitioner.orgName} · {practitioner.email}
       </span>
+      <Link href="/dashboard/settings" className="underline-offset-4 hover:underline">
+        Settings
+      </Link>
       <form action={signOut}>
         <Button type="submit" variant="outline" size="sm">
           Sign out

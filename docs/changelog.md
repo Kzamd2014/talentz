@@ -8,6 +8,7 @@ All notable changes to Talentz. Updated on every merge.
 - Spec and plan: V1 AI supports Claude and any OpenAI-compatible provider (e.g. DeepSeek).
 
 ### Added
+- Optional AI (plan task 13): a Settings page where the organization adds its own Claude or OpenAI-compatible (e.g. DeepSeek) API key, stored encrypted and never shown again; "Write themes with AI" on the results page (themes with short summaries and quotes) and "Draft with AI" on the action plan page. Names and contact details are removed from comments before sending, nothing is sent under 5 responses or per group, and any AI failure or slow answer shows the non-AI result. New dependency: `@anthropic-ai/sdk` (MIT). New test-only setting: `AI_ALLOW_HTTP_BASE_URL`.
 - Reruns: start a new round of an assessment with the same questions and targets (no people or answers), and see the change per competency or theme since the earlier round, withheld unless both rounds have at least 5 responses (plan task 12).
 - Save as PDF: a print layout of the report with the organization and assessment name on the first page, charts sized for the page, no dashboard menus and sensible page breaks (plan task 11).
 - Action plan without AI: a draft of priorities from the largest gaps (with the templates' suggestions) and the biggest comment themes, which the practitioner edits, reorders, adds to and saves; the saved plan appears in the report (plan task 10).

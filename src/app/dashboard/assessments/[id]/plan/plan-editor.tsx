@@ -6,17 +6,28 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { LIMITS, MAX_ITEMS, type PlanItem } from "@/lib/plan/draft";
-import { resetPlanAction, savePlanAction } from "./actions";
+import { draftAiPlanAction, resetPlanAction, savePlanAction } from "./actions";
 
 type Row = PlanItem & { key: number };
 
-export function PlanEditor({ assessmentId, initial, saved }: { assessmentId: string; initial: PlanItem[]; saved: boolean }) {
+export function PlanEditor({
+  assessmentId,
+  initial,
+  saved,
+  aiEnabled = false,
+}: {
+  assessmentId: string;
+  initial: PlanItem[];
+  saved: boolean;
+  aiEnabled?: boolean;
+}) {
   const nextKey = useRef(initial.length);
   const [rows, setRows] = useState<Row[]>(initial.map((item, key) => ({ ...item, key })));
   const [status, setStatus] = useState<{ kind: "idle" | "ok" | "error"; text: string }>({ kind: "idle", text: "" });
   const [dirty, setDirty] = useState(false);
   const [pending, start] = useTransition();
   const [confirming, setConfirming] = useState(false);
+  const [fromAi, setFromAi] = useState(false);
 
   const change = (next: Row[]) => {
     setRows(next);
@@ -39,11 +50,26 @@ export function PlanEditor({ assessmentId, initial, saved }: { assessmentId: str
 
   const save = () =>
     start(async () => {
-      const result = await savePlanAction(assessmentId, { items: rows.map((r) => ({ title: r.title, detail: r.detail, owner: r.owner, due: r.due })) });
+      const result = await savePlanAction(
+        assessmentId,
+        { items: rows.map((r) => ({ title: r.title, detail: r.detail, owner: r.owner, due: r.due })) },
+        fromAi,
+      );
       if (result.ok) {
         setDirty(false);
         setStatus({ kind: "ok", text: "Plan saved. It now appears at the end of the report." });
       } else setStatus({ kind: "error", text: result.error ?? "The plan couldn't be saved." });
+    });
+
+  const draftWithAi = () =>
+    start(async () => {
+      setStatus({ kind: "idle", text: "" });
+      const result = await draftAiPlanAction(assessmentId);
+      if (result.items) {
+        change(result.items.map((item) => ({ ...item, key: nextKey.current++ })));
+        setFromAi(true);
+        setStatus({ kind: "ok", text: "Drafted with AI. Check and edit it, then save. Nothing is saved until you do." });
+      } else setStatus({ kind: "error", text: result.error ?? "The AI draft didn't work." });
     });
 
   const reset = () =>
@@ -146,8 +172,13 @@ export function PlanEditor({ assessmentId, initial, saved }: { assessmentId: str
           Add a priority
         </Button>
         <Button type="button" onClick={save} disabled={pending}>
-          {pending ? "Saving…" : "Save plan"}
+          {pending ? "Working…" : "Save plan"}
         </Button>
+        {aiEnabled ? (
+          <Button type="button" variant="outline" onClick={draftWithAi} disabled={pending}>
+            Draft with AI
+          </Button>
+        ) : null}
         {saved && !confirming ? (
           <Button type="button" variant="ghost" onClick={() => setConfirming(true)} disabled={pending}>
             Start over from the suggestions

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
+import { getAiSettingsView } from "@/lib/data/ai";
 import { getPlan } from "@/lib/data/plan";
 import { isUuid } from "@/lib/ids";
 import { PlanEditor } from "./plan-editor";
@@ -21,7 +22,10 @@ async function Plan({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const practitioner = await requirePractitioner();
   if (!isUuid(id)) notFound();
-  const view = await getPlan(getDb(), practitioner.orgId, id);
+  const [view, ai] = await Promise.all([
+    getPlan(getDb(), practitioner.orgId, id),
+    getAiSettingsView(getDb(), practitioner.orgId),
+  ]);
   if (view.state === "not-found") notFound();
 
   if (view.state === "locked") {
@@ -49,7 +53,7 @@ async function Plan({ params }: { params: Promise<{ id: string }> }) {
             : "A draft built from the largest gaps and the biggest comment themes, with ideas from the template. Edit it, put the priorities in order, and save. Nothing is saved until you do."}
         </p>
       </header>
-      <PlanEditor assessmentId={id} initial={view.plan.items} saved={view.saved} />
+      <PlanEditor assessmentId={id} initial={view.plan.items} saved={view.saved} aiEnabled={ai.hasKey} />
     </div>
   );
 }

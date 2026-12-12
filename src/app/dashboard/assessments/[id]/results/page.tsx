@@ -4,13 +4,16 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
+import { getAiSettingsView, getAiThemes } from "@/lib/data/ai";
 import { getSavedPlan } from "@/lib/data/plan";
 import { getResults } from "@/lib/data/results";
 import { type Comparison, getComparison } from "@/lib/data/reruns";
 import { isUuid } from "@/lib/ids";
 import { byLargestGap, type CompetencyScore } from "@/lib/scoring/score";
 import type { Comment } from "@/lib/data/results";
+import type { AiTheme } from "@/lib/ai/write";
 import type { Theme } from "@/lib/themes/keywords";
+import { AiThemesButton } from "./ai-themes-button";
 import { DistributionChart, ScoreChart } from "./charts";
 import { PrintButton } from "./print-button";
 
@@ -44,7 +47,10 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
         <section className="max-w-xl space-y-3 rounded-xl border bg-card p-6 shadow-sm" data-testid="results-locked">
           <h2 className="text-lg font-semibold">Results unlock at {results.needed} responses</h2>
           <p className="text-sm">
-            So far <span className="font-semibold" data-testid="locked-count">{plural(results.responses, "person has", "people have")}</span>{" "}
+            So far{" "}
+            <span className="font-semibold" data-testid="locked-count">
+              {plural(results.responses, "person has", "people have")}
+            </span>{" "}
             answered. {plural(left, "more response is", "more responses are")} needed.
           </p>
           <p className="text-sm text-muted-foreground">
@@ -57,9 +63,11 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
   }
 
   const { scores, sectionLabel: label, groups } = results;
-  const [plan, comparison] = await Promise.all([
+  const [plan, comparison, ai, aiThemes] = await Promise.all([
     getSavedPlan(getDb(), practitioner.orgId, id),
     getComparison(getDb(), practitioner.orgId, id),
+    getAiSettingsView(getDb(), practitioner.orgId),
+    getAiThemes(getDb(), practitioner.orgId, id, results.responses),
   ]);
   const comps = scores.competencies.filter((c) => c.items.length > 0);
   const gaps = byLargestGap(comps);
@@ -80,8 +88,8 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
           <PrintButton />
         </div>
         <p className="text-sm text-muted-foreground">
-          Based on {plural(results.responses, "response", "responses")}. Scores are averages on a 1 to 5 scale, where 5 is
-          &ldquo;Strongly agree&rdquo;. &ldquo;Don&apos;t know&rdquo; answers are left out of scores.
+          Based on {plural(results.responses, "response", "responses")}. Scores are averages on a 1 to 5 scale, where 5
+          is &ldquo;Strongly agree&rdquo;. &ldquo;Don&apos;t know&rdquo; answers are left out of scores.
         </p>
       </header>
 
@@ -145,15 +153,23 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
                     <th scope="col" className="px-4 py-2 font-medium">
                       {label[0].toUpperCase() + label.slice(1)}
                     </th>
-                    <th scope="col" className="px-4 py-2 text-right font-medium">Target</th>
-                    <th scope="col" className="px-4 py-2 text-right font-medium">Score</th>
-                    <th scope="col" className="px-4 py-2 text-right font-medium">Gap</th>
+                    <th scope="col" className="px-4 py-2 text-right font-medium">
+                      Target
+                    </th>
+                    <th scope="col" className="px-4 py-2 text-right font-medium">
+                      Score
+                    </th>
+                    <th scope="col" className="px-4 py-2 text-right font-medium">
+                      Gap
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
                   {gaps.map((c) => (
                     <tr key={c.competencyId} className="border-b last:border-0">
-                      <th scope="row" className="px-4 py-2 text-left font-normal">{c.name}</th>
+                      <th scope="row" className="px-4 py-2 text-left font-normal">
+                        {c.name}
+                      </th>
                       <td className="px-4 py-2 text-right tabular-nums">{fmt(c.target)}</td>
                       <td className="px-4 py-2 text-right tabular-nums">{fmt(c.mean)}</td>
                       <td className="px-4 py-2 text-right font-medium tabular-nums">{signed(c.gap!)}</td>
@@ -171,7 +187,16 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
         )}
       </section>
 
-      <CommentThemes themes={results.themes} comments={results.comments} />
+      <CommentThemes
+        themes={results.themes}
+        aiThemes={aiThemes}
+        comments={results.comments}
+        aiButton={
+          ai.hasKey && results.comments.length > 0 ? (
+            <AiThemesButton assessmentId={id} hasAiThemes={!!aiThemes} />
+          ) : null
+        }
+      />
 
       <section aria-labelledby="statements-heading" className="space-y-4">
         <h2 id="statements-heading" className="text-lg font-semibold">
@@ -198,7 +223,9 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
                   <th scope="col" className="px-4 py-2 font-medium">
                     {label[0].toUpperCase() + label.slice(1)}
                   </th>
-                  <th scope="col" className="px-4 py-2 text-right font-medium">Everyone</th>
+                  <th scope="col" className="px-4 py-2 text-right font-medium">
+                    Everyone
+                  </th>
                   {shownGroups.map((g) => (
                     <th key={g.name} scope="col" className="px-4 py-2 text-right font-medium">
                       {g.name}
@@ -214,11 +241,15 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
               <tbody>
                 {comps.map((c) => (
                   <tr key={c.competencyId} className="border-b last:border-0">
-                    <th scope="row" className="px-4 py-2 text-left font-normal">{c.name}</th>
+                    <th scope="row" className="px-4 py-2 text-left font-normal">
+                      {c.name}
+                    </th>
                     <td className="px-4 py-2 text-right tabular-nums">{fmt(c.mean)}</td>
                     {shownGroups.map((g) => (
                       <td key={g.name} className="px-4 py-2 text-right tabular-nums">
-                        {g.shown ? fmt(g.scores.competencies.find((x) => x.competencyId === c.competencyId)?.mean ?? null) : null}
+                        {g.shown
+                          ? fmt(g.scores.competencies.find((x) => x.competencyId === c.competencyId)?.mean ?? null)
+                          : null}
                       </td>
                     ))}
                   </tr>
@@ -230,13 +261,16 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
         {hiddenGroups.length ? (
           <p className="text-sm text-muted-foreground" data-testid="hidden-groups">
             Hidden to protect anonymity: {hiddenGroups.map((g) => g.name).join(", ")}. A group is shown only when at
-            least 5 people in it answered, and when showing it wouldn&apos;t let someone work out the answers of a smaller
-            group.
+            least 5 people in it answered, and when showing it wouldn&apos;t let someone work out the answers of a
+            smaller group.
           </p>
         ) : null}
       </section>
 
-      <section aria-labelledby="plan-heading" className={plan && plan.content.items.length ? "space-y-4" : "space-y-4 print:hidden"}>
+      <section
+        aria-labelledby="plan-heading"
+        className={plan && plan.content.items.length ? "space-y-4" : "space-y-4 print:hidden"}
+      >
         <h2 id="plan-heading" className="text-lg font-semibold">
           Action plan
         </h2>
@@ -250,7 +284,9 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
                 {item.detail ? <p className="mt-1 text-sm whitespace-pre-line">{item.detail}</p> : null}
                 {item.owner || item.due ? (
                   <p className="mt-2 text-sm text-muted-foreground">
-                    {[item.owner ? `Who: ${item.owner}` : "", item.due ? `By when: ${item.due}` : ""].filter(Boolean).join(" · ")}
+                    {[item.owner ? `Who: ${item.owner}` : "", item.due ? `By when: ${item.due}` : ""]
+                      .filter(Boolean)
+                      .join(" · ")}
                   </p>
                 ) : null}
               </li>
@@ -277,16 +313,26 @@ function StatementTable({ competency: c, itemText }: { competency: CompetencySco
         <caption className="px-4 pt-3 text-left font-medium">{c.name}</caption>
         <thead>
           <tr className="border-b text-left">
-            <th scope="col" className="px-4 py-2 font-medium">Statement</th>
-            <th scope="col" className="px-4 py-2 text-right font-medium">Score</th>
-            <th scope="col" className="px-4 py-2 text-right font-medium">Answers</th>
-            <th scope="col" className="px-4 py-2 text-right font-medium">Don&apos;t know</th>
+            <th scope="col" className="px-4 py-2 font-medium">
+              Statement
+            </th>
+            <th scope="col" className="px-4 py-2 text-right font-medium">
+              Score
+            </th>
+            <th scope="col" className="px-4 py-2 text-right font-medium">
+              Answers
+            </th>
+            <th scope="col" className="px-4 py-2 text-right font-medium">
+              Don&apos;t know
+            </th>
           </tr>
         </thead>
         <tbody>
           {c.items.map((i) => (
             <tr key={i.itemId} className="border-b last:border-0">
-              <th scope="row" className="px-4 py-2 text-left font-normal">{itemText.get(i.itemId)}</th>
+              <th scope="row" className="px-4 py-2 text-left font-normal">
+                {itemText.get(i.itemId)}
+              </th>
               <td className="px-4 py-2 text-right tabular-nums">{fmt(i.mean)}</td>
               <td className="px-4 py-2 text-right tabular-nums">{i.rated}</td>
               <td className="px-4 py-2 text-right tabular-nums">{i.dontKnow}</td>
@@ -298,7 +344,17 @@ function StatementTable({ competency: c, itemText }: { competency: CompetencySco
   );
 }
 
-function CommentThemes({ themes, comments }: { themes: Theme[]; comments: Comment[] }) {
+function CommentThemes({
+  themes,
+  aiThemes,
+  comments,
+  aiButton,
+}: {
+  themes: Theme[];
+  aiThemes: AiTheme[] | null;
+  comments: Comment[];
+  aiButton: React.ReactNode;
+}) {
   const questions = [...new Set(comments.map((c) => c.question))];
   return (
     <section aria-labelledby="themes-heading" className="space-y-4">
@@ -309,34 +365,68 @@ function CommentThemes({ themes, comments }: { themes: Theme[]; comments: Commen
         <p className="text-sm text-muted-foreground">Nobody left a comment.</p>
       ) : (
         <>
-          <p className="text-sm text-muted-foreground">
-            {plural(comments.length, "comment", "comments")}, grouped by the words they use. A comment can fall under more
-            than one theme. Comments are never broken down by group.
-          </p>
-          <ul className="grid gap-4 md:grid-cols-2" data-testid="theme-list">
-            {themes.map((t) => (
-              <li key={t.name} className="print-keep space-y-3 rounded-xl border bg-card p-4 shadow-sm sm:p-5">
-                <div className="flex items-baseline justify-between gap-3">
-                  <h3 className="font-semibold">{t.name}</h3>
-                  <span className="shrink-0 text-sm text-muted-foreground tabular-nums">
-                    {plural(t.count, "comment", "comments")}
-                  </span>
-                </div>
-                {t.keywords.length ? (
-                  <p className="text-xs text-muted-foreground">Words: {t.keywords.slice(0, 6).join(", ")}</p>
-                ) : null}
-                <ul className="space-y-2">
-                  {t.examples.map((e, n) => (
-                    <li key={n}>
-                      <blockquote className="border-l-2 pl-3 text-sm">&ldquo;{e.text}&rdquo;</blockquote>
-                    </li>
-                  ))}
-                </ul>
-              </li>
-            ))}
-          </ul>
+          {aiThemes ? (
+            <p className="text-sm text-muted-foreground" data-testid="themes-source">
+              {plural(comments.length, "comment", "comments")}, grouped and summarized by AI. Names and contact details
+              were removed before the comments were sent. Quotes are people&apos;s own words. A comment can fall under
+              more than one theme. Comments are never broken down by group.
+            </p>
+          ) : (
+            <p className="text-sm text-muted-foreground" data-testid="themes-source">
+              {plural(comments.length, "comment", "comments")}, grouped by the words they use. A comment can fall under
+              more than one theme. Comments are never broken down by group.
+            </p>
+          )}
+          {aiButton}
+          {aiThemes ? (
+            <ul className="grid gap-4 md:grid-cols-2" data-testid="ai-theme-list">
+              {aiThemes.map((t) => (
+                <li key={t.name} className="print-keep space-y-3 rounded-xl border bg-card p-4 shadow-sm sm:p-5">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <h3 className="font-semibold">{t.name}</h3>
+                    <span className="shrink-0 text-sm text-muted-foreground tabular-nums">
+                      {plural(t.count, "comment", "comments")}
+                    </span>
+                  </div>
+                  {t.summary ? <p className="text-sm">{t.summary}</p> : null}
+                  <ul className="space-y-2">
+                    {t.quotes.map((q, n) => (
+                      <li key={n}>
+                        <blockquote className="border-l-2 pl-3 text-sm">&ldquo;{q}&rdquo;</blockquote>
+                      </li>
+                    ))}
+                  </ul>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <ul className="grid gap-4 md:grid-cols-2" data-testid="theme-list">
+              {themes.map((t) => (
+                <li key={t.name} className="print-keep space-y-3 rounded-xl border bg-card p-4 shadow-sm sm:p-5">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <h3 className="font-semibold">{t.name}</h3>
+                    <span className="shrink-0 text-sm text-muted-foreground tabular-nums">
+                      {plural(t.count, "comment", "comments")}
+                    </span>
+                  </div>
+                  {t.keywords.length ? (
+                    <p className="text-xs text-muted-foreground">Words: {t.keywords.slice(0, 6).join(", ")}</p>
+                  ) : null}
+                  <ul className="space-y-2">
+                    {t.examples.map((e, n) => (
+                      <li key={n}>
+                        <blockquote className="border-l-2 pl-3 text-sm">&ldquo;{e.text}&rdquo;</blockquote>
+                      </li>
+                    ))}
+                  </ul>
+                </li>
+              ))}
+            </ul>
+          )}
           <details className="rounded-xl border bg-card p-4 shadow-sm sm:p-5 print:hidden">
-            <summary className="cursor-pointer text-sm font-medium">Read all {plural(comments.length, "comment", "comments")}</summary>
+            <summary className="cursor-pointer text-sm font-medium">
+              Read all {plural(comments.length, "comment", "comments")}
+            </summary>
             <div className="mt-4 space-y-6">
               {questions.map((q) => (
                 <div key={q} className="space-y-2">
@@ -374,8 +464,8 @@ function ChangeSinceLastRound({ comparison: c, label }: { comparison: Comparison
       ) : (
         <>
           <p className="text-sm text-muted-foreground">
-            Average scores out of 5 in round {c.round} ({plural(c.responses, "response", "responses")}) and now. A positive
-            change means the score went up.
+            Average scores out of 5 in round {c.round} ({plural(c.responses, "response", "responses")}) and now. A
+            positive change means the score went up.
           </p>
           <div className="overflow-x-auto rounded-xl border bg-card shadow-sm">
             <table className="w-full text-sm" data-testid="change-table">
@@ -385,9 +475,15 @@ function ChangeSinceLastRound({ comparison: c, label }: { comparison: Comparison
                   <th scope="col" className="px-4 py-2 font-medium">
                     {label[0].toUpperCase() + label.slice(1)}
                   </th>
-                  <th scope="col" className="px-4 py-2 text-right font-medium">Round {c.round}</th>
-                  <th scope="col" className="px-4 py-2 text-right font-medium">Now</th>
-                  <th scope="col" className="px-4 py-2 text-right font-medium">Change</th>
+                  <th scope="col" className="px-4 py-2 text-right font-medium">
+                    Round {c.round}
+                  </th>
+                  <th scope="col" className="px-4 py-2 text-right font-medium">
+                    Now
+                  </th>
+                  <th scope="col" className="px-4 py-2 text-right font-medium">
+                    Change
+                  </th>
                 </tr>
               </thead>
               <tbody>

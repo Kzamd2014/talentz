@@ -79,12 +79,12 @@ Deleting an organization deletes everything under it.
 
 ## Comment themes (no AI)
 - `src/lib/themes/keywords.ts` groups comments into a fixed list of workplace themes (workload, communication, managers, growth, recognition and so on) by word stems. A comment joins every theme it matches; the rest go under "Other comments". Themes sort biggest first, with up to 3 example comments chosen by a fixed rule and never repeated, so the same comments always give the same result.
-- `getResults` adds the themes to the guarded results, so they follow the 5-response floor and are never broken down by group. The results page shows each theme with its count, matched words and examples, and all comments by question behind "Read all comments". Optional AI themes (task 13) will sit behind the same results.
+- `getResults` adds the themes to the guarded results, so they follow the 5-response floor and are never broken down by group. The results page shows each theme with its count, matched words and examples, and all comments by question behind "Read all comments". Optional AI themes sit behind the same results (see Optional AI below).
 
 ## Action plan (no AI)
 - `/dashboard/assessments/[id]/plan`. Locked under 5 responses, like the results. Until a plan is saved, the page shows a fresh draft (`draftPlan` in `src/lib/plan/draft.ts`): up to 3 priorities from the largest gaps to target (or the lowest scores below 4 when no targets are set), with the template's suggestion text matched by competency or theme name, then up to 2 from the biggest comment themes.
 - The practitioner edits, adds, removes and reorders priorities (title, details, who, by when) and saves. `savePlan` re-checks the floor and validates the plan (`validatePlan`), then stores it in `action_plan` (one per assessment, `generated_by = template`). "Start over" deletes the saved plan after a second click.
-- The saved plan appears at the end of the results page. AI drafting (task 13) will fill the same plan.
+- The saved plan appears at the end of the results page. An AI draft (see Optional AI below) fills the same editor and is saved the same way, recorded as `generated_by = ai`.
 
 ## Printing and PDF
 - "Save as PDF" on the results page opens the browser's print dialog; there is no server-side PDF rendering.
@@ -94,6 +94,13 @@ Deleting an organization deletes everything under it.
 ## Reruns and comparison
 - "Start round N" on the overview of an open or closed assessment (`createRerun` in `src/lib/data/reruns.ts`) copies its sections, statements, open questions and targets into a new draft with `round + 1` and `parent_assessment_id` set. People, links, answers, close date and plan are not copied.
 - `getComparison` compares a round with its parent, matching competencies or themes by name. It loads both through `getResults`, so if either round has fewer than 5 responses no figures are returned at all. The results page shows a "Change since round N" table with before, now and change, plus overall.
+
+## Optional AI
+- Settings (`/dashboard/settings`): provider None, Claude (Anthropic) or an OpenAI-compatible service (base URL + model, e.g. DeepSeek), plus the org's API key. The key is encrypted with AES-256-GCM (`src/lib/ai/crypto.ts`, key derived from `BETTER_AUTH_SECRET` with HKDF) and stored in `organization.ai_key_encrypted`. It is never sent back to the browser; changing `BETTER_AUTH_SECRET` means entering it again. Base URLs must be https unless `AI_ALLOW_HTTP_BASE_URL=on` (tests, local models).
+- Providers (`src/lib/ai/provider.ts`): one `AiClient.completeJson()` method. Claude uses the official `@anthropic-ai/sdk` (default model `claude-opus-5-5`, low effort, structured JSON output, server-side fallbacks on models that support them, refusals treated as failures). OpenAI-compatible services use a plain `fetch` to `/chat/completions`. Tests pass a stand-in client; they never call a provider.
+- What is sent (`src/lib/ai/write.ts`, `src/lib/data/ai.ts`): only data from `getResults`, so nothing under 5 responses and never group breakdowns. Comments are numbered and stripped of emails, links, phone numbers, @mentions, names from the assessment's invite emails and other capitalized mid-sentence words (`src/lib/ai/redact.ts`). The plan prompt gets overall scores, targets, gaps and theme names/counts only.
+- Every answer is validated (themes must point at real comments; plans pass `validatePlan`). Any failure, refusal or a request over 60 seconds returns the non-AI result with a plain message.
+- AI themes are saved in `ai_themes` (one row per assessment, with the response count) and shown instead of keyword themes until the response count changes or the practitioner switches back. Quotes are the original comment text, as with keyword themes.
 
 ## Key rules
 - **Private links:** tokens are random and stored only as hashes. A token can submit once.
