@@ -33,6 +33,7 @@ Phase 4: Build V2 (change management toolkit, docs/v2-plan.md). V1 1.0.0 release
 - V2 task 4 (issue #46): change projects and timeline (Dec 12, 2026).
 - V2 task 6 (issue #48): readiness view, with unit, database and browser tests; merged as PR 59 (Dec 12, 2026).
 - V2 task 5 (issue #47): change readiness template (wording approved by Kelly) and a sample change with baseline and mid-point rounds in the sample data and demo (Dec 12, 2026).
+- Ease-of-use pass started from a practitioner tester's feedback (Dec 12, 2026): home page fixes Kelly asked for (spacing, quieter GitHub link, chart key, How it works strip).
 - Decision: AI supports Claude and any OpenAI-compatible provider (e.g. DeepSeek), org's own key (Dec 11, 2026).
 
 ## Next
@@ -43,6 +44,8 @@ Phase 4: Build V2 (change management toolkit, docs/v2-plan.md). V1 1.0.0 release
 - Validate with real OD practitioners.
 
 ## Where we left off
+A practitioner tester found the site unintuitive (Dec 12, 2026). Home page fixes are in; a walkthrough of the dashboard and assessment pages found more (no starting point after the demo opens, no next step on an assessment, no survey preview, gap numbers shown with a + sign). Those wait for Kelly's go before stage 3.
+
 V2 task 5 is built and tested (Dec 12, 2026): the Change readiness template is in the builder, and the sample data and demo now include a change with a baseline and a mid-point readiness round. That completes Stage 2, so it is ready for Kelly to show two or three practitioners before stage 3 starts.
 
 Version 1.0.0 released (Dec 12, 2026). The public demo works (the Vercel setting must be named DEMO_MODE in capitals).
