@@ -6,6 +6,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { and, asc, eq } from "drizzle-orm";
 import { createAssessment } from "../lib/data/builder";
+import { createMeasure, recordValues } from "../lib/data/adoption";
 import { attachAssessment, createChange } from "../lib/data/changes";
 import { createStakeholder, updateStakeholder } from "../lib/data/stakeholders";
 import { getPlan, savePlan } from "../lib/data/plan";
@@ -21,6 +22,7 @@ import {
   template,
 } from "./schema";
 import {
+  sampleAdoption,
   sampleAssessmentName,
   sampleChange,
   sampleComments,
@@ -174,7 +176,7 @@ export async function loadSampleChange(
       throw new Error("Could not add a sample round to the change.");
     await db
       .update(assessment)
-      .set({ status: "open" })
+      .set({ status: "open", createdAt: new Date(`${round.createdOn}T09:00:00Z`) })
       .where(eq(assessment.id, assessmentId));
     await addSampleResponses(
       db,
@@ -201,6 +203,13 @@ export async function loadSampleChange(
       await db.update(stakeholderMove).set({ recordedAt: monthAgo }).where(eq(stakeholderMove.stakeholderId, id));
       await updateStakeholder(db, orgId, changeId, id, now);
     }
+  }
+
+  // Two adoption measures with monthly values.
+  for (const { values, ...measure } of sampleAdoption) {
+    const measureId = await createMeasure(db, orgId, changeId, measure);
+    if (!measureId) throw new Error("Could not add a sample adoption measure.");
+    await recordValues(db, orgId, changeId, measureId, values);
   }
   return changeId;
 }
