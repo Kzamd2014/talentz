@@ -17,11 +17,14 @@ export function ChartFigure({
   title,
   summary,
   chart,
+  printChart,
   table,
 }: {
   title: string;
   summary: string;
   chart: ReactNode;
+  /** A fixed-width copy for printing, since a resizing chart doesn't resize for the page. */
+  printChart: ReactNode;
   table: ReactNode;
 }) {
   const [asTable, setAsTable] = useState(false);
@@ -35,19 +38,36 @@ export function ChartFigure({
           </h3>
           <figcaption className="text-sm text-muted-foreground">{summary}</figcaption>
         </div>
-        <Button variant="outline" size="sm" aria-pressed={asTable} onClick={() => setAsTable(!asTable)}>
+        <Button
+          variant="outline"
+          size="sm"
+          className="print:hidden"
+          aria-pressed={asTable}
+          onClick={() => setAsTable(!asTable)}
+        >
           {asTable ? "Show as chart" : "Show as table"}
         </Button>
       </div>
-      {asTable ? null : <div aria-hidden="true">{chart}</div>}
-      <div className={asTable ? "overflow-x-auto" : "sr-only"}>{table}</div>
+      {asTable ? null : (
+        <div aria-hidden="true" className="print:hidden">
+          {chart}
+        </div>
+      )}
+      <div aria-hidden="true" className="hidden print:block" data-testid="print-chart">
+        {printChart}
+      </div>
+      <div className={asTable ? "overflow-x-auto print:sr-only" : "sr-only"}>{table}</div>
     </figure>
   );
 }
 
 // ---- Scores by competency -------------------------------------------------
 
-export type ScoreRow = { name: string; score: number | null; target: number | null };
+export type ScoreRow = {
+  name: string;
+  score: number | null;
+  target: number | null;
+};
 
 const scoreConfig = {
   score: { label: "Score", color: "#2370cd" },
@@ -57,30 +77,64 @@ const scoreConfig = {
 function TargetTick(props: { cx?: number; cy?: number; payload?: ScoreRow }) {
   const { cx, cy, payload } = props;
   if (cx === undefined || cy === undefined || payload?.target === null || payload?.target === undefined) return null;
-  return <rect x={cx - 1.5} y={cy - 11} width={3} height={22} rx={1.5} fill="var(--color-target)" stroke="#fff" strokeWidth={1} />;
+  return (
+    <rect
+      x={cx - 1.5}
+      y={cy - 11}
+      width={3}
+      height={22}
+      rx={1.5}
+      fill="var(--color-target)"
+      stroke="#fff"
+      strokeWidth={1}
+    />
+  );
 }
+
+/** Width of the printed charts, in CSS pixels: fits A4 and Letter with 15mm margins. */
+const PRINT_WIDTH = 600;
+
+/** Chart colors as CSS variables, for the printed copy outside ChartContainer. */
+const cssVars = (config: ChartConfig) =>
+  Object.fromEntries(Object.entries(config).map(([k, v]) => [`--color-${k}`, "color" in v ? v.color : undefined]));
 
 export function ScoreChart({ rows, label }: { rows: ScoreRow[]; label: string }) {
   const hasTargets = rows.some((r) => r.target !== null);
   const height = Math.max(160, rows.length * 44 + 40);
+  const chart = (size?: { width: number; height: number }) => (
+    <ComposedChart
+      accessibilityLayer={false}
+      {...size}
+      data={rows}
+      layout="vertical"
+      margin={{ left: 8, right: 40, top: 4, bottom: 4 }}
+      barCategoryGap={10}
+    >
+      <CartesianGrid horizontal={false} />
+      <XAxis type="number" domain={[0, 5]} ticks={[0, 1, 2, 3, 4, 5]} tickLine={false} axisLine={false} />
+      <YAxis type="category" dataKey="name" width={130} tickLine={false} axisLine={false} interval={0} />
+      {size ? null : <ChartTooltip cursor={false} content={<ChartTooltipContent />} />}
+      <Bar dataKey="score" fill="var(--color-score)" radius={[0, 4, 4, 0]} maxBarSize={22} isAnimationActive={false}>
+        <LabelList
+          dataKey="score"
+          position="right"
+          className="fill-foreground"
+          formatter={(v: unknown) => fmt(v as number)}
+        />
+      </Bar>
+      {hasTargets ? <Scatter dataKey="target" shape={<TargetTick />} isAnimationActive={false} /> : null}
+    </ComposedChart>
+  );
   return (
     <ChartFigure
       title={`Score by ${label}`}
       summary={`Average score out of 5 for each ${label}${hasTargets ? ". The dark line marks the target." : "."}`}
       chart={
         <ChartContainer config={scoreConfig} className="aspect-auto w-full" style={{ height }}>
-          <ComposedChart accessibilityLayer={false} data={rows} layout="vertical" margin={{ left: 8, right: 40, top: 4, bottom: 4 }} barCategoryGap={10}>
-            <CartesianGrid horizontal={false} />
-            <XAxis type="number" domain={[0, 5]} ticks={[0, 1, 2, 3, 4, 5]} tickLine={false} axisLine={false} />
-            <YAxis type="category" dataKey="name" width={130} tickLine={false} axisLine={false} interval={0} />
-            <ChartTooltip cursor={false} content={<ChartTooltipContent />} />
-            <Bar dataKey="score" fill="var(--color-score)" radius={[0, 4, 4, 0]} maxBarSize={22}>
-              <LabelList dataKey="score" position="right" className="fill-foreground" formatter={(v: unknown) => fmt(v as number)} />
-            </Bar>
-            {hasTargets ? <Scatter dataKey="target" shape={<TargetTick />} /> : null}
-          </ComposedChart>
+          {chart()}
         </ChartContainer>
       }
+      printChart={<div style={cssVars(scoreConfig)}>{chart({ width: PRINT_WIDTH, height })}</div>}
       table={
         <table className="w-full text-sm">
           <caption className="sr-only">Score by {label}</caption>
@@ -118,7 +172,11 @@ export function ScoreChart({ rows, label }: { rows: ScoreRow[]; label: string })
 
 // ---- How people answered (distribution) -----------------------------------
 
-export type DistributionRow = { name: string; counts: number[]; dontKnow: number };
+export type DistributionRow = {
+  name: string;
+  counts: number[];
+  dontKnow: number;
+};
 
 // Diverging: reds for disagree, gray for neutral, blues for agree.
 const SCALE = [
@@ -129,52 +187,90 @@ const SCALE = [
   { key: "r5", label: "Strongly agree", color: "#1b64be" },
 ] as const;
 
-const distConfig = Object.fromEntries(SCALE.map((s) => [s.key, { label: s.label, color: s.color }])) satisfies ChartConfig;
+const distConfig = Object.fromEntries(
+  SCALE.map((s) => [s.key, { label: s.label, color: s.color }]),
+) satisfies ChartConfig;
 
 const pct = (n: number, total: number) => (total ? Math.round((n / total) * 100) : 0);
 
 export function DistributionChart({ rows, label }: { rows: DistributionRow[]; label: string }) {
   const data = rows.map((r) => {
     const total = r.counts.reduce((a, b) => a + b, 0);
-    return { name: r.name, ...Object.fromEntries(SCALE.map((s, i) => [s.key, total ? (r.counts[i] / total) * 100 : 0])) };
+    return {
+      name: r.name,
+      ...Object.fromEntries(SCALE.map((s, i) => [s.key, total ? (r.counts[i] / total) * 100 : 0])),
+    };
   });
   const height = Math.max(160, rows.length * 44 + 40);
+  const legend = (
+    <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground" aria-hidden="true">
+      {SCALE.map((s) => (
+        <li key={s.key} className="flex items-center gap-1.5">
+          <span className="inline-block size-3 rounded-sm" style={{ background: s.color }} />
+          {s.label}
+        </li>
+      ))}
+    </ul>
+  );
+  const chart = (size?: { width: number; height: number }) => (
+    <BarChart
+      accessibilityLayer={false}
+      {...size}
+      data={data}
+      layout="vertical"
+      margin={{ left: 8, right: 8, top: 4, bottom: 4 }}
+      barCategoryGap={10}
+    >
+      <XAxis
+        type="number"
+        domain={[0, 100]}
+        ticks={[0, 25, 50, 75, 100]}
+        tickFormatter={(v) => `${v}%`}
+        tickLine={false}
+        axisLine={false}
+      />
+      <YAxis type="category" dataKey="name" width={130} tickLine={false} axisLine={false} interval={0} />
+      {size ? null : (
+        <ChartTooltip
+          cursor={false}
+          content={
+            <ChartTooltipContent
+              formatter={(value, name) => <TooltipLine name={String(name)} value={Number(value)} />}
+            />
+          }
+        />
+      )}
+      {SCALE.map((s, i) => (
+        <Bar
+          key={s.key}
+          dataKey={s.key}
+          stackId="a"
+          fill={`var(--color-${s.key})`}
+          stroke={size ? "#fff" : "var(--card)"}
+          strokeWidth={2}
+          maxBarSize={22}
+          isAnimationActive={false}
+          radius={i === 0 ? [4, 0, 0, 4] : i === SCALE.length - 1 ? [0, 4, 4, 0] : 0}
+        />
+      ))}
+    </BarChart>
+  );
   return (
     <ChartFigure
       title="How people answered"
       summary={`Share of answers at each point on the scale, for each ${label}. "Don't know" answers are left out.`}
       chart={
         <div className="space-y-3">
-          <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground" aria-hidden="true">
-            {SCALE.map((s) => (
-              <li key={s.key} className="flex items-center gap-1.5">
-                <span className="inline-block size-3 rounded-sm" style={{ background: s.color }} />
-                {s.label}
-              </li>
-            ))}
-          </ul>
+          {legend}
           <ChartContainer config={distConfig} className="aspect-auto w-full" style={{ height }}>
-            <BarChart accessibilityLayer={false} data={data} layout="vertical" margin={{ left: 8, right: 8, top: 4, bottom: 4 }} barCategoryGap={10}>
-              <XAxis type="number" domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} tickFormatter={(v) => `${v}%`} tickLine={false} axisLine={false} />
-              <YAxis type="category" dataKey="name" width={130} tickLine={false} axisLine={false} interval={0} />
-              <ChartTooltip
-                cursor={false}
-                content={<ChartTooltipContent formatter={(value, name) => <TooltipLine name={String(name)} value={Number(value)} />} />}
-              />
-              {SCALE.map((s, i) => (
-                <Bar
-                  key={s.key}
-                  dataKey={s.key}
-                  stackId="a"
-                  fill={`var(--color-${s.key})`}
-                  stroke="var(--card)"
-                  strokeWidth={2}
-                  maxBarSize={22}
-                  radius={i === 0 ? [4, 0, 0, 4] : i === SCALE.length - 1 ? [0, 4, 4, 0] : 0}
-                />
-              ))}
-            </BarChart>
+            {chart()}
           </ChartContainer>
+        </div>
+      }
+      printChart={
+        <div className="space-y-3" style={cssVars(distConfig)}>
+          {legend}
+          {chart({ width: PRINT_WIDTH, height })}
         </div>
       }
       table={

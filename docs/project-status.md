@@ -3,7 +3,7 @@
 Updated at the end of every session.
 
 ## Current phase
-Phase 3: Build V1. Stages 1 (foundation) and 2 (collect responses) done. Stage 3 (results and report) in progress.
+Phase 3: Build V1. Stages 1 to 3 (foundation, collect responses, results and report) done. Stage 4 (rerun, AI and launch) next.
 
 ## Done
 - Phase 1 plan and V1 decisions (Dec 11, 2026).
@@ -19,11 +19,12 @@ Phase 3: Build V1. Stages 1 (foundation) and 2 (collect responses) done. Stage 3
 - Plan task 8 (issue #9): results and report page (Dec 12, 2026).
 - Plan task 9 (issue #10): comment themes without AI (Dec 12, 2026).
 - Plan task 10 (issue #11): action plan without AI (Dec 12, 2026).
+- Plan task 11 (issue #12): Save as PDF print layout (Dec 12, 2026).
 - Leadership competency set: Claude's original draft approved by Kelly (Dec 12, 2026).
 - Decision: AI supports Claude and any OpenAI-compatible provider (e.g. DeepSeek), org's own key (Dec 11, 2026).
 
 ## Next
-- Plan task 11 (issue #12): PDF export.
+- Plan task 12 (issue #13): reruns and comparison.
 
 ## Where we left off
-Task 10 pull request open, waiting for review.
+Task 11 pull request open, waiting for review.

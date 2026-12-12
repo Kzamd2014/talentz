@@ -7,7 +7,7 @@ import { signOut } from "../sign-in/actions";
 export default function DashboardLayout({ children }: LayoutProps<"/dashboard">) {
   return (
     <div className="flex flex-1 flex-col">
-      <header className="border-b">
+      <header className="border-b print:hidden">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-6 py-3">
           <Link href="/dashboard" className="font-semibold">
             Talentz
@@ -17,7 +17,7 @@ export default function DashboardLayout({ children }: LayoutProps<"/dashboard">)
           </Suspense>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-5xl flex-1 px-6 py-8">{children}</main>
+      <main className="mx-auto w-full max-w-5xl flex-1 px-6 py-8 print:max-w-none print:p-0">{children}</main>
     </div>
   );
 }
