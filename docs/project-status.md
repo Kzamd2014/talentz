@@ -31,16 +31,18 @@ Phase 4: Build V2 (change management toolkit, docs/v2-plan.md). V1 1.0.0 release
 - V2 task 2 (issue #44): invite colleagues, owner and member roles (Dec 12, 2026).
 - V2 task 3 (issue #45): activity record (Dec 12, 2026).
 - V2 task 4 (issue #46): change projects and timeline (Dec 12, 2026).
+- V2 task 6 (issue #48): readiness view, with unit, database and browser tests (Dec 12, 2026).
 - Decision: AI supports Claude and any OpenAI-compatible provider (e.g. DeepSeek), org's own key (Dec 11, 2026).
 
 ## Next
 - Stage 1 ready for Kelly to try: invite a second email as a colleague on a local install.
-- V2 task 5 (issue #47): readiness template, waiting on Kelly's approval of the wording (draft sent Dec 12).
+- V2 task 5 (issue #47): readiness template, waiting on Kelly's approval of the wording (draft sent Dec 12). The readiness view already works for assessments in a change.
+- Stage 2 ready to try once the demo's sample change has a baseline and a mid-point readiness round (needs task 5).
 - Kelly: the one-time Claude Code steps in docs/claude-code.md (trust the folder, install 3 plugins, sign in to Neon and Vercel, run /install-github-app).
 - Kelly: try the Deploy button on a fresh Vercel account, have a colleague follow the README setup guide, and run a first-time practitioner walkthrough.
 - Validate with real OD practitioners.
 
 ## Where we left off
-Code audit (Dec 2026): anonymity floor, auth and org scoping, tests and docs reviewed. Fixed: statements with fewer than 5 ratings are now hidden (fix/item-level-floor), private AI API addresses are refused (fix/ai-private-urls), stale docs and one pulse statement reworded. All audit items are now closed (V2 task 1).
+V2 task 6, the readiness view, is built and tested (Dec 12, 2026): a Readiness tab with overall readiness, areas lowest first, a by-group heatmap and movement between rounds, all behind the 5-response floor. It shows for any assessment in a change now; assessments built from the readiness template get it once Kelly approves the wording (task 5).
 
 Version 1.0.0 released (Dec 12, 2026). The public demo works (the Vercel setting must be named DEMO_MODE in capitals).

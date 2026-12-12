@@ -22,6 +22,7 @@ export const FLOOR_SUITES = [
   "src/lib/data/colleagues.test.ts",
   "src/lib/data/activity.test.ts",
   "src/lib/data/changes.test.ts",
+  "src/lib/data/readiness.test.ts",
 ];
 
 /** Everything wrong with a Vitest JSON report, as plain sentences. Empty when all is well. */

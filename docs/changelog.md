@@ -4,6 +4,7 @@ All notable changes to Talentz. Updated on every merge.
 
 ## Unreleased
 ### Added
+- Readiness view (V2 task 6, issue #48): a Readiness tab on any assessment in a change or built from the readiness template. It shows overall readiness (1-5, read as Ready, Getting there or Not ready yet), areas lowest first with a gap chart and a table, a by-group heatmap with a key and level words in each cell, and for a change, each round and the movement between rounds. Every figure comes from the same results as the results page, so nothing shows under 5 responses, and a movement is withheld unless both rounds have 5. Waits on the readiness template (task 5) for most uses.
 - Changes (V2 task 4): group the assessments for one initiative (a new system, a restructure) under a change with a start and go-live date, label them (Baseline, Mid-point, After go-live) and see them on one timeline. Create new assessments for a change or add existing ones; a new round stays in its change. A Changes section on the dashboard.
 - Activity record (V2 task 3): Settings lists the last 100 things colleagues did (created, opened, sent links or reminders for, closed, reopened or reran an assessment; invited, removed or promoted colleagues; changed AI settings), with who and when. It never records anything about respondents.
 - Colleagues (V2 task 2): owners invite colleagues by email from Settings with a single-use link that works for 7 days; colleagues join as members and see the same assessments. Owners can remove colleagues (who lose access straight away) and make others owners; only owners can invite, remove or change AI settings. Each person belongs to one organization, and the invite says so plainly when someone already has one. Existing practitioners become owners of their organizations. Off in the demo.
@@ -12,10 +13,8 @@ All notable changes to Talentz. Updated on every merge.
 - Claude Code setup for contributors (docs/claude-code.md): checks that run lint, type check and tests before Claude finishes; a guard that blocks secrets in commits, pushes to main and destructive SQL on hosted databases; Playwright, Neon (read-only) and Vercel MCP servers; recommended plugins; anonymity, accessibility and docs subagents; a Claude GitHub Action for `@claude` mentions and pull request reviews; and draft weekly and nightly routines (docs/claude-routines.md). No change to the app.
 
 ### Fixed
+- The "Save as PDF" button now shows a clear white outline when reached by keyboard on the dark report header (results and readiness pages).
 - "Try the demo" showed a server error when pressed a second time (or after returning to the home page during a demo). It now takes you back to your demo; other start-up failures show a message instead of an error page.
-
-## Unreleased
-### Fixed
 - The AI settings refuse an API address that points to this machine or a private network (loopback, private ranges, cloud metadata, `.local` and `.internal` names), so a signed-in user can't make the server call internal hosts. `AI_ALLOW_HTTP_BASE_URL=on` still allows them for tests and local models.
 
 ## 1.0.0 (2026-12-12)

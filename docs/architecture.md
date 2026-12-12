@@ -103,6 +103,11 @@ Deleting an organization deletes everything under it.
 - `src/lib/data/changes.ts`: create, edit and delete a change; attach, label and detach assessments. Every query checks the organization for the change and for each assessment it touches. Deleting a change leaves its assessments on their own. A rerun of an assessment in a change joins the same change.
 - `/dashboard/changes/[id]` shows a timeline: the start date, each assessment (label, status, response count, the same count the dashboard shows) and the go-live date, in date order. The dashboard lists changes under its own heading, and an assessment's overview links to its change.
 
+## Readiness view
+- `/dashboard/assessments/[id]/readiness`, with a Readiness tab shown only when `hasReadinessView` (`src/lib/data/readiness.ts`) finds the assessment is in a change or built from the template with key `change-readiness`.
+- `readinessView` (`src/lib/readiness/view.ts`) turns `getResults` into overall readiness (Ready 4 and up, Getting there 3 to 4, Not ready yet under 3), areas lowest first with score, target and gap, and a group heatmap. Hidden groups stay hidden, so the floor and the subtraction check carry over.
+- `getReadinessOverTime` loads each round of the change through `getResults` and gives the movement between consecutive rounds, withheld unless both rounds have at least 5 responses.
+
 ## Reruns and comparison
 - "Start round N" on the overview of an open or closed assessment (`createRerun` in `src/lib/data/reruns.ts`) copies its sections, statements, open questions and targets into a new draft with `round + 1` and `parent_assessment_id` set. People, links, answers, close date and plan are not copied.
 - `getComparison` compares a round with its parent, matching competencies or themes by name. It loads both through `getResults`, so if either round has fewer than 5 responses no figures are returned at all. The results page shows a "Change since round N" table with before, now and change, plus overall.
