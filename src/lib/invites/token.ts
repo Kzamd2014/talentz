@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
+import { appUrl } from "@/lib/app-url";
 
 /** A new private-link token: 32 random bytes, URL-safe. Never stored. */
 export function newToken(): string {
@@ -16,6 +17,5 @@ export function looksLikeToken(value: string): boolean {
 }
 
 export function surveyUrl(token: string): string {
-  const base = (process.env.APP_URL ?? "http://localhost:3000").replace(/\/+$/, "");
-  return `${base}/s/${token}`;
+  return `${appUrl()}/s/${token}`;
 }

@@ -4,9 +4,9 @@ Open-source assessment and impact-measurement tools for organization development
 
 Talentz helps in-house OD and talent teams in mid-sized organizations diagnose their teams and show the impact of their work, without an enterprise HR software budget. Pick or build a competency model or assessment, send it to a team, get automatic scoring, gap analysis and comment themes, generate a report and action plan, then rerun it later to show change.
 
-> **Status:** early build. The app skeleton is in place; features are being added. See [docs/project-status.md](docs/project-status.md).
+> **Status:** V1 is nearly complete. See [docs/project-status.md](docs/project-status.md).
 
-## What V1 will do
+## What it does
 
 - Start from a template (a leadership competency set or a short engagement pulse) or build your own assessment.
 - Send respondents private links. They answer without creating an account.
@@ -18,11 +18,64 @@ Talentz helps in-house OD and talent teams in mid-sized organizations diagnose t
 
 The full product spec is in [docs/spec.md](docs/spec.md).
 
-## Self-hosting
+## Set up your own Talentz
 
-Talentz is built to be self-hosted with Docker Compose, plus a one-click deploy option. Setup instructions will land here with the first release.
+There are two ways. Both are free to run for a small team.
 
-A public demo with sample data will run on Vercel.
+| | Deploy to Vercel | Docker Compose |
+|---|---|---|
+| Best for | Trying it online with no server | Running it on your organization's own server |
+| You need | A free Vercel account and an email (SMTP) account | A computer or server with Docker |
+| Time | About 10 minutes | About 10 minutes |
+
+### Deploy to Vercel
+
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FKzamd2014%2Ftalentz&project-name=talentz&repository-name=talentz&env=BETTER_AUTH_SECRET%2CSMTP_HOST%2CSMTP_PORT%2CSMTP_SECURE%2CSMTP_USER%2CSMTP_PASSWORD%2CEMAIL_FROM&envDescription=A%20random%20secret%20for%20sign-ins%2C%20and%20the%20SMTP%20settings%20Talentz%20uses%20to%20send%20sign-in%20and%20survey%20emails.&envLink=https%3A%2F%2Fgithub.com%2FKzamd2014%2Ftalentz%23deploy-to-vercel&products=%5B%7B%22type%22%3A%22integration%22%2C%22protocol%22%3A%22storage%22%2C%22integrationSlug%22%3A%22neon%22%2C%22productSlug%22%3A%22neon%22%7D%5D)
+
+1. Click the button above and sign in to Vercel (a free Hobby account is fine). Vercel copies Talentz into your GitHub account.
+2. When asked to add **Neon**, accept it and pick the free plan. This creates your database. Talentz sets up its tables itself on every deploy.
+3. Fill in the settings Vercel asks for:
+   - `BETTER_AUTH_SECRET`: a long random text that keeps sign-ins secure. Open <https://generate-secret.vercel.app/32> and paste what it shows. Keep it private.
+   - `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`: your email account's sending (SMTP) settings. Talentz uses them to send sign-in links and survey links. Your IT team can usually give you these. See [Email settings](#email-settings) for examples.
+   - `EMAIL_FROM`: who emails come from, for example `Talentz <talentz@yourcompany.com>`. Use an address your SMTP account is allowed to send from.
+4. Click **Deploy** and wait a few minutes. Open the address Vercel shows (for example `https://talentz-yourname.vercel.app`), click **Sign in**, and enter your email.
+
+Your site's address is picked up automatically. If you later use your own domain, add `APP_URL` (for example `https://talentz.yourcompany.com`) under **Settings → Environment Variables** in Vercel and redeploy.
+
+### Docker Compose
+
+1. Install [Docker Desktop](https://www.docker.com/products/docker-desktop/) (or Docker on your server).
+2. Download Talentz: `git clone https://github.com/Kzamd2014/talentz.git` then `cd talentz`.
+3. Run `docker compose up`. The first start takes a few minutes.
+4. Open <http://localhost:3000> and sign in. While you try it out, emails are not really sent: they appear in a test inbox at <http://localhost:8025>.
+5. Optional: add sample data with `docker compose run --rm migrate npm run db:seed`.
+
+To use it for real, set your own values before starting. Create a file called `.env` next to `docker-compose.yml` with:
+
+```sh
+APP_URL=https://talentz.yourcompany.com       # the address people will use
+BETTER_AUTH_SECRET=...                        # long random text, e.g. from: openssl rand -base64 32
+```
+
+Then point email at your organization's SMTP server by changing the `SMTP_*` and `EMAIL_FROM` lines under `app:` in `docker-compose.yml` (see [Email settings](#email-settings)), run `docker compose up -d --build`, and put Talentz behind your usual HTTPS setup. All settings are explained in [.env.example](.env.example).
+
+### Email settings
+
+Any SMTP account works. Some common ones:
+
+| Provider | SMTP_HOST | SMTP_PORT | SMTP_SECURE | SMTP_USER | SMTP_PASSWORD |
+|---|---|---|---|---|---|
+| Microsoft 365 | smtp.office365.com | 587 | false | your mailbox address | its password (your IT team may need to allow SMTP) |
+| Google Workspace or Gmail | smtp.gmail.com | 465 | true | your address | an [app password](https://support.google.com/accounts/answer/185833) |
+| Resend, Postmark, Brevo, Mailgun... | see the provider's SMTP page | | | | |
+
+### Optional AI
+
+Talentz works fully without AI. To have AI write comment themes and draft action plans, open **Settings** after signing in and add your organization's own key for Claude or any OpenAI-compatible service (such as DeepSeek). The key is stored encrypted.
+
+### Public demo
+
+Setting `DEMO_MODE=on` turns a site into a public demo: visitors get a **Try the demo** button that gives each of them their own organization with sample data, without an email. Survey emails and AI settings are turned off, and demo data is deleted after a day. Don't turn this on for your real install.
 
 ## Developing
 

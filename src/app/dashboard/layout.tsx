@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Button } from "@/components/ui/button";
 import { requirePractitioner } from "@/lib/auth/session";
+import { isDemoEmail } from "@/lib/demo";
 import { signOut } from "../sign-in/actions";
 
 export default function DashboardLayout({ children }: LayoutProps<"/dashboard">) {
@@ -27,7 +28,7 @@ async function AccountMenu() {
   return (
     <div className="flex items-center gap-4 text-sm">
       <span className="text-muted-foreground">
-        {practitioner.orgName} · {practitioner.email}
+        {practitioner.orgName} · {isDemoEmail(practitioner.email) ? "Demo visitor" : practitioner.email}
       </span>
       <Link href="/dashboard/settings" className="underline-offset-4 hover:underline">
         Settings

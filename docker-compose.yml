@@ -51,15 +51,20 @@ services:
     restart: unless-stopped
     ports:
       - "3000:3000"
+    # Defaults work on your own computer. For a real install, set APP_URL and
+    # BETTER_AUTH_SECRET in a .env file next to this one, and change the SMTP
+    # lines below to your email account (see the README).
     environment:
-      APP_URL: http://localhost:3000
+      APP_URL: ${APP_URL:-http://localhost:3000}
       DATABASE_URL: postgres://talentz:talentz@db:5432/talentz
-      BETTER_AUTH_URL: http://localhost:3000
+      BETTER_AUTH_URL: ${APP_URL:-http://localhost:3000}
       # Local-only default. Set your own long random value for any real install.
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-local-dev-secret-change-me-before-real-use}
       SMTP_HOST: mailpit
       SMTP_PORT: "1025"
       SMTP_SECURE: "false"
+      # SMTP_USER: talentz@yourcompany.com
+      # SMTP_PASSWORD: your-password
       EMAIL_FROM: Talentz <no-reply@talentz.local>
     depends_on:
       migrate:

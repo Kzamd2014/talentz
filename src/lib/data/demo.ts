@@ -1,0 +1,45 @@
+/**
+ * Demo organizations for the public demo site (DEMO_MODE=on). Each visitor
+ * gets their own organization with sample data, deleted after DEMO_HOURS.
+ */
+import { and, count, eq, gte, inArray, isNotNull, lt } from "drizzle-orm";
+import type { Db } from "@/db";
+import { loadSampleAssessment } from "@/db/sample-org";
+import { organization, user } from "@/db/schema";
+import { DEMO_HOURS } from "@/lib/demo";
+import { createOrganizationForUser } from "./organizations";
+
+export const DEMO_ORG_NAME = "Demo Organization";
+/** At most this many demo visitors a day, to keep a free database small. */
+export const MAX_DEMOS_PER_DAY = 500;
+
+const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3_600_000);
+
+/** Give a demo visitor an organization with the sample assessment. */
+export async function setUpDemoOrg(db: Db, userId: string): Promise<string> {
+  const orgId = await createOrganizationForUser(db, userId, DEMO_ORG_NAME);
+  await loadSampleAssessment(db, orgId);
+  return orgId;
+}
+
+/** Delete demo visitors (and their organizations) older than `hours`. Returns how many. */
+export async function deleteOldDemos(db: Db, hours = DEMO_HOURS): Promise<number> {
+  const old = await db
+    .select({ id: user.id, orgId: user.organizationId })
+    .from(user)
+    .where(and(eq(user.isAnonymous, true), lt(user.createdAt, hoursAgo(hours))));
+  if (old.length === 0) return 0;
+  const orgIds = old.flatMap((u) => (u.orgId ? [u.orgId] : []));
+  if (orgIds.length) await db.delete(organization).where(inArray(organization.id, orgIds));
+  await db.delete(user).where(inArray(user.id, old.map((u) => u.id)));
+  return old.length;
+}
+
+/** Demo visitors in the last day. */
+export async function recentDemoCount(db: Db): Promise<number> {
+  const [row] = await db
+    .select({ n: count() })
+    .from(user)
+    .where(and(eq(user.isAnonymous, true), isNotNull(user.organizationId), gte(user.createdAt, hoursAgo(24))));
+  return row.n;
+}
