@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
+import { isUuid } from "@/lib/ids";
 import { changeAssessmentStatus, setCloseDate, type StatusChange } from "@/lib/data/assessments";
 import {
   addInvites,
@@ -39,6 +40,7 @@ export async function addPeopleAction(
   formData: FormData,
 ): Promise<AddPeopleState> {
   const practitioner = await requirePractitioner();
+  if (!isUuid(String(assessmentId))) return { error: "This assessment no longer exists." };
   const pasted = String(formData.get("pasted") ?? "");
   const file = formData.get("csv");
   let text = pasted;
@@ -66,6 +68,7 @@ export async function addPeopleAction(
 
 export async function removePersonAction(assessmentId: string, inviteId: string) {
   const practitioner = await requirePractitioner();
+  if (!isUuid(String(assessmentId)) || !isUuid(String(inviteId))) return;
   await removeUnsentInvite(getDb(), practitioner.orgId, assessmentId, inviteId);
   paths(assessmentId);
 }
@@ -125,6 +128,7 @@ async function emailLinks(
 /** Email private links to everyone who hasn't had one yet. */
 export async function sendInvitationsAction(assessmentId: string, timeZone: string): Promise<SendState> {
   const practitioner = await requirePractitioner();
+  if (!isUuid(String(assessmentId))) return { error: "This assessment no longer exists." };
   if (isDemo()) return DEMO_NO_EMAIL;
   const result = await issueFirstLinks(getDb(), practitioner.orgId, assessmentId);
   if (!result.ok) return issueError(result);
@@ -136,6 +140,7 @@ export async function sendInvitationsAction(assessmentId: string, timeZone: stri
 /** Make private links for everyone who hasn't had one yet, to send yourself. Shown once. */
 export async function copyLinksAction(assessmentId: string): Promise<SendState> {
   const practitioner = await requirePractitioner();
+  if (!isUuid(String(assessmentId))) return { error: "This assessment no longer exists." };
   const result = await issueFirstLinks(getDb(), practitioner.orgId, assessmentId);
   if (!result.ok) return issueError(result);
   paths(assessmentId);
@@ -145,6 +150,7 @@ export async function copyLinksAction(assessmentId: string): Promise<SendState> 
 /** Remind everyone who hasn't answered. Reports how many, never who. */
 export async function sendRemindersAction(assessmentId: string, timeZone: string): Promise<SendState> {
   const practitioner = await requirePractitioner();
+  if (!isUuid(String(assessmentId))) return { error: "This assessment no longer exists." };
   if (isDemo()) return DEMO_NO_EMAIL;
   const result = await issueReminderLinks(getDb(), practitioner.orgId, assessmentId);
   if (!result.ok) return issueError(result);
@@ -157,6 +163,7 @@ export type StatusState = { error?: string };
 
 export async function changeStatusAction(assessmentId: string, change: StatusChange): Promise<StatusState> {
   const practitioner = await requirePractitioner();
+  if (!isUuid(String(assessmentId))) return { error: "This assessment no longer exists." };
   const result = await changeAssessmentStatus(getDb(), practitioner.orgId, assessmentId, change);
   paths(assessmentId);
   revalidatePath(`/dashboard/assessments/${assessmentId}/questions`);
@@ -170,6 +177,7 @@ export async function changeStatusAction(assessmentId: string, change: StatusCha
 /** Set the close date. The browser sends the exact moment (end of the chosen day, its time zone). */
 export async function setCloseDateAction(assessmentId: string, isoOrEmpty: string): Promise<StatusState> {
   const practitioner = await requirePractitioner();
+  if (!isUuid(String(assessmentId))) return { error: "This assessment no longer exists." };
   let closeAt: Date | null = null;
   if (isoOrEmpty) {
     closeAt = new Date(isoOrEmpty);

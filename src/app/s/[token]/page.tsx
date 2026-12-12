@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { CenteredCard } from "@/components/centered-card";
 import { getDb } from "@/db";
@@ -22,6 +23,8 @@ export default function SurveyPage({ params }: PageProps<"/s/[token]">) {
 
 async function Survey({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
+  // Always render at request time: whether a link works depends on the current time.
+  await connection();
   const link = await lookUpLink(getDb(), token);
 
   // Messages for links that can't be used say nothing about the survey itself.

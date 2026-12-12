@@ -63,6 +63,7 @@ export function Builder({
         save();
       }}
     >
+      <h1 className="text-2xl font-semibold">Questions</h1>
       <div className="space-y-2">
         <Label htmlFor="assessment-name">Assessment name</Label>
         <Input

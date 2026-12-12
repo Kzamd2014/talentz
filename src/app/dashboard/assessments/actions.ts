@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
+import { isUuid } from "@/lib/ids";
 import { LIMITS, validateDraft } from "@/lib/builder/draft";
 import { createAssessment, saveDraft } from "@/lib/data/builder";
 
@@ -21,6 +22,7 @@ export async function createAssessmentAction(
   if (name.length > LIMITS.name) return { error: `Keep the name under ${LIMITS.name} characters.` };
   if (!source) return { error: "Choose a template, or start blank." };
 
+  if (source !== "blank" && !isUuid(source)) return { error: "That template isn't available. Choose another." };
   const templateId = source === "blank" ? null : source;
   const id = await createAssessment(getDb(), practitioner.orgId, templateId, name);
   if (!id) return { error: "That template isn't available. Choose another." };
@@ -32,6 +34,7 @@ export type SaveState = { ok?: boolean; errors?: string[]; savedAt?: string };
 /** Save the builder's draft. The draft arrives as JSON and is fully re-checked here. */
 export async function saveDraftAction(id: string, json: string): Promise<SaveState> {
   const practitioner = await requirePractitioner();
+  if (!isUuid(String(id))) return { errors: ["This assessment no longer exists."] };
   let parsed: unknown;
   try {
     parsed = JSON.parse(json);

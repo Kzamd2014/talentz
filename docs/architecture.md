@@ -102,6 +102,10 @@ Deleting an organization deletes everything under it.
 - Every answer is validated (themes must point at real comments; plans pass `validatePlan`). Any failure, refusal or a request over 60 seconds returns the non-AI result with a plain message.
 - AI themes are saved in `ai_themes` (one row per assessment, with the response count) and shown instead of keyword themes until the response count changes or the practitioner switches back. Quotes are the original comment text, as with keyword themes.
 
+## Security
+- Every page sends `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff` and a `Permissions-Policy` (`next.config.ts`).
+- Better Auth rate limits are kept in the `rate_limit` table so they hold across serverless instances. The review behind these choices is in docs/security-review.md.
+
 ## Key rules
 - **Private links:** tokens are random and stored only as hashes. A token can submit once.
 - **Anonymity:** responses do not reference the invite or email. The invite only records that it was used. Any aggregate (overall or per group) with fewer than 5 responses is withheld on the server.
