@@ -1,0 +1,71 @@
+# Local Talentz stack: the app, Postgres and Mailpit (a test inbox).
+# Start everything with:  docker compose up
+#   App:            http://localhost:3000
+#   Mailpit inbox:  http://localhost:8025
+# Load sample data:  docker compose run --rm migrate npm run db:seed
+#
+# Nothing here needs a third-party account or key. Settings below are for
+# local use; change the passwords and secret before exposing it to a network.
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: talentz
+      POSTGRES_PASSWORD: talentz
+      POSTGRES_DB: talentz
+    ports:
+      - "5432:5432" # so `npm run dev` on your machine can use this database
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U talentz -d talentz"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  mailpit:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    ports:
+      - "8025:8025" # web inbox
+      - "1025:1025" # SMTP
+
+  # Applies database migrations, then exits. The app waits for it.
+  migrate:
+    build:
+      context: .
+      target: tools
+    command: ["npm", "run", "db:migrate"]
+    environment:
+      DATABASE_URL: postgres://talentz:talentz@db:5432/talentz
+    depends_on:
+      db:
+        condition: service_healthy
+
+  app:
+    build:
+      context: .
+      target: runner
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      APP_URL: http://localhost:3000
+      DATABASE_URL: postgres://talentz:talentz@db:5432/talentz
+      BETTER_AUTH_URL: http://localhost:3000
+      # Local-only default. Set your own long random value for any real install.
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-local-dev-secret-change-me-before-real-use}
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      SMTP_SECURE: "false"
+      EMAIL_FROM: Talentz <no-reply@talentz.local>
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      mailpit:
+        condition: service_started
+
+volumes:
+  pgdata:

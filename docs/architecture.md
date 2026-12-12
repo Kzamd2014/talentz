@@ -1,6 +1,6 @@
 # Talentz architecture
 
-Status: app scaffolded (plan task 1). Update this file after each big feature.
+Status: app scaffolded with database and local Docker stack (plan tasks 1-2). Update this file after each big feature.
 
 ## Overview
 A single Next.js (App Router, TypeScript) app serves:
@@ -22,25 +22,28 @@ Postgres stores all data, accessed through Drizzle ORM. Email goes out over plai
 | Self-host | Docker Compose | app + postgres + mailpit |
 | Demo | Vercel + free hosted Postgres | Seeded sample data |
 
-## Data model (first draft)
-- **organization**: id, name, ai_provider, ai_key (encrypted), created_at
-- **user**: practitioner accounts (Better Auth tables), linked to organization
-- **template**: id, org_id (null for bundled), name, kind (competency | pulse), license
+## Data model
+Defined in `src/db/schema.ts` (Drizzle); migrations in `drizzle/`. All ids are random UUIDs.
+- **organization**: id, name, ai_provider (anthropic | openai-compatible), ai_base_url, ai_model, ai_key_encrypted, created_at
+- **user / session / account / verification**: Better Auth tables, added with sign-in (plan task 3), user linked to organization
+- **template**: id, org_id (null for bundled), name, description, kind (competency | pulse), license, content (JSON: competencies, items, suggested actions)
 - **assessment**: id, org_id, template_id, name, status (draft | open | closed), round, parent_assessment_id (for reruns), close_at
-- **competency / theme**: id, assessment_id, name, target_level, order
-- **item**: id, assessment_id, competency_id, type (rating | comment), text, scale, order
+- **competency** (also used for pulse themes): id, assessment_id, name, description, target_level (1-5), position
+- **item**: id, assessment_id, competency_id, type (rating | comment), text, allow_dont_know, position. Ratings use the fixed 1-5 scale.
 - **invite**: id, assessment_id, email, group_tag, token_hash, sent_at, used (yes/no only, no submit time)
-- **draft_answer**: in-progress answers keyed to the invite; deleted when the response is submitted
-- **response**: id, assessment_id, group_tag, submitted_on (date only; no invite or email link)
-- **answer**: id, response_id, item_id, value
-- **action_plan**: id, assessment_id, content, generated_by (template | ai)
+- **draft_answer**: invite_id, item_id, rating, dont_know, comment; deleted when the response is submitted
+- **response**: id, assessment_id, group_tag, submitted_on (date only; no invite or email link, no created time)
+- **answer**: response_id, item_id, rating (1-5 or empty), dont_know, comment
+- **action_plan**: id, assessment_id, content (JSON list of items), generated_by (template | ai)
+
+Deleting an organization deletes everything under it.
 
 ## Key rules
 - **Private links:** tokens are random and stored only as hashes. A token can submit once.
 - **Anonymity:** responses do not reference the invite or email. The invite only records that it was used. Any aggregate (overall or per group) with fewer than 5 responses is withheld on the server.
 - **Scoring:** plain deterministic math (means, distributions, gap = target - score). No AI in scoring.
 - **No timing link:** invites never store a submit time and responses store only the date, so the two can't be matched by time.
-- **AI:** optional; Anthropic only in V1, behind a provider interface; never required for any flow. Comments sent to AI are stripped of names where possible.
+- **AI:** optional; V1 supports Anthropic (Claude) and any OpenAI-compatible provider (e.g. DeepSeek), chosen per organization behind a provider interface; never required for any flow. Comments sent to AI are stripped of names where possible.
 
 ## Deployment
 - `docker compose up` runs the app, Postgres and Mailpit with no third-party accounts.
@@ -51,6 +54,9 @@ Postgres stores all data, accessed through Drizzle ORM. Email goes out over plai
 - `src/app/`: Next.js App Router pages and layouts.
 - `src/components/ui/`: shadcn/ui components (copied into the repo, edited freely).
 - `src/lib/`: shared helpers.
+- `src/db/`: schema, database client, migration runner and sample-data seed.
+- `drizzle/`: generated SQL migrations (commit them).
+- `Dockerfile`, `docker-compose.yml`: local and self-hosted stack. A one-off `migrate` service applies migrations before the app starts.
 - `src/**/*.test.ts(x)`: Vitest unit and component tests, next to the code they test.
 - `e2e/`: Playwright browser tests, run against a production build.
 - `.github/workflows/ci.yml`: the pull request check (lint, type check, unit tests, build, browser tests).

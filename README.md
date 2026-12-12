@@ -38,6 +38,14 @@ npx playwright install chromium   # first time only
 npm run test:e2e   # browser tests (after npm run build)
 ```
 
+To run the whole stack with Docker instead (only Docker needed):
+
+```sh
+docker compose up                                   # app at http://localhost:3000
+                                                    # test mail inbox at http://localhost:8025
+docker compose run --rm migrate npm run db:seed     # optional sample data
+```
+
 ## Tech stack
 
 Next.js, TypeScript, Tailwind CSS, shadcn/ui, Postgres with Drizzle ORM, Better Auth (email magic links) and plain SMTP. See [docs/architecture.md](docs/architecture.md).
