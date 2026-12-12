@@ -11,7 +11,7 @@ test("home page loads and shows the product name", async ({ page }) => {
 test("home page can be reached with the keyboard", async ({ page }) => {
   await page.goto("/");
   await page.keyboard.press("Tab");
-  await expect(
-    page.getByRole("link", { name: /read the project on github/i }),
-  ).toBeFocused();
+  await expect(page.getByRole("link", { name: "Sign in" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/sign-in$/);
 });

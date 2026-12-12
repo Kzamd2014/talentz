@@ -17,6 +17,16 @@ jobs:
     name: Lint, test and build
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      DATABASE_URL: postgres://talentz:talentz@localhost:5432/talentz
+      APP_URL: http://localhost:3000
+      BETTER_AUTH_URL: http://localhost:3000
+      BETTER_AUTH_SECRET: ci-only-secret-not-used-anywhere-else-0123456789
+      SMTP_HOST: localhost
+      SMTP_PORT: "1025"
+      SMTP_SECURE: "false"
+      EMAIL_FROM: Talentz <no-reply@talentz.local>
+      MAILPIT_URL: http://localhost:8025
     services:
       postgres:
         image: postgres:17-alpine
@@ -31,6 +41,11 @@ jobs:
           --health-interval 2s
           --health-timeout 5s
           --health-retries 30
+      mailpit:
+        image: axllent/mailpit:latest
+        ports:
+          - 1025:1025
+          - 8025:8025
     steps:
       - uses: actions/checkout@v7
 
@@ -48,9 +63,6 @@ jobs:
       - name: Type check
         run: npm run typecheck
 
-      - name: Unit tests
-        run: npm test
-
       - name: Database migrations match the schema
         run: |
           npx drizzle-kit generate
@@ -58,13 +70,14 @@ jobs:
           test -z "$(git status --porcelain -- drizzle/)"
 
       - name: Migrations and sample data apply cleanly (twice)
-        env:
-          DATABASE_URL: postgres://talentz:talentz@localhost:5432/talentz
         run: |
           npm run db:migrate
           npm run db:migrate
           npm run db:seed
           npm run db:seed
+
+      - name: Unit and database tests
+        run: npm test
 
       - name: Build
         run: npm run build
@@ -89,6 +102,14 @@ jobs:
         run: |
           curl -fsS --retry 15 --retry-connrefused --retry-delay 2 http://localhost:3000 | grep -q "Talentz"
           curl -fsS --retry 15 --retry-connrefused --retry-delay 2 http://localhost:8025 > /dev/null
+
+      - name: Sign-in email reaches Mailpit
+        run: |
+          curl -fsS -X POST http://localhost:3000/api/auth/sign-in/magic-link \
+            -H 'Content-Type: application/json' -H 'Origin: http://localhost:3000' \
+            -d '{"email":"ci-check@example.com","callbackURL":"/dashboard"}'
+          sleep 2
+          curl -fsS http://localhost:8025/api/v1/messages | grep -q "ci-check@example.com"
 
       - name: Sample data loads
         run: docker compose run --rm migrate npm run db:seed

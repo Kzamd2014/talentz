@@ -1,6 +1,6 @@
 # Talentz architecture
 
-Status: app scaffolded with database and local Docker stack (plan tasks 1-2). Update this file after each big feature.
+Status: scaffold, database, local Docker stack and practitioner sign-in (plan tasks 1-3). Update this file after each big feature.
 
 ## Overview
 A single Next.js (App Router, TypeScript) app serves:
@@ -25,7 +25,7 @@ Postgres stores all data, accessed through Drizzle ORM. Email goes out over plai
 ## Data model
 Defined in `src/db/schema.ts` (Drizzle); migrations in `drizzle/`. All ids are random UUIDs.
 - **organization**: id, name, ai_provider (anthropic | openai-compatible), ai_base_url, ai_model, ai_key_encrypted, created_at
-- **user / session / account / verification**: Better Auth tables, added with sign-in (plan task 3), user linked to organization
+- **user / session / account / verification**: Better Auth tables. `user.organization_id` links a practitioner to their one organization (set on first sign-in). Sign-in link tokens are stored hashed in `verification`.
 - **template**: id, org_id (null for bundled), name, description, kind (competency | pulse), license, content (JSON: competencies, items, suggested actions)
 - **assessment**: id, org_id, template_id, name, status (draft | open | closed), round, parent_assessment_id (for reruns), close_at
 - **competency** (also used for pulse themes): id, assessment_id, name, description, target_level (1-5), position
@@ -37,6 +37,13 @@ Defined in `src/db/schema.ts` (Drizzle); migrations in `drizzle/`. All ids are r
 - **action_plan**: id, assessment_id, content (JSON list of items), generated_by (template | ai)
 
 Deleting an organization deletes everything under it.
+
+## Sign-in and access
+- Practitioners sign in with an emailed link (Better Auth magic-link plugin, `src/lib/auth/config.ts`). A link works once and expires after 15 minutes; a used or expired link lands on `/sign-in/link-expired`.
+- New emails become new accounts. First sign-in goes to `/welcome` to name the organization, which creates it (one practitioner per organization in V1).
+- `src/proxy.ts` sends visitors with no session cookie away from `/dashboard` and `/welcome` before rendering. That is only a quick first check.
+- The real check is `requirePractitioner()` in `src/lib/auth/session.ts`, called by every dashboard page and server action. It returns the practitioner's `orgId`, which every query in `src/lib/data/` requires. Data functions filter by that org id, so another organization's rows can't be read or changed (tested in `src/lib/data/org-isolation.test.ts`).
+- Session reads sit inside `<Suspense>` because Cache Components is on: pages prerender a static shell and the signed-in parts stream in.
 
 ## Key rules
 - **Private links:** tokens are random and stored only as hashes. A token can submit once.
@@ -53,7 +60,8 @@ Deleting an organization deletes everything under it.
 ## Code layout
 - `src/app/`: Next.js App Router pages and layouts.
 - `src/components/ui/`: shadcn/ui components (copied into the repo, edited freely).
-- `src/lib/`: shared helpers.
+- `src/lib/`: shared helpers. `src/lib/auth/` (sign-in), `src/lib/data/` (org-scoped queries), `src/lib/email.ts` (SMTP).
+- `src/proxy.ts`: quick signed-out redirect (Next.js 16's renamed middleware).
 - `src/db/`: schema, database client, migration runner and sample-data seed.
 - `drizzle/`: generated SQL migrations (commit them).
 - `Dockerfile`, `docker-compose.yml`: local and self-hosted stack. A one-off `migrate` service applies migrations before the app starts.

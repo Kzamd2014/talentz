@@ -1,0 +1,51 @@
+import { eq } from "drizzle-orm";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { getDb } from "@/db";
+import { organization, user } from "@/db/schema";
+import { getAuth } from "./config";
+
+/** Who is signed in, and the one organization every query is limited to. */
+export type Practitioner = {
+  userId: string;
+  email: string;
+  orgId: string;
+  orgName: string;
+};
+
+/** The signed-in user, or null. Organization may not be set up yet. */
+export async function getSignedInUser() {
+  // Read the request first: during prerendering this stops here, before any
+  // database access.
+  const requestHeaders = await headers();
+  const session = await getAuth().api.getSession({ headers: requestHeaders });
+  if (!session) return null;
+
+  const [row] = await getDb()
+    .select({
+      id: user.id,
+      email: user.email,
+      orgId: user.organizationId,
+      orgName: organization.name,
+    })
+    .from(user)
+    .leftJoin(organization, eq(organization.id, user.organizationId))
+    .where(eq(user.id, session.user.id));
+  return row ?? null;
+}
+
+/**
+ * Use at the top of every dashboard page and server action. Sends signed-out
+ * visitors to sign-in and new practitioners to organization setup.
+ */
+export async function requirePractitioner(): Promise<Practitioner> {
+  const signedIn = await getSignedInUser();
+  if (!signedIn) redirect("/sign-in");
+  if (!signedIn.orgId || !signedIn.orgName) redirect("/welcome");
+  return {
+    userId: signedIn.id,
+    email: signedIn.email,
+    orgId: signedIn.orgId,
+    orgName: signedIn.orgName,
+  };
+}

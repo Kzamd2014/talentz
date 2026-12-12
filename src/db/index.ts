@@ -11,4 +11,17 @@ export function createDb(url = process.env.DATABASE_URL) {
   return { db: drizzle(client, { schema }), client };
 }
 
+export type Db = ReturnType<typeof createDb>["db"];
+
+const globalForDb = globalThis as unknown as { talentzDb?: Db };
+
+/**
+ * The app's shared database client, created on first use (not at import, so
+ * builds don't need a database) and reused across hot reloads in development.
+ */
+export function getDb(): Db {
+  globalForDb.talentzDb ??= createDb().db;
+  return globalForDb.talentzDb;
+}
+
 export { schema };

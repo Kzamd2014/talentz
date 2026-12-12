@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -25,11 +26,16 @@ export default function Home() {
             get scores, gaps, comment themes and an action plan. Run it again
             later to show what changed.
           </p>
-          <Button asChild variant="outline">
-            <a href="https://github.com/Kzamd2014/talentz">
-              Read the project on GitHub
-            </a>
-          </Button>
+          <div className="flex flex-wrap gap-3">
+            <Button asChild>
+              <Link href="/sign-in">Sign in</Link>
+            </Button>
+            <Button asChild variant="outline">
+              <a href="https://github.com/Kzamd2014/talentz">
+                Read the project on GitHub
+              </a>
+            </Button>
+          </div>
         </CardContent>
       </Card>
     </main>
