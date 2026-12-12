@@ -74,4 +74,4 @@ A practitioner can set up an assessment, collect responses from a team and get a
 - Rating items use a fixed 1 to 5 scale plus an optional "Don't know" answer, left out of scores.
 - Respondents are added by pasting emails or uploading a CSV (email, optional group).
 
-Build plan: docs/v1-plan.md
+Build plans: docs/v1-plan.md (V1), docs/v2-plan.md (V2)

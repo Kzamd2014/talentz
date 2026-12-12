@@ -30,6 +30,7 @@ Phase 3: Build V1. All four stages done (foundation, collect responses, results 
 - Decision: AI supports Claude and any OpenAI-compatible provider (e.g. DeepSeek), org's own key (Dec 11, 2026).
 
 ## Next
+- V2 (change management toolkit) planned: docs/v2-plan.md, 12 tasks as GitHub issues labelled v2. Kelly: add SMTP settings in Vercel so email sign-in works on the live site.
 - Kelly: the one-time Claude Code steps in docs/claude-code.md (trust the folder, install 3 plugins, sign in to Neon and Vercel, run /install-github-app).
 - Kelly: try the Deploy button on a fresh Vercel account, have a colleague follow the README setup guide, and run a first-time practitioner walkthrough.
 - Validate with real OD practitioners.
