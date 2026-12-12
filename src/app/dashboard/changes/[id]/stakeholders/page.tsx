@@ -3,13 +3,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { FocusOnMount } from "@/components/focus-on-mount";
+import { StakeholderGrid } from "@/components/report/stakeholder-grid";
 import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
 import { getChange } from "@/lib/data/changes";
 import { listStakeholders, type Stakeholder } from "@/lib/data/stakeholders";
 import { isUuid } from "@/lib/ids";
-import { INFLUENCE_WORDS, influenceWord, SUPPORT_WORDS, supportWord } from "@/lib/stakeholders/validate";
-import { cn } from "@/lib/utils";
+import { influenceWord, supportWord } from "@/lib/stakeholders/validate";
 import { createStakeholderAction } from "./actions";
 import { StakeholderForm } from "./stakeholder-form";
 
@@ -99,7 +99,7 @@ async function Stakeholders({
               influence who don&apos;t support the change yet; the table marks them Focus. The table below lists the same
               people.
             </p>
-            <Grid list={list} />
+            <StakeholderGrid list={list} />
             <StakeholderTable changeId={id} list={list} />
           </>
         )}
@@ -111,49 +111,6 @@ async function Stakeholders({
         </h2>
         <StakeholderForm action={createStakeholderAction.bind(null, id)} submitLabel="Add to the map" />
       </section>
-    </div>
-  );
-}
-
-/** The grid is a picture of the table below, so screen readers skip it. */
-function Grid({ list }: { list: Stakeholder[] }) {
-  const levels = [5, 4, 3, 2, 1];
-  return (
-    <div aria-hidden="true" className="print-keep overflow-x-auto rounded-xl border bg-card p-4 shadow-sm" data-testid="stakeholder-grid">
-      <div className="grid min-w-[40rem] grid-cols-[6rem_repeat(5,minmax(0,1fr))] gap-1 text-xs">
-        {levels.map((influence) => (
-          <div key={influence} className="contents">
-            <div className="flex items-center pr-2 text-right text-muted-foreground">{INFLUENCE_WORDS[influence - 1]}</div>
-            {[1, 2, 3, 4, 5].map((support) => (
-              <div
-                key={support}
-                className={cn(
-                  "flex min-h-16 flex-wrap content-start gap-1 rounded-md border p-1.5",
-                  isFocus({ influence, support }) ? "border-brass bg-brass/15" : "bg-background",
-                )}
-              >
-                {list
-                  .filter((s) => s.influence === influence && s.support === support)
-                  .map((s) => (
-                    <span key={s.id} className="rounded-full bg-primary px-2 py-0.5 font-medium text-primary-foreground">
-                      {s.name}
-                    </span>
-                  ))}
-              </div>
-            ))}
-          </div>
-        ))}
-        <div />
-        {SUPPORT_WORDS.map((w) => (
-          <div key={w} className="pt-1 text-center text-muted-foreground">
-            {w}
-          </div>
-        ))}
-      </div>
-      <p className="mt-2 flex justify-between pl-24 text-xs text-muted-foreground">
-        <span>Influence ↑</span>
-        <span>Support →</span>
-      </p>
     </div>
   );
 }

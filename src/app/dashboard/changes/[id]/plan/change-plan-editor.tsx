@@ -118,7 +118,7 @@ export function ChangePlanEditor({ changeId, initial, saved, aiEnabled }: { chan
     start(async () => {
       const result = await saveChangePlanAction(
         changeId,
-        { items: rows.map((r) => ({ stage: r.stage, title: r.title, detail: r.detail, owner: r.owner, due: r.due })) },
+        { items: rows.map((r) => ({ stage: r.stage, title: r.title, detail: r.detail, owner: r.owner, due: r.due, stakeholder: r.stakeholder })) },
         fromAi,
       );
       if (result.ok) {
@@ -172,9 +172,16 @@ export function ChangePlanEditor({ changeId, initial, saved, aiEnabled }: { chan
                     <li key={r.key} className="rounded-xl border bg-card p-4 shadow-sm sm:p-5" data-testid="change-plan-item">
                       <div role="group" aria-labelledby={`item-heading-${r.key}`} className="space-y-3">
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <h3 id={`item-heading-${r.key}`} className="text-sm font-medium text-muted-foreground">
-                            {label}
-                          </h3>
+                          <div>
+                            <h3 id={`item-heading-${r.key}`} className="text-sm font-medium text-muted-foreground">
+                              {label}
+                            </h3>
+                            {r.stakeholder ? (
+                              <p className="text-xs text-muted-foreground" data-testid="private-action">
+                                About someone on the stakeholder map, so it stays out of the change report unless the map is included.
+                              </p>
+                            ) : null}
+                          </div>
                           <div className="flex gap-2">
                             <Button
                               id={`move-up-${r.key}`}

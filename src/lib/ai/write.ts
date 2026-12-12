@@ -169,11 +169,12 @@ For each action give:
 - stage: prepare, launch or sustain.
 - title: a short action, starting with a verb.
 - detail: two plain sentences: why (quote the figure, theme or stakeholder position) and a practical first step.
-Readiness scores are averages on a 1 to 5 scale. Stakeholders are described only by group and position on purpose; do not guess who they are. Write calmly and plainly, for leaders. No HR jargon.`;
+When an action is about one of the stakeholders listed, call them "Stakeholder 1", "Stakeholder 2" and so on, as listed.
+Readiness scores are averages on a 1 to 5 scale. Stakeholders are described only by their position on purpose; do not guess who they are. Write calmly and plainly, for leaders. No HR jargon.`;
 
 /**
  * What the AI is told about a change. Readiness figures come from getResults;
- * stakeholders appear only as their group and grid position, never their
+ * stakeholders appear only as "Stakeholder N" and their grid position, never their
  * name, role or notes.
  */
 const ROLE_WORDS = new Set(["the", "and", "head", "director", "manager", "lead", "chief", "officer", "senior", "team", "group", "vice", "president"]);
@@ -202,7 +203,7 @@ export function changePlanPrompt(name: string, inputs: ChangePlanInputs): string
     ...(r?.themes ?? []).map((t) => `- ${redact(t.name)} (${t.count})`),
     focus.length ? "Stakeholders with high influence and low support:" : "No stakeholders with high influence and low support.",
     ...focus.map(
-      (s, n) => `- Stakeholder ${n + 1}${s.group ? ` (group: ${redact(s.group)})` : ""}: ${influenceWord(s.influence).toLowerCase()} influence, ${supportWord(s.support).toLowerCase()}`,
+      (s, n) => `- Stakeholder ${n + 1}: ${influenceWord(s.influence).toLowerCase()} influence, ${supportWord(s.support).toLowerCase()}`,
     ),
     inputs.adoption.length ? "Adoption measures (latest value, target):" : "No adoption measures yet.",
     ...inputs.adoption.map((m) => `- ${redact(m.name)}: latest ${m.latest ?? "none"}, target ${m.target ?? "none"}${m.unit ? ` (${redact(m.unit)})` : ""}`),
@@ -215,7 +216,11 @@ export async function draftChangePlanWithAi(client: AiClient, name: string, inpu
   const answer = await ask(client, CHANGE_PLAN_SYSTEM, changePlanPrompt(name, inputs), CHANGE_PLAN_SCHEMA, timeoutMs);
   const raw = isRecord(answer) && Array.isArray(answer.items) ? answer.items : [];
   // Drop actions with no usable stage or title rather than the whole answer.
-  const items = raw.filter((i) => isRecord(i) && ["prepare", "launch", "sustain"].includes(String(i.stage)) && str(i.title, 200)).slice(0, MAX_CHANGE_ITEMS);
+  const items = raw
+    .filter((i) => isRecord(i) && ["prepare", "launch", "sustain"].includes(String(i.stage)) && str(i.title, 200))
+    .slice(0, MAX_CHANGE_ITEMS)
+    // Actions about a stakeholder are marked, so the report can leave them out with the map.
+    .map((i) => ({ ...(i as Record<string, unknown>), stakeholder: /\bstakeholder/i.test(`${i.title} ${i.detail ?? ""}`) }));
   const check = validateChangePlan({ items });
   if (!check.ok || check.plan.items.length === 0) throw new AiError("The AI answer had no usable plan.");
   return check.plan;

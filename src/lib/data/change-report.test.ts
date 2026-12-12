@@ -1,0 +1,116 @@
+/**
+ * The change report against a real Postgres (skipped without DATABASE_URL;
+ * always runs in CI): the floor holds everywhere, and the stakeholder map is
+ * left out unless turned on.
+ */
+import { eq, inArray } from "drizzle-orm";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { createDb } from "@/db";
+import { answer, assessment, item, organization, response, template } from "@/db/schema";
+import { createMeasure, recordValues } from "./adoption";
+import { createAssessment } from "./builder";
+import { getChangePlan, saveChangePlan } from "./change-plan";
+import { getChangeReport, setReportShowsMap } from "./change-report";
+import { attachAssessment, createChange } from "./changes";
+import { READINESS_TEMPLATE_KEY } from "./readiness";
+import { createStakeholder } from "./stakeholders";
+
+const hasDb = Boolean(process.env.DATABASE_URL);
+
+describe.skipIf(!hasDb)("change report (database)", () => {
+  const { db, client } = hasDb ? createDb() : ({} as ReturnType<typeof createDb>);
+  let orgA = "";
+  let orgB = "";
+
+  beforeAll(async () => {
+    [{ id: orgA }] = await db.insert(organization).values({ name: "Report A" }).returning();
+    [{ id: orgB }] = await db.insert(organization).values({ name: "Report B" }).returning();
+  });
+
+  afterAll(async () => {
+    if (!hasDb) return;
+    await db.delete(organization).where(inArray(organization.id, [orgA, orgB].filter(Boolean)));
+    await client.end();
+  });
+
+  async function round(changeId: string, label: string, count: number) {
+    const [readiness] = await db.select().from(template).where(eq(template.key, READINESS_TEMPLATE_KEY));
+    const id = (await createAssessment(db, orgA, readiness.id, `Rota readiness ${label}`))!;
+    await attachAssessment(db, orgA, changeId, id, label);
+    await db.update(assessment).set({ status: "open" }).where(eq(assessment.id, id));
+    const items = await db.select().from(item).where(eq(item.assessmentId, id));
+    for (let n = 0; n < count; n++) {
+      const [r] = await db.insert(response).values({ assessmentId: id, groupTag: n % 2 ? "Sales" : "Ops", submittedOn: "2026-12-12" }).returning();
+      await db.insert(answer).values(
+        items.map((i) =>
+          i.type === "rating"
+            ? { responseId: r.id, itemId: i.id, rating: 3, dontKnow: false, comment: null }
+            : { responseId: r.id, itemId: i.id, rating: null, dontKnow: false, comment: "Worried about weekend cover." },
+        ),
+      );
+    }
+  }
+
+  it("shows readiness only for rounds that pass the floor, never by group or with comments", async () => {
+    const changeId = await createChange(db, orgA, { name: "New rota", description: null, startDate: "2027-01-10", goLiveDate: "2027-03-01" });
+    await round(changeId, "Baseline", 5);
+    await round(changeId, "Mid-point", 4);
+    const report = (await getChangeReport(db, orgA, changeId))!;
+    expect(report.rounds.map((r) => [r.label, r.state])).toEqual([
+      ["Baseline", "ready"],
+      ["Mid-point", "locked"],
+    ]);
+    expect(report.rounds[1]).not.toHaveProperty("overall");
+    expect(report.steps).toEqual([expect.objectContaining({ state: "withheld" })]);
+    expect(report.latest).toMatchObject({ round: "Baseline", responses: 5 });
+    const text = JSON.stringify(report);
+    for (const hidden of ["Sales", "Ops", "Worried about weekend cover", "heatmap"]) expect(text).not.toContain(hidden);
+  });
+
+  it("leaves the stakeholder map out unless turned on, and then only names and positions", async () => {
+    const changeId = await createChange(db, orgA, { name: "New desk system", description: null, startDate: "2027-01-10", goLiveDate: null });
+    await createStakeholder(db, orgA, changeId, {
+      name: "Priya Shah",
+      group: "Finance",
+      notes: "Private: unhappy about targets",
+      influence: 5,
+      support: 1,
+      action: "Lunch with Priya",
+      actionOwner: "Kim",
+    });
+    const measure = (await createMeasure(db, orgA, changeId, { name: "Desks booked", unit: "%", target: 80 }))!;
+    await recordValues(db, orgA, changeId, measure, [{ recordedOn: "2027-01-31", value: 30 }]);
+    await saveChangePlan(db, orgA, changeId, { items: [{ stage: "launch", title: "Go-live huddles", owner: "Kim" }] });
+
+    let report = (await getChangeReport(db, orgA, changeId))!;
+    expect(report.showsMap).toBe(false);
+    expect(report.stakeholders).toBeNull();
+    expect(JSON.stringify(report)).not.toContain("Priya");
+    expect(report.latest).toBeNull();
+    expect(report.adoption).toEqual([{ name: "Desks booked", unit: "%", target: 80, values: [{ date: "2027-01-31", value: 30 }] }]);
+    expect(report.plan?.content.items).toEqual([{ stage: "launch", title: "Go-live huddles", owner: "Kim" }]);
+
+    expect(await setReportShowsMap(db, orgB, changeId, true)).toBe(false);
+    expect((await getChangeReport(db, orgA, changeId))!.stakeholders).toBeNull();
+    expect(await setReportShowsMap(db, orgA, changeId, true)).toBe(true);
+    report = (await getChangeReport(db, orgA, changeId))!;
+    expect(report.stakeholders).toEqual([{ name: "Priya Shah", influence: 5, support: 1, focus: true }]);
+    for (const hidden of ["unhappy", "Finance", "Lunch"]) expect(JSON.stringify(report)).not.toContain(hidden);
+
+    // A drafted plan names the stakeholder; the report follows the map setting for those actions.
+    const drafted = (await getChangePlan(db, orgA, changeId, { draft: true }))!;
+    expect(drafted.plan.items.find((i) => i.stakeholder)?.title).toBe("Win support from Priya Shah");
+    expect(await saveChangePlan(db, orgA, changeId, drafted.plan)).toEqual({ ok: true });
+    report = (await getChangeReport(db, orgA, changeId))!;
+    expect(report.plan?.content.items).toContainEqual({ stage: "prepare", title: "Win support from Priya Shah" });
+    expect(report.plan?.leftOut).toBe(0);
+    for (const hidden of ["Lunch", "Kim", "Finance", "unhappy"]) expect(JSON.stringify(report.plan)).not.toContain(hidden);
+
+    expect(await setReportShowsMap(db, orgA, changeId, false)).toBe(true);
+    report = (await getChangeReport(db, orgA, changeId))!;
+    expect(report.plan?.leftOut).toBe(1);
+    for (const hidden of ["Priya", "Lunch", "Kim", "Finance", "unhappy"]) expect(JSON.stringify(report)).not.toContain(hidden);
+    expect((await getChangeReport(db, orgA, changeId))!.stakeholders).toBeNull();
+    expect(await getChangeReport(db, orgB, changeId)).toBeNull();
+  });
+});

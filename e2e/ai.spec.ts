@@ -27,7 +27,7 @@ test.beforeAll(async () => {
       const wantsChangePlan = body.includes("plan an organizational change");
       const wantsPlan = body.includes("action plan");
       const content = wantsChangePlan
-        ? { items: [{ stage: "prepare", title: "Meet the sales group early", detail: "Influence there is very high and support is low." }] }
+        ? { items: [{ stage: "prepare", title: "Meet Stakeholder 1 early", detail: "Influence there is very high and support is low." }] }
         : wantsPlan
         ? { items: [{ title: "Share weekly priorities", detail: "Clarity is the largest gap. Start a short weekly check-in." }] }
         : { themes: [{ name: "Heavy workload", summary: "Several people say the workload is too high.", commentIds: [1, 2, 3, 4, 5], quoteIds: [1] }] };
@@ -178,14 +178,14 @@ test("a change plan can be drafted with AI, sending no stakeholder names, and fa
   await expect(page.getByTestId("stakeholder-status")).toHaveText("Priya Shah was added to the map.");
 
   await page.goto(`${changeUrl}/plan`);
-  await expect(page.getByTestId("change-plan-source")).toContainText("never names or notes");
+  await expect(page.getByTestId("change-plan-source")).toContainText("never names, groups or notes");
   mode = "ok";
   const before = requests.length;
   await page.getByRole("button", { name: "Draft with AI" }).click();
   await expect(page.getByTestId("change-plan-status")).toContainText("Drafted with AI");
-  await expect(page.getByTestId("stage-prepare").getByLabel("Action", { exact: true })).toHaveValue("Meet the sales group early");
+  await expect(page.getByTestId("stage-prepare").getByLabel("Action", { exact: true })).toHaveValue("Meet Stakeholder 1 early");
   const sent = requests.slice(before).join("\n");
-  expect(sent).toContain("Stakeholder 1 (group: Sales): very high influence, resisting");
+  expect(sent).toContain("Stakeholder 1: very high influence, resisting");
   for (const secret of ["Priya", "Shah", "bonuses"]) expect(sent).not.toContain(secret);
   await expectAccessible(page);
 

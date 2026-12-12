@@ -1,0 +1,1 @@
+ALTER TABLE "change" ADD COLUMN "report_shows_map" boolean DEFAULT false NOT NULL;

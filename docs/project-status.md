@@ -38,19 +38,20 @@ Phase 4: Build V2 (change management toolkit, docs/v2-plan.md). V1 1.0.0 release
 - V2 task 5 (issue #47): change readiness template (wording approved by Kelly) and a sample change with baseline and mid-point rounds in the sample data and demo; merged as PR 60 (Dec 12, 2026).
 - V2 task 7 (issue #49): stakeholder map for each change, with unit, database and browser tests; merged as PR 64 (Dec 12, 2026).
 - V2 task 8 (issue #50): adoption tracking for each change (measures, values pasted from a spreadsheet, trend chart against target and readiness rounds), with unit, database and browser tests. Stage 3 is ready to try: the sample change shows a stakeholder grid and two adoption measures (Dec 12, 2026).
-- V2 task 9 (issue #51): change plan for each change (Prepare, Launch, Sustain), drafted without AI or with the org's own AI, with unit, database and browser tests (Dec 12, 2026).
+- V2 task 9 (issue #51): change plan for each change (Prepare, Launch, Sustain), drafted without AI or with the org's own AI, with unit, database and browser tests; merged as PR 66 (Dec 12, 2026).
+- V2 task 10 (issue #52): change report for each change, printable, with the stakeholder map left out unless turned on (checked on the server), and unit, database and browser tests. (Dec 12, 2026).
 - Decision: AI supports Claude and any OpenAI-compatible provider (e.g. DeepSeek), org's own key (Dec 11, 2026).
 - ChatGPT, Gemini and DeepSeek as named AI choices that need only a key (Dec 12, 2026).
 
 ## Next
 - Kelly: the one-time Claude Code steps in docs/claude-code.md (trust the folder, install 3 plugins, sign in to Neon and Vercel, run /install-github-app).
 - Kelly: try the Deploy button on a fresh Vercel account, have a colleague follow the README setup guide, and run a first-time practitioner walkthrough.
-- Kelly: try stage 3 (stakeholder map and adoption) and the change plan on the sample change.
-- Change report (#52): keep the stakeholder map out unless turned on, enforced on the server.
+- Kelly: try stage 3 (stakeholder map and adoption), the change plan and the change report on the sample change.
+- Demo and docs (#53).
 
 ## Where we left off
-V2 task 9 is built and tested (Dec 12, 2026): each change now has a change plan grouped as Prepare, Launch and Sustain, drafted from readiness, comment themes, the stakeholder map and adoption, with an optional AI draft that never sees stakeholder names. The sample change has a saved plan.
-Next is the change report (#52). It must leave the stakeholder map out unless the practitioner turns it on, checked on the server.
+V2 task 10 is built and tested (Dec 12, 2026): each change has a Change report for leaders with readiness over time, adoption trends and the change plan, printable as a PDF. The stakeholder map stays out unless the practitioner turns it on, checked on the server, and the AI change-plan draft no longer sees stakeholder groups.
+Next is demo and docs (#53).
 
 AI settings offer ChatGPT, Gemini and DeepSeek by name but are not yet tried against the live OpenAI and Gemini services (tests use stand-ins).
 

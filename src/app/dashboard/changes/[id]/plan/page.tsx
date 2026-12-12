@@ -55,7 +55,7 @@ async function Plan({ params }: { params: Promise<{ id: string }> }) {
           {view.saved
             ? "Your saved plan."
             : `A draft built from ${basis}, the stakeholders with high influence and low support, and adoption measures behind target. Edit it and save. Nothing is saved until you do.`}
-          {ai.hasKey ? " Draft with AI sends only overall scores, theme names, measures and stakeholder positions by group, never names or notes." : ""}
+          {ai.hasKey ? " Draft with AI sends only overall scores, theme names, measures and stakeholder positions, never names, groups or notes." : ""}
         </p>
       </header>
       <ChangePlanEditor changeId={id} initial={view.plan.items} saved={view.saved} aiEnabled={ai.hasKey} />
