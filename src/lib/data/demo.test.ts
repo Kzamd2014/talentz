@@ -11,6 +11,7 @@ import { getSavedPlan } from "./plan";
 import { getReadinessOverTime, hasReadinessView } from "./readiness";
 import { listStakeholders } from "./stakeholders";
 import { listMeasures } from "./adoption";
+import { getSavedChangePlan } from "./change-plan";
 import { getResults } from "./results";
 
 const hasDb = Boolean(process.env.DATABASE_URL);
@@ -86,6 +87,10 @@ describe.skipIf(!hasDb)("demo organizations (database)", () => {
       ["Teams using the new rota", 4, true],
       ["Shift swaps made in the system", 4, true],
     ]);
+    // A saved change plan drawn from the latest readiness round.
+    const plan = (await getSavedChangePlan(db, orgId, c.id))!;
+    expect(plan.content.items.map((i) => i.title)).toEqual(expect.arrayContaining(["Win support from Sales director", "Lift teams using the new rota"]));
+    expect(plan.content.items.some((i) => i.detail?.includes("Mid-point round"))).toBe(true);
     expect(map.filter((s) => s.previous)).toEqual([expect.objectContaining({ name: "Head of Operations", support: 4, previous: expect.objectContaining({ support: 3 }) })]);
   });
 

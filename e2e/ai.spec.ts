@@ -24,8 +24,11 @@ test.beforeAll(async () => {
         res.writeHead(503).end("overloaded");
         return;
       }
+      const wantsChangePlan = body.includes("plan an organizational change");
       const wantsPlan = body.includes("action plan");
-      const content = wantsPlan
+      const content = wantsChangePlan
+        ? { items: [{ stage: "prepare", title: "Meet the sales group early", detail: "Influence there is very high and support is low." }] }
+        : wantsPlan
         ? { items: [{ title: "Share weekly priorities", detail: "Clarity is the largest gap. Start a short weekly check-in." }] }
         : { themes: [{ name: "Heavy workload", summary: "Several people say the workload is too high.", commentIds: [1, 2, 3, 4, 5], quoteIds: [1] }] };
       res.writeHead(200, { "content-type": "application/json" });
@@ -147,4 +150,49 @@ test("AI is optional: off by default, then themes and a plan from the org's own 
   await page.goto(`/dashboard/assessments/${id}/results`);
   await expect(page.getByTestId("theme-list")).toBeVisible();
   await expect(page.getByRole("button", { name: /with AI/ })).toHaveCount(0);
+});
+
+test("a change plan can be drafted with AI, sending no stakeholder names, and falls back without it", async ({ page }) => {
+  await signUp(page, uniqueEmail("ai-change"), "AI Change Co");
+  await page.goto("/dashboard/settings");
+  await page.locator("#ai-provider").selectOption("openai-compatible");
+  await page.locator("#ai-base-url").fill(baseUrl);
+  await page.locator("#ai-model").fill("fake-model");
+  await page.locator("#ai-key").fill("sk-fake-key-123456");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "won't be shown again" })).toBeVisible();
+
+  await page.goto("/dashboard/changes/new");
+  await page.locator("#change-name").fill("New rota");
+  await page.getByLabel("Start date").fill("2027-01-10");
+  await page.getByRole("button", { name: "Create change" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "New rota" })).toBeVisible();
+  const changeUrl = page.url();
+  await page.goto(`${changeUrl}/stakeholders`);
+  await page.locator("#stakeholder-name").fill("Priya Shah");
+  await page.locator("#stakeholder-group").fill("Sales");
+  await page.locator("#stakeholder-influence").selectOption("5");
+  await page.locator("#stakeholder-support").selectOption("1");
+  await page.getByLabel("Notes (optional)").fill("Secret worry about bonuses");
+  await page.getByRole("button", { name: "Add to the map" }).click();
+  await expect(page.getByTestId("stakeholder-status")).toHaveText("Priya Shah was added to the map.");
+
+  await page.goto(`${changeUrl}/plan`);
+  await expect(page.getByTestId("change-plan-source")).toContainText("never names or notes");
+  mode = "ok";
+  const before = requests.length;
+  await page.getByRole("button", { name: "Draft with AI" }).click();
+  await expect(page.getByTestId("change-plan-status")).toContainText("Drafted with AI");
+  await expect(page.getByTestId("stage-prepare").getByLabel("Action", { exact: true })).toHaveValue("Meet the sales group early");
+  const sent = requests.slice(before).join("\n");
+  expect(sent).toContain("Stakeholder 1 (group: Sales): very high influence, resisting");
+  for (const secret of ["Priya", "Shah", "bonuses"]) expect(sent).not.toContain(secret);
+  await expectAccessible(page);
+
+  // A failed call falls back to the plan drafted without AI.
+  mode = "fail";
+  await page.getByRole("button", { name: "Draft with AI" }).click();
+  await expect(page.getByTestId("change-plan-status")).toContainText("the plan without AI is shown");
+  await expect(page.getByTestId("change-plan-item").filter({ has: page.locator('input[value="Win support from Priya Shah"]') })).toHaveCount(1);
+  mode = "ok";
 });

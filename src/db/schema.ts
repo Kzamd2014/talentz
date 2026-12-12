@@ -491,6 +491,24 @@ export const actionPlan = pgTable("action_plan", {
     .defaultNow(),
 });
 
+export type ChangePlanStage = "prepare" | "launch" | "sustain";
+
+export type ChangePlanContent = {
+  items: { stage: ChangePlanStage; title: string; detail?: string; owner?: string; due?: string }[];
+};
+
+/** The plan for a change: actions by stage, drafted from its data and edited by the practitioner. */
+export const changePlan = pgTable("change_plan", {
+  id: id(),
+  changeId: uuid("change_id")
+    .notNull()
+    .unique()
+    .references(() => change.id, { onDelete: "cascade" }),
+  content: jsonb("content").$type<ChangePlanContent>().notNull(),
+  generatedBy: planSource("generated_by").notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export type AiThemesContent = {
   themes: { name: string; summary: string; count: number; quotes: string[] }[];
 };

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { CompetencyScore } from "@/lib/scoring/score";
 import { type AiClient, clientFor, openAiCompatibleClient, parseJson } from "./provider";
 import { validateAiSettings } from "./settings";
-import { draftPlanWithAi, writeThemes } from "./write";
+import { draftChangePlanWithAi, draftPlanWithAi, writeThemes } from "./write";
 
 const stub = (answer: unknown) => {
   const completeJson = vi.fn<AiClient["completeJson"]>(async () => (typeof answer === "string" ? answer : JSON.stringify(answer)));
@@ -181,5 +181,53 @@ describe("validateAiSettings", () => {
       baseUrl: "https://api.deepseek.com/v1",
       model: "deepseek-chat",
     });
+  });
+});
+
+describe("draftChangePlanWithAi", () => {
+  const changeInputs = {
+    goLiveDate: "2027-02-01",
+    readiness: { round: "Baseline", dimensions: [{ name: "Capacity", score: 2.4, target: 3.5 }], themes: [{ name: "Training", count: 4 }] },
+    suggestions: new Map<string, string[]>(),
+    stakeholders: [
+      { name: "Priya Shah, Sales director", group: "Sales", influence: 5, support: 1, action: "Lunch with Priya", actionOwner: "Kim" },
+      { name: "Head of Ops", group: "Ops", influence: 5, support: 5, action: null, actionOwner: null },
+    ],
+    adoption: [{ name: "Teams using the rota", unit: "%", target: 80, latest: 41 }],
+  };
+
+  it("sends figures and stakeholder positions only, never names, actions or owners", async () => {
+    const { client, completeJson } = stub({
+      items: [
+        { stage: "sustain", title: "Measure again", detail: "After go-live." },
+        { stage: "prepare", title: "Meet the sales group", detail: "Very high influence." },
+        { stage: "sometime", title: "Dropped", detail: "x" },
+      ],
+    });
+    const plan = await draftChangePlanWithAi(client, "New rota", changeInputs);
+    expect(plan.items.map((i) => [i.stage, i.title])).toEqual([
+      ["prepare", "Meet the sales group"],
+      ["sustain", "Measure again"],
+    ]);
+    const sent = completeJson.mock.calls[0][0].prompt;
+    expect(sent).toContain("- Capacity: average 2.40, target 3.50");
+    expect(sent).toContain("- Stakeholder 1 (group: Sales): very high influence, resisting");
+    expect(sent).toContain("- Teams using the rota: latest 41, target 80 (%)");
+    for (const secret of ["Priya", "Shah", "director", "Lunch", "Kim", "Head of Ops"]) expect(sent).not.toContain(secret);
+
+    await expect(draftChangePlanWithAi(stub({ items: [{ stage: "later", title: "x" }] }).client, "New rota", changeInputs)).rejects.toThrow("no usable plan");
+  });
+
+  it("takes stakeholder names out of labels even where the usual checks miss them", async () => {
+    const { client, completeJson } = stub({ items: [{ stage: "prepare", title: "Meet early" }] });
+    const inputs = {
+      ...changeInputs,
+      stakeholders: [{ ...changeInputs.stakeholders[0], group: "Priya's reports" }],
+      adoption: [{ name: "kim's dashboard logins", unit: null, target: 10, latest: 2 }],
+    };
+    await draftChangePlanWithAi(client, "Shah rota", inputs);
+    const sent = completeJson.mock.calls[0][0].prompt;
+    expect(sent).toContain("Stakeholder 1 (group: [name]'s reports)");
+    for (const secret of ["Priya", "Shah", "kim"]) expect(sent).not.toContain(secret);
   });
 });
