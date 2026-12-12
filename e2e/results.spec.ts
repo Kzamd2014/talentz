@@ -139,7 +139,7 @@ test("the report prints cleanly for Save as PDF", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Save as PDF" })).toBeHidden();
   await expect(page.getByRole("button", { name: "Show as table" })).toHaveCount(0);
   await expect(page.getByTestId("report-org")).toHaveText("Results Co");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Results: Spring pulse");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Spring pulse");
   // An empty action plan section isn't printed.
   await expect(page.getByRole("heading", { name: "Action plan" })).toBeHidden();
 
