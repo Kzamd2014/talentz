@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
 import { saveAiSettings } from "@/lib/data/ai";
+import { isDemo } from "@/lib/demo";
 
 export type AiSettingsState = { ok?: boolean; error?: string; message?: string };
 
@@ -14,6 +15,7 @@ const field = (form: FormData, name: string) => {
 
 export async function saveAiSettingsAction(_prev: AiSettingsState, form: FormData): Promise<AiSettingsState> {
   const practitioner = await requirePractitioner();
+  if (isDemo()) return { error: "AI settings are turned off in the demo." };
   const provider = field(form, "provider");
   const result = await saveAiSettings(getDb(), practitioner.orgId, {
     provider,

@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
 import { getAiSettingsView } from "@/lib/data/ai";
+import { isDemo } from "@/lib/demo";
 import { AiSettingsForm } from "./ai-settings-form";
 
 export const metadata: Metadata = { title: "Settings · Talentz" };
@@ -34,7 +35,14 @@ async function AiSettings() {
           answered. Group breakdowns are never sent.
         </p>
       </div>
-      <AiSettingsForm view={view} />
+      {isDemo() ? (
+        <p className="text-sm" data-testid="demo-ai-off">
+          AI settings are turned off in the demo. On your own Talentz install, you can add your organization&apos;s key
+          here.
+        </p>
+      ) : (
+        <AiSettingsForm view={view} />
+      )}
     </section>
   );
 }

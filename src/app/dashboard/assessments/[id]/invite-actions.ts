@@ -11,6 +11,7 @@ import {
   removeUnsentInvite,
   type IssueResult,
 } from "@/lib/data/invites";
+import { isDemo } from "@/lib/demo";
 import { sendEmail, surveyEmail } from "@/lib/email";
 import { parsePeople, type RowProblem } from "@/lib/invites/parse";
 import { surveyUrl } from "@/lib/invites/token";
@@ -78,6 +79,10 @@ export type SendState = {
   reminder?: boolean;
 };
 
+const DEMO_NO_EMAIL: SendState = {
+  error: "Emails are turned off in the demo. Use \"Copy links\" instead to try the survey yourself.",
+};
+
 function issueError(result: Extract<IssueResult, { ok: false }>): SendState {
   return {
     error:
@@ -120,6 +125,7 @@ async function emailLinks(
 /** Email private links to everyone who hasn't had one yet. */
 export async function sendInvitationsAction(assessmentId: string, timeZone: string): Promise<SendState> {
   const practitioner = await requirePractitioner();
+  if (isDemo()) return DEMO_NO_EMAIL;
   const result = await issueFirstLinks(getDb(), practitioner.orgId, assessmentId);
   if (!result.ok) return issueError(result);
   const outcome = await emailLinks(result, practitioner.orgName, false, timeZone);
@@ -139,6 +145,7 @@ export async function copyLinksAction(assessmentId: string): Promise<SendState> 
 /** Remind everyone who hasn't answered. Reports how many, never who. */
 export async function sendRemindersAction(assessmentId: string, timeZone: string): Promise<SendState> {
   const practitioner = await requirePractitioner();
+  if (isDemo()) return DEMO_NO_EMAIL;
   const result = await issueReminderLinks(getDb(), practitioner.orgId, assessmentId);
   if (!result.ok) return issueError(result);
   const outcome = await emailLinks(result, practitioner.orgName, true, timeZone);

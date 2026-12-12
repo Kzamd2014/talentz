@@ -1,15 +1,18 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
-import { magicLink } from "better-auth/plugins";
+import { anonymous, magicLink } from "better-auth/plugins";
 import { getDb, schema } from "@/db";
+import { appUrl } from "@/lib/app-url";
+import { DEMO_EMAIL_DOMAIN } from "@/lib/demo";
 import { sendEmail, signInEmail } from "@/lib/email";
 import { SIGN_IN_LINK_MINUTES } from "./constants";
 
 function createAuth() {
   return betterAuth({
-    baseURL: process.env.BETTER_AUTH_URL ?? process.env.APP_URL,
+    baseURL: appUrl(),
     secret: process.env.BETTER_AUTH_SECRET,
+    disabledPaths: ["/sign-in/anonymous"],
     database: drizzleAdapter(getDb(), {
       provider: "pg",
       schema: {
@@ -30,6 +33,10 @@ function createAuth() {
           await sendEmail(signInEmail(email, url, SIGN_IN_LINK_MINUTES));
         },
       }),
+      // "Try the demo" on the demo site signs visitors in without an email.
+      // Only the server calls it (src/app/demo/actions.ts, demo mode only);
+      // the web endpoint is switched off below.
+      anonymous({ emailDomainName: DEMO_EMAIL_DOMAIN }),
       // Lets server actions set and clear the session cookie. Keep last.
       nextCookies(),
     ],

@@ -111,8 +111,8 @@ Deleting an organization deletes everything under it.
 
 ## Deployment
 - `docker compose up` runs the app, Postgres and Mailpit with no third-party accounts.
-- One-click "Deploy to Vercel" button that provisions a free Neon Postgres database.
-- Demo on Vercel with seeded sample data.
+- One-click "Deploy to Vercel" button in the README: clones the repo, adds a free Neon Postgres database (Vercel Marketplace) and asks for `BETTER_AUTH_SECRET` and the SMTP settings. `vercel.json` runs `npm run db:migrate` (using `DATABASE_URL_UNPOOLED` when Neon sets it) before every build. The public address falls back to `VERCEL_PROJECT_PRODUCTION_URL` when `APP_URL` isn't set (`src/lib/app-url.ts`).
+- Public demo: the same app with `DEMO_MODE=on`. "Try the demo" (read at request time on the home page) signs the visitor in with Better Auth's anonymous sign-in, called only from the server (`/sign-in/anonymous` is a disabled web path everywhere), and loads the sample assessment with a saved plan (`src/db/sample-org.ts`, shared with `npm run db:seed`). Demo mode turns off survey and reminder emails and AI settings. Demo users and their organizations are deleted after 24 hours, checked whenever a new demo starts, with at most 500 new demos a day.
 
 ## Code layout
 - `src/app/`: Next.js App Router pages and layouts.

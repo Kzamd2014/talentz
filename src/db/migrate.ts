@@ -4,7 +4,8 @@ import { syncBundledTemplates } from "../templates/sync";
 import { createDb } from "./index";
 
 async function main() {
-  const { db, client } = createDb();
+  // Hosted Postgres (e.g. Neon) may give a direct, unpooled address for migrations.
+  const { db, client } = createDb(process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL);
   try {
     await migrate(db, { migrationsFolder: "./drizzle" });
     await syncBundledTemplates(db);

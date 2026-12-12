@@ -62,6 +62,8 @@ export const user = pgTable("user", {
   email: text("email").notNull().unique(),
   emailVerified: boolean("email_verified").notNull().default(false),
   image: text("image"),
+  // Demo site visitors (Better Auth's anonymous sign-in). Always false elsewhere.
+  isAnonymous: boolean("is_anonymous").default(false),
   // Set on first sign-in, when the practitioner names their organization.
   organizationId: uuid("organization_id").references(() => organization.id, {
     onDelete: "set null",
