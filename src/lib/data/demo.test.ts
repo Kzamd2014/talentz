@@ -4,6 +4,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { createDb } from "@/db";
 import { assessment, organization, user } from "@/db/schema";
 import { syncBundledTemplates } from "@/templates/sync";
+import { listAssessments } from "./assessments";
 import { deleteOldDemos, recentDemoCount, setUpDemoOrg } from "./demo";
 import { getSavedPlan } from "./plan";
 import { getResults } from "./results";
@@ -38,6 +39,8 @@ describe.skipIf(!hasDb)("demo organizations (database)", () => {
     const results = await getResults(db, orgId, a.id);
     expect(results.state).toBe("ready");
     expect(results.state === "ready" && results.responses).toBe(7);
+    // The dashboard list counts the same responses.
+    expect((await listAssessments(db, orgId)).map((x) => x.responses)).toEqual([7]);
     expect((await getSavedPlan(db, orgId, a.id))?.content.items.length).toBeGreaterThan(0);
     expect(await recentDemoCount(db)).toBe(before + 1);
   });

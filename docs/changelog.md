@@ -7,6 +7,9 @@ All notable changes to Talentz. Updated on every merge.
 - Sample data now uses the bundled engagement pulse (replacing placeholder questions).
 - Spec and plan: V1 AI supports Claude and any OpenAI-compatible provider (e.g. DeepSeek).
 
+### Fixed
+- The dashboard list showed 0 responses for every assessment (the count compared each response with itself). It now matches the overview.
+
 ### Added
 - V1 release check (plan task 15): accessibility check of every page, security review (docs/security-review.md), security headers on every page (no referrer, no framing, nosniff), sign-in rate limits stored in the database so they work on Vercel, id checks on builder and invite actions, a main heading on the Questions page, and the survey page always rendered at request time.
 - One-click deploy and public demo (plan task 14): a "Deploy to Vercel" button that adds a free Neon database and runs migrations on every deploy; a plain-language setup guide for Vercel and Docker Compose, with example email settings; demo mode (`DEMO_MODE=on`) where each visitor gets their own sample organization without an email, with emails and AI settings off and data deleted after a day. The app address now falls back to Vercel's production address, and Docker Compose reads `APP_URL` from `.env`.

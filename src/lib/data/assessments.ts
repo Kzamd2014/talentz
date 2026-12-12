@@ -15,7 +15,9 @@ export async function listAssessments(db: Db, orgId: string) {
       status: assessment.status,
       round: assessment.round,
       createdAt: assessment.createdAt,
-      responses: sql<number>`(select count(*) from ${response} where ${response.assessmentId} = ${assessment.id})`.mapWith(Number),
+      // Table names written out: inside the subquery, Drizzle would otherwise
+      // render both ids as a bare "id" and compare the response with itself.
+      responses: sql<number>`(select count(*) from "response" r where r."assessment_id" = "assessment"."id")`.mapWith(Number),
     })
     .from(assessment)
     .where(eq(assessment.orgId, orgId))
