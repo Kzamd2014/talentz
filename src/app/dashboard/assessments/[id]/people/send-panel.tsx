@@ -39,7 +39,7 @@ export function SendPanel({
 
   if (!accepting) {
     return (
-      <p className="rounded-lg border p-4 text-sm">
+      <p className="rounded-xl border bg-card p-5 shadow-sm text-sm">
         {status === "draft"
           ? "You can add people now. Open the assessment on the Overview tab to send their links."
           : "This assessment is closed, so no links can be sent. Reopen it on the Overview tab to send more."}
@@ -48,7 +48,7 @@ export function SendPanel({
   }
 
   return (
-    <div className="space-y-4 rounded-lg border p-4">
+    <div className="space-y-4 rounded-xl border bg-card p-5 shadow-sm">
       <p className="text-sm">
         {unsent === 0
           ? "Everyone on the list has been sent a link."

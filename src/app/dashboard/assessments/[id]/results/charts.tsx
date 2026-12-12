@@ -70,8 +70,8 @@ export type ScoreRow = {
 };
 
 const scoreConfig = {
-  score: { label: "Score", color: "#2370cd" },
-  target: { label: "Target", color: "#191919" },
+  score: { label: "Score", color: "#1d5e55" },
+  target: { label: "Target", color: "#b57a1e" },
 } satisfies ChartConfig;
 
 function TargetTick(props: { cx?: number; cy?: number; payload?: ScoreRow }) {
@@ -128,7 +128,7 @@ export function ScoreChart({ rows, label }: { rows: ScoreRow[]; label: string })
   return (
     <ChartFigure
       title={`Score by ${label}`}
-      summary={`Average score out of 5 for each ${label}${hasTargets ? ". The dark line marks the target." : "."}`}
+      summary={`Average score out of 5 for each ${label}${hasTargets ? ". The gold line marks the target." : "."}`}
       chart={
         <ChartContainer config={scoreConfig} className="aspect-auto w-full" style={{ height }}>
           {chart()}
@@ -139,7 +139,7 @@ export function ScoreChart({ rows, label }: { rows: ScoreRow[]; label: string })
         <table className="w-full text-sm">
           <caption className="sr-only">Score by {label}</caption>
           <thead>
-            <tr className="border-b text-left">
+            <tr className="border-b bg-secondary/60 text-left">
               <th scope="col" className="py-2 pr-4 font-medium">
                 {label[0].toUpperCase() + label.slice(1)}
               </th>
@@ -178,13 +178,13 @@ export type DistributionRow = {
   dontKnow: number;
 };
 
-// Diverging: reds for disagree, gray for neutral, blues for agree.
+// Diverging and colour-blind safe: browns for disagree, gray for neutral, greens for agree.
 const SCALE = [
-  { key: "r1", label: "Strongly disagree", color: "#b42b2c" },
-  { key: "r2", label: "Disagree", color: "#f19c9c" },
-  { key: "r3", label: "Neither", color: "#c9c9c9" },
-  { key: "r4", label: "Agree", color: "#84b9f3" },
-  { key: "r5", label: "Strongly agree", color: "#1b64be" },
+  { key: "r1", label: "Strongly disagree", color: "#8c510a" },
+  { key: "r2", label: "Disagree", color: "#d8b365" },
+  { key: "r3", label: "Neither", color: "#cfd8d5" },
+  { key: "r4", label: "Agree", color: "#7fb8ad" },
+  { key: "r5", label: "Strongly agree", color: "#1d5e55" },
 ] as const;
 
 const distConfig = Object.fromEntries(
@@ -277,7 +277,7 @@ export function DistributionChart({ rows, label }: { rows: DistributionRow[]; la
         <table className="w-full min-w-[36rem] text-sm">
           <caption className="sr-only">How people answered, as a share of answers</caption>
           <thead>
-            <tr className="border-b text-left">
+            <tr className="border-b bg-secondary/60 text-left">
               <th scope="col" className="py-2 pr-4 font-medium">
                 {label[0].toUpperCase() + label.slice(1)}
               </th>

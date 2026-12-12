@@ -8,7 +8,7 @@ export function RerunButton({ assessmentId, round }: { assessmentId: string; rou
   const [pending, start] = useTransition();
   const [error, setError] = useState("");
   return (
-    <section aria-labelledby="rerun-heading" className="space-y-3 rounded-lg border p-4">
+    <section aria-labelledby="rerun-heading" className="space-y-3 rounded-xl border bg-card p-5 shadow-sm">
       <h2 id="rerun-heading" className="font-semibold">
         Run it again
       </h2>

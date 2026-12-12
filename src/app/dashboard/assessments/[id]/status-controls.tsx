@@ -38,8 +38,8 @@ export function StatusControls({
     });
 
   return (
-    <section aria-labelledby="status-heading" className="space-y-4 rounded-lg border p-4">
-      <h2 id="status-heading" className="text-lg font-semibold">
+    <section aria-labelledby="status-heading" className="space-y-4 rounded-xl border bg-card p-5 shadow-sm">
+      <h2 id="status-heading" className="text-xl font-semibold">
         Status
       </h2>
       <p className="text-sm" data-testid="status-text">{STATUS_TEXT[status]}</p>

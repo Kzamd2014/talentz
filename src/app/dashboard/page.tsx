@@ -15,7 +15,7 @@ export default function DashboardPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold">Assessments</h1>
+        <h1 className="text-3xl font-semibold">Assessments</h1>
         <Button asChild>
           <Link href="/dashboard/assessments/new">New assessment</Link>
         </Button>
@@ -45,7 +45,7 @@ async function AssessmentList() {
   }
 
   return (
-    <ul className="divide-y rounded-lg border">
+    <ul className="divide-y rounded-xl border bg-card shadow-sm">
       {assessments.map((a) => (
         <li key={a.id} className="flex items-center justify-between px-4 py-3">
           <Link href={`/dashboard/assessments/${a.id}`} className="font-medium underline-offset-4 hover:underline">

@@ -4,6 +4,7 @@ All notable changes to Talentz. Updated on every merge.
 
 ## Unreleased
 ### Changed
+- New look: an evergreen and brass theme on a pale green-grey page, a dark header with the Talentz mark, serif headings (Source Serif 4) and an easy-to-read body font (Atkinson Hyperlegible Next), chart colours to match, larger answer buttons and a progress bar on the survey, and a lock note on the anonymity promise. No changes to how anything works; printed reports stay white. New dependencies: `@fontsource-variable/source-serif-4` and `@fontsource-variable/atkinson-hyperlegible-next` (fonts under the SIL Open Font License).
 - Sample data now uses the bundled engagement pulse (replacing placeholder questions).
 - Spec and plan: V1 AI supports Claude and any OpenAI-compatible provider (e.g. DeepSeek).
 

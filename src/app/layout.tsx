@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+// Fonts ship with the app from npm (SIL Open Font License), so builds and pages need no font downloads.
+import "@fontsource-variable/atkinson-hyperlegible-next";
+import "@fontsource-variable/source-serif-4";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -7,7 +10,6 @@ export const metadata: Metadata = {
     "Open-source team assessments for OD and talent practitioners: collect private responses, see scores and gaps, and track change over time.",
 };
 
-// System font stack (Tailwind default) so builds need no font downloads.
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className="h-full antialiased">

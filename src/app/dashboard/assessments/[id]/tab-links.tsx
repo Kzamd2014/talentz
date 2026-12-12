@@ -17,8 +17,8 @@ export function TabLinks({ links }: { links: { href: string; label: string }[] }
                 href={l.href}
                 aria-current={current ? "page" : undefined}
                 className={cn(
-                  "-mb-px inline-block border-b-2 px-3 py-2 text-sm",
-                  current ? "border-primary font-medium" : "border-transparent text-muted-foreground hover:text-foreground",
+                  "-mb-px inline-block rounded-t-sm border-b-[3px] px-3.5 py-2.5 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-ring",
+                  current ? "border-brass font-semibold text-foreground" : "border-transparent text-muted-foreground hover:text-foreground",
                 )}
               >
                 {l.label}

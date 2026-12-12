@@ -23,6 +23,7 @@ Phase 3: Build V1. Stages 1 to 3 (foundation, collect responses, results and rep
 - Plan task 12 (issue #13): reruns and comparison between rounds (Dec 12, 2026).
 - Plan task 13 (issue #14): optional AI with the org's own Claude or OpenAI-compatible key (Dec 12, 2026).
 - Plan task 14 (issue #15): Deploy to Vercel button, setup guide and demo mode; code merged Dec 12, 2026. Waiting on Kelly: public demo deploy, a test of the button on a fresh account, and someone else following the guide.
+- Visual design: evergreen and brass theme approved by Kelly and applied to every page (Dec 12, 2026).
 - Leadership competency set: Claude's original draft approved by Kelly (Dec 12, 2026).
 - Decision: AI supports Claude and any OpenAI-compatible provider (e.g. DeepSeek), org's own key (Dec 11, 2026).
 

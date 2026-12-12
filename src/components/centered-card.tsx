@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Wordmark } from "@/components/brand";
 import {
   Card,
   CardContent,
@@ -18,11 +19,12 @@ export function CenteredCard({
   children?: ReactNode;
 }) {
   return (
-    <main className="flex flex-1 items-center justify-center p-6">
+    <main className="flex flex-1 flex-col items-center justify-center gap-6 p-6">
+      <Wordmark />
       <Card className="w-full max-w-md">
         <CardHeader>
           <CardTitle>
-            <h1 className="text-xl font-semibold">{title}</h1>
+            <h1 className="text-3xl font-semibold">{title}</h1>
           </CardTitle>
           {description ? <CardDescription>{description}</CardDescription> : null}
         </CardHeader>

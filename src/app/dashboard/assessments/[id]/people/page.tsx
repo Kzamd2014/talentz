@@ -34,7 +34,7 @@ async function People({ params }: { params: Promise<{ id: string }> }) {
   return (
     <div className="space-y-10">
       <section aria-labelledby="send-heading" className="space-y-4">
-        <h1 id="send-heading" className="text-2xl font-semibold">
+        <h1 id="send-heading" className="text-3xl font-semibold">
           People and links
         </h1>
         <SendPanel
@@ -49,7 +49,7 @@ async function People({ params }: { params: Promise<{ id: string }> }) {
 
       {a.status !== "closed" ? (
         <section aria-labelledby="add-heading" className="space-y-4">
-          <h2 id="add-heading" className="text-lg font-semibold">
+          <h2 id="add-heading" className="text-xl font-semibold">
             Add people
           </h2>
           <AddPeopleForm assessmentId={id} />
@@ -57,7 +57,7 @@ async function People({ params }: { params: Promise<{ id: string }> }) {
       ) : null}
 
       <section aria-labelledby="list-heading" className="space-y-3">
-        <h2 id="list-heading" className="text-lg font-semibold">
+        <h2 id="list-heading" className="text-xl font-semibold">
           Invited ({invites.length})
         </h2>
         <p className="text-sm text-muted-foreground">

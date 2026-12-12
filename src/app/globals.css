@@ -3,8 +3,11 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* shadcn/ui theme tokens (neutral base colour). */
+/* Talentz theme: evergreen and brass on a pale green-grey page.
+   Uses shadcn/ui token names so every component picks it up. */
 @theme inline {
+  --font-sans: "Atkinson Hyperlegible Next Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Source Serif 4 Variable", ui-serif, Georgia, serif;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -23,6 +26,9 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-brass: var(--brass);
+  --color-brass-foreground: var(--brass-foreground);
+  --color-ink: var(--ink);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
@@ -34,57 +40,71 @@
   --radius-xl: calc(var(--radius) + 4px);
 }
 
+/* A softer, green-tinted shadow for panels. */
+@theme {
+  --shadow-sm: 0 1px 2px 0 rgb(23 48 45 / 0.05);
+  --shadow-xs: 0 1px 1px 0 rgb(23 48 45 / 0.04);
+}
+
 :root {
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
+  --radius: 0.5rem;
+  --background: #f3f6f5;
+  --foreground: #17302d;
+  --card: #ffffff;
+  --card-foreground: #17302d;
+  --popover: #ffffff;
+  --popover-foreground: #17302d;
+  --primary: #1d5e55;
+  --primary-foreground: #ffffff;
+  --secondary: #e3eeeb;
+  --secondary-foreground: #17302d;
+  --muted: #e3eeeb;
+  --muted-foreground: #55676a;
+  --accent: #e3eeeb;
+  --accent-foreground: #17302d;
+  --destructive: #b3261e;
+  --border: #d9e2df;
+  --input: #c3d0cc;
+  --ring: #1d5e55;
+  /* Brass marks targets, gaps and progress. Use brass-foreground for brass text. */
+  --brass: #b57a1e;
+  --brass-foreground: #875912;
+  /* The dark band behind the app header. */
+  --ink: #17302d;
+  --chart-1: #1d5e55;
+  --chart-2: #b57a1e;
+  --chart-3: #7fb8ad;
+  --chart-4: #d8b365;
+  --chart-5: #55676a;
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.645 0.246 16.439);
-  --chart-5: oklch(0.627 0.265 303.9);
+  --background: #0f1f1d;
+  --foreground: #e8f0ee;
+  --card: #17302d;
+  --card-foreground: #e8f0ee;
+  --popover: #17302d;
+  --popover-foreground: #e8f0ee;
+  --primary: #7fc4b6;
+  --primary-foreground: #0f1f1d;
+  --secondary: #234541;
+  --secondary-foreground: #e8f0ee;
+  --muted: #234541;
+  --muted-foreground: #a9bdb8;
+  --accent: #234541;
+  --accent-foreground: #e8f0ee;
+  --destructive: #f2867e;
+  --border: rgb(255 255 255 / 12%);
+  --input: rgb(255 255 255 / 18%);
+  --ring: #7fc4b6;
+  --brass: #d9a54a;
+  --brass-foreground: #e6bc6f;
+  --ink: #0a1715;
+  --chart-1: #7fc4b6;
+  --chart-2: #d9a54a;
+  --chart-3: #3f8a7e;
+  --chart-4: #e6c98f;
+  --chart-5: #a9bdb8;
 }
 
 @layer base {
@@ -93,6 +113,17 @@
   }
   body {
     @apply bg-background text-foreground;
+    font-feature-settings: "kern";
+  }
+  /* Page and section headings use the serif; smaller headings stay in the body font. */
+  h1,
+  h2 {
+    font-family: var(--font-serif);
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+  ::selection {
+    background: #cfe3de;
   }
 }
 
@@ -109,6 +140,11 @@
   }
   .shadow-sm {
     box-shadow: none;
+  }
+  /* The report prints on white, with light rules instead of tinted panels. */
+  .bg-background,
+  .bg-card {
+    background: #fff;
   }
   figure,
   tr,
