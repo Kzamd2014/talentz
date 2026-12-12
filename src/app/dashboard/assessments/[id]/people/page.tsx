@@ -9,12 +9,13 @@ import { isUuid } from "@/lib/ids";
 import { AddPeopleForm } from "./add-people-form";
 import { RemoveButton } from "./remove-button";
 import { SendPanel } from "./send-panel";
+import { PageSkeleton } from "@/components/page-skeleton";
 
 export const metadata: Metadata = { title: "People and links · Talentz" };
 
 export default function PeoplePage({ params }: PageProps<"/dashboard/assessments/[id]/people">) {
   return (
-    <Suspense fallback={<p className="text-sm text-muted-foreground">Loading…</p>}>
+    <Suspense fallback={<PageSkeleton />}>
       <People params={params} />
     </Suspense>
   );
@@ -41,6 +42,7 @@ async function People({ params }: { params: Promise<{ id: string }> }) {
           assessmentId={id}
           accepting={isAcceptingAnswers(a)}
           status={a.status}
+          invited={invites.length}
           unsent={unsent}
           sent={counts.sent}
           responses={counts.responses}
@@ -65,7 +67,7 @@ async function People({ params }: { params: Promise<{ id: string }> }) {
           least 5 responses.
         </p>
         {invites.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Nobody yet.</p>
+          <p className="text-sm text-muted-foreground">Nobody yet.{a.name.endsWith("(sample)") && counts.responses > 0 ? " The sample answers were added without links." : ""}</p>
         ) : (
           <div className="overflow-x-auto rounded-lg border">
             <table className="w-full text-sm">

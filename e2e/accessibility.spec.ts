@@ -51,6 +51,7 @@ test("every page passes the accessibility check", async ({ page }) => {
     ["/people", "people"],
     ["/results", "results (locked)"],
     ["/plan", "plan (locked)"],
+    ["/preview", "survey preview"],
   ] as const) {
     await page.goto(base + path);
     await expectAccessible(page, name);

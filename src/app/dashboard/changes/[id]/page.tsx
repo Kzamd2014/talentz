@@ -8,17 +8,19 @@ import { requirePractitioner } from "@/lib/auth/session";
 import { type ChangeAssessment, getChange, listUnattachedAssessments } from "@/lib/data/changes";
 import { isUuid } from "@/lib/ids";
 import { AssessmentControls, AttachForm, RoundLabelOptions, TIMELINE_HEADING_ID, TimelineChanges } from "./change-controls";
+import { PageSkeleton } from "@/components/page-skeleton";
+import { BackToDashboard } from "@/components/back-link";
 
 export async function generateMetadata({ params }: PageProps<"/dashboard/changes/[id]">): Promise<Metadata> {
   const { id } = await params;
   const practitioner = await requirePractitioner();
   const change = isUuid(id) ? await getChange(getDb(), practitioner.orgId, id) : null;
-  return { title: change ? `${change.name} · Change · Talentz` : "Change · Talentz" };
+  return { title: change ? `${change.name} · Change project · Talentz` : "Change project · Talentz" };
 }
 
 export default function ChangePage({ params }: PageProps<"/dashboard/changes/[id]">) {
   return (
-    <Suspense fallback={<p className="text-sm text-muted-foreground">Loading…</p>}>
+    <Suspense fallback={<PageSkeleton />}>
       <Change params={params} />
     </Suspense>
   );
@@ -54,12 +56,7 @@ async function Change({ params }: { params: Promise<{ id: string }> }) {
   return (
     <div className="space-y-10">
       <header className="space-y-3">
-        <p className="text-sm text-muted-foreground">
-          <Link href="/dashboard" className="underline underline-offset-4">
-            Dashboard
-          </Link>{" "}
-          / Change
-        </p>
+        <BackToDashboard />
         <div className="flex flex-wrap items-start justify-between gap-4">
           <h1 className="text-3xl font-semibold">{change.name}</h1>
           <div className="flex flex-wrap gap-2">

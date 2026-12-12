@@ -1,0 +1,42 @@
+import { describe, expect, it } from "vitest";
+import { nextStep, type NextStepInput } from "./next-step";
+
+const base: NextStepInput = { status: "draft", invited: 0, sent: 0, responses: 0, floor: 5, readiness: false };
+
+describe("nextStep", () => {
+  it("starts a new draft with adding people, and offers a preview", () => {
+    const s = nextStep(base);
+    expect(s.title).toBe("Add the people you want to ask");
+    expect(s.action?.tab).toBe("people");
+    expect(s.secondary?.tab).toBe("preview");
+  });
+
+  it("asks to open a draft once people are on the list", () => {
+    const s = nextStep({ ...base, invited: 9 });
+    expect(s.title).toBe("Open it for answers");
+    expect(s.action?.tab).toBe("status");
+    expect(s.text).toContain("9 people are on the list");
+  });
+
+  it("asks to send links when an open assessment has people without one", () => {
+    expect(nextStep({ ...base, status: "open", invited: 9, sent: 4 }).title).toBe("Send links to 5 people");
+  });
+
+  it("waits below the floor, offering a reminder only when someone hasn't answered", () => {
+    const waiting = nextStep({ ...base, status: "open", invited: 9, sent: 9, responses: 3 });
+    expect(waiting.title).toBe("Waiting for answers: 3 of 5 needed");
+    expect(waiting.action?.label).toBe("Send a reminder");
+    const allAnswered = nextStep({ ...base, status: "open", invited: 3, sent: 3, responses: 3 });
+    expect(allAnswered.action).toBeUndefined();
+  });
+
+  it("points to results, or readiness for a change, once the floor is reached", () => {
+    expect(nextStep({ ...base, status: "open", invited: 9, sent: 9, responses: 7 }).action?.tab).toBe("results");
+    expect(nextStep({ ...base, status: "open", responses: 11, readiness: true }).action?.tab).toBe("readiness");
+  });
+
+  it("points a closed assessment to the action plan, or to reopening if too few answered", () => {
+    expect(nextStep({ ...base, status: "closed", responses: 7 }).action?.tab).toBe("plan");
+    expect(nextStep({ ...base, status: "closed", responses: 2 }).title).toBe("Not enough answers for results");
+  });
+});

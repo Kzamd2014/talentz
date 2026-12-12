@@ -33,6 +33,8 @@ Phase 4: Build V2 (change management toolkit, docs/v2-plan.md). V1 1.0.0 release
 - V2 task 3 (issue #45): activity record (Dec 12, 2026).
 - V2 task 4 (issue #46): change projects and timeline (Dec 12, 2026).
 - V2 task 6 (issue #48): readiness view, with unit, database and browser tests; merged as PR 59 (Dec 12, 2026).
+- V2 task 5 (issue #47): change readiness template (wording approved by Kelly) and a sample change with baseline and mid-point rounds in the sample data and demo (Dec 12, 2026).
+- Ease-of-use pass started from a practitioner tester's feedback (Dec 12, 2026): home page fixes Kelly asked for (spacing, quieter GitHub link, chart key, How it works strip).
 - V2 task 5 (issue #47): change readiness template (wording approved by Kelly) and a sample change with baseline and mid-point rounds in the sample data and demo; merged as PR 60 (Dec 12, 2026).
 - V2 task 7 (issue #49): stakeholder map for each change, with unit, database and browser tests; merged as PR 64 (Dec 12, 2026).
 - V2 task 8 (issue #50): adoption tracking for each change (measures, values pasted from a spreadsheet, trend chart against target and readiness rounds), with unit, database and browser tests. Stage 3 is ready to try: the sample change shows a stakeholder grid and two adoption measures (Dec 12, 2026).
@@ -46,6 +48,7 @@ Phase 4: Build V2 (change management toolkit, docs/v2-plan.md). V1 1.0.0 release
 - Change report (#52): keep the stakeholder map out unless turned on, enforced on the server.
 
 ## Where we left off
+Ease-of-use fixes from a practitioner tester (Start here panel, Next step card, survey preview and smaller ones) are merged (PR 61, Dec 12, 2026).
 V2 task 8 is built and tested (Dec 12, 2026): each change now tracks adoption measures over time against a target, with values typed in or pasted from a spreadsheet, and the sample change has two measures with monthly values. With the stakeholder map merged (PR 64), stage 3 is ready to try. When the change report (#52) is built, it must leave the stakeholder map out unless the practitioner turns it on, checked on the server.
 
 AI settings offer ChatGPT, Gemini and DeepSeek by name but are not yet tried against the live OpenAI and Gemini services (tests use stand-ins).

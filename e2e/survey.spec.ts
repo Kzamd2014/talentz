@@ -17,6 +17,8 @@ async function openSurvey(page: Page, people: string[]) {
   await page.getByLabel("Paste email addresses").fill(people.join("\n"));
   await page.getByRole("button", { name: "Add people" }).click();
   await page.getByRole("link", { name: "Overview" }).click();
+  // Wait for the Overview itself: the People page, kept hidden after leaving it, has the same button.
+  await expect(page.getByTestId("next-step")).toBeVisible();
   await page.getByRole("button", { name: "Open for answers" }).click();
   await expect(page.getByTestId("status-text")).toHaveText("Open. People with a link can answer.");
   await page.getByRole("link", { name: "People and links" }).click();

@@ -40,7 +40,7 @@ test("create an assessment from the leadership template, edit it and save", asyn
   );
   await expect(page.getByRole("textbox", { name: "Open question 3" })).toHaveValue("What would you change first?");
 
-  await page.getByRole("link", { name: "All assessments" }).click();
+  await page.getByRole("link", { name: "Dashboard", exact: true }).click();
   await expect(page.getByRole("link", { name: "Leadership check, spring" })).toBeVisible();
 });
 

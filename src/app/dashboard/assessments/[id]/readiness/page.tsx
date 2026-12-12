@@ -1,3 +1,4 @@
+import { formatGap } from "@/lib/report/gap";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -23,6 +24,7 @@ import {
 } from "@/lib/readiness/view";
 import { cn } from "@/lib/utils";
 import { PrintButton } from "../results/print-button";
+import { PageSkeleton } from "@/components/page-skeleton";
 
 export const metadata: Metadata = { title: "Readiness · Talentz" };
 
@@ -31,7 +33,7 @@ export default function ReadinessPage({
 }: PageProps<"/dashboard/assessments/[id]/readiness">) {
   return (
     <Suspense
-      fallback={<p className="text-sm text-muted-foreground">Loading…</p>}
+      fallback={<PageSkeleton />}
     >
       <Readiness params={params} />
     </Suspense>
@@ -147,6 +149,10 @@ function ReadyView({
   const lowest = view.dimensions.filter((d) => d.score !== null).slice(0, 2);
   return (
     <>
+      <p className="-mb-4 text-sm text-muted-foreground print:hidden" data-testid="tab-purpose">
+        Readiness reads the same answers as the Results tab as one question: how ready is this team for the change, and
+        how has that moved between rounds? Use it for change updates; use Results for the full report.
+      </p>
       <header className="print-keep rounded-2xl bg-ink px-6 py-7 text-white sm:px-9 sm:py-9 print:rounded-none print:border-t-4 print:border-brass print:bg-white print:px-0 print:text-foreground">
         <div className="flex flex-wrap items-start justify-between gap-6">
           <div className="max-w-2xl min-w-0 flex-1 space-y-3">
@@ -242,7 +248,7 @@ function ReadyView({
                     <Num n={d.target} none="No target" />
                   </td>
                   <td className="px-4 py-2 text-right tabular-nums">
-                    <Num n={d.gap} none="No gap" sign />
+                    {d.gap === null ? <Num n={null} none="No gap" /> : formatGap(d.gap)}
                   </td>
                   <td className="px-4 py-2">{levelText(d.score)}</td>
                 </tr>

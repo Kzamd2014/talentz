@@ -16,12 +16,15 @@ const fmt = (n: number | null | undefined) => (n === null || n === undefined ? "
 export function ChartFigure({
   title,
   summary,
+  chartNote,
   chart,
   printChart,
   table,
 }: {
   title: string;
   summary: string;
+  /** Explains marks drawn only in the chart, so it hides in table view. */
+  chartNote?: string;
   chart: ReactNode;
   /** A fixed-width copy for printing, since a resizing chart doesn't resize for the page. */
   printChart: ReactNode;
@@ -36,7 +39,10 @@ export function ChartFigure({
           <h3 id={headingId} className="font-semibold">
             {title}
           </h3>
-          <figcaption className="text-sm text-muted-foreground">{summary}</figcaption>
+          <figcaption className="text-sm text-muted-foreground">
+            {summary}
+            {chartNote && !asTable ? ` ${chartNote}` : null}
+          </figcaption>
         </div>
         <Button
           variant="outline"
@@ -128,7 +134,8 @@ export function ScoreChart({ rows, label }: { rows: ScoreRow[]; label: string })
   return (
     <ChartFigure
       title={`Score by ${label}`}
-      summary={`Average score out of 5 for each ${label}${hasTargets ? ". The gold line marks the target." : "."}`}
+      summary={`Average score out of 5 for each ${label}.`}
+      chartNote={hasTargets ? "The gold line marks the target." : undefined}
       chart={
         <ChartContainer config={scoreConfig} className="aspect-auto w-full" style={{ height }}>
           {chart()}
@@ -193,7 +200,16 @@ const distConfig = Object.fromEntries(
 
 const pct = (n: number, total: number) => (total ? Math.round((n / total) * 100) : 0);
 
-export function DistributionChart({ rows, label }: { rows: DistributionRow[]; label: string }) {
+export function DistributionChart({
+  rows,
+  label,
+  responses,
+}: {
+  rows: DistributionRow[];
+  label: string;
+  /** How many people answered, shown beside the bars so small samples are read with care. */
+  responses: number;
+}) {
   const data = rows.map((r) => {
     const total = r.counts.reduce((a, b) => a + b, 0);
     return {
@@ -203,14 +219,19 @@ export function DistributionChart({ rows, label }: { rows: DistributionRow[]; la
   });
   const height = Math.max(160, rows.length * 44 + 40);
   const legend = (
-    <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground" aria-hidden="true">
-      {SCALE.map((s) => (
-        <li key={s.key} className="flex items-center gap-1.5">
-          <span className="inline-block size-3 rounded-sm" style={{ background: s.color }} />
-          {s.label}
-        </li>
-      ))}
-    </ul>
+    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2" aria-hidden="true">
+      <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+        {SCALE.map((s) => (
+          <li key={s.key} className="flex items-center gap-1.5">
+            <span className="inline-block size-3 rounded-sm" style={{ background: s.color }} />
+            {s.label}
+          </li>
+        ))}
+      </ul>
+      <span className="text-xs font-semibold text-foreground tabular-nums" data-testid="distribution-n">
+        n = {responses} people
+      </span>
+    </div>
   );
   const chart = (size?: { width: number; height: number }) => (
     <BarChart
@@ -258,7 +279,9 @@ export function DistributionChart({ rows, label }: { rows: DistributionRow[]; la
   return (
     <ChartFigure
       title="How people answered"
-      summary={`Share of answers at each point on the scale, for each ${label}. "Don't know" answers are left out.`}
+      summary={`Share of answers at each point on the scale, for each ${label}, from ${responses} people. "Don't know" answers are left out.${
+        responses < 20 ? " With this few people, one person's answers move a share by several points, so read small differences with care." : ""
+      }`}
       chart={
         <div className="space-y-3">
           {legend}

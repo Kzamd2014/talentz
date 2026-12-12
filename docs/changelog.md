@@ -3,7 +3,24 @@
 All notable changes to Talentz. Updated on every merge.
 
 ## Unreleased
+### Changed
+- First-time guidance, from a walkthrough as a new practitioner: the dashboard has a "Start here" panel while the sample assessments are there (see a finished report, see readiness move, make your own), and an empty dashboard lists the four steps to a first assessment.
+- Each assessment's Overview opens with a "Next step" card that follows its state: add people, open it, send links, wait for answers (with how many more are needed), read the results, or agree an action plan.
+- "Preview the survey" (Questions tab and the Next step card) shows the survey exactly as people see it; nothing entered there is saved or sent.
+- An assessment can be opened for answers from the People and links tab as well as Overview. An empty people list no longer says everyone has been sent a link.
+- An opened assessment's Questions tab is a plain list of themes, targets and statements instead of a locked form.
+- Results and Readiness each say in one line what they are for, when an assessment has both.
+- The change timeline shows each round with "See readiness" and "Edit label"; the label box and "Remove from change" appear only when editing.
+- Every dashboard page has the same "← Dashboard" link back. "Changes" are now "Change projects".
+- Inside a change project, "Run it again" offers "Start the next round for this change".
+- Gaps to target read the same everywhere (results summary, gap chart, gap table, readiness): a shortfall shows as −0.77, a score above target as +0.15, and an exact match as "On target", so a deficit never looks like a gain. The gap chart key says "Points below target" and the table column is "Gap to target".
+- "How people answered" shows how many people the shares come from (n = 7 people) beside the bars, with a caution when fewer than 20 answered.
+- Chart notes that describe chart marks (the gold target line) hide when the chart is shown as a table.
+- Pages show a calm placeholder of the page's shape while loading instead of a bare "Loading…" line.
+- With an odd number of comment themes, the last one spans the full width instead of leaving a gap.
+
 ### Added
+- Home page, from tester feedback that the site wasn't intuitive: less space above the headline, "Read the project on GitHub" is now a quiet text link (buttons are kept for "Try the demo" and "Sign in"), the sample gap chart has a key (team score, target, points below target), and a "How it works" strip under the hero shows the three steps: private survey links, gaps and comment themes, an action plan for leaders.
 - README: live demo link, what's new in version 2 so far (colleagues, activity record, changes, change readiness and the sample change, results frozen at close), and a clearer note that sign-in needs the six email (SMTP) settings, and the new AI choices.
 - ChatGPT (OpenAI), Gemini (Google) and DeepSeek are now named choices in AI settings. Pick one and paste your organization's key; the address is filled in and the model is optional (blank uses a current default: gpt-6.2-sol, gemini-3.8-flash, deepseek-flash). Each choice links to where to create a key. "Other OpenAI-compatible service" still takes any address and model. OpenAI and Gemini answers follow a strict JSON schema. The same privacy rules apply: nothing is sent under 5 responses, and comments are stripped of names and contact details first.
 - Adoption tracking (V2 task 8, issue #50): an "Adoption" button on each change opens its adoption measures (for example "People using the new system", with a unit and an optional target). Add a value for a date, or paste date,value lines straight from a spreadsheet (a header line is skipped, "1,200" and "80%" are understood, and if any line is wrong nothing is saved and the bad lines are listed by number). Each measure shows a plain sentence on where it stands against its target, a trend chart with the target as a dashed line and the change's readiness rounds marked, and a table of the values. Edit or remove a measure from its own page. Labels and pasted lines with email addresses are refused. After saving or deleting, keyboard focus moves to the page heading (also on the stakeholder map). The sample change in the sample data and demo now has two adoption measures with monthly values, and its readiness rounds are dated Sep 15 and Nov 16, 2026.
@@ -18,6 +35,7 @@ All notable changes to Talentz. Updated on every merge.
 - Claude Code setup for contributors (docs/claude-code.md): checks that run lint, type check and tests before Claude finishes; a guard that blocks secrets in commits, pushes to main and destructive SQL on hosted databases; Playwright, Neon (read-only) and Vercel MCP servers; recommended plugins; anonymity, accessibility and docs subagents; a Claude GitHub Action for `@claude` mentions and pull request reviews; and draft weekly and nightly routines (docs/claude-routines.md). No change to the app.
 
 ### Fixed
+- A stray vertical scrollbar on the assessment tab bar.
 - The "Save as PDF" button now shows a clear white outline when reached by keyboard on the dark report header (results and readiness pages).
 - "Try the demo" showed a server error when pressed a second time (or after returning to the home page during a demo). It now takes you back to your demo; other start-up failures show a message instead of an error page.
 - The AI settings refuse an API address that points to this machine or a private network (loopback, private ranges, cloud metadata, `.local` and `.internal` names), so a signed-in user can't make the server call internal hosts. `AI_ALLOW_HTTP_BASE_URL=on` still allows them for tests and local models.
