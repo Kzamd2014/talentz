@@ -4,6 +4,7 @@ All notable changes to Talentz. Updated on every merge.
 
 ## Unreleased
 ### Changed
+- Photos on the home and sign-in pages (AI-generated, no real people, MIT like the code; see `src/assets/photos/README.md`). Never on survey pages or the printed report.
 - Signature look: the results page opens with a report cover that states the headline in one sentence (responses, overall score, change since the last round, what met target and the largest gap) next to an overall score dial; a new gap chart (score dot, target ring, gap line) leads the gap analysis; a new home page with a headline, the gap chart and room for a team photo. The headline sentence uses only figures the report already shows, so the 5-response floor still applies.
 - New look: an evergreen and brass theme on a pale green-grey page, a dark header with the Talentz mark, serif headings (Source Serif 4) and an easy-to-read body font (Atkinson Hyperlegible Next), chart colours to match, larger answer buttons and a progress bar on the survey, and a lock note on the anonymity promise. No changes to how anything works; printed reports stay white. New dependencies: `@fontsource-variable/source-serif-4` and `@fontsource-variable/atkinson-hyperlegible-next` (fonts under the SIL Open Font License).
 - Sample data now uses the bundled engagement pulse (replacing placeholder questions).

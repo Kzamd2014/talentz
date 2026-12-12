@@ -4,10 +4,8 @@ import { Suspense } from "react";
 import { Button } from "@/components/ui/button";
 import { BrandMark } from "@/components/brand";
 import { GapChart } from "@/components/report/gap-chart";
-
-/** Set once the team photo is added to public/images. */
-const HOME_PHOTO: string | null = null;
-const HOME_PHOTO_ALT = "";
+import Image from "next/image";
+import teamWorkshop from "@/assets/photos/team-workshop.webp";
 import { isDemo } from "@/lib/demo";
 import { DemoButton } from "./demo/demo-button";
 
@@ -62,11 +60,13 @@ export default function Home() {
 function HeroPicture() {
   return (
     <div className="relative pb-10 lg:pb-0">
-      <div
-        className="aspect-[5/4] w-full rounded-2xl bg-secondary bg-cover bg-center"
-        style={HOME_PHOTO ? { backgroundImage: `url(${HOME_PHOTO})` } : undefined}
-        role={HOME_PHOTO ? "img" : undefined}
-        aria-label={HOME_PHOTO ? HOME_PHOTO_ALT : undefined}
+      <Image
+        src={teamWorkshop}
+        alt="Five colleagues around a meeting table, one pointing at a printed chart while the others listen."
+        priority
+        placeholder="blur"
+        sizes="(min-width: 1024px) 560px, 100vw"
+        className="aspect-[5/4] w-full rounded-2xl object-cover"
       />
       <div className="absolute bottom-0 left-4 w-[min(22rem,calc(100%-2rem))] rounded-xl border bg-card p-5 shadow-[0_12px_30px_-12px_rgb(23_48_45/0.3)] lg:-bottom-8 lg:-left-6">
         <p className="mb-2 font-serif font-semibold">Gap to target</p>
