@@ -24,7 +24,7 @@ export async function createAssessmentAction(
   const templateId = source === "blank" ? null : source;
   const id = await createAssessment(getDb(), practitioner.orgId, templateId, name);
   if (!id) return { error: "That template isn't available. Choose another." };
-  redirect(`/dashboard/assessments/${id}`);
+  redirect(`/dashboard/assessments/${id}/questions`);
 }
 
 export type SaveState = { ok?: boolean; errors?: string[]; savedAt?: string };

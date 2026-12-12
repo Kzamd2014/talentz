@@ -8,6 +8,7 @@ All notable changes to Talentz. Updated on every merge.
 - Spec and plan: V1 AI supports Claude and any OpenAI-compatible provider (e.g. DeepSeek).
 
 ### Added
+- Invites and private links: add people by pasting or CSV (with bad rows and duplicates reported), email links or copy them once, open and close an assessment, optional close date, reminders to people who haven't answered (count only), response counts on the dashboard, and the respondent link page with invalid, closed and already-answered messages (plan task 5).
 - Bundled templates (CC BY 4.0): Leadership competencies (24 statements) and Engagement pulse (12 statements). Assessment builder: create from a template or blank, edit names, descriptions, targets, statements, open questions, order and the "Don't know" option, and save as a draft (plan task 4).
 - Practitioner sign-in with emailed links (Better Auth + SMTP), first-time organization setup, sign-out, and a dashboard that only shows the practitioner's own organization (plan task 3).
 - Local stack: `docker compose up` runs the app, Postgres and Mailpit, applying database migrations automatically (plan task 2).

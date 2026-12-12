@@ -1,0 +1,176 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { getDb } from "@/db";
+import { requirePractitioner } from "@/lib/auth/session";
+import { changeAssessmentStatus, setCloseDate, type StatusChange } from "@/lib/data/assessments";
+import {
+  addInvites,
+  issueFirstLinks,
+  issueReminderLinks,
+  removeUnsentInvite,
+  type IssueResult,
+} from "@/lib/data/invites";
+import { sendEmail, surveyEmail } from "@/lib/email";
+import { parsePeople, type RowProblem } from "@/lib/invites/parse";
+import { surveyUrl } from "@/lib/invites/token";
+
+const MAX_CSV_BYTES = 1_000_000;
+const paths = (id: string) => {
+  revalidatePath(`/dashboard/assessments/${id}`);
+  revalidatePath(`/dashboard/assessments/${id}/people`);
+};
+
+export type AddPeopleState = {
+  ok?: boolean;
+  error?: string;
+  added?: number;
+  invalid?: RowProblem[];
+  duplicates?: RowProblem[];
+  alreadyInvited?: string[];
+  tooMany?: boolean;
+};
+
+/** Add people from the paste box and/or an uploaded CSV file. */
+export async function addPeopleAction(
+  assessmentId: string,
+  _previous: AddPeopleState,
+  formData: FormData,
+): Promise<AddPeopleState> {
+  const practitioner = await requirePractitioner();
+  const pasted = String(formData.get("pasted") ?? "");
+  const file = formData.get("csv");
+  let text = pasted;
+  if (file instanceof File && file.size > 0) {
+    if (file.size > MAX_CSV_BYTES) return { error: "That file is too big. Use a CSV under 1 MB." };
+    text = `${pasted}\n${await file.text()}`;
+  }
+  if (!text.trim()) return { error: "Paste some email addresses or choose a CSV file." };
+
+  const parsed = parsePeople(text);
+  const result = await addInvites(getDb(), practitioner.orgId, assessmentId, parsed.people);
+  if (!result.ok) {
+    return { error: result.reason === "closed" ? "This assessment is closed. Reopen it to add people." : "This assessment no longer exists." };
+  }
+  paths(assessmentId);
+  return {
+    ok: true,
+    added: result.added,
+    invalid: parsed.invalid,
+    duplicates: parsed.duplicates,
+    alreadyInvited: result.alreadyInvited,
+    tooMany: parsed.tooMany,
+  };
+}
+
+export async function removePersonAction(assessmentId: string, inviteId: string) {
+  const practitioner = await requirePractitioner();
+  await removeUnsentInvite(getDb(), practitioner.orgId, assessmentId, inviteId);
+  paths(assessmentId);
+}
+
+export type SendState = {
+  error?: string;
+  sent?: number;
+  failed?: number;
+  /** Only for "copy links": the links, shown once. */
+  links?: { email: string; url: string }[];
+  reminder?: boolean;
+};
+
+function issueError(result: Extract<IssueResult, { ok: false }>): SendState {
+  return {
+    error:
+      result.reason === "not-open"
+        ? "Open the assessment first. Links can only be sent while it is open."
+        : "This assessment no longer exists.",
+  };
+}
+
+async function emailLinks(
+  result: Extract<IssueResult, { ok: true }>,
+  orgName: string,
+  reminder: boolean,
+  timeZone: string,
+) {
+  let sent = 0;
+  let failed = 0;
+  for (const link of result.links) {
+    try {
+      await sendEmail(
+        surveyEmail({
+          to: link.email,
+          url: surveyUrl(link.token),
+          orgName,
+          assessmentName: result.assessmentName,
+          closeAt: result.closeAt,
+          reminder,
+          timeZone,
+        }),
+      );
+      sent++;
+    } catch (error) {
+      console.error("Could not send survey email", error);
+      failed++;
+    }
+  }
+  return { sent, failed };
+}
+
+/** Email private links to everyone who hasn't had one yet. */
+export async function sendInvitationsAction(assessmentId: string, timeZone: string): Promise<SendState> {
+  const practitioner = await requirePractitioner();
+  const result = await issueFirstLinks(getDb(), practitioner.orgId, assessmentId);
+  if (!result.ok) return issueError(result);
+  const outcome = await emailLinks(result, practitioner.orgName, false, timeZone);
+  paths(assessmentId);
+  return outcome;
+}
+
+/** Make private links for everyone who hasn't had one yet, to send yourself. Shown once. */
+export async function copyLinksAction(assessmentId: string): Promise<SendState> {
+  const practitioner = await requirePractitioner();
+  const result = await issueFirstLinks(getDb(), practitioner.orgId, assessmentId);
+  if (!result.ok) return issueError(result);
+  paths(assessmentId);
+  return { links: result.links.map((l) => ({ email: l.email, url: surveyUrl(l.token) })) };
+}
+
+/** Remind everyone who hasn't answered. Reports how many, never who. */
+export async function sendRemindersAction(assessmentId: string, timeZone: string): Promise<SendState> {
+  const practitioner = await requirePractitioner();
+  const result = await issueReminderLinks(getDb(), practitioner.orgId, assessmentId);
+  if (!result.ok) return issueError(result);
+  const outcome = await emailLinks(result, practitioner.orgName, true, timeZone);
+  paths(assessmentId);
+  return { ...outcome, reminder: true };
+}
+
+export type StatusState = { error?: string };
+
+export async function changeStatusAction(assessmentId: string, change: StatusChange): Promise<StatusState> {
+  const practitioner = await requirePractitioner();
+  const result = await changeAssessmentStatus(getDb(), practitioner.orgId, assessmentId, change);
+  paths(assessmentId);
+  revalidatePath(`/dashboard/assessments/${assessmentId}/questions`);
+  revalidatePath("/dashboard");
+  if (result === "no-questions") return { error: "Add at least one question before opening." };
+  if (result === "not-allowed") return { error: "That can't be done right now. Reload the page." };
+  if (result === "not-found") return { error: "This assessment no longer exists." };
+  return {};
+}
+
+/** Set the close date. The browser sends the exact moment (end of the chosen day, its time zone). */
+export async function setCloseDateAction(assessmentId: string, isoOrEmpty: string): Promise<StatusState> {
+  const practitioner = await requirePractitioner();
+  let closeAt: Date | null = null;
+  if (isoOrEmpty) {
+    closeAt = new Date(isoOrEmpty);
+    if (Number.isNaN(closeAt.getTime())) return { error: "That date doesn't look right." };
+    if (closeAt <= new Date()) return { error: "Choose a close date in the future." };
+  }
+  await setCloseDate(getDb(), practitioner.orgId, assessmentId, closeAt);
+  paths(assessmentId);
+  return {};
+}
+

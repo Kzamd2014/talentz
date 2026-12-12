@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import type { AssessmentDraft, DraftCompetency } from "@/lib/builder/draft";
-import { saveDraftAction, type SaveState } from "../actions";
+import { saveDraftAction, type SaveState } from "../../actions";
 
 const TARGETS = [1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5];
 
@@ -74,7 +74,7 @@ export function Builder({
         />
         <p className="text-sm text-muted-foreground">
           {readOnly
-            ? "This assessment is no longer a draft, so its questions can't be changed."
+            ? "This assessment has been opened, so its questions can't be changed. That keeps everyone's answers comparable."
             : `Draft${templateName ? `, started from the ${templateName} template. Changes here don't change the template.` : "."} Every statement is answered on a 1 to 5 scale.`}
         </p>
       </div>

@@ -1,0 +1,152 @@
+/**
+ * People invited to an assessment, and their private links.
+ *
+ * Anonymity rules kept here:
+ * - Only a hash of each link's token is stored. Tokens exist only in the
+ *   emails or the one-time list of links shown to the practitioner.
+ * - Nothing returned to the practitioner says whether a particular person has
+ *   answered: listInvites has no "used" field, and reminders report a count only.
+ */
+import { and, asc, count, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
+import type { Db } from "@/db";
+import { assessment, invite, response } from "@/db/schema";
+import type { ParsedPerson } from "@/lib/invites/parse";
+import { hashToken, newToken } from "@/lib/invites/token";
+
+async function ownedAssessment(db: Db, orgId: string, assessmentId: string) {
+  const [row] = await db
+    .select({ id: assessment.id, status: assessment.status, name: assessment.name, closeAt: assessment.closeAt })
+    .from(assessment)
+    .where(and(eq(assessment.orgId, orgId), eq(assessment.id, assessmentId)));
+  return row ?? null;
+}
+
+export type AddResult =
+  | { ok: false; reason: "not-found" | "closed" }
+  | { ok: true; added: number; alreadyInvited: string[] };
+
+/** Add people. Emails already invited to this assessment are skipped and reported. */
+export async function addInvites(
+  db: Db,
+  orgId: string,
+  assessmentId: string,
+  people: ParsedPerson[],
+): Promise<AddResult> {
+  const a = await ownedAssessment(db, orgId, assessmentId);
+  if (!a) return { ok: false, reason: "not-found" };
+  if (a.status === "closed") return { ok: false, reason: "closed" };
+  if (people.length === 0) return { ok: true, added: 0, alreadyInvited: [] };
+
+  const existing = new Set(
+    (
+      await db
+        .select({ email: invite.email })
+        .from(invite)
+        .where(and(eq(invite.assessmentId, assessmentId), inArray(invite.email, people.map((p) => p.email))))
+    ).map((r) => r.email),
+  );
+  const fresh = people.filter((p) => !existing.has(p.email));
+  if (fresh.length) {
+    // Each invite starts with the hash of a token nobody ever sees; a real
+    // link is issued when the invitation is sent.
+    await db.insert(invite).values(
+      fresh.map((p) => ({
+        assessmentId,
+        email: p.email,
+        groupTag: p.group,
+        tokenHash: hashToken(newToken()),
+      })),
+    );
+  }
+  return { ok: true, added: fresh.length, alreadyInvited: people.filter((p) => existing.has(p.email)).map((p) => p.email) };
+}
+
+/** The invite list as the practitioner sees it: no answered/not-answered status. */
+export async function listInvites(db: Db, orgId: string, assessmentId: string) {
+  const a = await ownedAssessment(db, orgId, assessmentId);
+  if (!a) return null;
+  return db
+    .select({ id: invite.id, email: invite.email, group: invite.groupTag, sent: isNotNull(invite.sentAt).mapWith(Boolean) })
+    .from(invite)
+    .where(eq(invite.assessmentId, assessmentId))
+    .orderBy(asc(invite.email));
+}
+
+/** Remove someone who hasn't been sent a link yet. Returns false otherwise. */
+export async function removeUnsentInvite(db: Db, orgId: string, assessmentId: string, inviteId: string) {
+  const a = await ownedAssessment(db, orgId, assessmentId);
+  if (!a) return false;
+  const removed = await db
+    .delete(invite)
+    .where(and(eq(invite.id, inviteId), eq(invite.assessmentId, assessmentId), isNull(invite.sentAt)))
+    .returning({ id: invite.id });
+  return removed.length > 0;
+}
+
+export type IssuedLink = { email: string; token: string };
+
+export type IssueResult =
+  | { ok: false; reason: "not-found" | "not-open" }
+  | { ok: true; assessmentName: string; closeAt: Date | null; links: IssuedLink[] };
+
+/**
+ * Issue private links to everyone who hasn't been sent one yet, and mark
+ * them sent. The tokens are returned once, for emailing or copying.
+ */
+export async function issueFirstLinks(db: Db, orgId: string, assessmentId: string): Promise<IssueResult> {
+  return issueLinks(db, orgId, assessmentId, isNull(invite.sentAt));
+}
+
+/**
+ * Issue fresh links to everyone who was sent one but hasn't answered, for a
+ * reminder. Their old links stop working; saved progress is kept, because it
+ * belongs to the invite, not the link. Callers must only report a count.
+ */
+export async function issueReminderLinks(db: Db, orgId: string, assessmentId: string): Promise<IssueResult> {
+  return issueLinks(db, orgId, assessmentId, and(isNotNull(invite.sentAt), eq(invite.used, false))!);
+}
+
+async function issueLinks(
+  db: Db,
+  orgId: string,
+  assessmentId: string,
+  which: ReturnType<typeof isNull>,
+): Promise<IssueResult> {
+  return db.transaction(async (tx) => {
+    const [a] = await tx
+      .select({ status: assessment.status, name: assessment.name, closeAt: assessment.closeAt })
+      .from(assessment)
+      .where(and(eq(assessment.orgId, orgId), eq(assessment.id, assessmentId)))
+      .for("update");
+    if (!a) return { ok: false, reason: "not-found" } as const;
+    if (a.status !== "open" || (a.closeAt && a.closeAt <= new Date())) return { ok: false, reason: "not-open" } as const;
+
+    const targets = await tx
+      .select({ id: invite.id, email: invite.email })
+      .from(invite)
+      .where(and(eq(invite.assessmentId, assessmentId), which));
+
+    const links: IssuedLink[] = [];
+    for (const t of targets) {
+      const token = newToken();
+      await tx
+        .update(invite)
+        .set({ tokenHash: hashToken(token), sentAt: sql`coalesce(${invite.sentAt}, now())` })
+        .where(eq(invite.id, t.id));
+      links.push({ email: t.email, token });
+    }
+    return { ok: true, assessmentName: a.name, closeAt: a.closeAt, links } as const;
+  });
+}
+
+/** Counts for the dashboard. Never which people have answered. */
+export async function getInviteCounts(db: Db, orgId: string, assessmentId: string) {
+  const a = await ownedAssessment(db, orgId, assessmentId);
+  if (!a) return null;
+  const [invited] = await db
+    .select({ total: count(), sent: count(invite.sentAt) })
+    .from(invite)
+    .where(eq(invite.assessmentId, assessmentId));
+  const [responses] = await db.select({ total: count() }).from(response).where(eq(response.assessmentId, assessmentId));
+  return { invited: invited.total, sent: invited.sent, responses: responses.total };
+}

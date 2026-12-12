@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { signInEmail } from "./email";
+import { signInEmail, surveyEmail } from "./email";
 
 describe("signInEmail", () => {
   const url = "http://localhost:3000/api/auth/magic-link/verify?token=abc&callbackURL=%2Fdashboard";
@@ -15,5 +15,34 @@ describe("signInEmail", () => {
   it("escapes the link in HTML", () => {
     const email = signInEmail("kim@example.com", 'http://x/"><script>', 15);
     expect(email.html).not.toContain("<script>");
+  });
+});
+
+describe("surveyEmail", () => {
+  const base = {
+    to: "kim@example.com",
+    url: "http://localhost:3000/s/abc",
+    orgName: "Acme <Health>",
+    assessmentName: "Team pulse",
+    closeAt: new Date("2027-03-05T23:59:00Z"),
+  };
+
+  it("contains the private link, the close date and the privacy promise", () => {
+    const email = surveyEmail({ ...base, reminder: false });
+    expect(email.subject).toBe("Acme <Health> would like your views");
+    expect(email.text).toContain(base.url);
+    expect(email.text).toContain("Friday, March 5");
+    const chicago = surveyEmail({ ...base, reminder: false, closeAt: new Date("2027-03-06T05:59:00Z"), timeZone: "America/Chicago" });
+    expect(chicago.text).toContain("Friday, March 5");
+    expect(email.text).toContain("at least 5 people");
+    expect(email.html).toContain("Acme &lt;Health&gt;");
+    expect(email.html).not.toContain("<Health>");
+  });
+
+  it("says when it is a reminder", () => {
+    const email = surveyEmail({ ...base, closeAt: null, reminder: true });
+    expect(email.subject).toMatch(/^Reminder:/);
+    expect(email.text).toContain("replaces any earlier link");
+    expect(email.text).not.toContain("closes on");
   });
 });

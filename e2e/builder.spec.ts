@@ -8,7 +8,7 @@ test("create an assessment from the leadership template, edit it and save", asyn
   await page.getByRole("radio", { name: /Leadership competencies/ }).check();
   await page.getByLabel("Assessment name").fill("Leadership check, spring");
   await page.getByRole("button", { name: "Create draft" }).click();
-  await expect(page).toHaveURL(/\/dashboard\/assessments\/[0-9a-f-]+$/);
+  await expect(page).toHaveURL(/\/dashboard\/assessments\/[0-9a-f-]+\/questions$/);
 
   const names = page.locator('input[id^="c-"][id$="-name"]');
   await expect(names).toHaveCount(6);
@@ -67,7 +67,7 @@ test("the builder works with the keyboard alone", async ({ page }) => {
   await page.keyboard.press("Tab");
   await page.keyboard.type("Keyboard only");
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/\/dashboard\/assessments\/[0-9a-f-]+$/);
+  await expect(page).toHaveURL(/\/dashboard\/assessments\/[0-9a-f-]+\/questions$/);
 
   // Tab to "Add competency or theme" and press Enter.
   const tabTo = async (name: string) => {
