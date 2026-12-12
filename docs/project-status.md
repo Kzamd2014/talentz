@@ -26,9 +26,11 @@ Phase 3: Build V1. All four stages done (foundation, collect responses, results 
 - Plan task 15 (issue #16): accessibility and security pass (Dec 12, 2026). Talentz 1.0.0 released on GitHub (Dec 12, 2026).
 - Visual design: evergreen and brass theme approved by Kelly and applied to every page (Dec 12, 2026).
 - Leadership competency set: Claude's original draft approved by Kelly (Dec 12, 2026).
+- Claude Code setup for contributors: hooks, deny rules, MCP servers, plugins, subagents, GitHub Action and draft routines (docs/claude-code.md) (Dec 12, 2026).
 - Decision: AI supports Claude and any OpenAI-compatible provider (e.g. DeepSeek), org's own key (Dec 11, 2026).
 
 ## Next
+- Kelly: the one-time Claude Code steps in docs/claude-code.md (trust the folder, install 3 plugins, sign in to Neon and Vercel, run /install-github-app).
 - Kelly: try the Deploy button on a fresh Vercel account, have a colleague follow the README setup guide, and run a first-time practitioner walkthrough.
 - Validate with real OD practitioners.
 
