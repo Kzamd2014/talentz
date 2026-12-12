@@ -233,6 +233,23 @@ export const template = pgTable("template", {
   createdAt: createdAt(),
 });
 
+/**
+ * A change: one initiative (a new system, a restructure, a new way of
+ * working) that groups the assessments run for it. Holds nothing about
+ * respondents.
+ */
+export const change = pgTable("change", {
+  id: id(),
+  orgId: uuid("org_id")
+    .notNull()
+    .references(() => organization.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  description: text("description"),
+  startDate: date("start_date").notNull(),
+  goLiveDate: date("go_live_date"),
+  createdAt: createdAt(),
+});
+
 export const assessment = pgTable("assessment", {
   id: id(),
   orgId: uuid("org_id")
@@ -250,6 +267,10 @@ export const assessment = pgTable("assessment", {
     { onDelete: "set null" },
   ),
   closeAt: timestamp("close_at", { withTimezone: true }),
+  // The change this assessment belongs to, if any, and its place in it
+  // (for example "Baseline" or "After go-live").
+  changeId: uuid("change_id").references(() => change.id, { onDelete: "set null" }),
+  roundLabel: text("round_label"),
   // Results are frozen when the assessment closes (or its close date passes),
   // so a report already shown can't change. Reopening clears both. The
   // snapshot is exactly what getResults returned, floor already applied.

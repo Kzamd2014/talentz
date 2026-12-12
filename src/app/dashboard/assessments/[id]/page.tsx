@@ -5,6 +5,7 @@ import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
 import { getAssessment, isAcceptingAnswers } from "@/lib/data/assessments";
 import { getInviteCounts } from "@/lib/data/invites";
+import { getAssessmentChange } from "@/lib/data/changes";
 import { isUuid } from "@/lib/ids";
 import Link from "next/link";
 import { RerunButton } from "./rerun-button";
@@ -27,7 +28,10 @@ async function Overview({ params }: { params: Promise<{ id: string }> }) {
   const db = getDb();
   const a = await getAssessment(db, practitioner.orgId, id);
   if (!a) notFound();
-  const counts = (await getInviteCounts(db, practitioner.orgId, id))!;
+  const [counts, inChange] = await Promise.all([
+    getInviteCounts(db, practitioner.orgId, id).then((c) => c!),
+    getAssessmentChange(db, practitioner.orgId, id),
+  ]);
   const accepting = isAcceptingAnswers(a);
   const pastCloseDate = a.status === "open" && !accepting;
 
@@ -47,6 +51,14 @@ async function Overview({ params }: { params: Promise<{ id: string }> }) {
                 </Link>
               </>
             ) : null}
+          </p>
+        ) : null}
+        {inChange ? (
+          <p className="text-sm text-muted-foreground" data-testid="change-link">
+            {inChange.roundLabel ? `${inChange.roundLabel} for the change ` : "Part of the change "}
+            <Link href={`/dashboard/changes/${inChange.id}`} className="underline underline-offset-4">
+              {inChange.name}
+            </Link>
           </p>
         ) : null}
       </div>

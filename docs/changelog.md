@@ -4,6 +4,7 @@ All notable changes to Talentz. Updated on every merge.
 
 ## Unreleased
 ### Added
+- Changes (V2 task 4): group the assessments for one initiative (a new system, a restructure) under a change with a start and go-live date, label them (Baseline, Mid-point, After go-live) and see them on one timeline. Create new assessments for a change or add existing ones; a new round stays in its change. A Changes section on the dashboard.
 - Activity record (V2 task 3): Settings lists the last 100 things colleagues did (created, opened, sent links or reminders for, closed, reopened or reran an assessment; invited, removed or promoted colleagues; changed AI settings), with who and when. It never records anything about respondents.
 - Colleagues (V2 task 2): owners invite colleagues by email from Settings with a single-use link that works for 7 days; colleagues join as members and see the same assessments. Owners can remove colleagues (who lose access straight away) and make others owners; only owners can invite, remove or change AI settings. Each person belongs to one organization, and the invite says so plainly when someone already has one. Existing practitioners become owners of their organizations. Off in the demo.
 - Results are frozen when an assessment closes (or its close date passes), so a report already shown can't change; the report says when they were frozen, and reopening is the only way to change them (V2 task 1).

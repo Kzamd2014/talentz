@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as activity from "@/lib/data/activity";
 import * as builder from "@/lib/data/builder";
+import * as changes from "@/lib/data/changes";
 import { DB, expectRedirect, form, ID, mockedFns, signIn, signOut } from "@/test/actions";
 import { createAssessmentAction, saveDraftAction } from "./actions";
 
@@ -9,6 +10,7 @@ vi.mock("next/navigation", async () => (await import("@/test/actions")).navigati
 vi.mock("@/db", async () => (await import("@/test/actions")).dbMock);
 vi.mock("@/lib/auth/session", async () => (await import("@/test/actions")).sessionMock);
 vi.mock("@/lib/data/activity", () => ({ recordActivity: vi.fn() }));
+vi.mock("@/lib/data/changes", () => ({ attachAssessment: vi.fn() }));
 vi.mock("@/lib/data/builder", () => ({ createAssessment: vi.fn(), saveDraft: vi.fn() }));
 
 const createAssessment = vi.mocked(builder.createAssessment);
@@ -42,6 +44,18 @@ describe("assessment builder actions", () => {
     );
     expect(createAssessment).toHaveBeenCalledWith(DB, "org-a", null, "Ops pulse");
     expect(activity.recordActivity).toHaveBeenCalledWith(DB, expect.objectContaining({ orgId: "org-a", userId: "user-a" }), "assessment_created", { assessmentId: ID });
+  });
+
+  it("can create a draft for a change, with a label", async () => {
+    createAssessment.mockResolvedValue(ID);
+    const changeId = "1f0c2a52-6a7e-4d2c-9c39-3b8c1e1f0a33";
+    await expectRedirect(
+      createAssessmentAction({}, form({ name: "Ops", source: "blank", change: changeId, roundLabel: "Baseline" })),
+      `/dashboard/assessments/${ID}/questions`,
+    );
+    expect(changes.attachAssessment).toHaveBeenCalledWith(DB, "org-a", changeId, ID, "Baseline");
+    expect(await createAssessmentAction({}, form({ name: "Ops", source: "blank", change: "nope" }))).toEqual({ error: "That change no longer exists." });
+    expect(createAssessment).toHaveBeenCalledTimes(1);
   });
 
   it("check the name and template before creating", async () => {

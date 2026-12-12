@@ -3,11 +3,13 @@ import { Suspense } from "react";
 import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
 import { listTemplates } from "@/lib/data/builder";
+import { getChange } from "@/lib/data/changes";
+import { isUuid } from "@/lib/ids";
 import { NewAssessmentForm } from "./new-assessment-form";
 
 export const metadata: Metadata = { title: "New assessment · Talentz" };
 
-export default function NewAssessmentPage() {
+export default function NewAssessmentPage({ searchParams }: PageProps<"/dashboard/assessments/new">) {
   return (
     <div className="max-w-2xl space-y-6">
       <div className="space-y-1">
@@ -17,14 +19,19 @@ export default function NewAssessmentPage() {
         </p>
       </div>
       <Suspense fallback={<p className="text-sm text-muted-foreground">Loading templates…</p>}>
-        <TemplateChooser />
+        <TemplateChooser searchParams={searchParams} />
       </Suspense>
     </div>
   );
 }
 
-async function TemplateChooser() {
+async function TemplateChooser({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const practitioner = await requirePractitioner();
-  const templates = await listTemplates(getDb(), practitioner.orgId);
-  return <NewAssessmentForm templates={templates} />;
+  const { change: changeParam } = await searchParams;
+  const changeId = typeof changeParam === "string" && isUuid(changeParam) ? changeParam : null;
+  const [templates, change] = await Promise.all([
+    listTemplates(getDb(), practitioner.orgId),
+    changeId ? getChange(getDb(), practitioner.orgId, changeId) : null,
+  ]);
+  return <NewAssessmentForm templates={templates} change={change ? { id: change.id, name: change.name } : null} />;
 }

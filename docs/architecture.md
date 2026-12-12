@@ -26,6 +26,7 @@ Postgres stores all data, accessed through Drizzle ORM. Email goes out over plai
 Defined in `src/db/schema.ts` (Drizzle); migrations in `drizzle/`. All ids are random UUIDs.
 - **organization**: id, name, ai_provider (anthropic | openai-compatible), ai_base_url, ai_model, ai_key_encrypted, created_at
 - **user / session / account / verification**: Better Auth tables. `user.organization_id` links a practitioner to their one organization and `user.organization_role` is `owner` or `member`. Sign-in link tokens are stored hashed in `verification`.
+- **change**: one initiative (name, description, start date, optional go-live date). `assessment.change_id` (optional) and `assessment.round_label` (for example Baseline, Mid-point, After go-live) place assessments in it. Nothing about respondents is stored on a change.
 - **activity**: who did what in the organization (actor email, action, the assessment's name or the colleague's email, time). Never a respondent, survey invite email or answer.
 - **colleague_invite**: an owner's invitation for a colleague (email, token hash, role, who invited, expiry, accepted yes/no). Never linked to respondents, invites or answers.
 - **template**: id, org_id (null for bundled), key (bundled only), name, description, kind (competency | pulse), license, content (JSON: competencies with rating statements and suggested actions, plus open questions)
@@ -97,6 +98,10 @@ Deleting an organization deletes everything under it.
 - "Save as PDF" on the results page opens the browser's print dialog; there is no server-side PDF rendering.
 - Print styles (`print:` classes and `@media print` in `src/app/globals.css`) hide the dashboard header, tabs and buttons, keep cards, figures and table rows from splitting across pages, and print colors exactly. The organization and assessment name head the first page.
 - Charts resize with the screen, which doesn't happen for the printed page, so each chart also renders a fixed 600px copy that shows only in print (fits A4 and Letter with 15mm margins).
+
+## Changes
+- `src/lib/data/changes.ts`: create, edit and delete a change; attach, label and detach assessments. Every query checks the organization for the change and for each assessment it touches. Deleting a change leaves its assessments on their own. A rerun of an assessment in a change joins the same change.
+- `/dashboard/changes/[id]` shows a timeline: the start date, each assessment (label, status, response count, the same count the dashboard shows) and the go-live date, in date order. The dashboard lists changes under its own heading, and an assessment's overview links to its change.
 
 ## Reruns and comparison
 - "Start round N" on the overview of an open or closed assessment (`createRerun` in `src/lib/data/reruns.ts`) copies its sections, statements, open questions and targets into a new draft with `round + 1` and `parent_assessment_id` set. People, links, answers, close date and plan are not copied.
