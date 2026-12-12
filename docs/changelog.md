@@ -4,6 +4,10 @@ All notable changes to Talentz. Updated on every merge.
 
 ## Unreleased
 ### Fixed
+- "Try the demo" showed a server error when pressed a second time (or after returning to the home page during a demo). It now takes you back to your demo; other start-up failures show a message instead of an error page.
+
+## Unreleased
+### Fixed
 - The AI settings refuse an API address that points to this machine or a private network (loopback, private ranges, cloud metadata, `.local` and `.internal` names), so a signed-in user can't make the server call internal hosts. `AI_ALLOW_HTTP_BASE_URL=on` still allows them for tests and local models.
 
 ## 1.0.0 (2026-12-12)
