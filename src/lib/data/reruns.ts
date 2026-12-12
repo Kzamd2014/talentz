@@ -30,6 +30,8 @@ export async function createRerun(db: Db, orgId: string, sourceId: string): Prom
         status: "draft",
         round: source.round + 1,
         parentAssessmentId: source.id,
+        // A new round of an assessment in a change belongs to the same change.
+        changeId: source.changeId,
       })
       .returning({ id: assessment.id });
 

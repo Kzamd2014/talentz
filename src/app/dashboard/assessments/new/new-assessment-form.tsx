@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
+import { ROUND_LABELS } from "@/lib/changes/validate";
 import { createAssessmentAction, type CreateState } from "../actions";
 
 type TemplateOption = {
@@ -14,7 +15,13 @@ type TemplateOption = {
   license: string | null;
 };
 
-export function NewAssessmentForm({ templates }: { templates: TemplateOption[] }) {
+export function NewAssessmentForm({
+  templates,
+  change,
+}: {
+  templates: TemplateOption[];
+  change?: { id: string; name: string } | null;
+}) {
   const [state, formAction, pending] = useActionState<CreateState, FormData>(createAssessmentAction, {});
   const [source, setSource] = useState(templates[0]?.id ?? "blank");
   const options = [
@@ -62,6 +69,23 @@ export function NewAssessmentForm({ templates }: { templates: TemplateOption[] }
           aria-describedby={state.error ? "create-error" : undefined}
         />
       </div>
+
+      {change ? (
+        <div className="space-y-2">
+          <input type="hidden" name="change" value={change.id} />
+          <Label htmlFor="round-label">Label in &ldquo;{change.name}&rdquo; (optional)</Label>
+          <Input id="round-label" name="roundLabel" list="new-round-labels" placeholder="Baseline" maxLength={60} aria-describedby="round-label-help" />
+          <datalist id="new-round-labels">
+            {ROUND_LABELS.map((l) => (
+              <option key={l} value={l} />
+            ))}
+          </datalist>
+          <p id="round-label-help" className="text-xs text-muted-foreground">
+            This assessment will be part of the change {change.name}. A label such as Baseline or After go-live shows where it
+            fits on the timeline.
+          </p>
+        </div>
+      ) : null}
 
       {state.error ? (
         <p id="create-error" role="alert" className="text-sm text-destructive">

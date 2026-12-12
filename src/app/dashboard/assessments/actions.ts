@@ -7,6 +7,8 @@ import { isUuid } from "@/lib/ids";
 import { LIMITS, validateDraft } from "@/lib/builder/draft";
 import { recordActivity } from "@/lib/data/activity";
 import { createAssessment, saveDraft } from "@/lib/data/builder";
+import { attachAssessment } from "@/lib/data/changes";
+import { cleanRoundLabel } from "@/lib/changes/validate";
 
 export type CreateState = { error?: string };
 
@@ -24,9 +26,16 @@ export async function createAssessmentAction(
   if (!source) return { error: "Choose a template, or start blank." };
 
   if (source !== "blank" && !isUuid(source)) return { error: "That template isn't available. Choose another." };
+  // Optional: the change this assessment is for, and its place in it.
+  const changeId = String(formData.get("change") ?? "");
+  const roundLabel = cleanRoundLabel(formData.get("roundLabel"));
+  if (changeId && !isUuid(changeId)) return { error: "That change no longer exists." };
+  if (roundLabel === false) return { error: "Keep the label short (60 characters at most)." };
   const templateId = source === "blank" ? null : source;
   const id = await createAssessment(getDb(), practitioner.orgId, templateId, name);
   if (!id) return { error: "That template isn't available. Choose another." };
+  // If the change was deleted meanwhile, the draft is still made, on its own.
+  if (changeId) await attachAssessment(getDb(), practitioner.orgId, changeId, id, roundLabel);
   await recordActivity(getDb(), practitioner, "assessment_created", { assessmentId: id });
   redirect(`/dashboard/assessments/${id}/questions`);
 }
