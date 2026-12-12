@@ -9,8 +9,8 @@
  * - In-progress answers (`draft_answer`) belong to the invite until submit;
  *   on submit they are copied into a new, unlinked response and deleted.
  *
- * Better Auth's own tables (practitioner accounts and sessions) are added
- * with sign-in in plan task 3.
+ * The `user`, `session`, `account` and `verification` tables belong to
+ * Better Auth (practitioner sign-in). Respondents never get a user row.
  */
 import { sql } from "drizzle-orm";
 import {
@@ -53,6 +53,77 @@ export const organization = pgTable("organization", {
   aiKeyEncrypted: text("ai_key_encrypted"),
   createdAt: createdAt(),
 });
+
+// --- Practitioner accounts (Better Auth) ---------------------------------
+
+export const user = pgTable("user", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  email: text("email").notNull().unique(),
+  emailVerified: boolean("email_verified").notNull().default(false),
+  image: text("image"),
+  // Set on first sign-in, when the practitioner names their organization.
+  organizationId: uuid("organization_id").references(() => organization.id, {
+    onDelete: "set null",
+  }),
+  createdAt: createdAt(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+
+export const session = pgTable("session", {
+  id: text("id").primaryKey(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  token: text("token").notNull().unique(),
+  createdAt: createdAt(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+  ipAddress: text("ip_address"),
+  userAgent: text("user_agent"),
+  userId: text("user_id")
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" }),
+});
+
+export const account = pgTable("account", {
+  id: text("id").primaryKey(),
+  accountId: text("account_id").notNull(),
+  providerId: text("provider_id").notNull(),
+  userId: text("user_id")
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" }),
+  accessToken: text("access_token"),
+  refreshToken: text("refresh_token"),
+  idToken: text("id_token"),
+  accessTokenExpiresAt: timestamp("access_token_expires_at", {
+    withTimezone: true,
+  }),
+  refreshTokenExpiresAt: timestamp("refresh_token_expires_at", {
+    withTimezone: true,
+  }),
+  scope: text("scope"),
+  password: text("password"),
+  createdAt: createdAt(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+
+/** Short-lived values such as sign-in link tokens (stored hashed). */
+export const verification = pgTable("verification", {
+  id: text("id").primaryKey(),
+  identifier: text("identifier").notNull(),
+  value: text("value").notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  createdAt: createdAt(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+
+// --- Assessments ----------------------------------------------------------
 
 /**
  * Template content, copied into an assessment when one is created from it.

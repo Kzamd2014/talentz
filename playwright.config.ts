@@ -7,9 +7,11 @@ const baseURL = `http://localhost:${port}`;
 // Install the browser once with: npx playwright install chromium
 export default defineConfig({
   testDir: "./e2e",
-  fullyParallel: true,
+  fullyParallel: false,
   forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 2 : 0,
+  retries: 0,
+  // Sign-in tests share a rate limit (5 links a minute), so run one at a time.
+  workers: 1,
   reporter: process.env.CI ? "github" : "list",
   use: {
     baseURL,

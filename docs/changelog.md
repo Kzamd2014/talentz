@@ -7,6 +7,7 @@ All notable changes to Talentz. Updated on every merge.
 - Spec and plan: V1 AI supports Claude and any OpenAI-compatible provider (e.g. DeepSeek).
 
 ### Added
+- Practitioner sign-in with emailed links (Better Auth + SMTP), first-time organization setup, sign-out, and a dashboard that only shows the practitioner's own organization (plan task 3).
 - Local stack: `docker compose up` runs the app, Postgres and Mailpit, applying database migrations automatically (plan task 2).
 - Database schema (Drizzle) for organizations, templates, assessments, competencies, items, invites, draft answers, responses, answers and action plans, with the anonymity rules built in. Sample-data seed script.
 - App scaffold: Next.js 16 (App Router, TypeScript), Tailwind CSS 4, shadcn/ui (button, card), ESLint, Vitest, Playwright, and a GitHub Actions check on every pull request (plan task 1).

@@ -39,8 +39,8 @@ See docs/architecture.md. One Next.js app serves the practitioner dashboard, the
 ## Commands
 Needs Node 22 or newer. Run `npm install` first.
 - Dev server (http://localhost:3000): npm run dev
-- Unit and component tests (Vitest): npm test
-- Browser tests (Playwright, needs a build first): npm run build && npm run test:e2e
+- Unit and component tests (Vitest): npm test (database tests run only when DATABASE_URL is set)
+- Browser tests (Playwright, needs a build, the database and Mailpit): docker compose up -d db mailpit, npm run db:migrate, npm run build, then npm run test:e2e with .env loaded
   - First time only: npx playwright install chromium
 - Lint: npm run lint
 - Type check: npm run typecheck (generates Next.js route types first)
@@ -60,4 +60,5 @@ After each feature, update docs/changelog.md, docs/project-status.md, and docs/a
 ## Lessons learned
 - (Add a line here every time Claude makes a mistake.)
 - Next.js here is v16+, newer than most training data. Check node_modules/next/dist/docs/ before using an API (see AGENTS.md).
+- Every dashboard page and server action starts with requirePractitioner() (src/lib/auth/session.ts) and passes its orgId to the src/lib/data/ functions; never take an org id from the browser.
 - Run the type check from a clean checkout (no .next/) before pushing; generated route types hid a CI failure once.
