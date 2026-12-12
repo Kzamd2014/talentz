@@ -63,6 +63,7 @@ export const sampleReadinessRounds = [
     name: "Scheduling readiness: baseline (sample)",
     label: "Baseline",
     status: "closed" as const,
+    createdOn: "2026-09-15",
     scores: {
       "Understanding why": 2.8,
       "Belief in the change": 3.1,
@@ -75,6 +76,7 @@ export const sampleReadinessRounds = [
     name: "Scheduling readiness: mid-point (sample)",
     label: "Mid-point",
     status: "open" as const,
+    createdOn: "2026-11-16",
     scores: {
       "Understanding why": 3.9,
       "Belief in the change": 3.5,
@@ -119,4 +121,30 @@ export const sampleStakeholders = [
   { name: "Finance lead", group: "Finance", influence: 4, support: 3, action: "Share the cost comparison", actionOwner: "Project sponsor" },
   { name: "Shift supervisors", group: "Operations", influence: 3, support: 3, action: "Run a hands-on session before go-live", actionOwner: "Trainer" },
   { name: "IT service desk", group: "IT", influence: 2, support: 5, action: null, actionOwner: null },
+];
+
+/** Adoption measures on the sample change, with monthly values. */
+export const sampleAdoption = [
+  {
+    name: "Teams using the new rota",
+    unit: "%",
+    target: 80,
+    values: [
+      { recordedOn: "2026-09-30", value: 5 },
+      { recordedOn: "2026-10-30", value: 15 },
+      { recordedOn: "2026-11-30", value: 32 },
+      { recordedOn: "2026-12-11", value: 41 },
+    ],
+  },
+  {
+    name: "Shift swaps made in the system",
+    unit: "a week",
+    target: 50,
+    values: [
+      { recordedOn: "2026-09-30", value: 4 },
+      { recordedOn: "2026-10-30", value: 12 },
+      { recordedOn: "2026-11-30", value: 26 },
+      { recordedOn: "2026-12-11", value: 31 },
+    ],
+  },
 ];

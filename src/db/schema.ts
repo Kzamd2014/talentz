@@ -19,6 +19,7 @@ import {
   boolean,
   check,
   date,
+  doublePrecision,
   index,
   integer,
   jsonb,
@@ -293,6 +294,44 @@ export const stakeholderMove = pgTable(
     recordedAt: timestamp("recorded_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("stakeholder_move_stakeholder").on(t.stakeholderId, t.recordedAt)],
+);
+
+/**
+ * A measure of how far a change has been taken up, such as "teams using the
+ * new process". Figures are entered by the practitioner for the whole
+ * organization or a team, never per respondent or per named person.
+ */
+export const adoptionMeasure = pgTable(
+  "adoption_measure",
+  {
+    id: id(),
+    orgId: uuid("org_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    changeId: uuid("change_id")
+      .notNull()
+      .references(() => change.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    /** Shown after each value, such as "%" or "teams". */
+    unit: text("unit"),
+    target: doublePrecision("target"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("adoption_measure_change").on(t.changeId)],
+);
+
+/** One recorded value of a measure. One value per measure per day. */
+export const adoptionValue = pgTable(
+  "adoption_value",
+  {
+    id: id(),
+    measureId: uuid("measure_id")
+      .notNull()
+      .references(() => adoptionMeasure.id, { onDelete: "cascade" }),
+    recordedOn: date("recorded_on").notNull(),
+    value: doublePrecision("value").notNull(),
+  },
+  (t) => [unique("adoption_value_day").on(t.measureId, t.recordedOn)],
 );
 
 export const assessment = pgTable("assessment", {

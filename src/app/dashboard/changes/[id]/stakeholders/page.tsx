@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { FocusOnMount } from "@/components/focus-on-mount";
 import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
 import { getChange } from "@/lib/data/changes";
@@ -72,7 +73,10 @@ async function Stakeholders({
           </Link>{" "}
           / Stakeholders
         </p>
-        <h1 className="text-3xl font-semibold">Stakeholder map: {change.name}</h1>
+        <h1 id="map-heading" tabIndex={-1} className="text-3xl font-semibold outline-none">
+          Stakeholder map: {change.name}
+        </h1>
+        {doneMessage ? <FocusOnMount id="map-heading" /> : null}
         <p className="max-w-2xl text-sm text-muted-foreground" data-testid="stakeholder-privacy">
           Only practitioners in your organization see this map. It is never shown to the people who answer surveys, and it
           is left out of reports unless you choose to include it.
