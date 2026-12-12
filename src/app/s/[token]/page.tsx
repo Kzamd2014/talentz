@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { LockKeyhole } from "lucide-react";
 import { Suspense } from "react";
 import { CenteredCard } from "@/components/centered-card";
 import { getDb } from "@/db";
@@ -48,13 +49,17 @@ async function Survey({ params }: { params: Promise<{ token: string }> }) {
     <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:py-12">
       <header className="mb-8 space-y-3">
         <p className="text-sm text-muted-foreground">{link.orgName} would like your views.</p>
-        <h1 className="text-2xl font-semibold tracking-tight">{link.assessmentName}</h1>
-        <p className="text-sm">
-          For each statement, choose how much you agree. Your answers are combined with everyone else&apos;s. Results
-          are only shown when at least 5 people have answered, and nobody can see which answers are yours.
+        <h1 className="text-3xl font-semibold sm:text-4xl">{link.assessmentName}</h1>
+        <p>For each statement, choose how much you agree.</p>
+        <p className="flex gap-3 rounded-xl bg-secondary px-4 py-3.5 text-sm leading-relaxed">
+          <LockKeyhole aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-primary" />
+          <span>
+            Your answers are combined with everyone else&apos;s. Results are only shown when at least 5 people have
+            answered, and nobody can see which answers are yours.
+          </span>
         </p>
         {hasProgress ? (
-          <p className="rounded-lg bg-muted px-3 py-2 text-sm" data-testid="welcome-back">
+          <p className="rounded-lg border border-brass/40 bg-card px-4 py-2.5 text-sm" data-testid="welcome-back">
             Welcome back. Your earlier answers are filled in below.
           </p>
         ) : null}

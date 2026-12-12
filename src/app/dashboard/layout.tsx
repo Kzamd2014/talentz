@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { Button } from "@/components/ui/button";
+import { Wordmark } from "@/components/brand";
 import { requirePractitioner } from "@/lib/auth/session";
 import { isDemoEmail } from "@/lib/demo";
 import { signOut } from "../sign-in/actions";
@@ -8,17 +8,20 @@ import { signOut } from "../sign-in/actions";
 export default function DashboardLayout({ children }: LayoutProps<"/dashboard">) {
   return (
     <div className="flex flex-1 flex-col">
-      <header className="border-b print:hidden">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-6 py-3">
-          <Link href="/dashboard" className="font-semibold">
-            Talentz
+      <header className="bg-ink text-white print:hidden">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-6 py-3.5">
+          <Link
+            href="/dashboard"
+            className="rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+          >
+            <Wordmark onDark />
           </Link>
           <Suspense fallback={null}>
             <AccountMenu />
           </Suspense>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-5xl flex-1 px-6 py-8 print:max-w-none print:p-0">{children}</main>
+      <main className="mx-auto w-full max-w-5xl flex-1 px-6 py-10 print:max-w-none print:p-0">{children}</main>
     </div>
   );
 }
@@ -26,17 +29,23 @@ export default function DashboardLayout({ children }: LayoutProps<"/dashboard">)
 async function AccountMenu() {
   const practitioner = await requirePractitioner();
   return (
-    <div className="flex items-center gap-4 text-sm">
-      <span className="text-muted-foreground">
+    <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+      <span className="text-[#b9ccc8]">
         {practitioner.orgName} · {isDemoEmail(practitioner.email) ? "Demo visitor" : practitioner.email}
       </span>
-      <Link href="/dashboard/settings" className="underline-offset-4 hover:underline">
+      <Link
+        href="/dashboard/settings"
+        className="rounded-sm underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+      >
         Settings
       </Link>
       <form action={signOut}>
-        <Button type="submit" variant="outline" size="sm">
+        <button
+          type="submit"
+          className="h-8 rounded-md border border-white/30 px-3 font-medium transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+        >
           Sign out
-        </Button>
+        </button>
       </form>
     </div>
   );

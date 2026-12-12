@@ -80,7 +80,7 @@ export function Builder({
       </div>
 
       <section aria-labelledby="sections-heading" className="space-y-4">
-        <h2 id="sections-heading" className="text-lg font-semibold">
+        <h2 id="sections-heading" className="text-xl font-semibold">
           Competencies and themes
         </h2>
 
@@ -92,7 +92,7 @@ export function Builder({
           {draft.competencies.map((c, ci) => {
             const label = c.name || `Section ${ci + 1}`;
             return (
-              <li key={c.id} className="space-y-4 rounded-lg border p-4">
+              <li key={c.id} className="space-y-4 rounded-xl border bg-card p-5 shadow-sm">
                 <fieldset className="space-y-4" disabled={readOnly}>
                   <legend className="sr-only">{label}</legend>
                   <div className="flex flex-wrap items-end gap-3">
@@ -296,7 +296,7 @@ export function Builder({
 
       <section aria-labelledby="comments-heading" className="space-y-4">
         <div className="space-y-1">
-          <h2 id="comments-heading" className="text-lg font-semibold">
+          <h2 id="comments-heading" className="text-xl font-semibold">
             Open questions
           </h2>
           <p className="text-sm text-muted-foreground">People answer these in their own words. Answers are only shown once 5 or more people respond.</p>

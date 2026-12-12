@@ -30,7 +30,7 @@ export function NewAssessmentForm({ templates }: { templates: TemplateOption[] }
           <label
             key={o.value}
             className={cn(
-              "flex cursor-pointer gap-3 rounded-lg border p-4 focus-within:ring-[3px] focus-within:ring-ring/50",
+              "flex cursor-pointer gap-3 rounded-xl border bg-card p-5 shadow-sm focus-within:ring-[3px] focus-within:ring-ring/50",
               source === o.value && "border-primary",
             )}
           >

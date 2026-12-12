@@ -31,9 +31,9 @@ async function Plan({ params }: { params: Promise<{ id: string }> }) {
   if (view.state === "locked") {
     return (
       <div className="space-y-6">
-        <h1 className="text-2xl font-semibold">Action plan</h1>
+        <h1 className="text-3xl font-semibold">Action plan</h1>
         <section className="max-w-xl space-y-2 rounded-xl border bg-card p-6 shadow-sm" data-testid="plan-locked">
-          <h2 className="text-lg font-semibold">The action plan unlocks at {view.needed} responses</h2>
+          <h2 className="text-xl font-semibold">The action plan unlocks at {view.needed} responses</h2>
           <p className="text-sm">
             A draft plan is built from the results, so it appears once at least {view.needed} people have answered. So
             far {view.responses} {view.responses === 1 ? "has" : "have"}.
@@ -46,7 +46,7 @@ async function Plan({ params }: { params: Promise<{ id: string }> }) {
   return (
     <div className="space-y-6">
       <header className="space-y-2">
-        <h1 className="text-2xl font-semibold">Action plan: {view.name}</h1>
+        <h1 className="text-3xl font-semibold">Action plan: {view.name}</h1>
         <p className="max-w-3xl text-sm text-muted-foreground" data-testid="plan-source">
           {view.saved
             ? "Your saved plan. It appears at the end of the report."

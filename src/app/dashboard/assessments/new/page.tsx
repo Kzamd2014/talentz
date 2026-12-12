@@ -11,7 +11,7 @@ export default function NewAssessmentPage() {
   return (
     <div className="max-w-2xl space-y-6">
       <div className="space-y-1">
-        <h1 className="text-2xl font-semibold">New assessment</h1>
+        <h1 className="text-3xl font-semibold">New assessment</h1>
         <p className="text-sm text-muted-foreground">
           Start from a template and adjust it, or build your own. You can change everything before you send it.
         </p>

@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Settings · Talentz" };
 export default function SettingsPage() {
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold">Settings</h1>
+      <h1 className="text-3xl font-semibold">Settings</h1>
       <Suspense fallback={<p className="text-sm text-muted-foreground">Loading…</p>}>
         <AiSettings />
       </Suspense>
@@ -25,7 +25,7 @@ async function AiSettings() {
   return (
     <section aria-labelledby="ai-heading" className="max-w-2xl space-y-4 rounded-xl border bg-card p-6 shadow-sm">
       <div className="space-y-2">
-        <h2 id="ai-heading" className="text-lg font-semibold">
+        <h2 id="ai-heading" className="text-xl font-semibold">
           AI features (optional)
         </h2>
         <p className="text-sm text-muted-foreground">
