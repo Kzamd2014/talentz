@@ -21,10 +21,10 @@ test("group a change's assessments on one timeline", async ({ page }) => {
   await expect(page).toHaveURL(/\/questions$/);
 
   await page.goto("/dashboard");
-  await page.getByRole("link", { name: "New change" }).click();
+  await page.getByRole("link", { name: "New change project" }).click();
   await expectAccessible(page);
   await page.getByLabel("What is changing (optional)").fill("Sales moves to one system.");
-  await page.getByRole("button", { name: "Create change" }).click();
+  await page.getByRole("button", { name: "Create change project" }).click();
   // A refused save keeps what was typed and goes to the first field to fix.
   await expect(page.locator("#change-name-error")).toHaveText("Give the change a name.");
   await expect(page.locator("#change-name")).toBeFocused();
@@ -32,7 +32,7 @@ test("group a change's assessments on one timeline", async ({ page }) => {
   await page.locator("#change-name").fill("New CRM");
   await page.getByLabel("Start date").fill("2027-01-10");
   await page.getByLabel("Go-live date (optional)").fill("2027-04-01");
-  await page.getByRole("button", { name: "Create change" }).click();
+  await page.getByRole("button", { name: "Create change project" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "New CRM" })).toBeVisible();
   await expect(page.getByTestId("change-dates")).toHaveText("Starts Jan 10, 2027 · Goes live Apr 1, 2027");
 
@@ -62,9 +62,11 @@ test("group a change's assessments on one timeline", async ({ page }) => {
   await expect(timeline).toContainText("Mid-pointExisting pulse");
   await expect(timeline.getByRole("listitem").last()).toContainText("Go-live");
   await expectAccessible(page);
-  await expect(page).toHaveTitle("New CRM · Change · Talentz");
+  await expect(page).toHaveTitle("New CRM · Change project · Talentz");
 
   // Take one out again with the keyboard; it stays on the dashboard.
+  await expect(timeline.getByRole("link", { name: "See readiness for CRM baseline" })).toBeVisible();
+  await page.getByRole("button", { name: "Edit label for Existing pulse" }).click();
   await page.getByRole("button", { name: /Remove from change.*Existing pulse/ }).focus();
   await page.keyboard.press("Enter");
   await expect(timeline).not.toContainText("Existing pulse");

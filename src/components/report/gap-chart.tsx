@@ -1,3 +1,4 @@
+import { formatGap } from "@/lib/report/gap";
 import { cn } from "@/lib/utils";
 
 export type GapRow = { name: string; score: number; target: number };
@@ -21,7 +22,7 @@ export function GapChart({
   showAxis?: boolean;
   className?: string;
 }) {
-  const grid = compact ? "grid-cols-[5.5rem_1fr_3rem]" : "grid-cols-[minmax(7rem,11rem)_1fr_3.5rem]";
+  const grid = compact ? "grid-cols-[5.5rem_1fr_3.5rem]" : "grid-cols-[minmax(7rem,11rem)_1fr_4.5rem]";
   return (
     <div aria-hidden="true" className={cn("text-sm", className)}>
       <ul className={cn("space-y-1", compact && "space-y-0.5")}>
@@ -51,7 +52,7 @@ export function GapChart({
                 />
               </span>
               <span className={cn("text-right font-semibold tabular-nums", below ? "text-brass-foreground" : "text-primary")}>
-                {below ? `+${gap.toFixed(2)}` : "met"}
+                {formatGap(gap)}
               </span>
             </li>
           );
@@ -77,7 +78,7 @@ export function GapChart({
             <span className="size-3 rounded-full border-2 border-brass" /> Target
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="h-1 w-4 rounded bg-brass" /> Gap
+            <span className="h-1 w-4 rounded bg-brass" /> Points below target
           </span>
         </div>
       ) : null}

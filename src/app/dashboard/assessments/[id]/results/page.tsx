@@ -7,6 +7,7 @@ import { requirePractitioner } from "@/lib/auth/session";
 import { getAiSettingsView, getAiThemes } from "@/lib/data/ai";
 import { getSavedPlan } from "@/lib/data/plan";
 import { getResults } from "@/lib/data/results";
+import { hasReadinessView } from "@/lib/data/readiness";
 import { type Comparison, getComparison } from "@/lib/data/reruns";
 import { isUuid } from "@/lib/ids";
 import { byLargestGap, type CompetencyScore } from "@/lib/scoring/score";
@@ -20,12 +21,14 @@ import { PrintButton } from "./print-button";
 import { GapChart } from "@/components/report/gap-chart";
 import { ScoreDial } from "@/components/report/score-dial";
 import { reportSummary } from "@/lib/report/summary";
+import { PageSkeleton } from "@/components/page-skeleton";
+import { formatGap } from "@/lib/report/gap";
 
 export const metadata: Metadata = { title: "Results · Talentz" };
 
 export default function ResultsPage({ params }: PageProps<"/dashboard/assessments/[id]/results">) {
   return (
-    <Suspense fallback={<p className="text-sm text-muted-foreground">Loading…</p>}>
+    <Suspense fallback={<PageSkeleton />}>
       <Results params={params} />
     </Suspense>
   );
@@ -68,11 +71,12 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
   }
 
   const { scores, sectionLabel: label, groups } = results;
-  const [plan, comparison, ai, aiThemes] = await Promise.all([
+  const [plan, comparison, ai, aiThemes, readiness] = await Promise.all([
     getSavedPlan(getDb(), practitioner.orgId, id),
     getComparison(getDb(), practitioner.orgId, id),
     getAiSettingsView(getDb(), practitioner.orgId),
     getAiThemes(getDb(), practitioner.orgId, id, results.responses),
+    hasReadinessView(getDb(), practitioner.orgId, id),
   ]);
   const comps = scores.competencies.filter((c) => c.items.length > 0);
   const gaps = byLargestGap(comps);
@@ -90,6 +94,12 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
 
   return (
     <div className="space-y-10">
+      {readiness ? (
+        <p className="-mb-4 text-sm text-muted-foreground print:hidden" data-testid="tab-purpose">
+          The full report: every score, gap, comment theme and group. For where the team stands on the change, and how
+          that moved between rounds, see the Readiness tab.
+        </p>
+      ) : null}
       <header className="print-keep rounded-2xl bg-ink px-6 py-7 text-white sm:px-9 sm:py-9 print:rounded-none print:border-t-4 print:border-brass print:bg-white print:px-0 print:text-foreground">
         <div className="flex flex-wrap items-start justify-between gap-6">
           <div className="max-w-2xl min-w-0 flex-1 space-y-3">
@@ -143,7 +153,7 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
               {gaps[0] ? (
                 <>
                   {gaps[0].name}{" "}
-                  <span className="font-sans text-lg tabular-nums text-brass-foreground">({signed(gaps[0].gap!)})</span>
+                  <span className="font-sans text-lg tabular-nums text-brass-foreground">({formatGap(gaps[0].gap!)})</span>
                 </>
               ) : (
                 <span className="text-base font-normal text-muted-foreground">No targets set</span>
@@ -161,6 +171,7 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
         <DistributionChart
           label={label}
           rows={comps.map((c) => ({ name: c.name, counts: [...c.distribution], dontKnow: c.dontKnow }))}
+          responses={results.responses}
         />
       </section>
 
@@ -173,7 +184,7 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
         {gaps.length ? (
           <>
             <p className="text-sm text-muted-foreground">
-              Gap is the target minus the score, largest first. A positive gap means the score is below target.
+              Gap is how far each score is from its target, largest shortfall first. −0.50 means half a point below target, and +0.50 half a point above it.
             </p>
             <div className="print-keep rounded-xl border bg-card p-5 shadow-sm sm:p-6">
               <GapChart
@@ -195,7 +206,7 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
                       Score
                     </th>
                     <th scope="col" className="px-4 py-2 text-right font-medium">
-                      Gap
+                      Gap to target
                     </th>
                   </tr>
                 </thead>
@@ -207,7 +218,7 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
                       </th>
                       <td className="px-4 py-2 text-right tabular-nums">{fmt(c.target)}</td>
                       <td className="px-4 py-2 text-right tabular-nums">{fmt(c.mean)}</td>
-                      <td className="px-4 py-2 text-right font-medium tabular-nums">{signed(c.gap!)}</td>
+                      <td className="px-4 py-2 text-right font-medium tabular-nums">{formatGap(c.gap!)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -424,7 +435,7 @@ function CommentThemes({
           {aiThemes ? (
             <ul className="grid gap-4 md:grid-cols-2" data-testid="ai-theme-list">
               {aiThemes.map((t) => (
-                <li key={t.name} className="print-keep space-y-3 rounded-xl border bg-card p-4 shadow-sm sm:p-5">
+                <li key={t.name} className="print-keep md:last:odd:col-span-2 space-y-3 rounded-xl border bg-card p-4 shadow-sm sm:p-5">
                   <div className="flex items-baseline justify-between gap-3">
                     <h3 className="font-semibold">{t.name}</h3>
                     <span className="shrink-0 text-sm text-muted-foreground tabular-nums">
@@ -445,7 +456,7 @@ function CommentThemes({
           ) : (
             <ul className="grid gap-4 md:grid-cols-2" data-testid="theme-list">
               {themes.map((t) => (
-                <li key={t.name} className="print-keep space-y-3 rounded-xl border bg-card p-4 shadow-sm sm:p-5">
+                <li key={t.name} className="print-keep md:last:odd:col-span-2 space-y-3 rounded-xl border bg-card p-4 shadow-sm sm:p-5">
                   <div className="flex items-baseline justify-between gap-3">
                     <h3 className="font-semibold">{t.name}</h3>
                     <span className="shrink-0 text-sm text-muted-foreground tabular-nums">

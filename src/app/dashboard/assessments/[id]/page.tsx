@@ -6,16 +6,21 @@ import { requirePractitioner } from "@/lib/auth/session";
 import { getAssessment, isAcceptingAnswers } from "@/lib/data/assessments";
 import { getInviteCounts } from "@/lib/data/invites";
 import { getAssessmentChange } from "@/lib/data/changes";
+import { hasReadinessView } from "@/lib/data/readiness";
+import { nextStep } from "@/lib/guide/next-step";
+import { ANONYMITY_FLOOR } from "@/lib/scoring/score";
+import { NextStepCard } from "./next-step-card";
 import { isUuid } from "@/lib/ids";
 import Link from "next/link";
 import { RerunButton } from "./rerun-button";
 import { StatusControls } from "./status-controls";
+import { PageSkeleton } from "@/components/page-skeleton";
 
 export const metadata: Metadata = { title: "Assessment · Talentz" };
 
 export default function OverviewPage({ params }: PageProps<"/dashboard/assessments/[id]">) {
   return (
-    <Suspense fallback={<p className="text-sm text-muted-foreground">Loading…</p>}>
+    <Suspense fallback={<PageSkeleton />}>
       <Overview params={params} />
     </Suspense>
   );
@@ -28,12 +33,15 @@ async function Overview({ params }: { params: Promise<{ id: string }> }) {
   const db = getDb();
   const a = await getAssessment(db, practitioner.orgId, id);
   if (!a) notFound();
-  const [counts, inChange] = await Promise.all([
+  const [counts, inChange, readiness] = await Promise.all([
     getInviteCounts(db, practitioner.orgId, id).then((c) => c!),
     getAssessmentChange(db, practitioner.orgId, id),
+    hasReadinessView(db, practitioner.orgId, id),
   ]);
   const accepting = isAcceptingAnswers(a);
   const pastCloseDate = a.status === "open" && !accepting;
+  const status = pastCloseDate ? "closed" : a.status;
+  const step = nextStep({ status, ...counts, floor: ANONYMITY_FLOOR, readiness });
 
   return (
     <div className="space-y-8">
@@ -63,6 +71,8 @@ async function Overview({ params }: { params: Promise<{ id: string }> }) {
         ) : null}
       </div>
 
+      <NextStepCard step={step} base={`/dashboard/assessments/${a.id}`} />
+
       <dl className="grid divide-y rounded-xl border bg-card shadow-sm sm:grid-cols-3 sm:divide-x sm:divide-y-0">
         <div className="px-5 py-4 sm:px-6 sm:py-5">
           <dt className="text-sm text-muted-foreground">Responses</dt>
@@ -83,11 +93,11 @@ async function Overview({ params }: { params: Promise<{ id: string }> }) {
 
       <StatusControls
         assessmentId={a.id}
-        status={pastCloseDate ? "closed" : a.status}
+        status={status}
         closeAt={a.closeAt ? a.closeAt.toISOString() : null}
       />
 
-      {a.status !== "draft" ? <RerunButton assessmentId={a.id} round={a.round} /> : null}
+      {a.status !== "draft" ? <RerunButton assessmentId={a.id} round={a.round} changeName={inChange?.name} /> : null}
     </div>
   );
 }

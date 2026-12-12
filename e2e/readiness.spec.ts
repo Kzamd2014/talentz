@@ -53,7 +53,7 @@ test("readiness view for a change, with the floor kept across rounds", async ({ 
   await page.goto("/dashboard/changes/new");
   await page.locator("#change-name").fill("New CRM");
   await page.getByLabel("Start date").fill("2027-01-10");
-  await page.getByRole("button", { name: "Create change" }).click();
+  await page.getByRole("button", { name: "Create change project" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "New CRM" })).toBeVisible();
   const changeUrl = page.url();
   const baseline = await newRound(page, "CRM baseline", "Baseline");

@@ -4,7 +4,16 @@ import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { rerunAction } from "./rerun-actions";
 
-export function RerunButton({ assessmentId, round }: { assessmentId: string; round: number }) {
+export function RerunButton({
+  assessmentId,
+  round,
+  changeName,
+}: {
+  assessmentId: string;
+  round: number;
+  /** The change this assessment belongs to, if any: the new round joins its timeline. */
+  changeName?: string;
+}) {
   const [pending, start] = useTransition();
   const [error, setError] = useState("");
   return (
@@ -13,8 +22,9 @@ export function RerunButton({ assessmentId, round }: { assessmentId: string; rou
         Run it again
       </h2>
       <p className="text-sm text-muted-foreground">
-        Start round {round + 1} with the same questions and targets, to measure change. People, links and answers
-        aren&apos;t copied. Its report will show the change since this round.
+        {changeName
+          ? `Start the next round for ${changeName} with the same questions and targets. It joins the change's timeline, where you can label it (for example "After go-live"). People, links and answers aren't copied.`
+          : `Start round ${round + 1} with the same questions and targets, to measure change. People, links and answers aren't copied. Its report will show the change since this round.`}
       </p>
       <Button
         variant="outline"
@@ -26,7 +36,7 @@ export function RerunButton({ assessmentId, round }: { assessmentId: string; rou
           })
         }
       >
-        {pending ? "Creating…" : `Start round ${round + 1}`}
+        {pending ? "Creating…" : changeName ? "Start the next round for this change" : `Start round ${round + 1}`}
       </Button>
       {error ? (
         <p role="alert" className="text-sm text-destructive">

@@ -33,6 +33,8 @@ Phase 4: Build V2 (change management toolkit, docs/v2-plan.md). V1 1.0.0 release
 - V2 task 3 (issue #45): activity record (Dec 12, 2026).
 - V2 task 4 (issue #46): change projects and timeline (Dec 12, 2026).
 - V2 task 6 (issue #48): readiness view, with unit, database and browser tests; merged as PR 59 (Dec 12, 2026).
+- V2 task 5 (issue #47): change readiness template (wording approved by Kelly) and a sample change with baseline and mid-point rounds in the sample data and demo (Dec 12, 2026).
+- Ease-of-use pass started from a practitioner tester's feedback (Dec 12, 2026): home page fixes Kelly asked for (spacing, quieter GitHub link, chart key, How it works strip).
 - V2 task 5 (issue #47): change readiness template (wording approved by Kelly) and a sample change with baseline and mid-point rounds in the sample data and demo; merged as PR 60 (Dec 12, 2026).
 - V2 task 7 (issue #49): stakeholder map for each change, with unit, database and browser tests (Dec 12, 2026).
 - Decision: AI supports Claude and any OpenAI-compatible provider (e.g. DeepSeek), org's own key (Dec 11, 2026).
@@ -44,6 +46,8 @@ Phase 4: Build V2 (change management toolkit, docs/v2-plan.md). V1 1.0.0 release
 - Change report (#52): keep the stakeholder map out unless turned on, enforced on the server.
 
 ## Where we left off
+A practitioner tester found the site unintuitive (Dec 12, 2026). Kelly's home page, results and data-viz fixes and the ten walkthrough fixes Kelly approved (Start here panel, Next step card, survey preview and smaller ones) are built in PR 61. Next: Kelly shows the demo to the tester again, then stage 3 (#49) resumes.
+AI settings now offer ChatGPT, Gemini and DeepSeek by name, as well as Claude and any other OpenAI-compatible service (Dec 12, 2026). Not yet tried against the live OpenAI and Gemini services (no keys in the build environment); tests use stand-ins.
 V2 task 7 is built and tested (Dec 12, 2026): each change now has a stakeholder map (influence and support grid, a table, each person's last move), and the sample change has 5 stakeholders. When the change report (#52) is built, it must leave the map out unless the practitioner turns it on, checked on the server.
 
 The readiness view and template are merged (PRs 59 and 60). AI settings offer ChatGPT, Gemini and DeepSeek by name but are not yet tried against the live OpenAI and Gemini services (tests use stand-ins).

@@ -1,0 +1,98 @@
+/**
+ * The one thing a practitioner should do next on an assessment, worked out
+ * from its state. Shown at the top of the assessment's Overview so the steps
+ * (questions, people, open, send, results, plan) never have to be guessed.
+ */
+
+export type NextStepInput = {
+  /** draft, open or closed; an open assessment past its close date counts as closed. */
+  status: "draft" | "open" | "closed";
+  invited: number;
+  sent: number;
+  responses: number;
+  /** The anonymity floor: results show from this many responses. */
+  floor: number;
+  /** Whether the assessment has a Readiness view. */
+  readiness: boolean;
+};
+
+export type NextStep = {
+  title: string;
+  text: string;
+  /** Where the main action happens: a tab of this assessment, or "status" for the Status panel on Overview. */
+  action?: { label: string; tab: "questions" | "people" | "results" | "readiness" | "plan" | "status" | "preview" };
+  /** A quieter second option. */
+  secondary?: { label: string; tab: "questions" | "people" | "results" | "readiness" | "plan" | "status" | "preview" };
+};
+
+const people = (n: number) => `${n} ${n === 1 ? "person" : "people"}`;
+
+export function nextStep(s: NextStepInput): NextStep {
+  const unsent = s.invited - s.sent;
+  const unlocked = s.responses >= s.floor;
+  const report = s.readiness
+    ? { label: "See the readiness view", tab: "readiness" as const }
+    : { label: "See the results", tab: "results" as const };
+
+  if (s.status === "draft") {
+    if (s.invited === 0) {
+      return {
+        title: "Add the people you want to ask",
+        text: "Check the questions and targets, preview the survey, then add people by pasting their email addresses or uploading a file. Nobody gets anything until you open the assessment and send links.",
+        action: { label: "Add people", tab: "people" },
+        secondary: { label: "Preview the survey", tab: "preview" },
+      };
+    }
+    return {
+      title: "Open it for answers",
+      text: `${people(s.invited)} ${s.invited === 1 ? "is" : "are"} on the list. When the questions are final, open the assessment, then send the links. Once it is open, the questions can't change.`,
+      action: { label: "Go to Open for answers", tab: "status" },
+      secondary: { label: "Preview the survey", tab: "preview" },
+    };
+  }
+
+  if (s.status === "open") {
+    if (unsent > 0) {
+      return {
+        title: `Send links to ${people(unsent)}`,
+        text: "Email each person their private link, or download the links to send yourself.",
+        action: { label: "Send links", tab: "people" },
+      };
+    }
+    if (s.invited === 0 && s.responses === 0) {
+      return {
+        title: "Add the people you want to ask",
+        text: "The assessment is open, but nobody has a link yet.",
+        action: { label: "Add people", tab: "people" },
+      };
+    }
+    if (!unlocked) {
+      const left = s.floor - s.responses;
+      return {
+        title: `Waiting for answers: ${s.responses} of ${s.floor} needed`,
+        text: `Results show once ${s.floor} people have answered, so nobody's answers can be picked out. ${left} more ${left === 1 ? "is" : "are"} needed. A reminder goes only to people who haven't answered.`,
+        action: s.sent > s.responses ? { label: "Send a reminder", tab: "people" } : undefined,
+      };
+    }
+    return {
+      title: "Read the results",
+      text: `${people(s.responses)} have answered, so the results are ready. They keep updating until you close the assessment, which freezes them for your report.`,
+      action: report,
+      secondary: { label: "Close it when you're done", tab: "status" },
+    };
+  }
+
+  if (!unlocked) {
+    return {
+      title: "Not enough answers for results",
+      text: `Only ${s.responses} of the ${s.floor} answers needed came in. Reopen the assessment and send a reminder to collect more.`,
+      action: { label: "Go to Reopen", tab: "status" },
+    };
+  }
+  return {
+    title: "Agree an action plan and share the report",
+    text: "The results are frozen. Turn the biggest gaps into a short action plan, then save the report as a PDF for your leaders. Run it again later to show what changed.",
+    action: { label: "Open the action plan", tab: "plan" },
+    secondary: report,
+  };
+}
