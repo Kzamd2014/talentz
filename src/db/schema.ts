@@ -133,11 +133,15 @@ export type TemplateContent = {
   competencies: {
     name: string;
     description?: string;
+    /** Target on the 1-5 scale. */
     targetLevel?: number;
-    items: { type: "rating" | "comment"; text: string; allowDontKnow?: boolean }[];
+    /** Rating statements, answered on the 1-5 scale. */
+    items: { text: string; allowDontKnow?: boolean }[];
     /** Suggested actions used when drafting an action plan without AI. */
     suggestions?: string[];
   }[];
+  /** Open questions answered in the respondent's own words. */
+  commentQuestions: string[];
 };
 
 export const template = pgTable("template", {
@@ -146,6 +150,8 @@ export const template = pgTable("template", {
   orgId: uuid("org_id").references(() => organization.id, {
     onDelete: "cascade",
   }),
+  // Stable key for bundled templates (e.g. "engagement-pulse"); null otherwise.
+  key: text("key").unique(),
   name: text("name").notNull(),
   description: text("description"),
   kind: templateKind("kind").notNull(),

@@ -1,0 +1,233 @@
+/**
+ * Creating and editing assessments. Like every data function, each one takes
+ * the practitioner's organization id and only touches that organization's rows.
+ */
+import { randomUUID } from "node:crypto";
+import { and, asc, eq, isNull, or } from "drizzle-orm";
+import type { Db } from "@/db";
+import { assessment, competency, item, template } from "@/db/schema";
+import type { AssessmentDraft } from "@/lib/builder/draft";
+
+/** Templates a practitioner can start from: bundled ones plus their own. */
+export async function listTemplates(db: Db, orgId: string) {
+  return db
+    .select({
+      id: template.id,
+      name: template.name,
+      description: template.description,
+      kind: template.kind,
+      license: template.license,
+    })
+    .from(template)
+    .where(or(isNull(template.orgId), eq(template.orgId, orgId)))
+    .orderBy(asc(template.name));
+}
+
+/**
+ * Create a draft assessment, copying everything from the template (or
+ * starting blank when templateId is null). Returns the new id, or null if
+ * the template isn't available to this organization.
+ */
+export async function createAssessment(
+  db: Db,
+  orgId: string,
+  templateId: string | null,
+  name: string,
+): Promise<string | null> {
+  return db.transaction(async (tx) => {
+    let content = null;
+    if (templateId) {
+      const [t] = await tx
+        .select()
+        .from(template)
+        .where(
+          and(
+            eq(template.id, templateId),
+            or(isNull(template.orgId), eq(template.orgId, orgId)),
+          ),
+        );
+      if (!t) return null;
+      content = t.content;
+    }
+
+    const [created] = await tx
+      .insert(assessment)
+      .values({ orgId, templateId, name, status: "draft" })
+      .returning({ id: assessment.id });
+
+    if (content) {
+      let position = 0;
+      for (const [index, c] of content.competencies.entries()) {
+        const [row] = await tx
+          .insert(competency)
+          .values({
+            assessmentId: created.id,
+            name: c.name,
+            description: c.description ?? null,
+            targetLevel: c.targetLevel === undefined ? null : String(c.targetLevel),
+            position: index,
+          })
+          .returning({ id: competency.id });
+        if (c.items.length) {
+          await tx.insert(item).values(
+            c.items.map((it) => ({
+              assessmentId: created.id,
+              competencyId: row.id,
+              type: "rating" as const,
+              text: it.text,
+              allowDontKnow: it.allowDontKnow ?? true,
+              position: position++,
+            })),
+          );
+        }
+      }
+      if (content.commentQuestions.length) {
+        await tx.insert(item).values(
+          content.commentQuestions.map((text) => ({
+            assessmentId: created.id,
+            type: "comment" as const,
+            text,
+            allowDontKnow: false,
+            position: position++,
+          })),
+        );
+      }
+    }
+    return created.id;
+  });
+}
+
+export type AssessmentForBuilder = {
+  id: string;
+  status: "draft" | "open" | "closed";
+  templateName: string | null;
+  draft: AssessmentDraft;
+};
+
+/** An assessment in the builder's shape, or null if not in this organization. */
+export async function getAssessmentForBuilder(
+  db: Db,
+  orgId: string,
+  id: string,
+): Promise<AssessmentForBuilder | null> {
+  const [a] = await db
+    .select({
+      id: assessment.id,
+      name: assessment.name,
+      status: assessment.status,
+      templateName: template.name,
+    })
+    .from(assessment)
+    .leftJoin(template, eq(template.id, assessment.templateId))
+    .where(and(eq(assessment.orgId, orgId), eq(assessment.id, id)));
+  if (!a) return null;
+
+  const comps = await db
+    .select()
+    .from(competency)
+    .where(eq(competency.assessmentId, id))
+    .orderBy(asc(competency.position));
+  const items = await db
+    .select()
+    .from(item)
+    .where(eq(item.assessmentId, id))
+    .orderBy(asc(item.position));
+
+  return {
+    id: a.id,
+    status: a.status,
+    templateName: a.templateName,
+    draft: {
+      name: a.name,
+      competencies: comps.map((c) => ({
+        id: c.id,
+        name: c.name,
+        description: c.description ?? "",
+        targetLevel: c.targetLevel === null ? null : Number(c.targetLevel),
+        items: items
+          .filter((i) => i.competencyId === c.id && i.type === "rating")
+          .map((i) => ({ id: i.id, text: i.text, allowDontKnow: i.allowDontKnow })),
+      })),
+      commentQuestions: items
+        .filter((i) => i.type === "comment")
+        .map((i) => ({ id: i.id, text: i.text })),
+    },
+  };
+}
+
+export type SaveResult = "saved" | "not-found" | "not-draft";
+
+/**
+ * Replace a draft assessment's name, sections and questions with a validated
+ * draft. Only drafts can be edited: once responses come in, questions are fixed.
+ */
+export async function saveDraft(
+  db: Db,
+  orgId: string,
+  id: string,
+  draft: AssessmentDraft,
+): Promise<SaveResult> {
+  return db.transaction(async (tx) => {
+    const [a] = await tx
+      .select({ status: assessment.status })
+      .from(assessment)
+      .where(and(eq(assessment.orgId, orgId), eq(assessment.id, id)))
+      .for("update");
+    if (!a) return "not-found";
+    if (a.status !== "draft") return "not-draft";
+
+    await tx.update(assessment).set({ name: draft.name }).where(eq(assessment.id, id));
+    // Drafts have no answers yet, so sections and questions are simply replaced.
+    // Ids from the browser are only reused when they already belong to this
+    // assessment; anything else gets a fresh id.
+    const ownCompetencyIds = new Set(
+      (await tx.select({ id: competency.id }).from(competency).where(eq(competency.assessmentId, id))).map((r) => r.id),
+    );
+    const ownItemIds = new Set(
+      (await tx.select({ id: item.id }).from(item).where(eq(item.assessmentId, id))).map((r) => r.id),
+    );
+    await tx.delete(item).where(eq(item.assessmentId, id));
+    await tx.delete(competency).where(eq(competency.assessmentId, id));
+
+    const keep = (candidate: string, own: Set<string>) => (own.has(candidate) ? candidate : randomUUID());
+
+    let position = 0;
+    for (const [index, c] of draft.competencies.entries()) {
+      const competencyId = keep(c.id, ownCompetencyIds);
+      await tx.insert(competency).values({
+        id: competencyId,
+        assessmentId: id,
+        name: c.name,
+        description: c.description || null,
+        targetLevel: c.targetLevel === null ? null : String(c.targetLevel),
+        position: index,
+      });
+      if (c.items.length) {
+        await tx.insert(item).values(
+          c.items.map((it) => ({
+            id: keep(it.id, ownItemIds),
+            assessmentId: id,
+            competencyId,
+            type: "rating" as const,
+            text: it.text,
+            allowDontKnow: it.allowDontKnow,
+            position: position++,
+          })),
+        );
+      }
+    }
+    if (draft.commentQuestions.length) {
+      await tx.insert(item).values(
+        draft.commentQuestions.map((q) => ({
+          id: keep(q.id, ownItemIds),
+          assessmentId: id,
+          type: "comment" as const,
+          text: q.text,
+          allowDontKnow: false,
+          position: position++,
+        })),
+      );
+    }
+    return "saved";
+  });
+}

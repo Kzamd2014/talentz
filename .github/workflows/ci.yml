@@ -27,6 +27,7 @@ jobs:
       SMTP_SECURE: "false"
       EMAIL_FROM: Talentz <no-reply@talentz.local>
       MAILPIT_URL: http://localhost:8025
+      AUTH_RATE_LIMIT: "off"
     services:
       postgres:
         image: postgres:17-alpine

@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
 import { Suspense } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getDb } from "@/db";
@@ -12,7 +14,12 @@ const STATUS_LABEL = { draft: "Draft", open: "Collecting responses", closed: "Cl
 export default function DashboardPage() {
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold">Assessments</h1>
+      <div className="flex items-center justify-between gap-4">
+        <h1 className="text-2xl font-semibold">Assessments</h1>
+        <Button asChild>
+          <Link href="/dashboard/assessments/new">New assessment</Link>
+        </Button>
+      </div>
       <Suspense fallback={<p className="text-sm text-muted-foreground">Loading…</p>}>
         <AssessmentList />
       </Suspense>
@@ -31,7 +38,7 @@ async function AssessmentList() {
           <CardTitle>No assessments yet</CardTitle>
         </CardHeader>
         <CardContent className="text-sm text-muted-foreground">
-          Creating an assessment from a template or from scratch is coming next.
+          Create your first assessment from a template, or build your own.
         </CardContent>
       </Card>
     );
@@ -41,7 +48,9 @@ async function AssessmentList() {
     <ul className="divide-y rounded-lg border">
       {assessments.map((a) => (
         <li key={a.id} className="flex items-center justify-between px-4 py-3">
-          <span className="font-medium">{a.name}</span>
+          <Link href={`/dashboard/assessments/${a.id}`} className="font-medium underline-offset-4 hover:underline">
+            {a.name}
+          </Link>
           <span className="text-sm text-muted-foreground">
             {STATUS_LABEL[a.status]}
             {a.round > 1 ? ` · Round ${a.round}` : ""}

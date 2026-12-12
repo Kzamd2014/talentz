@@ -1,0 +1,48 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { getDb } from "@/db";
+import { requirePractitioner } from "@/lib/auth/session";
+import { LIMITS, validateDraft } from "@/lib/builder/draft";
+import { createAssessment, saveDraft } from "@/lib/data/builder";
+
+export type CreateState = { error?: string };
+
+/** Start a new draft assessment from a template, or blank. */
+export async function createAssessmentAction(
+  _previous: CreateState,
+  formData: FormData,
+): Promise<CreateState> {
+  const practitioner = await requirePractitioner();
+  const name = String(formData.get("name") ?? "").trim().replace(/\s+/g, " ");
+  const source = String(formData.get("source") ?? "");
+
+  if (!name) return { error: "Give the assessment a name." };
+  if (name.length > LIMITS.name) return { error: `Keep the name under ${LIMITS.name} characters.` };
+  if (!source) return { error: "Choose a template, or start blank." };
+
+  const templateId = source === "blank" ? null : source;
+  const id = await createAssessment(getDb(), practitioner.orgId, templateId, name);
+  if (!id) return { error: "That template isn't available. Choose another." };
+  redirect(`/dashboard/assessments/${id}`);
+}
+
+export type SaveState = { ok?: boolean; errors?: string[]; savedAt?: string };
+
+/** Save the builder's draft. The draft arrives as JSON and is fully re-checked here. */
+export async function saveDraftAction(id: string, json: string): Promise<SaveState> {
+  const practitioner = await requirePractitioner();
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(json);
+  } catch {
+    return { errors: ["Something went wrong. Reload the page and try again."] };
+  }
+  const result = validateDraft(parsed);
+  if (!result.ok) return { errors: result.errors };
+
+  const saved = await saveDraft(getDb(), practitioner.orgId, id, result.draft);
+  if (saved === "not-found") return { errors: ["This assessment no longer exists."] };
+  if (saved === "not-draft") return { errors: ["This assessment is no longer a draft, so its questions can't change."] };
+  return { ok: true, savedAt: new Date().toISOString() };
+}

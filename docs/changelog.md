@@ -4,9 +4,11 @@ All notable changes to Talentz. Updated on every merge.
 
 ## Unreleased
 ### Changed
+- Sample data now uses the bundled engagement pulse (replacing placeholder questions).
 - Spec and plan: V1 AI supports Claude and any OpenAI-compatible provider (e.g. DeepSeek).
 
 ### Added
+- Bundled templates (CC BY 4.0): Leadership competencies (24 statements) and Engagement pulse (12 statements). Assessment builder: create from a template or blank, edit names, descriptions, targets, statements, open questions, order and the "Don't know" option, and save as a draft (plan task 4).
 - Practitioner sign-in with emailed links (Better Auth + SMTP), first-time organization setup, sign-out, and a dashboard that only shows the practitioner's own organization (plan task 3).
 - Local stack: `docker compose up` runs the app, Postgres and Mailpit, applying database migrations automatically (plan task 2).
 - Database schema (Drizzle) for organizations, templates, assessments, competencies, items, invites, draft answers, responses, answers and action plans, with the anonymity rules built in. Sample-data seed script.
