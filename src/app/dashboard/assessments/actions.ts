@@ -5,6 +5,7 @@ import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
 import { isUuid } from "@/lib/ids";
 import { LIMITS, validateDraft } from "@/lib/builder/draft";
+import { recordActivity } from "@/lib/data/activity";
 import { createAssessment, saveDraft } from "@/lib/data/builder";
 
 export type CreateState = { error?: string };
@@ -26,6 +27,7 @@ export async function createAssessmentAction(
   const templateId = source === "blank" ? null : source;
   const id = await createAssessment(getDb(), practitioner.orgId, templateId, name);
   if (!id) return { error: "That template isn't available. Choose another." };
+  await recordActivity(getDb(), practitioner, "assessment_created", { assessmentId: id });
   redirect(`/dashboard/assessments/${id}/questions`);
 }
 

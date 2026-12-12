@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import * as activity from "@/lib/data/activity";
 import * as assessments from "@/lib/data/assessments";
 import * as invites from "@/lib/data/invites";
 import * as demo from "@/lib/demo";
@@ -18,6 +19,7 @@ vi.mock("next/cache", async () => (await import("@/test/actions")).cacheMock);
 vi.mock("next/navigation", async () => (await import("@/test/actions")).navigationMock);
 vi.mock("@/db", async () => (await import("@/test/actions")).dbMock);
 vi.mock("@/lib/auth/session", async () => (await import("@/test/actions")).sessionMock);
+vi.mock("@/lib/data/activity", () => ({ recordActivity: vi.fn() }));
 vi.mock("@/lib/data/assessments", () => ({ changeAssessmentStatus: vi.fn(), setCloseDate: vi.fn() }));
 vi.mock("@/lib/data/invites", () => ({
   addInvites: vi.fn(),
@@ -111,6 +113,9 @@ describe("invite and status actions", () => {
     const result = await sendInvitationsAction(ID, "America/Chicago");
     expect(m.issueFirstLinks).toHaveBeenCalledWith(DB, "org-a", ID);
     expect(result).toEqual({ sent: 1, failed: 1 });
+    // The record says links were sent for the assessment, never to whom.
+    expect(activity.recordActivity).toHaveBeenCalledWith(DB, expect.objectContaining({ orgId: "org-a" }), "invitations_sent", { assessmentId: ID });
+    expect(JSON.stringify(vi.mocked(activity.recordActivity).mock.calls)).not.toContain("acme.test");
     expect(m.sendEmail).toHaveBeenCalledWith(expect.objectContaining({ to: "a@acme.test", url: "https://talentz.test/s/tok-a", orgName: "Org A", timeZone: "America/Chicago" }));
   });
 
@@ -149,8 +154,10 @@ describe("invite and status actions", () => {
     m.changeStatus.mockResolvedValue("ok");
     expect(await changeStatusAction(ID, "close")).toEqual({});
     expect(m.changeStatus).toHaveBeenCalledWith(DB, "org-a", ID, "close");
+    expect(activity.recordActivity).toHaveBeenCalledWith(DB, expect.objectContaining({ orgId: "org-a" }), "assessment_closed", { assessmentId: ID });
     m.changeStatus.mockResolvedValue("no-questions");
     expect((await changeStatusAction(ID, "open")).error).toMatch(/at least one question/);
+    expect(activity.recordActivity).toHaveBeenCalledTimes(1);
     m.changeStatus.mockResolvedValue("not-found");
     expect((await changeStatusAction(ID, "reopen")).error).toMatch(/no longer exists/);
   });

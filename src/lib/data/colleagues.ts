@@ -95,17 +95,17 @@ export async function inviteColleague(db: Db, orgId: string, ownerId: string, ra
   });
 }
 
-/** Withdraw an invite that hasn't been accepted. */
-export async function cancelColleagueInvite(db: Db, orgId: string, ownerId: string, inviteId: string) {
+/** Withdraw an invite that hasn't been accepted. Returns its email, or null. */
+export async function cancelColleagueInvite(db: Db, orgId: string, ownerId: string, inviteId: string): Promise<string | null> {
   return db.transaction(async (tx) => {
-    if (!(await isOwner(tx, orgId, ownerId))) return false;
+    if (!(await isOwner(tx, orgId, ownerId))) return null;
     const deleted = await tx
       .delete(colleagueInvite)
       .where(
         and(eq(colleagueInvite.id, inviteId), eq(colleagueInvite.organizationId, orgId), eq(colleagueInvite.accepted, false)),
       )
-      .returning({ id: colleagueInvite.id });
-    return deleted.length > 0;
+      .returning({ email: colleagueInvite.email });
+    return deleted[0]?.email ?? null;
   });
 }
 
@@ -139,7 +139,7 @@ export async function lookUpColleagueInvite(db: Db, token: string): Promise<Invi
 }
 
 export type AcceptResult =
-  | { ok: true; email: string }
+  | { ok: true; email: string; orgId: string; userId: string }
   | { ok: false; reason: "invalid" | "expired" | "used" | "other-org" };
 
 /**
@@ -166,9 +166,10 @@ export async function acceptColleagueInvite(db: Db, token: string): Promise<Acce
       .for("update");
     if (existing?.orgId && existing.orgId !== invite.organizationId) return { ok: false, reason: "other-org" } as const;
 
+    const userId = existing?.id ?? crypto.randomUUID();
     if (!existing) {
       await tx.insert(user).values({
-        id: crypto.randomUUID(),
+        id: userId,
         name: "",
         email: invite.email,
         organizationId: invite.organizationId,
@@ -181,7 +182,7 @@ export async function acceptColleagueInvite(db: Db, token: string): Promise<Acce
         .where(eq(user.id, existing.id));
     }
     await tx.update(colleagueInvite).set({ accepted: true }).where(eq(colleagueInvite.id, invite.id));
-    return { ok: true, email: invite.email } as const;
+    return { ok: true, email: invite.email, orgId: invite.organizationId, userId } as const;
   });
 }
 

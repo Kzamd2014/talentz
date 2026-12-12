@@ -3,9 +3,11 @@ import { Suspense } from "react";
 import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
 import { getAiSettingsView } from "@/lib/data/ai";
+import { ACTIVITY_LIMIT, ACTIVITY_WORDS, listActivity } from "@/lib/data/activity";
 import { COLLEAGUE_INVITE_DAYS, listColleagues } from "@/lib/data/colleagues";
 import { isDemo } from "@/lib/demo";
 import { AiSettingsForm } from "./ai-settings-form";
+import { LocalTime } from "./local-time";
 import {
   ColleagueChanges,
   COLLEAGUES_HEADING_ID,
@@ -24,6 +26,7 @@ export default function SettingsPage() {
       >
         <Colleagues />
         <AiSettings />
+        <Activity />
       </Suspense>
     </div>
   );
@@ -190,6 +193,60 @@ async function Colleagues() {
           </p>
         )}
       </ColleagueChanges>
+    </section>
+  );
+}
+
+async function Activity() {
+  const practitioner = await requirePractitioner();
+  const entries = await listActivity(getDb(), practitioner.orgId);
+  return (
+    <section aria-labelledby="activity-heading" className="max-w-2xl space-y-4 rounded-xl border bg-card p-6 shadow-sm">
+      <div className="space-y-2">
+        <h2 id="activity-heading" className="text-xl font-semibold">
+          Activity
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          The last {ACTIVITY_LIMIT} things colleagues did here, newest first. It never records anything about the people
+          who answer surveys.
+        </p>
+      </div>
+      {entries.length === 0 ? (
+        <p className="text-sm">Nothing yet.</p>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm" data-testid="activity-table">
+            <caption className="sr-only">Recent activity</caption>
+            <thead>
+              <tr className="border-b text-muted-foreground">
+                <th scope="col" className="py-2 pr-4 font-medium">
+                  Who
+                </th>
+                <th scope="col" className="py-2 pr-4 font-medium">
+                  What
+                </th>
+                <th scope="col" className="py-2 font-medium">
+                  When
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {entries.map((e) => (
+                <tr key={e.id} className="border-b last:border-0">
+                  <td className="py-2 pr-4 align-top break-all">{e.who === practitioner.email ? "You" : e.who}</td>
+                  <td className="py-2 pr-4 align-top">
+                    {ACTIVITY_WORDS[e.action]}
+                    {e.subject ? <span className="font-medium"> {e.subject}</span> : null}
+                  </td>
+                  <td className="py-2 align-top whitespace-nowrap">
+                    <LocalTime iso={e.at.toISOString()} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </section>
   );
 }

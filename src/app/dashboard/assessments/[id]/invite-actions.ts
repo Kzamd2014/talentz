@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
 import { isUuid } from "@/lib/ids";
+import { recordActivity } from "@/lib/data/activity";
 import { changeAssessmentStatus, setCloseDate, type StatusChange } from "@/lib/data/assessments";
 import {
   addInvites,
@@ -133,6 +134,7 @@ export async function sendInvitationsAction(assessmentId: string, timeZone: stri
   const result = await issueFirstLinks(getDb(), practitioner.orgId, assessmentId);
   if (!result.ok) return issueError(result);
   const outcome = await emailLinks(result, practitioner.orgName, false, timeZone);
+  if (outcome.sent > 0) await recordActivity(getDb(), practitioner, "invitations_sent", { assessmentId });
   paths(assessmentId);
   return outcome;
 }
@@ -143,6 +145,7 @@ export async function copyLinksAction(assessmentId: string): Promise<SendState> 
   if (!isUuid(String(assessmentId))) return { error: "This assessment no longer exists." };
   const result = await issueFirstLinks(getDb(), practitioner.orgId, assessmentId);
   if (!result.ok) return issueError(result);
+  if (result.links.length > 0) await recordActivity(getDb(), practitioner, "invitations_sent", { assessmentId });
   paths(assessmentId);
   return { links: result.links.map((l) => ({ email: l.email, url: surveyUrl(l.token) })) };
 }
@@ -155,6 +158,7 @@ export async function sendRemindersAction(assessmentId: string, timeZone: string
   const result = await issueReminderLinks(getDb(), practitioner.orgId, assessmentId);
   if (!result.ok) return issueError(result);
   const outcome = await emailLinks(result, practitioner.orgName, true, timeZone);
+  if (outcome.sent > 0) await recordActivity(getDb(), practitioner, "reminders_sent", { assessmentId });
   paths(assessmentId);
   return { ...outcome, reminder: true };
 }
@@ -165,6 +169,10 @@ export async function changeStatusAction(assessmentId: string, change: StatusCha
   const practitioner = await requirePractitioner();
   if (!isUuid(String(assessmentId))) return { error: "This assessment no longer exists." };
   const result = await changeAssessmentStatus(getDb(), practitioner.orgId, assessmentId, change);
+  if (result === "ok") {
+    const action = ({ open: "assessment_opened", close: "assessment_closed", reopen: "assessment_reopened" } as const)[change];
+    if (action) await recordActivity(getDb(), practitioner, action, { assessmentId });
+  }
   paths(assessmentId);
   revalidatePath(`/dashboard/assessments/${assessmentId}/questions`);
   revalidatePath("/dashboard");

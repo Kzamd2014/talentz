@@ -73,7 +73,7 @@ describe.skipIf(!hasDb)("colleagues (database)", () => {
     expect((await listColleagues(db, orgId)).invites).toEqual([expect.objectContaining({ email: mail("c") })]);
 
     expect(await lookUpColleagueInvite(db, invite.token)).toEqual({ state: "ok", email: mail("c"), orgName: "Org b" });
-    expect(await acceptColleagueInvite(db, invite.token)).toEqual({ ok: true, email: mail("c") });
+    expect(await acceptColleagueInvite(db, invite.token)).toEqual({ ok: true, email: mail("c"), orgId, userId: expect.any(String) });
     expect(await acceptColleagueInvite(db, invite.token)).toEqual({ ok: false, reason: "used" });
     expect(await lookUpColleagueInvite(db, invite.token)).toEqual({ state: "used" });
 
@@ -126,15 +126,15 @@ describe.skipIf(!hasDb)("colleagues (database)", () => {
     const invite = await inviteColleague(db, orgId, owner, mail(`y-${run}`));
     if (!invite.ok) throw new Error(invite.reason);
     const [pending] = (await listColleagues(db, orgId)).invites;
-    expect(await cancelColleagueInvite(db, orgId, member, pending.id)).toBe(false);
+    expect(await cancelColleagueInvite(db, orgId, member, pending.id)).toBeNull();
     // An owner of another organization has no say here.
     const outsider = await newOrg(`out-${run}`);
     expect(await removeColleague(db, orgId, outsider.owner, other)).toBe("not-owner");
     expect(await removeColleague(db, outsider.orgId, outsider.owner, other)).toBe("not-found");
     expect(await makeOwner(db, outsider.orgId, outsider.owner, other)).toBe("not-found");
-    expect(await cancelColleagueInvite(db, outsider.orgId, outsider.owner, pending.id)).toBe(false);
+    expect(await cancelColleagueInvite(db, outsider.orgId, outsider.owner, pending.id)).toBeNull();
 
-    expect(await cancelColleagueInvite(db, orgId, owner, pending.id)).toBe(true);
+    expect(await cancelColleagueInvite(db, orgId, owner, pending.id)).toBe(mail(`y-${run}`));
     expect(await lookUpColleagueInvite(db, invite.token)).toEqual({ state: "invalid" });
   });
 

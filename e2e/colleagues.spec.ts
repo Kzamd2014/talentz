@@ -59,6 +59,19 @@ test("an owner invites a colleague, who joins, shares the assessments, and loses
   await expect(page.getByTestId("colleague-change-status")).toHaveText(`${colleague} was removed.`);
   await expect(page.getByTestId("colleague-list")).not.toContainText(colleague);
   await expect(page.getByRole("heading", { name: "Colleagues" })).toBeFocused();
+
+  // The activity record says who did what, newest first.
+  await page.reload();
+  const activity = page.getByTestId("activity-table");
+  const rows = activity.getByRole("row");
+  const row = (n: number) => rows.nth(n).getByRole("cell");
+  await expect(row(1).nth(0)).toHaveText("You");
+  await expect(row(1).nth(1)).toHaveText(`removed ${colleague}`);
+  await expect(row(2).nth(0)).toHaveText(colleague);
+  await expect(row(2).nth(1)).toHaveText("joined the organization");
+  await expect(row(3).nth(1)).toHaveText(`invited ${colleague}`);
+  await expect(row(4).nth(1)).toHaveText("created Team pulse");
+  await expectAccessible(page);
   await them.goto("/dashboard");
   await expect(them).toHaveURL(/\/sign-in$/);
   await theirs.close();

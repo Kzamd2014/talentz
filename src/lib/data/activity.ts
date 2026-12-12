@@ -1,0 +1,80 @@
+/**
+ * The organization's activity record: which practitioner created, sent,
+ * closed, reran or deleted an assessment, and who changed colleagues or AI
+ * settings. It never records respondents, survey invite emails or answers;
+ * the subject is only ever an assessment's name or a colleague's email.
+ *
+ * Recording is best effort: a failure is logged and never stops the action.
+ */
+import { and, desc, eq } from "drizzle-orm";
+import type { Db } from "@/db";
+import { activity, activityAction, assessment, user } from "@/db/schema";
+
+export type ActivityAction = (typeof activityAction.enumValues)[number];
+export const ACTIVITY_LIMIT = 100;
+
+export type Actor = { orgId: string; userId: string; email: string };
+
+/** What the action was about. Assessment names are read in the actor's organization only. */
+export type ActivitySubject = { assessmentId: string } | { colleagueId: string } | { colleagueEmail: string } | null;
+
+async function subjectText(db: Db, orgId: string, subject: ActivitySubject): Promise<string | null> {
+  if (!subject) return null;
+  if ("assessmentId" in subject) {
+    const [row] = await db
+      .select({ name: assessment.name })
+      .from(assessment)
+      .where(and(eq(assessment.orgId, orgId), eq(assessment.id, subject.assessmentId)));
+    return row?.name ?? null;
+  }
+  if ("colleagueId" in subject) {
+    // Only called after the action checked this colleague is (or was) in the actor's organization.
+    const [row] = await db.select({ email: user.email }).from(user).where(eq(user.id, subject.colleagueId));
+    return row?.email ?? null;
+  }
+  return subject.colleagueEmail;
+}
+
+export async function recordActivity(db: Db, actor: Actor, action: ActivityAction, subject: ActivitySubject = null) {
+  try {
+    await db.insert(activity).values({
+      organizationId: actor.orgId,
+      userId: actor.userId,
+      actorEmail: actor.email,
+      action,
+      subject: await subjectText(db, actor.orgId, subject),
+    });
+  } catch (error) {
+    console.error("Could not record activity", error instanceof Error ? error.message : error);
+  }
+}
+
+export type ActivityEntry = { id: string; who: string; action: ActivityAction; subject: string | null; at: Date };
+
+/** The latest events in the organization, newest first. */
+export async function listActivity(db: Db, orgId: string, limit = ACTIVITY_LIMIT): Promise<ActivityEntry[]> {
+  return db
+    .select({ id: activity.id, who: activity.actorEmail, action: activity.action, subject: activity.subject, at: activity.createdAt })
+    .from(activity)
+    .where(eq(activity.organizationId, orgId))
+    .orderBy(desc(activity.createdAt), desc(activity.id))
+    .limit(Math.min(Math.max(1, limit), ACTIVITY_LIMIT));
+}
+
+/** Plain words for each event, e.g. "closed" + "Spring pulse". */
+export const ACTIVITY_WORDS: Record<ActivityAction, string> = {
+  assessment_created: "created",
+  assessment_opened: "opened",
+  invitations_sent: "sent links for",
+  reminders_sent: "sent reminders for",
+  assessment_closed: "closed",
+  assessment_reopened: "reopened",
+  assessment_rerun: "started a new round of",
+  assessment_deleted: "deleted",
+  colleague_invited: "invited",
+  colleague_invite_withdrawn: "withdrew the invite to",
+  colleague_joined: "joined the organization",
+  colleague_removed: "removed",
+  colleague_made_owner: "gave owner rights to",
+  ai_settings_changed: "changed the AI settings",
+};

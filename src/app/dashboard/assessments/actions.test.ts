@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import * as activity from "@/lib/data/activity";
 import * as builder from "@/lib/data/builder";
 import { DB, expectRedirect, form, ID, mockedFns, signIn, signOut } from "@/test/actions";
 import { createAssessmentAction, saveDraftAction } from "./actions";
@@ -7,6 +8,7 @@ import { createAssessmentAction, saveDraftAction } from "./actions";
 vi.mock("next/navigation", async () => (await import("@/test/actions")).navigationMock);
 vi.mock("@/db", async () => (await import("@/test/actions")).dbMock);
 vi.mock("@/lib/auth/session", async () => (await import("@/test/actions")).sessionMock);
+vi.mock("@/lib/data/activity", () => ({ recordActivity: vi.fn() }));
 vi.mock("@/lib/data/builder", () => ({ createAssessment: vi.fn(), saveDraft: vi.fn() }));
 
 const createAssessment = vi.mocked(builder.createAssessment);
@@ -39,6 +41,7 @@ describe("assessment builder actions", () => {
       `/dashboard/assessments/${ID}/questions`,
     );
     expect(createAssessment).toHaveBeenCalledWith(DB, "org-a", null, "Ops pulse");
+    expect(activity.recordActivity).toHaveBeenCalledWith(DB, expect.objectContaining({ orgId: "org-a", userId: "user-a" }), "assessment_created", { assessmentId: ID });
   });
 
   it("check the name and template before creating", async () => {
