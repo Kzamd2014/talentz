@@ -14,6 +14,7 @@
  */
 import { sql } from "drizzle-orm";
 import {
+  bigint,
   type AnyPgColumn,
   boolean,
   check,
@@ -87,6 +88,17 @@ export const session = pgTable("session", {
   userId: text("user_id")
     .notNull()
     .references(() => user.id, { onDelete: "cascade" }),
+});
+
+/**
+ * Better Auth's sign-in rate limits, kept in the database so they hold
+ * across serverless instances (e.g. on Vercel).
+ */
+export const rateLimit = pgTable("rate_limit", {
+  id: text("id").primaryKey(),
+  key: text("key").notNull().unique(),
+  count: integer("count").notNull(),
+  lastRequest: bigint("last_request", { mode: "number" }).notNull(),
 });
 
 export const account = pgTable("account", {

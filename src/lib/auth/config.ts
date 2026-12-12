@@ -20,11 +20,13 @@ function createAuth() {
         session: schema.session,
         account: schema.account,
         verification: schema.verification,
+        rateLimit: schema.rateLimit,
       },
     }),
     // Sign-in links are limited to 5 requests a minute. Automated browser
     // tests turn this off with AUTH_RATE_LIMIT=off; never do that in production.
-    ...(process.env.AUTH_RATE_LIMIT === "off" ? { rateLimit: { enabled: false } } : {}),
+    // Limits are stored in the database so they also work on serverless hosts.
+    rateLimit: process.env.AUTH_RATE_LIMIT === "off" ? { enabled: false } : { storage: "database" },
     plugins: [
       magicLink({
         expiresIn: SIGN_IN_LINK_MINUTES * 60,

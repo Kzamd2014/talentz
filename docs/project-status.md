@@ -29,7 +29,7 @@ Phase 3: Build V1. Stages 1 to 3 (foundation, collect responses, results and rep
 
 ## Next
 - Kelly: finish the Vercel demo (BETTER_AUTH_SECRET and DEMO_MODE=on set, then check the demo), try the Deploy button on a fresh account, and have a colleague follow the README setup guide.
-- Plan task 15 (issue #16): V1 release check.
+- Plan task 15 (issue #16): V1 release check done in code (Dec 12, 2026); the v1.0 GitHub release and a first-time practitioner walkthrough wait for Kelly.
 
 ## Where we left off
-Task 14 pull request open; merged once checks pass. Its last three checks need Kelly (see Next).
+Task 15 pull request open (accessibility and security pass). After it merges, the v1.0 release is published once Kelly says so.
