@@ -33,10 +33,8 @@ export const engagementPulse: BundledTemplate = {
         description: "People have what they need and can ask for help.",
         targetLevel: 4,
         items: [
-          { text: "I have what I need (tools, information, access) to do my work well." },
-          {
-            text: "I can raise a concern with my manager without worrying about how it will be received.",
-          },
+          { text: "I have the tools, information, and access I need to do my work well." },
+          { text: "My manager responds constructively when I raise a concern." },
           { text: "People on this team help each other when work piles up." },
         ],
         suggestions: [
@@ -49,9 +47,9 @@ export const engagementPulse: BundledTemplate = {
         description: "People are learning and can see a way forward.",
         targetLevel: 3.5,
         items: [
-          { text: "I am learning things in my role that will help my career." },
-          { text: "I get useful feedback on my work often enough to improve." },
-          { text: "I can see a realistic next step for myself here." },
+          { text: "I am learning skills in my role that support my career goals." },
+          { text: "I receive actionable feedback that helps me improve my work." },
+          { text: "I see realistic opportunities to grow my career at this company." },
         ],
         suggestions: [
           "Hold a development conversation with each team member this quarter.",
@@ -64,7 +62,7 @@ export const engagementPulse: BundledTemplate = {
         targetLevel: 3.5,
         items: [
           { text: "My workload is manageable most weeks." },
-          { text: "I can switch off from work outside my working hours." },
+          { text: "My team respects boundaries outside of working hours." },
           { text: "I feel I belong on this team." },
         ],
         suggestions: [
