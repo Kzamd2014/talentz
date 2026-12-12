@@ -6,6 +6,7 @@ Updated at the end of every session.
 Phase 4: Build V2 (change management toolkit, docs/v2-plan.md). V1 1.0.0 released.
 
 ## Done
+- V2 stages 1 and 2 tested with practitioners; Kelly reported it successful (Dec 12, 2026). Usability feedback is handled separately.
 - Phase 1 plan and V1 decisions (Dec 11, 2026).
 - Repo created with starter docs: CLAUDE.md, spec, architecture, changelog, .env.example.
 - Spec open questions settled and V1 build plan merged: docs/v1-plan.md (Dec 11, 2026).
@@ -34,20 +35,21 @@ Phase 4: Build V2 (change management toolkit, docs/v2-plan.md). V1 1.0.0 release
 - V2 task 6 (issue #48): readiness view, with unit, database and browser tests; merged as PR 59 (Dec 12, 2026).
 - V2 task 5 (issue #47): change readiness template (wording approved by Kelly) and a sample change with baseline and mid-point rounds in the sample data and demo (Dec 12, 2026).
 - Ease-of-use pass started from a practitioner tester's feedback (Dec 12, 2026): home page fixes Kelly asked for (spacing, quieter GitHub link, chart key, How it works strip).
+- V2 task 5 (issue #47): change readiness template (wording approved by Kelly) and a sample change with baseline and mid-point rounds in the sample data and demo; merged as PR 60 (Dec 12, 2026).
+- V2 task 7 (issue #49): stakeholder map for each change, with unit, database and browser tests (Dec 12, 2026).
 - Decision: AI supports Claude and any OpenAI-compatible provider (e.g. DeepSeek), org's own key (Dec 11, 2026).
 - ChatGPT, Gemini and DeepSeek as named AI choices that need only a key (Dec 12, 2026).
 
 ## Next
-- Stage 1 ready for Kelly to try: invite a second email as a colleague on a local install.
-- Kelly: Stage 2 is ready to try. Show stages 1 and 2 to two or three OD practitioners (the demo's sample change shows readiness moving between rounds) and note what they'd change before stage 3 starts.
 - Kelly: the one-time Claude Code steps in docs/claude-code.md (trust the folder, install 3 plugins, sign in to Neon and Vercel, run /install-github-app).
 - Kelly: try the Deploy button on a fresh Vercel account, have a colleague follow the README setup guide, and run a first-time practitioner walkthrough.
-- Validate with real OD practitioners.
+- Change report (#52): keep the stakeholder map out unless turned on, enforced on the server.
 
 ## Where we left off
 A practitioner tester found the site unintuitive (Dec 12, 2026). Kelly's home page, results and data-viz fixes and the ten walkthrough fixes Kelly approved (Start here panel, Next step card, survey preview and smaller ones) are built in PR 61. Next: Kelly shows the demo to the tester again, then stage 3 (#49) resumes.
 AI settings now offer ChatGPT, Gemini and DeepSeek by name, as well as Claude and any other OpenAI-compatible service (Dec 12, 2026). Not yet tried against the live OpenAI and Gemini services (no keys in the build environment); tests use stand-ins.
+V2 task 7 is built and tested (Dec 12, 2026): each change now has a stakeholder map (influence and support grid, a table, each person's last move), and the sample change has 5 stakeholders. When the change report (#52) is built, it must leave the map out unless the practitioner turns it on, checked on the server.
 
-V2 task 5 is built and tested (Dec 12, 2026): the Change readiness template is in the builder, and the sample data and demo now include a change with a baseline and a mid-point readiness round. That completes Stage 2, so it is ready for Kelly to show two or three practitioners before stage 3 starts.
+The readiness view and template are merged (PRs 59 and 60). AI settings offer ChatGPT, Gemini and DeepSeek by name but are not yet tried against the live OpenAI and Gemini services (tests use stand-ins).
 
 Version 1.0.0 released (Dec 12, 2026). The public demo works (the Vercel setting must be named DEMO_MODE in capitals).

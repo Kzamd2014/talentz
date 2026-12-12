@@ -251,6 +251,50 @@ export const change = pgTable("change", {
   createdAt: createdAt(),
 });
 
+/**
+ * A person or role the practitioner tracks for a change, placed on an
+ * influence by support grid. Entered by hand and visible only to the
+ * organization's practitioners. Never linked to invites, responses or answers.
+ */
+export const stakeholder = pgTable(
+  "stakeholder",
+  {
+    id: id(),
+    orgId: uuid("org_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    changeId: uuid("change_id")
+      .notNull()
+      .references(() => change.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    group: text("group"),
+    notes: text("notes"),
+    /** 1 (very low) to 5 (very high). */
+    influence: integer("influence").notNull(),
+    /** 1 (resisting) to 5 (championing). */
+    support: integer("support").notNull(),
+    action: text("action"),
+    actionOwner: text("action_owner"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("stakeholder_change").on(t.changeId)],
+);
+
+/** Each place a stakeholder has been put on the grid, so shifts show over time. */
+export const stakeholderMove = pgTable(
+  "stakeholder_move",
+  {
+    id: id(),
+    stakeholderId: uuid("stakeholder_id")
+      .notNull()
+      .references(() => stakeholder.id, { onDelete: "cascade" }),
+    influence: integer("influence").notNull(),
+    support: integer("support").notNull(),
+    recordedAt: timestamp("recorded_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("stakeholder_move_stakeholder").on(t.stakeholderId, t.recordedAt)],
+);
+
 export const assessment = pgTable("assessment", {
   id: id(),
   orgId: uuid("org_id")

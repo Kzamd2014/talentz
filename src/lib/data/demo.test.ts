@@ -9,6 +9,7 @@ import { listAssessments } from "./assessments";
 import { deleteOldDemos, recentDemoCount, setUpDemoOrg } from "./demo";
 import { getSavedPlan } from "./plan";
 import { getReadinessOverTime, hasReadinessView } from "./readiness";
+import { listStakeholders } from "./stakeholders";
 import { getResults } from "./results";
 
 const hasDb = Boolean(process.env.DATABASE_URL);
@@ -75,6 +76,10 @@ describe.skipIf(!hasDb)("demo organizations (database)", () => {
       ["Sales", true],
     ]);
     expect(baseline.state === "ready" && baseline.frozenAt).toBeTruthy();
+    // A stakeholder map by role, with one move.
+    const map = (await listStakeholders(db, orgId, c.id))!;
+    expect(map).toHaveLength(5);
+    expect(map.filter((s) => s.previous)).toEqual([expect.objectContaining({ name: "Head of Operations", support: 4, previous: expect.objectContaining({ support: 3 }) })]);
   });
 
   it("deletes demo visitors and their organizations after a day, and nobody else", async () => {

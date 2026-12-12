@@ -7,6 +7,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { and, asc, eq } from "drizzle-orm";
 import { createAssessment } from "../lib/data/builder";
 import { attachAssessment, createChange } from "../lib/data/changes";
+import { createStakeholder, updateStakeholder } from "../lib/data/stakeholders";
 import { getPlan, savePlan } from "../lib/data/plan";
 import type { Db } from "./index";
 import {
@@ -16,6 +17,7 @@ import {
   invite,
   item,
   response,
+  stakeholderMove,
   template,
 } from "./schema";
 import {
@@ -27,6 +29,7 @@ import {
   sampleReadinessRounds,
   sampleReadinessTemplateKey,
   sampleRespondents,
+  sampleStakeholders,
   sampleTemplateKey,
   typicalScores,
 } from "./sample-data";
@@ -186,6 +189,18 @@ export async function loadSampleChange(
         .update(assessment)
         .set({ status: "closed" })
         .where(eq(assessment.id, assessmentId));
+  }
+
+  // The stakeholder map, with one move a month ago.
+  const monthAgo = new Date(Date.now() - 30 * 86_400_000);
+  for (const { was, ...person } of sampleStakeholders) {
+    const now = { ...person, notes: null };
+    const id = await createStakeholder(db, orgId, changeId, was ? { ...now, ...was } : now);
+    if (!id) throw new Error("Could not add a sample stakeholder.");
+    if (was) {
+      await db.update(stakeholderMove).set({ recordedAt: monthAgo }).where(eq(stakeholderMove.stakeholderId, id));
+      await updateStakeholder(db, orgId, changeId, id, now);
+    }
   }
   return changeId;
 }

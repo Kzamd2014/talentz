@@ -59,9 +59,14 @@ async function Change({ params }: { params: Promise<{ id: string }> }) {
         <BackToDashboard />
         <div className="flex flex-wrap items-start justify-between gap-4">
           <h1 className="text-3xl font-semibold">{change.name}</h1>
-          <Button asChild variant="outline">
-            <Link href={`/dashboard/changes/${id}/edit`}>Edit details</Link>
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button asChild variant="outline">
+              <Link href={`/dashboard/changes/${id}/stakeholders`}>Stakeholder map</Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link href={`/dashboard/changes/${id}/edit`}>Edit details</Link>
+            </Button>
+          </div>
         </div>
         {change.description ? <p className="max-w-2xl whitespace-pre-line">{change.description}</p> : null}
         <p className="text-sm text-muted-foreground" data-testid="change-dates">
