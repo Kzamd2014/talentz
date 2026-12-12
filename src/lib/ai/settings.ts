@@ -49,5 +49,6 @@ export function validateAiSettings(input: AiSettingsInput, hasSavedKey: boolean)
     if (!model) return { ok: false, error: "Enter the model name, for example deepseek-chat." };
     baseUrl = url.toString().replace(/\/+$/, "");
   }
+  // Known providers use their fixed address; a blank model uses the current default.
   return { ok: true, off: false, provider, baseUrl, model, apiKey: apiKey || null };
 }

@@ -4,9 +4,9 @@
  * client, so no test ever calls a real provider.
  */
 import Anthropic from "@anthropic-ai/sdk";
-import { type AiProvider, DEFAULT_ANTHROPIC_MODEL } from "./constants";
+import { type AiProvider, DEFAULT_ANTHROPIC_MODEL, PROVIDER_INFO } from "./constants";
 
-export { type AiProvider, DEFAULT_ANTHROPIC_MODEL, PROVIDERS } from "./constants";
+export { type AiProvider, DEFAULT_ANTHROPIC_MODEL, PROVIDER_INFO, PROVIDERS } from "./constants";
 /** How long one AI request may take before Talentz shows the non-AI result. */
 export const AI_TIMEOUT_MS = 60_000;
 
@@ -58,12 +58,24 @@ export function anthropicClient(apiKey: string, model = DEFAULT_ANTHROPIC_MODEL,
   };
 }
 
-/** Any service with an OpenAI-style chat completions API (DeepSeek, OpenAI, local models...). */
+/**
+ * The fixed API addresses of the providers Talentz knows. They are set here,
+ * never taken from the browser. OpenAI and Gemini both accept a JSON schema
+ * for the answer; DeepSeek only promises JSON.
+ */
+export const PRESET_ENDPOINTS: Record<"openai" | "gemini" | "deepseek", { baseUrl: string; jsonSchema: boolean }> = {
+  openai: { baseUrl: "https://api.openai.com/v1", jsonSchema: true },
+  gemini: { baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai", jsonSchema: true },
+  deepseek: { baseUrl: "https://api.deepseek.com", jsonSchema: false },
+};
+
+/** Any service with an OpenAI-style chat completions API (OpenAI, Gemini, DeepSeek, local models...). */
 export function openAiCompatibleClient(
   baseUrl: string,
   apiKey: string,
   model: string,
   fetcher: typeof fetch = fetch,
+  options: { jsonSchema?: boolean } = {},
 ): AiClient {
   const url = `${baseUrl.replace(/\/+$/, "")}/chat/completions`;
   return {
@@ -77,7 +89,9 @@ export function openAiCompatibleClient(
             { role: "system", content: `${system}\n\nReply with JSON only, following this JSON schema:\n${JSON.stringify(schema)}` },
             { role: "user", content: prompt },
           ],
-          response_format: { type: "json_object" },
+          response_format: options.jsonSchema
+            ? { type: "json_schema", json_schema: { name: "answer", schema, strict: true } }
+            : { type: "json_object" },
         }),
         signal: signal ?? AbortSignal.timeout(AI_TIMEOUT_MS),
       });
@@ -94,7 +108,12 @@ export function clientFor(settings: AiSettings): AiClient {
   if (settings.provider === "anthropic") {
     return anthropicClient(settings.apiKey, settings.model || DEFAULT_ANTHROPIC_MODEL);
   }
-  return openAiCompatibleClient(settings.baseUrl ?? "", settings.apiKey, settings.model ?? "");
+  if (settings.provider === "openai-compatible") {
+    return openAiCompatibleClient(settings.baseUrl ?? "", settings.apiKey, settings.model ?? "");
+  }
+  const preset = PRESET_ENDPOINTS[settings.provider];
+  const model = settings.model || PROVIDER_INFO[settings.provider].defaultModel || "";
+  return openAiCompatibleClient(preset.baseUrl, settings.apiKey, model, fetch, { jsonSchema: preset.jsonSchema });
 }
 
 /** Parse JSON from a model, allowing a ```json fence around it. */

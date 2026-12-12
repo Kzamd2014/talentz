@@ -71,7 +71,7 @@ Any SMTP account works. Some common ones:
 
 ### Optional AI
 
-Talentz works fully without AI. To have AI write comment themes and draft action plans, open **Settings** after signing in and add your organization's own key for Claude or any OpenAI-compatible service (such as DeepSeek). The key is stored encrypted.
+Talentz works fully without AI. To have AI write comment themes and draft action plans, open **Settings** after signing in and pick Claude, ChatGPT, Gemini, DeepSeek or another OpenAI-compatible service, and paste your organization's own API key. The key is stored encrypted.
 
 ### Public demo
 

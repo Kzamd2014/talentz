@@ -35,6 +35,7 @@ Phase 4: Build V2 (change management toolkit, docs/v2-plan.md). V1 1.0.0 release
 - V2 task 5 (issue #47): change readiness template (wording approved by Kelly) and a sample change with baseline and mid-point rounds in the sample data and demo (Dec 12, 2026).
 - Ease-of-use pass started from a practitioner tester's feedback (Dec 12, 2026): home page fixes Kelly asked for (spacing, quieter GitHub link, chart key, How it works strip).
 - Decision: AI supports Claude and any OpenAI-compatible provider (e.g. DeepSeek), org's own key (Dec 11, 2026).
+- ChatGPT, Gemini and DeepSeek as named AI choices that need only a key (Dec 12, 2026).
 
 ## Next
 - Stage 1 ready for Kelly to try: invite a second email as a colleague on a local install.
@@ -45,6 +46,7 @@ Phase 4: Build V2 (change management toolkit, docs/v2-plan.md). V1 1.0.0 release
 
 ## Where we left off
 A practitioner tester found the site unintuitive (Dec 12, 2026). Kelly's home page, results and data-viz fixes and the ten walkthrough fixes Kelly approved (Start here panel, Next step card, survey preview and smaller ones) are built in PR 61. Next: Kelly shows the demo to the tester again, then stage 3 (#49) resumes.
+AI settings now offer ChatGPT, Gemini and DeepSeek by name, as well as Claude and any other OpenAI-compatible service (Dec 12, 2026). Not yet tried against the live OpenAI and Gemini services (no keys in the build environment); tests use stand-ins.
 
 V2 task 5 is built and tested (Dec 12, 2026): the Change readiness template is in the builder, and the sample data and demo now include a change with a baseline and a mid-point readiness round. That completes Stage 2, so it is ready for Kelly to show two or three practitioners before stage 3 starts.
 
