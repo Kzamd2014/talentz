@@ -37,4 +37,22 @@ describe("bundled templates", () => {
     expect(set.content.competencies).toHaveLength(6);
     for (const c of set.content.competencies) expect(c.items).toHaveLength(4);
   });
+
+  it("the change readiness check has Kelly's 19 statements in 5 themes and 2 open questions", () => {
+    const readiness = bundledTemplates.find((t) => t.key === "change-readiness")!;
+    expect(readiness.content.competencies.map((c) => [c.name, c.items.length, c.targetLevel])).toEqual([
+      ["Understanding why", 4, 4],
+      ["Belief in the change", 4, 4],
+      ["Ability and support", 4, 4],
+      ["Leadership backing", 4, 4],
+      ["Capacity", 3, 3.5],
+    ]);
+    const statements = readiness.content.competencies.flatMap((c) => c.items.map((i) => i.text));
+    expect(statements[0]).toBe("I understand why this change is happening.");
+    expect(statements[18]).toBe("My team has the people and tools it needs to make this change work.");
+    expect(readiness.content.commentQuestions).toEqual([
+      "What would help you most to make this change work?",
+      "What worries you about this change, if anything?",
+    ]);
+  });
 });

@@ -31,18 +31,18 @@ Phase 4: Build V2 (change management toolkit, docs/v2-plan.md). V1 1.0.0 release
 - V2 task 2 (issue #44): invite colleagues, owner and member roles (Dec 12, 2026).
 - V2 task 3 (issue #45): activity record (Dec 12, 2026).
 - V2 task 4 (issue #46): change projects and timeline (Dec 12, 2026).
-- V2 task 6 (issue #48): readiness view, with unit, database and browser tests (Dec 12, 2026).
+- V2 task 6 (issue #48): readiness view, with unit, database and browser tests; merged as PR 59 (Dec 12, 2026).
+- V2 task 5 (issue #47): change readiness template (wording approved by Kelly) and a sample change with baseline and mid-point rounds in the sample data and demo (Dec 12, 2026).
 - Decision: AI supports Claude and any OpenAI-compatible provider (e.g. DeepSeek), org's own key (Dec 11, 2026).
 
 ## Next
 - Stage 1 ready for Kelly to try: invite a second email as a colleague on a local install.
-- V2 task 5 (issue #47): readiness template, waiting on Kelly's approval of the wording (draft sent Dec 12). The readiness view already works for assessments in a change.
-- Stage 2 ready to try once the demo's sample change has a baseline and a mid-point readiness round (needs task 5).
+- Kelly: Stage 2 is ready to try. Show stages 1 and 2 to two or three OD practitioners (the demo's sample change shows readiness moving between rounds) and note what they'd change before stage 3 starts.
 - Kelly: the one-time Claude Code steps in docs/claude-code.md (trust the folder, install 3 plugins, sign in to Neon and Vercel, run /install-github-app).
 - Kelly: try the Deploy button on a fresh Vercel account, have a colleague follow the README setup guide, and run a first-time practitioner walkthrough.
 - Validate with real OD practitioners.
 
 ## Where we left off
-V2 task 6, the readiness view, is built and tested (Dec 12, 2026): a Readiness tab with overall readiness, areas lowest first, a by-group heatmap and movement between rounds, all behind the 5-response floor. It shows for any assessment in a change now; assessments built from the readiness template get it once Kelly approves the wording (task 5).
+V2 task 5 is built and tested (Dec 12, 2026): the Change readiness template is in the builder, and the sample data and demo now include a change with a baseline and a mid-point readiness round. That completes Stage 2, so it is ready for Kelly to show two or three practitioners before stage 3 starts.
 
 Version 1.0.0 released (Dec 12, 2026). The public demo works (the Vercel setting must be named DEMO_MODE in capitals).

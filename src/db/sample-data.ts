@@ -47,3 +47,64 @@ export const sampleRespondents = [
   { email: "harper@example.com", group: "Sales", responded: false },
   { email: "indy@example.com", group: "Sales", responded: false },
 ];
+
+/** A sample change with two readiness rounds, to show readiness moving. */
+export const sampleChange = {
+  name: "New scheduling system (sample)",
+  description: "Shift scheduling moves from spreadsheets to one shared system.",
+  startDate: "2026-09-01",
+  goLiveDate: "2027-02-01",
+};
+export const sampleReadinessTemplateKey = "change-readiness";
+
+/** The readiness rounds, oldest first, with rough theme averages for each. */
+export const sampleReadinessRounds = [
+  {
+    name: "Scheduling readiness: baseline (sample)",
+    label: "Baseline",
+    status: "closed" as const,
+    scores: {
+      "Understanding why": 2.8,
+      "Belief in the change": 3.1,
+      "Ability and support": 2.6,
+      "Leadership backing": 3.4,
+      Capacity: 2.4,
+    } as Record<string, number>,
+  },
+  {
+    name: "Scheduling readiness: mid-point (sample)",
+    label: "Mid-point",
+    status: "open" as const,
+    scores: {
+      "Understanding why": 3.9,
+      "Belief in the change": 3.5,
+      "Ability and support": 3.2,
+      "Leadership backing": 3.8,
+      Capacity: 2.7,
+    } as Record<string, number>,
+  },
+];
+
+/** Readiness comments, one list per open question. */
+export const sampleReadinessComments: string[][] = [
+  [
+    "Hands-on practice before go-live.",
+    "A clear date for when the old spreadsheets stop.",
+    "Someone on each shift who knows the new system.",
+    "Short how-to guides we can keep at our desks.",
+    "Time in the rota to learn it.",
+  ],
+  [
+    "Learning it during the busy season.",
+    "Losing the shift swaps we agreed informally.",
+    "Not much, it sounds better than what we have.",
+    "Whether it works on our phones.",
+    "Too many changes at once this year.",
+  ],
+];
+
+/** Readiness respondents per round, by group: both groups pass the floor, so the heatmap shows both. */
+export const sampleReadinessGroups = [
+  ...Array<string>(6).fill("Operations"),
+  ...Array<string>(5).fill("Sales"),
+];

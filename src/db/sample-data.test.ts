@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { bundledTemplates } from "@/templates";
-import { sampleComments, sampleRespondents, sampleTemplateKey, typicalScores } from "./sample-data";
+import {
+  sampleComments,
+  sampleReadinessComments,
+  sampleReadinessGroups,
+  sampleReadinessRounds,
+  sampleReadinessTemplateKey,
+  sampleRespondents,
+  sampleTemplateKey,
+  typicalScores,
+} from "./sample-data";
 
 const template = bundledTemplates.find((t) => t.key === sampleTemplateKey)!;
 
@@ -23,5 +32,16 @@ describe("sample data", () => {
       expect(typicalScores[c.name]).toBeGreaterThanOrEqual(1);
     }
     expect(sampleComments).toHaveLength(template.content.commentQuestions.length);
+  });
+
+  it("has readiness rounds that match the readiness template and pass the floor in every group", () => {
+    const readiness = bundledTemplates.find((t) => t.key === sampleReadinessTemplateKey)!;
+    for (const round of sampleReadinessRounds) {
+      expect(Object.keys(round.scores)).toEqual(readiness.content.competencies.map((c) => c.name));
+    }
+    expect(sampleReadinessComments).toHaveLength(readiness.content.commentQuestions.length);
+    const counts = new Map<string, number>();
+    for (const g of sampleReadinessGroups) counts.set(g, (counts.get(g) ?? 0) + 1);
+    for (const n of counts.values()) expect(n).toBeGreaterThanOrEqual(5);
   });
 });

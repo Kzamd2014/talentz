@@ -51,7 +51,7 @@ Deleting an organization deletes everything under it.
 - Session reads sit inside `<Suspense>` because Cache Components is on: pages prerender a static shell and the signed-in parts stream in.
 
 ## Templates and the builder
-- Bundled templates live in code (`src/templates/`, CC BY 4.0, original wording): a leadership competency set (6 competencies x 4 statements) and an engagement pulse (4 themes x 3 statements). `npm run db:migrate` upserts them into `template` by `key`.
+- Bundled templates live in code (`src/templates/`, CC BY 4.0, original wording): a leadership competency set (6 competencies x 4 statements) an engagement pulse (4 themes x 3 statements) and a change readiness template (key `change-readiness`, 5 themes, 19 statements, Capacity target 3.5, the rest 4). `npm run db:migrate` upserts them into `template` by `key`.
 - Creating an assessment copies the template's sections and questions into `competency` and `item` rows, so editing an assessment never changes the template.
 - The builder (`/dashboard/assessments/[id]`) edits a draft in the browser and saves it in one go. The server re-validates everything (`src/lib/builder/draft.ts`) and replaces the draft's sections and questions in one transaction (`src/lib/data/builder.ts`). Only drafts can be edited.
 - Rating statements belong to a competency or theme; open questions have no competency. Every rating uses the 1-5 scale with "Don't know" on by default.
@@ -133,7 +133,7 @@ Deleting an organization deletes everything under it.
 ## Deployment
 - `docker compose up` runs the app, Postgres and Mailpit with no third-party accounts.
 - One-click "Deploy to Vercel" button in the README: clones the repo, adds a free Neon Postgres database (Vercel Marketplace) and asks for `BETTER_AUTH_SECRET` and the SMTP settings. `vercel.json` runs `npm run db:migrate` (using `DATABASE_URL_UNPOOLED` when Neon sets it) before every build. The public address falls back to `VERCEL_PROJECT_PRODUCTION_URL` when `APP_URL` isn't set (`src/lib/app-url.ts`).
-- Public demo: the same app with `DEMO_MODE=on`. "Try the demo" (read at request time on the home page) signs the visitor in with Better Auth's anonymous sign-in, called only from the server (`/sign-in/anonymous` is a disabled web path everywhere), and loads the sample assessment with a saved plan (`src/db/sample-org.ts`, shared with `npm run db:seed`). Demo mode turns off survey and reminder emails and AI settings. Demo users and their organizations are deleted after 24 hours, checked whenever a new demo starts, with at most 500 new demos a day.
+- Public demo: the same app with `DEMO_MODE=on`. "Try the demo" (read at request time on the home page) signs the visitor in with Better Auth's anonymous sign-in, called only from the server (`/sign-in/anonymous` is a disabled web path everywhere), and loads the sample assessment with a saved plan and a sample change with baseline and mid-point readiness rounds (`src/db/sample-org.ts`, shared with `npm run db:seed`). Demo mode turns off survey and reminder emails and AI settings. Demo users and their organizations are deleted after 24 hours, checked whenever a new demo starts, with at most 500 new demos a day.
 
 ## Code layout
 - `src/app/`: Next.js App Router pages and layouts.

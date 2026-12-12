@@ -1,12 +1,14 @@
 /** Demo organizations against a real Postgres (skipped without DATABASE_URL). */
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 import { createDb } from "@/db";
-import { assessment, organization, user } from "@/db/schema";
+import { sampleAssessmentName, sampleChange } from "@/db/sample-data";
+import { assessment, change, organization, user } from "@/db/schema";
 import { syncBundledTemplates } from "@/templates/sync";
 import { listAssessments } from "./assessments";
 import { deleteOldDemos, recentDemoCount, setUpDemoOrg } from "./demo";
 import { getSavedPlan } from "./plan";
+import { getReadinessOverTime, hasReadinessView } from "./readiness";
 import { getResults } from "./results";
 
 const hasDb = Boolean(process.env.DATABASE_URL);
@@ -35,14 +37,44 @@ describe.skipIf(!hasDb)("demo organizations (database)", () => {
     await syncBundledTemplates(db);
     const before = await recentDemoCount(db);
     const orgId = await setUpDemoOrg(db, await demoUser());
-    const [a] = await db.select().from(assessment).where(eq(assessment.orgId, orgId));
+    const [a] = await db.select().from(assessment).where(and(eq(assessment.orgId, orgId), eq(assessment.name, sampleAssessmentName)));
     const results = await getResults(db, orgId, a.id);
     expect(results.state).toBe("ready");
     expect(results.state === "ready" && results.responses).toBe(7);
     // The dashboard list counts the same responses.
-    expect((await listAssessments(db, orgId)).map((x) => x.responses)).toEqual([7]);
+    expect((await listAssessments(db, orgId)).find((x) => x.id === a.id)?.responses).toBe(7);
     expect((await getSavedPlan(db, orgId, a.id))?.content.items.length).toBeGreaterThan(0);
     expect(await recentDemoCount(db)).toBe(before + 1);
+  });
+
+  it("gives a visitor a sample change whose readiness moved between two rounds", async () => {
+    await syncBundledTemplates(db);
+    const orgId = await setUpDemoOrg(db, await demoUser());
+    const [c] = await db.select().from(change).where(eq(change.orgId, orgId));
+    expect(c.name).toBe(sampleChange.name);
+    const over = await getReadinessOverTime(db, orgId, c.id);
+    expect(over.rounds.map((r) => [r.label, r.state, r.responses])).toEqual([
+      ["Baseline", "ready", 11],
+      ["Mid-point", "ready", 11],
+    ]);
+    const step = over.steps[0];
+    if (step.state !== "ready") throw new Error("The sample step should show.");
+    expect(step.rows.map((r) => r.name)).toEqual([
+      "Understanding why",
+      "Belief in the change",
+      "Ability and support",
+      "Leadership backing",
+      "Capacity",
+    ]);
+    expect(step.overall.change).toBeGreaterThan(0);
+    expect(await hasReadinessView(db, orgId, over.rounds[0].id)).toBe(true);
+    // The baseline is closed, so its results are frozen on first read.
+    const baseline = await getResults(db, orgId, over.rounds[0].id);
+    expect(baseline.state === "ready" && baseline.groups.map((g) => [g.name, g.shown])).toEqual([
+      ["Operations", true],
+      ["Sales", true],
+    ]);
+    expect(baseline.state === "ready" && baseline.frozenAt).toBeTruthy();
   });
 
   it("deletes demo visitors and their organizations after a day, and nobody else", async () => {

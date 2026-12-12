@@ -115,3 +115,22 @@ test("readiness view for a change, with the floor kept across rounds", async ({ 
   await page.emulateMedia({ media: "print" });
   await expect(page.getByRole("button", { name: "Save as PDF" })).toBeHidden();
 });
+
+test("the change readiness template is in the builder and gets the readiness view", async ({ page }) => {
+  await signUp(page, uniqueEmail("readiness-template"), "Template Co");
+  await page.goto("/dashboard/assessments/new");
+  await page.getByRole("radio", { name: /Change readiness/ }).check();
+  await page.getByLabel("Assessment name").fill("Readiness check");
+  await expectAccessible(page);
+  await page.getByRole("button", { name: "Create draft" }).click();
+  await expect(page).toHaveURL(/\/questions$/);
+  await expect(page.locator("main")).toContainText("I understand why this change is happening.");
+  await expect(page.getByRole("textbox", { name: "Open question 2", exact: true })).toHaveValue("What worries you about this change, if anything?");
+
+  // Not in a change, but built from the readiness template, so the tab shows.
+  await page.getByRole("link", { name: "Readiness" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Readiness: Readiness check");
+  await expect(page.getByTestId("readiness-locked")).toContainText("Readiness shows at 5 responses");
+  await expect(page.getByTestId("readiness-rounds")).toHaveCount(0);
+  await expectAccessible(page);
+});

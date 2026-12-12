@@ -44,9 +44,9 @@ describe.skipIf(!hasDb)("assessment builder (database)", () => {
     await client.end();
   });
 
-  it("offers both bundled templates, and never another organization's own", async () => {
+  it("offers the bundled templates, and never another organization's own", async () => {
     const names = (await listTemplates(db, orgA)).map((t) => t.name);
-    expect(names).toEqual(expect.arrayContaining(["Engagement pulse", "Leadership competencies"]));
+    expect(names).toEqual(expect.arrayContaining(["Engagement pulse", "Leadership competencies", "Change readiness"]));
     expect(names).not.toContain("B's own template");
     expect(await createAssessment(db, orgA, privateTemplateB, "Sneaky")).toBeNull();
   });
