@@ -33,7 +33,7 @@ export const engagementPulse: BundledTemplate = {
         description: "People have what they need and can ask for help.",
         targetLevel: 4,
         items: [
-          { text: "I have the tools, information, and access I need to do my work well." },
+          { text: "When I need something to do my job well, I can get it without long delays." },
           { text: "My manager responds constructively when I raise a concern." },
           { text: "People on this team help each other when work piles up." },
         ],
