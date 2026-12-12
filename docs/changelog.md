@@ -2,7 +2,7 @@
 
 All notable changes to Talentz. Updated on every merge.
 
-## Unreleased
+## 1.0.0 (2026-12-12)
 ### Changed
 - Photos on the home and sign-in pages (AI-generated, no real people, MIT like the code; see `src/assets/photos/README.md`). Never on survey pages or the printed report.
 - Signature look: the results page opens with a report cover that states the headline in one sentence (responses, overall score, change since the last round, what met target and the largest gap) next to an overall score dial; a new gap chart (score dot, target ring, gap line) leads the gap analysis; a new home page with a headline, the gap chart and room for a team photo. The headline sentence uses only figures the report already shows, so the 5-response floor still applies.
