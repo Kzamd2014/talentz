@@ -1,5 +1,6 @@
 /** Checks for the AI settings form. Pure, shared by the server and tests. */
 import { type AiProvider, PROVIDERS } from "./constants";
+import { isPrivateHost } from "./private-host";
 
 export const KEY_MAX = 500;
 
@@ -10,7 +11,10 @@ export type AiSettingsCheck =
   | { ok: true; off: false; provider: AiProvider; baseUrl: string | null; model: string | null; apiKey: string | null }
   | { ok: false; error: string };
 
-/** Plain http is allowed only for local testing, with AI_ALLOW_HTTP_BASE_URL=on. */
+/**
+ * Plain http, and addresses on this machine or a private network, are allowed
+ * only for local testing and local models, with AI_ALLOW_HTTP_BASE_URL=on.
+ */
 const allowHttp = () => process.env.AI_ALLOW_HTTP_BASE_URL === "on";
 
 /**
@@ -37,6 +41,9 @@ export function validateAiSettings(input: AiSettingsInput, hasSavedKey: boolean)
     }
     if (url.protocol !== "https:" && !(url.protocol === "http:" && allowHttp())) {
       return { ok: false, error: "The API address must start with https://." };
+    }
+    if (isPrivateHost(url.hostname) && !allowHttp()) {
+      return { ok: false, error: "The API address can't point to this machine or a private network." };
     }
     if (url.username || url.password) return { ok: false, error: "Leave the user name and password out of the address." };
     if (!model) return { ok: false, error: "Enter the model name, for example deepseek-chat." };

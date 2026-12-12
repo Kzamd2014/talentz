@@ -2,6 +2,10 @@
 
 All notable changes to Talentz. Updated on every merge.
 
+## Unreleased
+### Fixed
+- The AI settings refuse an API address that points to this machine or a private network (loopback, private ranges, cloud metadata, `.local` and `.internal` names), so a signed-in user can't make the server call internal hosts. `AI_ALLOW_HTTP_BASE_URL=on` still allows them for tests and local models.
+
 ## 1.0.0 (2026-12-12)
 ### Changed
 - Photos on the home and sign-in pages (AI-generated, no real people, MIT like the code; see `src/assets/photos/README.md`). Never on survey pages or the printed report.
