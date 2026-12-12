@@ -1,71 +1,39 @@
 /**
- * Sample content for the demo and local development. Written for Talentz
- * (CC BY 4.0, like the bundled templates). Not a real survey instrument.
+ * Sample responses for the demo and local development. The sample assessment
+ * is made from the bundled engagement pulse template.
  */
-export const sampleAssessment = {
-  name: "Team pulse (sample)",
-  themes: [
-    {
-      name: "Clarity",
-      targetLevel: 4,
-      typicalScore: 3.4,
-      items: [
-        "I know what is expected of me at work.",
-        "I understand how my work connects to the team's goals.",
-      ],
-    },
-    {
-      name: "Support",
-      targetLevel: 4,
-      typicalScore: 3.9,
-      items: [
-        "I have the tools and information I need to do my job well.",
-        "I can ask for help without worrying about how it looks.",
-      ],
-    },
-    {
-      name: "Growth",
-      targetLevel: 3.5,
-      typicalScore: 2.9,
-      items: [
-        "In the last six months, someone has talked with me about my progress.",
-        "I have chances to learn and grow here.",
-      ],
-    },
-    {
-      name: "Recognition",
-      targetLevel: 3.5,
-      typicalScore: 3.2,
-      items: ["When I do good work, it is noticed."],
-    },
-  ],
-  commentPrompts: [
-    {
-      text: "What is one thing that would make your work easier?",
-      sampleComments: [
-        "Fewer meetings so I have time to focus.",
-        "Clearer priorities each week.",
-        "Better handover notes between shifts.",
-        "More time to plan before projects start.",
-        "Faster answers on approvals.",
-        "Clearer priorities when things change.",
-        "A shared place for team documents.",
-      ],
-    },
-    {
-      text: "Anything else you would like to share?",
-      sampleComments: [
-        "The team is supportive and easy to work with.",
-        "I would like more regular check-ins about my development.",
-        "Workload has been heavy this quarter.",
-        "Good team, but we rarely celebrate wins.",
-        "I want to understand where the company is heading.",
-        "More training options would help.",
-        "Thanks for asking.",
-      ],
-    },
-  ],
+export const sampleAssessmentName = "Team pulse (sample)";
+export const sampleTemplateKey = "engagement-pulse";
+
+/** Rough average score for each theme, so the sample results show some gaps. */
+export const typicalScores: Record<string, number> = {
+  Clarity: 3.4,
+  Support: 3.9,
+  Growth: 2.9,
+  "Workload and belonging": 3.2,
 };
+
+/** Sample comments, one list per open question in the template, in order. */
+export const sampleComments: string[][] = [
+  [
+    "Fewer meetings so I have time to focus.",
+    "Clearer priorities each week.",
+    "Better handover notes between shifts.",
+    "More time to plan before projects start.",
+    "Faster answers on approvals.",
+    "Clearer priorities when things change.",
+    "A shared place for team documents.",
+  ],
+  [
+    "Helping each other out when things get busy.",
+    "The weekly check-in, it keeps us on track.",
+    "Celebrating small wins.",
+    "Being honest with each other.",
+    "Sharing what we learn.",
+    "The friendly atmosphere.",
+    "Asking for our views like this.",
+  ],
+];
 
 /** Invite list: 9 people in two groups, 7 of whom have responded. */
 export const sampleRespondents = [

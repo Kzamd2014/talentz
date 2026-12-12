@@ -10,7 +10,8 @@ export default defineConfig({
   fullyParallel: false,
   forbidOnly: !!process.env.CI,
   retries: 0,
-  // Sign-in tests share a rate limit (5 links a minute), so run one at a time.
+  // Tests share one database and inbox, so run them one at a time.
+  // Start the app with AUTH_RATE_LIMIT=off so tests can sign in often.
   workers: 1,
   reporter: process.env.CI ? "github" : "list",
   use: {

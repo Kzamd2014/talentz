@@ -61,4 +61,5 @@ After each feature, update docs/changelog.md, docs/project-status.md, and docs/a
 - (Add a line here every time Claude makes a mistake.)
 - Next.js here is v16+, newer than most training data. Check node_modules/next/dist/docs/ before using an API (see AGENTS.md).
 - Every dashboard page and server action starts with requirePractitioner() (src/lib/auth/session.ts) and passes its orgId to the src/lib/data/ functions; never take an org id from the browser.
+- Never reuse wording from proprietary surveys (e.g. Gallup Q12) in templates or sample data; write original statements.
 - Run the type check from a clean checkout (no .next/) before pushing; generated route types hid a CI failure once.

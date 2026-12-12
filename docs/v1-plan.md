@@ -16,7 +16,7 @@ This plan breaks V1 (the MVP) into ordered tasks. Each task is one branch and on
 
 ## Before coding starts (Kelly)
 
-- Write the leadership competency set (competency names, short definitions, 3 to 5 rating items each, suggested target level). Needed by task 4. Claude can draft the engagement pulse for Kelly to edit.
+- Done (Dec 12, 2026): Claude drafted an original leadership competency set and Kelly approved it; Claude drafted the engagement pulse for Kelly to review. Both are in src/templates/
 
 ## Stage 1: Foundation
 

@@ -1,0 +1,396 @@
+"use client";
+
+import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
+import { useState, useTransition } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import type { AssessmentDraft, DraftCompetency } from "@/lib/builder/draft";
+import { saveDraftAction, type SaveState } from "../actions";
+
+const TARGETS = [1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5];
+
+const newId = () => crypto.randomUUID();
+
+function move<T>(list: T[], index: number, by: -1 | 1): T[] {
+  const to = index + by;
+  if (to < 0 || to >= list.length) return list;
+  const copy = [...list];
+  [copy[index], copy[to]] = [copy[to], copy[index]];
+  return copy;
+}
+
+const selectClass =
+  "h-9 rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50";
+
+export function Builder({
+  assessmentId,
+  initialDraft,
+  templateName,
+  readOnly,
+}: {
+  assessmentId: string;
+  initialDraft: AssessmentDraft;
+  templateName: string | null;
+  readOnly: boolean;
+}) {
+  const [draft, setDraft] = useState(initialDraft);
+  const [dirty, setDirty] = useState(false);
+  const [result, setResult] = useState<SaveState>({});
+  const [saving, startSaving] = useTransition();
+  const [focusId, setFocusId] = useState<string | null>(null);
+
+  const update = (change: (d: AssessmentDraft) => AssessmentDraft) => {
+    setDraft((d) => change(d));
+    setDirty(true);
+  };
+  const updateCompetency = (index: number, change: (c: DraftCompetency) => DraftCompetency) =>
+    update((d) => ({ ...d, competencies: d.competencies.map((c, i) => (i === index ? change(c) : c)) }));
+
+  const save = () =>
+    startSaving(async () => {
+      const outcome = await saveDraftAction(assessmentId, JSON.stringify(draft));
+      setResult(outcome);
+      if (outcome.ok) setDirty(false);
+    });
+
+  return (
+    <form
+      className="space-y-8"
+      onSubmit={(event) => {
+        event.preventDefault();
+        save();
+      }}
+    >
+      <div className="space-y-2">
+        <Label htmlFor="assessment-name">Assessment name</Label>
+        <Input
+          id="assessment-name"
+          value={draft.name}
+          disabled={readOnly}
+          onChange={(e) => update((d) => ({ ...d, name: e.target.value }))}
+          className="text-lg"
+        />
+        <p className="text-sm text-muted-foreground">
+          {readOnly
+            ? "This assessment is no longer a draft, so its questions can't be changed."
+            : `Draft${templateName ? `, started from the ${templateName} template. Changes here don't change the template.` : "."} Every statement is answered on a 1 to 5 scale.`}
+        </p>
+      </div>
+
+      <section aria-labelledby="sections-heading" className="space-y-4">
+        <h2 id="sections-heading" className="text-lg font-semibold">
+          Competencies and themes
+        </h2>
+
+        {draft.competencies.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No competencies or themes yet.</p>
+        ) : null}
+
+        <ol className="space-y-4">
+          {draft.competencies.map((c, ci) => {
+            const label = c.name || `Section ${ci + 1}`;
+            return (
+              <li key={c.id} className="space-y-4 rounded-lg border p-4">
+                <fieldset className="space-y-4" disabled={readOnly}>
+                  <legend className="sr-only">{label}</legend>
+                  <div className="flex flex-wrap items-end gap-3">
+                    <div className="min-w-48 flex-1 space-y-2">
+                      <Label htmlFor={`c-${c.id}-name`}>Name</Label>
+                      <Input
+                        id={`c-${c.id}-name`}
+                        value={c.name}
+                        autoFocus={focusId === c.id}
+                        onChange={(e) => updateCompetency(ci, (x) => ({ ...x, name: e.target.value }))}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor={`c-${c.id}-target`}>Target (1 to 5)</Label>
+                      <select
+                        id={`c-${c.id}-target`}
+                        className={selectClass}
+                        value={c.targetLevel ?? ""}
+                        onChange={(e) =>
+                          updateCompetency(ci, (x) => ({
+                            ...x,
+                            targetLevel: e.target.value === "" ? null : Number(e.target.value),
+                          }))
+                        }
+                      >
+                        <option value="">No target</option>
+                        {TARGETS.map((t) => (
+                          <option key={t} value={t}>
+                            {t}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="flex gap-1">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        aria-label={`Move ${label} up`}
+                        disabled={ci === 0}
+                        onClick={() => update((d) => ({ ...d, competencies: move(d.competencies, ci, -1) }))}
+                      >
+                        <ArrowUp />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        aria-label={`Move ${label} down`}
+                        disabled={ci === draft.competencies.length - 1}
+                        onClick={() => update((d) => ({ ...d, competencies: move(d.competencies, ci, 1) }))}
+                      >
+                        <ArrowDown />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        aria-label={`Remove ${label}`}
+                        onClick={() =>
+                          update((d) => ({ ...d, competencies: d.competencies.filter((_, i) => i !== ci) }))
+                        }
+                      >
+                        <Trash2 />
+                      </Button>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor={`c-${c.id}-description`}>Description (optional)</Label>
+                    <Textarea
+                      id={`c-${c.id}-description`}
+                      rows={2}
+                      value={c.description}
+                      onChange={(e) => updateCompetency(ci, (x) => ({ ...x, description: e.target.value }))}
+                    />
+                  </div>
+
+                  <div className="space-y-3">
+                    <h3 className="text-sm font-medium">Statements</h3>
+                    <ol className="space-y-3">
+                      {c.items.map((it, ii) => {
+                        const itemLabel = `statement ${ii + 1} in ${label}`;
+                        return (
+                          <li key={it.id} className="space-y-2 rounded-md bg-muted/50 p-3">
+                            <div className="flex items-start gap-2">
+                              <div className="flex-1">
+                                <Label htmlFor={`i-${it.id}`} className="sr-only">
+                                  {`Statement ${ii + 1}`}
+                                </Label>
+                                <Textarea
+                                  id={`i-${it.id}`}
+                                  rows={2}
+                                  value={it.text}
+                                  autoFocus={focusId === it.id}
+                                  onChange={(e) =>
+                                    updateCompetency(ci, (x) => ({
+                                      ...x,
+                                      items: x.items.map((y, k) => (k === ii ? { ...y, text: e.target.value } : y)),
+                                    }))
+                                  }
+                                />
+                              </div>
+                              <div className="flex gap-1">
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="icon"
+                                  aria-label={`Move ${itemLabel} up`}
+                                  disabled={ii === 0}
+                                  onClick={() => updateCompetency(ci, (x) => ({ ...x, items: move(x.items, ii, -1) }))}
+                                >
+                                  <ArrowUp />
+                                </Button>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="icon"
+                                  aria-label={`Move ${itemLabel} down`}
+                                  disabled={ii === c.items.length - 1}
+                                  onClick={() => updateCompetency(ci, (x) => ({ ...x, items: move(x.items, ii, 1) }))}
+                                >
+                                  <ArrowDown />
+                                </Button>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="icon"
+                                  aria-label={`Remove ${itemLabel}`}
+                                  onClick={() =>
+                                    updateCompetency(ci, (x) => ({ ...x, items: x.items.filter((_, k) => k !== ii) }))
+                                  }
+                                >
+                                  <Trash2 />
+                                </Button>
+                              </div>
+                            </div>
+                            <label className="flex items-center gap-2 text-sm">
+                              <input
+                                type="checkbox"
+                                className="size-4 accent-primary"
+                                checked={it.allowDontKnow}
+                                onChange={(e) =>
+                                  updateCompetency(ci, (x) => ({
+                                    ...x,
+                                    items: x.items.map((y, k) =>
+                                      k === ii ? { ...y, allowDontKnow: e.target.checked } : y,
+                                    ),
+                                  }))
+                                }
+                              />
+                              Offer &quot;Don&apos;t know&quot;
+                              <span className="sr-only">{` for ${itemLabel}`}</span>
+                            </label>
+                          </li>
+                        );
+                      })}
+                    </ol>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        const id = newId();
+                        setFocusId(id);
+                        updateCompetency(ci, (x) => ({
+                          ...x,
+                          items: [...x.items, { id, text: "", allowDontKnow: true }],
+                        }));
+                      }}
+                    >
+                      <Plus /> Add statement<span className="sr-only">{` to ${label}`}</span>
+                    </Button>
+                  </div>
+                </fieldset>
+              </li>
+            );
+          })}
+        </ol>
+
+        {!readOnly ? (
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => {
+              const id = newId();
+              setFocusId(id);
+              update((d) => ({
+                ...d,
+                competencies: [
+                  ...d.competencies,
+                  { id, name: "", description: "", targetLevel: 4, items: [{ id: newId(), text: "", allowDontKnow: true }] },
+                ],
+              }));
+            }}
+          >
+            <Plus /> Add competency or theme
+          </Button>
+        ) : null}
+      </section>
+
+      <section aria-labelledby="comments-heading" className="space-y-4">
+        <div className="space-y-1">
+          <h2 id="comments-heading" className="text-lg font-semibold">
+            Open questions
+          </h2>
+          <p className="text-sm text-muted-foreground">People answer these in their own words. Answers are only shown once 5 or more people respond.</p>
+        </div>
+        <fieldset disabled={readOnly} className="space-y-3">
+          <legend className="sr-only">Open questions</legend>
+          <ol className="space-y-3">
+            {draft.commentQuestions.map((q, qi) => (
+              <li key={q.id} className="flex items-start gap-2">
+                <div className="flex-1">
+                  <Label htmlFor={`q-${q.id}`} className="sr-only">{`Open question ${qi + 1}`}</Label>
+                  <Input
+                    id={`q-${q.id}`}
+                    value={q.text}
+                    autoFocus={focusId === q.id}
+                    onChange={(e) =>
+                      update((d) => ({
+                        ...d,
+                        commentQuestions: d.commentQuestions.map((y, k) => (k === qi ? { ...y, text: e.target.value } : y)),
+                      }))
+                    }
+                  />
+                </div>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-label={`Move open question ${qi + 1} up`}
+                  disabled={qi === 0}
+                  onClick={() => update((d) => ({ ...d, commentQuestions: move(d.commentQuestions, qi, -1) }))}
+                >
+                  <ArrowUp />
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-label={`Move open question ${qi + 1} down`}
+                  disabled={qi === draft.commentQuestions.length - 1}
+                  onClick={() => update((d) => ({ ...d, commentQuestions: move(d.commentQuestions, qi, 1) }))}
+                >
+                  <ArrowDown />
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-label={`Remove open question ${qi + 1}`}
+                  onClick={() =>
+                    update((d) => ({ ...d, commentQuestions: d.commentQuestions.filter((_, k) => k !== qi) }))
+                  }
+                >
+                  <Trash2 />
+                </Button>
+              </li>
+            ))}
+          </ol>
+          {!readOnly ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                const id = newId();
+                setFocusId(id);
+                update((d) => ({ ...d, commentQuestions: [...d.commentQuestions, { id, text: "" }] }));
+              }}
+            >
+              <Plus /> Add open question
+            </Button>
+          ) : null}
+        </fieldset>
+      </section>
+
+      {!readOnly ? (
+        <div className="sticky bottom-0 flex flex-wrap items-center gap-4 border-t bg-background py-4">
+          <Button type="submit" disabled={saving}>
+            {saving ? "Saving…" : "Save draft"}
+          </Button>
+          <div aria-live="polite" className="text-sm">
+            {result.errors?.length ? (
+              <ul className="list-disc space-y-1 pl-5 text-destructive">
+                {result.errors.map((e) => (
+                  <li key={e}>{e}</li>
+                ))}
+              </ul>
+            ) : dirty ? (
+              <span className="text-muted-foreground">Unsaved changes</span>
+            ) : result.ok ? (
+              <span className="text-muted-foreground">Draft saved</span>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+    </form>
+  );
+}

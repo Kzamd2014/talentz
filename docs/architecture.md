@@ -1,6 +1,6 @@
 # Talentz architecture
 
-Status: scaffold, database, local Docker stack and practitioner sign-in (plan tasks 1-3). Update this file after each big feature.
+Status: foundation done (plan tasks 1-3); templates and assessment builder added (task 4). Update this file after each big feature.
 
 ## Overview
 A single Next.js (App Router, TypeScript) app serves:
@@ -26,7 +26,7 @@ Postgres stores all data, accessed through Drizzle ORM. Email goes out over plai
 Defined in `src/db/schema.ts` (Drizzle); migrations in `drizzle/`. All ids are random UUIDs.
 - **organization**: id, name, ai_provider (anthropic | openai-compatible), ai_base_url, ai_model, ai_key_encrypted, created_at
 - **user / session / account / verification**: Better Auth tables. `user.organization_id` links a practitioner to their one organization (set on first sign-in). Sign-in link tokens are stored hashed in `verification`.
-- **template**: id, org_id (null for bundled), name, description, kind (competency | pulse), license, content (JSON: competencies, items, suggested actions)
+- **template**: id, org_id (null for bundled), key (bundled only), name, description, kind (competency | pulse), license, content (JSON: competencies with rating statements and suggested actions, plus open questions)
 - **assessment**: id, org_id, template_id, name, status (draft | open | closed), round, parent_assessment_id (for reruns), close_at
 - **competency** (also used for pulse themes): id, assessment_id, name, description, target_level (1-5), position
 - **item**: id, assessment_id, competency_id, type (rating | comment), text, allow_dont_know, position. Ratings use the fixed 1-5 scale.
@@ -44,6 +44,12 @@ Deleting an organization deletes everything under it.
 - `src/proxy.ts` sends visitors with no session cookie away from `/dashboard` and `/welcome` before rendering. That is only a quick first check.
 - The real check is `requirePractitioner()` in `src/lib/auth/session.ts`, called by every dashboard page and server action. It returns the practitioner's `orgId`, which every query in `src/lib/data/` requires. Data functions filter by that org id, so another organization's rows can't be read or changed (tested in `src/lib/data/org-isolation.test.ts`).
 - Session reads sit inside `<Suspense>` because Cache Components is on: pages prerender a static shell and the signed-in parts stream in.
+
+## Templates and the builder
+- Bundled templates live in code (`src/templates/`, CC BY 4.0, original wording): a leadership competency set (6 competencies x 4 statements) and an engagement pulse (4 themes x 3 statements). `npm run db:migrate` upserts them into `template` by `key`.
+- Creating an assessment copies the template's sections and questions into `competency` and `item` rows, so editing an assessment never changes the template.
+- The builder (`/dashboard/assessments/[id]`) edits a draft in the browser and saves it in one go. The server re-validates everything (`src/lib/builder/draft.ts`) and replaces the draft's sections and questions in one transaction (`src/lib/data/builder.ts`). Only drafts can be edited.
+- Rating statements belong to a competency or theme; open questions have no competency. Every rating uses the 1-5 scale with "Don't know" on by default.
 
 ## Key rules
 - **Private links:** tokens are random and stored only as hashes. A token can submit once.

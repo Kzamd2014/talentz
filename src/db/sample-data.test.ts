@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { sampleAssessment, sampleRespondents } from "./sample-data";
+import { bundledTemplates } from "@/templates";
+import { sampleComments, sampleRespondents, sampleTemplateKey, typicalScores } from "./sample-data";
+
+const template = bundledTemplates.find((t) => t.key === sampleTemplateKey)!;
 
 describe("sample data", () => {
   it("has enough responses to pass the anonymity floor of 5", () => {
@@ -14,10 +17,11 @@ describe("sample data", () => {
     expect([...counts.values()].some((n) => n < 5)).toBe(true);
   });
 
-  it("uses targets on the 1-5 scale", () => {
-    for (const theme of sampleAssessment.themes) {
-      expect(theme.targetLevel).toBeGreaterThanOrEqual(1);
-      expect(theme.targetLevel).toBeLessThanOrEqual(5);
+  it("matches the template it is built from", () => {
+    expect(template).toBeDefined();
+    for (const c of template.content.competencies) {
+      expect(typicalScores[c.name]).toBeGreaterThanOrEqual(1);
     }
+    expect(sampleComments).toHaveLength(template.content.commentQuestions.length);
   });
 });

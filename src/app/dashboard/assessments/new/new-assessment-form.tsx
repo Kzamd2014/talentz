@@ -1,0 +1,77 @@
+"use client";
+
+import { useActionState, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { cn } from "@/lib/utils";
+import { createAssessmentAction, type CreateState } from "../actions";
+
+type TemplateOption = {
+  id: string;
+  name: string;
+  description: string | null;
+  license: string | null;
+};
+
+export function NewAssessmentForm({ templates }: { templates: TemplateOption[] }) {
+  const [state, formAction, pending] = useActionState<CreateState, FormData>(createAssessmentAction, {});
+  const [source, setSource] = useState(templates[0]?.id ?? "blank");
+  const options = [
+    ...templates.map((t) => ({ value: t.id, title: t.name, description: t.description, license: t.license })),
+    { value: "blank", title: "Start blank", description: "Write your own sections and questions.", license: null },
+  ];
+
+  return (
+    <form action={formAction} className="space-y-6" noValidate>
+      <fieldset className="space-y-3">
+        <legend className="mb-2 text-sm font-medium">Start from</legend>
+        {options.map((o) => (
+          <label
+            key={o.value}
+            className={cn(
+              "flex cursor-pointer gap-3 rounded-lg border p-4 focus-within:ring-[3px] focus-within:ring-ring/50",
+              source === o.value && "border-primary",
+            )}
+          >
+            <input
+              type="radio"
+              name="source"
+              value={o.value}
+              checked={source === o.value}
+              onChange={() => setSource(o.value)}
+              className="mt-1 size-4 accent-primary"
+            />
+            <span className="space-y-1">
+              <span className="block font-medium">{o.title}</span>
+              {o.description ? <span className="block text-sm text-muted-foreground">{o.description}</span> : null}
+              {o.license ? <span className="block text-xs text-muted-foreground">License: {o.license}</span> : null}
+            </span>
+          </label>
+        ))}
+      </fieldset>
+
+      <div className="space-y-2">
+        <Label htmlFor="name">Assessment name</Label>
+        <Input
+          id="name"
+          name="name"
+          required
+          placeholder="For example: Operations team, spring 2027"
+          aria-invalid={state.error ? true : undefined}
+          aria-describedby={state.error ? "create-error" : undefined}
+        />
+      </div>
+
+      {state.error ? (
+        <p id="create-error" role="alert" className="text-sm text-destructive">
+          {state.error}
+        </p>
+      ) : null}
+
+      <Button type="submit" disabled={pending}>
+        {pending ? "Creating…" : "Create draft"}
+      </Button>
+    </form>
+  );
+}
