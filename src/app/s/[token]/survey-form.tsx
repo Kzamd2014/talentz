@@ -39,6 +39,11 @@ export function SurveyForm({
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const latest = useRef(answers);
   const errorRef = useRef<HTMLDivElement>(null);
+  // Bumped on every failed send, so the message gets focus once it is on screen.
+  const [errorShown, setErrorShown] = useState(0);
+  useEffect(() => {
+    if (errorShown) errorRef.current?.focus();
+  }, [errorShown]);
 
   const ratingItems = sections.flatMap((s) => s.items).filter((i) => i.type === "rating");
   const answeredCount = ratingItems.filter((i) => answers[i.id]?.dontKnow || answers[i.id]?.rating).length;
@@ -89,7 +94,7 @@ export function SurveyForm({
       setError(result.message);
       setMissing(result.missing ?? []);
       if (result.done) setStopped(true);
-      requestAnimationFrame(() => errorRef.current?.focus());
+      setErrorShown((n) => n + 1);
     });
 
   if (sent) {
