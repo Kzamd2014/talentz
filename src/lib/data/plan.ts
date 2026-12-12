@@ -1,0 +1,80 @@
+/**
+ * Action plans. A plan exists only for an assessment that has passed the
+ * anonymity floor, because it is drafted from the results. Until the
+ * practitioner saves one, they see a fresh draft built from the results.
+ */
+import { and, eq } from "drizzle-orm";
+import type { Db } from "@/db";
+import { type ActionPlanContent, actionPlan, assessment, template } from "@/db/schema";
+import { draftPlan, validatePlan } from "@/lib/plan/draft";
+import { getResults } from "./results";
+
+export type PlanView =
+  | { state: "not-found" }
+  | { state: "locked"; responses: number; needed: number }
+  | { state: "ready"; name: string; plan: ActionPlanContent; saved: boolean; updatedAt: Date | null };
+
+/** Suggestions from the assessment's template, by competency or theme name. */
+async function templateSuggestions(db: Db, orgId: string, assessmentId: string) {
+  const [row] = await db
+    .select({ content: template.content })
+    .from(assessment)
+    .innerJoin(template, eq(template.id, assessment.templateId))
+    .where(and(eq(assessment.orgId, orgId), eq(assessment.id, assessmentId)));
+  return new Map((row?.content.competencies ?? []).map((c) => [c.name, c.suggestions ?? []]));
+}
+
+export async function getPlan(db: Db, orgId: string, assessmentId: string): Promise<PlanView> {
+  const results = await getResults(db, orgId, assessmentId);
+  if (results.state === "not-found") return results;
+  if (results.state === "locked") return { state: "locked", responses: results.responses, needed: results.needed };
+
+  const [saved] = await db.select().from(actionPlan).where(eq(actionPlan.assessmentId, assessmentId));
+  if (saved) return { state: "ready", name: results.name, plan: saved.content, saved: true, updatedAt: saved.updatedAt };
+
+  const suggestions = await templateSuggestions(db, orgId, assessmentId);
+  return {
+    state: "ready",
+    name: results.name,
+    plan: draftPlan(results.scores.competencies, results.themes, suggestions),
+    saved: false,
+    updatedAt: null,
+  };
+}
+
+export type SavePlanResult = { ok: true } | { ok: false; error: string };
+
+/** Save the practitioner's edited plan. Only after the anonymity floor is passed. */
+export async function savePlan(db: Db, orgId: string, assessmentId: string, input: unknown): Promise<SavePlanResult> {
+  const results = await getResults(db, orgId, assessmentId);
+  if (results.state === "not-found") return { ok: false, error: "This assessment wasn't found." };
+  if (results.state === "locked") return { ok: false, error: "An action plan can be made once 5 people have answered." };
+  const check = validatePlan(input);
+  if (!check.ok) return check;
+  await db
+    .insert(actionPlan)
+    .values({ assessmentId, content: check.plan, generatedBy: "template" })
+    .onConflictDoUpdate({ target: actionPlan.assessmentId, set: { content: check.plan, updatedAt: new Date() } });
+  return { ok: true };
+}
+
+/** Throw away the saved plan, so a fresh draft is shown. */
+export async function resetPlan(db: Db, orgId: string, assessmentId: string): Promise<boolean> {
+  const [owned] = await db
+    .select({ id: assessment.id })
+    .from(assessment)
+    .where(and(eq(assessment.orgId, orgId), eq(assessment.id, assessmentId)));
+  if (!owned) return false;
+  await db.delete(actionPlan).where(eq(actionPlan.assessmentId, assessmentId));
+  return true;
+}
+
+/** The saved plan for the report, or null. Call only after getResults is ready. */
+export async function getSavedPlan(db: Db, orgId: string, assessmentId: string) {
+  const [row] = await db
+    .select({ content: actionPlan.content, updatedAt: actionPlan.updatedAt })
+    .from(actionPlan)
+    .innerJoin(assessment, eq(assessment.id, actionPlan.assessmentId))
+    .where(and(eq(assessment.orgId, orgId), eq(assessment.id, assessmentId)));
+  return row ?? null;
+}

@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
+import { getSavedPlan } from "@/lib/data/plan";
 import { getResults } from "@/lib/data/results";
 import { isUuid } from "@/lib/ids";
 import { byLargestGap, type CompetencyScore } from "@/lib/scoring/score";
@@ -53,6 +55,7 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
   }
 
   const { scores, sectionLabel: label, groups } = results;
+  const plan = await getSavedPlan(getDb(), practitioner.orgId, id);
   const comps = scores.competencies.filter((c) => c.items.length > 0);
   const gaps = byLargestGap(comps);
   const shownGroups = groups.filter((g) => g.shown);
@@ -216,6 +219,37 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
             group.
           </p>
         ) : null}
+      </section>
+
+      <section aria-labelledby="plan-heading" className="space-y-4">
+        <h2 id="plan-heading" className="text-lg font-semibold">
+          Action plan
+        </h2>
+        {plan && plan.content.items.length ? (
+          <ol className="space-y-3" data-testid="report-plan">
+            {plan.content.items.map((item, n) => (
+              <li key={n} className="rounded-xl border bg-card p-4 shadow-sm">
+                <p className="font-medium">
+                  {n + 1}. {item.title}
+                </p>
+                {item.detail ? <p className="mt-1 text-sm whitespace-pre-line">{item.detail}</p> : null}
+                {item.owner || item.due ? (
+                  <p className="mt-2 text-sm text-muted-foreground">
+                    {[item.owner ? `Who: ${item.owner}` : "", item.due ? `By when: ${item.due}` : ""].filter(Boolean).join(" · ")}
+                  </p>
+                ) : null}
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            No action plan saved yet.{" "}
+            <Link href={`/dashboard/assessments/${id}/plan`} className="underline underline-offset-4">
+              Draft one from these results
+            </Link>
+            .
+          </p>
+        )}
       </section>
     </div>
   );

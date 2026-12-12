@@ -81,6 +81,11 @@ Deleting an organization deletes everything under it.
 - `src/lib/themes/keywords.ts` groups comments into a fixed list of workplace themes (workload, communication, managers, growth, recognition and so on) by word stems. A comment joins every theme it matches; the rest go under "Other comments". Themes sort biggest first, with up to 3 example comments chosen by a fixed rule and never repeated, so the same comments always give the same result.
 - `getResults` adds the themes to the guarded results, so they follow the 5-response floor and are never broken down by group. The results page shows each theme with its count, matched words and examples, and all comments by question behind "Read all comments". Optional AI themes (task 13) will sit behind the same results.
 
+## Action plan (no AI)
+- `/dashboard/assessments/[id]/plan`. Locked under 5 responses, like the results. Until a plan is saved, the page shows a fresh draft (`draftPlan` in `src/lib/plan/draft.ts`): up to 3 priorities from the largest gaps to target (or the lowest scores below 4 when no targets are set), with the template's suggestion text matched by competency or theme name, then up to 2 from the biggest comment themes.
+- The practitioner edits, adds, removes and reorders priorities (title, details, who, by when) and saves. `savePlan` re-checks the floor and validates the plan (`validatePlan`), then stores it in `action_plan` (one per assessment, `generated_by = template`). "Start over" deletes the saved plan after a second click.
+- The saved plan appears at the end of the results page. AI drafting (task 13) will fill the same plan.
+
 ## Key rules
 - **Private links:** tokens are random and stored only as hashes. A token can submit once.
 - **Anonymity:** responses do not reference the invite or email. The invite only records that it was used. Any aggregate (overall or per group) with fewer than 5 responses is withheld on the server.
