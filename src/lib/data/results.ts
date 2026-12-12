@@ -1,0 +1,114 @@
+/**
+ * Results for the practitioner, with the anonymity floor enforced here on the
+ * server. This is the only place results are read: pages never query
+ * responses or answers themselves.
+ *
+ * - Fewer than ANONYMITY_FLOOR responses: only the count is returned. No
+ *   scores, comments or groups are even loaded.
+ * - Each group breakdown is shown only when the group passes the floor, and
+ *   when doing so can't expose a smaller set by subtraction (groupsToShow).
+ * - Comments are returned only with the overall results, never per group,
+ *   and sorted by text so their order says nothing about who wrote them.
+ */
+import { and, asc, count, eq } from "drizzle-orm";
+import type { Db } from "@/db";
+import { answer, assessment, competency, item, response } from "@/db/schema";
+import {
+  ANONYMITY_FLOOR,
+  groupsToShow,
+  type Scores,
+  type ScoringAnswer,
+  type ScoringResponse,
+  score,
+} from "@/lib/scoring/score";
+
+export type GroupResult = { name: string; shown: true; scores: Scores } | { name: string; shown: false };
+
+export type Comment = { itemId: string; question: string; text: string };
+
+export type Results =
+  | { state: "not-found" }
+  | { state: "locked"; responses: number; needed: number }
+  | {
+      state: "ready";
+      responses: number;
+      scores: Scores;
+      comments: Comment[];
+      groups: GroupResult[];
+      items: { id: string; text: string; competencyId: string | null }[];
+    };
+
+/** The single guard: true only when a set of responses may be shown. */
+export const passesFloor = (responses: number) => responses >= ANONYMITY_FLOOR;
+
+export async function getResults(db: Db, orgId: string, assessmentId: string): Promise<Results> {
+  const [owned] = await db
+    .select({ id: assessment.id })
+    .from(assessment)
+    .where(and(eq(assessment.orgId, orgId), eq(assessment.id, assessmentId)));
+  if (!owned) return { state: "not-found" };
+
+  const [{ total }] = await db.select({ total: count() }).from(response).where(eq(response.assessmentId, assessmentId));
+  if (!passesFloor(total)) return { state: "locked", responses: total, needed: ANONYMITY_FLOOR };
+
+  const comps = await db
+    .select({ id: competency.id, name: competency.name, targetLevel: competency.targetLevel })
+    .from(competency)
+    .where(eq(competency.assessmentId, assessmentId))
+    .orderBy(asc(competency.position));
+  const items = await db
+    .select({ id: item.id, text: item.text, type: item.type, competencyId: item.competencyId })
+    .from(item)
+    .where(eq(item.assessmentId, assessmentId))
+    .orderBy(asc(item.position));
+  const responses = await db
+    .select({ id: response.id, groupTag: response.groupTag })
+    .from(response)
+    .where(eq(response.assessmentId, assessmentId));
+  const answers = await db
+    .select({
+      responseId: answer.responseId,
+      itemId: answer.itemId,
+      rating: answer.rating,
+      dontKnow: answer.dontKnow,
+      comment: answer.comment,
+    })
+    .from(answer)
+    .innerJoin(response, eq(response.id, answer.responseId))
+    .where(eq(response.assessmentId, assessmentId));
+
+  const byResponse = new Map<string, ScoringAnswer[]>(responses.map((r) => [r.id, []]));
+  for (const { responseId, ...a } of answers) byResponse.get(responseId)?.push(a);
+  const scoring: ScoringResponse[] = responses.map((r) => ({ groupTag: r.groupTag, answers: byResponse.get(r.id)! }));
+
+  const competencies = comps.map((c) => ({ ...c, targetLevel: c.targetLevel === null ? null : Number(c.targetLevel) }));
+  const scoreSet = (set: ScoringResponse[]) => score(competencies, items, set);
+
+  const sizes = new Map<string | null, number>();
+  for (const r of scoring) sizes.set(r.groupTag, (sizes.get(r.groupTag) ?? 0) + 1);
+  const shown = groupsToShow(sizes);
+  const groups: GroupResult[] = [...sizes.keys()]
+    .filter((g): g is string => g !== null)
+    .sort((a, b) => a.localeCompare(b))
+    .map((name) =>
+      shown.has(name)
+        ? { name, shown: true, scores: scoreSet(scoring.filter((r) => r.groupTag === name)) }
+        : { name, shown: false },
+    );
+
+  const questionText = new Map(items.map((i) => [i.id, i.text]));
+  const order = new Map(items.map((i, n) => [i.id, n]));
+  const comments: Comment[] = answers
+    .filter((a) => a.comment)
+    .map((a) => ({ itemId: a.itemId, question: questionText.get(a.itemId) ?? "", text: a.comment! }))
+    .sort((a, b) => order.get(a.itemId)! - order.get(b.itemId)! || a.text.localeCompare(b.text));
+
+  return {
+    state: "ready",
+    responses: total,
+    scores: scoreSet(scoring),
+    comments,
+    groups,
+    items: items.filter((i) => i.type === "rating").map(({ id, text, competencyId }) => ({ id, text, competencyId })),
+  };
+}

@@ -1,0 +1,108 @@
+/**
+ * Results and the anonymity floor against a real Postgres (skipped without
+ * DATABASE_URL; always runs in CI).
+ */
+import { eq, inArray } from "drizzle-orm";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { createDb } from "@/db";
+import { answer, item, organization, response } from "@/db/schema";
+import { createAssessment, listTemplates } from "./builder";
+import { getResults } from "./results";
+
+const hasDb = Boolean(process.env.DATABASE_URL);
+
+describe.skipIf(!hasDb)("results and the anonymity floor (database)", () => {
+  const { db, client } = hasDb ? createDb() : ({} as ReturnType<typeof createDb>);
+  let orgA = "";
+  let orgB = "";
+
+  beforeAll(async () => {
+    [{ id: orgA }] = await db.insert(organization).values({ name: "Results A" }).returning();
+    [{ id: orgB }] = await db.insert(organization).values({ name: "Results B" }).returning();
+  });
+
+  afterAll(async () => {
+    if (!hasDb) return;
+    await db.delete(organization).where(inArray(organization.id, [orgA, orgB].filter(Boolean)));
+    await client.end();
+  });
+
+  async function newAssessment() {
+    const pulse = (await listTemplates(db, orgA)).find((t) => t.name.includes("Engagement"))!;
+    const id = (await createAssessment(db, orgA, pulse.id, "Results test"))!;
+    const items = await db.select().from(item).where(eq(item.assessmentId, id));
+    return { id, items };
+  }
+
+  /** Add a submitted response that rates every statement `rating` and leaves a comment. */
+  async function addResponse(assessmentId: string, items: (typeof item.$inferSelect)[], rating: number, groupTag: string | null) {
+    const [r] = await db.insert(response).values({ assessmentId, groupTag, submittedOn: "2026-12-12" }).returning();
+    await db.insert(answer).values(
+      items.map((i) =>
+        i.type === "rating"
+          ? { responseId: r.id, itemId: i.id, rating, dontKnow: false, comment: null }
+          : { responseId: r.id, itemId: i.id, rating: null, dontKnow: false, comment: `Secret note ${rating}-${groupTag}` },
+      ),
+    );
+  }
+
+  it("returns only the count below 5 responses, overall and for every group", async () => {
+    const { id, items } = await newAssessment();
+    for (const [rating, group] of [[5, "Ops"], [4, "Ops"], [2, "Sales"], [1, null]] as const) {
+      await addResponse(id, items, rating, group);
+    }
+    const results = await getResults(db, orgA, id);
+    expect(results).toEqual({ state: "locked", responses: 4, needed: 5 });
+    // Nothing else leaks: no scores, comments, group names or statements.
+    const json = JSON.stringify(results);
+    for (const leak of ["Secret", "Ops", "Sales", "mean", items[0].text]) expect(json).not.toContain(leak);
+  });
+
+  it("shows results at 5, and withholds a small group even when the total passes", async () => {
+    const { id, items } = await newAssessment();
+    // Ops 5, Sales 2, Fin 3: total 10. Ops can show; Sales and Fin can't.
+    for (let n = 0; n < 5; n++) await addResponse(id, items, 4, "Ops");
+    for (let n = 0; n < 2; n++) await addResponse(id, items, 1, "Sales");
+    for (let n = 0; n < 3; n++) await addResponse(id, items, 2, "Fin");
+
+    const results = await getResults(db, orgA, id);
+    if (results.state !== "ready") throw new Error(`expected ready, got ${results.state}`);
+    expect(results.responses).toBe(10);
+    // Overall: 5 x 4, 2 x 1, 3 x 2 per statement = 28 / 10 = 2.8.
+    expect(results.scores.overall.mean).toBe(2.8);
+    expect(results.scores.competencies.every((c) => c.mean === 2.8)).toBe(true);
+
+    expect(results.groups).toEqual([
+      { name: "Fin", shown: false },
+      expect.objectContaining({ name: "Ops", shown: true }),
+      { name: "Sales", shown: false },
+    ]);
+    const ops = results.groups.find((g) => g.name === "Ops")!;
+    expect(ops.shown && ops.scores.overall.mean).toBe(4);
+    // Withheld groups carry nothing but their name.
+    expect(JSON.stringify(results.groups.filter((g) => !g.shown))).not.toMatch(/mean|scores|Secret/);
+
+    // Comments come only with the overall results, never per group.
+    expect(results.comments.length).toBe(10 * items.filter((i) => i.type === "comment").length);
+    expect(JSON.stringify(results.groups)).not.toContain("Secret");
+  });
+
+  it("withholds a passing group when the rest could be worked out by subtraction", async () => {
+    const { id, items } = await newAssessment();
+    for (let n = 0; n < 6; n++) await addResponse(id, items, 4, "Ops");
+    await addResponse(id, items, 1, "Sales");
+    const results = await getResults(db, orgA, id);
+    if (results.state !== "ready") throw new Error("expected ready");
+    expect(results.groups).toEqual([
+      { name: "Ops", shown: false },
+      { name: "Sales", shown: false },
+    ]);
+  });
+
+  it("never returns another organization's results", async () => {
+    const { id, items } = await newAssessment();
+    for (let n = 0; n < 5; n++) await addResponse(id, items, 3, null);
+    expect(await getResults(db, orgB, id)).toEqual({ state: "not-found" });
+    expect((await getResults(db, orgA, id)).state).toBe("ready");
+  });
+});
