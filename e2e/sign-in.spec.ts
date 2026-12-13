@@ -11,7 +11,9 @@ test("a signed-out visitor to a dashboard page is sent to sign-in", async ({ pag
 test("a sign-in link arrives by email, signs in and sets up the organization", async ({ page }) => {
   const email = uniqueEmail("new");
   await signUp(page, email, "Acme Health");
-  await expect(page.getByText(`Acme Health · ${email}`)).toBeVisible();
+  const sidebar = page.getByRole("complementary", { name: "Dashboard" });
+  await expect(sidebar.getByText("Acme Health", { exact: true })).toBeVisible();
+  await expect(sidebar.getByText(email, { exact: true })).toBeVisible();
   await expect(page.getByText("Your first assessment, in four steps")).toBeVisible();
 
   // Signing out and back in goes straight to the dashboard.
