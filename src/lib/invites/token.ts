@@ -24,3 +24,8 @@ export function surveyUrl(token: string): string {
 export function colleagueInviteUrl(token: string): string {
   return `${appUrl()}/join/${token}`;
 }
+
+/** The link to a person's own development plan. */
+export function planUrl(token: string): string {
+  return `${appUrl()}/p/${token}`;
+}

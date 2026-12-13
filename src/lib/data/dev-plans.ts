@@ -7,8 +7,9 @@
  */
 import { and, asc, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import type { Db } from "@/db";
-import { devAction, devGoal, devPlan, person, team, template } from "@/db/schema";
+import { devAction, devGoal, devNote, devPlan, organization, person, team, template } from "@/db/schema";
 import type { ActionInput, GoalInput, PlanInput } from "@/lib/dev-plans/validate";
+import { hashToken, newToken } from "@/lib/invites/token";
 
 export type PlanChange = { ok: true } | { ok: false; reason: "not-found" | "closed" };
 const NOT_FOUND = { ok: false, reason: "not-found" } as const;
@@ -77,7 +78,14 @@ export async function getPlan(db: Db, orgId: string, planId: string) {
       status: devPlan.status,
       closedAt: devPlan.closedAt,
       createdAt: devPlan.createdAt,
-      person: { id: person.id, name: person.name, jobTitle: person.jobTitle, team: team.name },
+      hasLink: sql<boolean>`${devPlan.linkTokenHash} is not null`,
+      linkSentAt: devPlan.linkSentAt,
+      linkKind: devPlan.linkKind,
+      noticeAcceptedAt: devPlan.noticeAcceptedAt,
+      noticeAcceptedVia: devPlan.noticeAcceptedVia,
+      sharedWithManager: devPlan.sharedWithManager,
+      sharingChangedAt: devPlan.sharingChangedAt,
+      person: { id: person.id, name: person.name, email: person.email, jobTitle: person.jobTitle, team: team.name },
     })
     .from(devPlan)
     .innerJoin(person, and(eq(person.id, devPlan.personId), eq(person.orgId, orgId)))
@@ -101,13 +109,20 @@ export async function getPlan(db: Db, orgId: string, planId: string) {
         )
         .orderBy(asc(devAction.position), asc(devAction.createdAt))
     : [];
+  const notes = await db
+    .select({ id: devNote.id, author: devNote.author, text: devNote.text, createdAt: devNote.createdAt })
+    .from(devNote)
+    .where(eq(devNote.planId, planId))
+    .orderBy(asc(devNote.createdAt));
   return {
     ...plan,
+    notes,
     goals: goals.map((g) => ({
       id: g.id,
       competency: g.competency,
       currentLevel: g.currentLevel,
       targetLevel: g.targetLevel,
+      selfLevel: g.selfLevel,
       why: g.why,
       actions: actions
         .filter((a) => a.goalId === g.id)
@@ -175,7 +190,12 @@ export async function setPlanStatus(
   if ((change === "close") !== (status === "open")) return "not-allowed";
   await db
     .update(devPlan)
-    .set(change === "close" ? { status: "closed", closedAt: now, updatedAt: now } : { status: "open", closedAt: null, updatedAt: now })
+    // Closing stops the person's link; after reopening, send them a new one.
+    .set(
+      change === "close"
+        ? { status: "closed", closedAt: now, updatedAt: now, linkTokenHash: null }
+        : { status: "open", closedAt: null, updatedAt: now },
+    )
     .where(and(eq(devPlan.id, planId), eq(devPlan.orgId, orgId)));
   return "ok";
 }
@@ -251,6 +271,39 @@ export async function deleteAction(db: Db, orgId: string, actionId: string): Pro
   return OK;
 }
 
+/**
+ * A new private link for the person, replacing any earlier one (which stops
+ * working). Only its hash is stored. Returns the token to email, once.
+ */
+export async function issuePlanLink(db: Db, orgId: string, planId: string, now = new Date(), kind: "email" | "copy" = "email") {
+  const [row] = await db
+    .select({ status: devPlan.status, email: person.email, name: person.name, orgName: organization.name })
+    .from(devPlan)
+    .innerJoin(person, and(eq(person.id, devPlan.personId), eq(person.orgId, orgId)))
+    .innerJoin(organization, eq(organization.id, devPlan.orgId))
+    .where(and(eq(devPlan.id, planId), eq(devPlan.orgId, orgId)));
+  if (!row) return { ok: false, reason: "not-found" } as const;
+  if (row.status === "closed") return { ok: false, reason: "closed" } as const;
+  const token = newToken();
+  await db
+    .update(devPlan)
+    .set({ linkTokenHash: hashToken(token), linkSentAt: now, linkKind: kind })
+    .where(and(eq(devPlan.id, planId), eq(devPlan.orgId, orgId)));
+  return { ok: true, token, email: row.email, name: row.name, orgName: row.orgName } as const;
+}
+
+export const NOTE_MAX = 2000;
+
+/** A check-in note from a practitioner. */
+export async function addPractitionerNote(db: Db, orgId: string, planId: string, text: string): Promise<PlanChange> {
+  const status = await planState(db, orgId, planId);
+  if (!status) return NOT_FOUND;
+  if (status === "closed") return CLOSED;
+  await db.insert(devNote).values({ planId, author: "practitioner", text });
+  await touch(db, planId);
+  return OK;
+}
+
 /** Plans, goals and actions for one person, for their data download. */
 export async function plansForExport(db: Db, orgId: string, personId: string) {
   const plans = await db
@@ -267,10 +320,14 @@ export async function plansForExport(db: Db, orgId: string, personId: string) {
       status: p.status,
       reviewOn: p.reviewOn,
       startedOn: p.createdAt.toISOString().slice(0, 10),
+      noticeReadOn: p.noticeAcceptedAt?.toISOString().slice(0, 10) ?? null,
+      sharedWithManager: p.sharedWithManager,
+      notes: p.notes.map((n) => ({ by: n.author, on: n.createdAt.toISOString().slice(0, 10), text: n.text })),
       goals: p.goals.map((g) => ({
         competency: g.competency,
         currentLevel: g.currentLevel,
         targetLevel: g.targetLevel,
+        yourOwnView: g.selfLevel,
         why: g.why,
         actions: g.actions.map((a) => ({ text: a.text, kind: a.kind, dueOn: a.dueOn, status: a.status })),
       })),

@@ -14,7 +14,15 @@ import {
   LEVELS,
   PLAN_LIMITS,
 } from "@/lib/dev-plans/validate";
-import { type ActionFormState, type GoalFormState, type PlanDetailsState, setPlanStatusAction } from "./actions";
+import {
+  type ActionFormState,
+  type GoalFormState,
+  type LinkState,
+  type NoteState,
+  type PlanDetailsState,
+  sendPlanLinkAction,
+  setPlanStatusAction,
+} from "./actions";
 
 const generalError = (state: { error?: string; fieldErrors?: object }) =>
   state.error ?? (state.fieldErrors ? "Please fix the fields marked above." : undefined);
@@ -374,6 +382,78 @@ export function ConfirmButton({
           {error}
         </p>
       ) : null}
+    </div>
+  );
+}
+
+/** Email the person a new private link, or make one to copy. */
+export function PlanLinkPanel({ planId, sent }: { planId: string; sent: boolean }) {
+  const [pending, start] = useTransition();
+  const [busy, setBusy] = useState<"email" | "copy" | null>(null);
+  const [state, setState] = useState<LinkState>({});
+  const urlRef = useRef<HTMLInputElement>(null);
+  const run = (how: "email" | "copy") => {
+    if (pending) return;
+    setBusy(how);
+    start(async () => {
+      const result = await sendPlanLinkAction(planId, how);
+      let copied = false;
+      if (result.url) {
+        try {
+          await navigator.clipboard.writeText(result.url);
+          copied = true;
+        } catch {
+          // Not allowed here: the link is shown to copy by hand.
+        }
+      }
+      setState(copied ? { ...result, message: `Link copied. ${result.message ?? ""}`.trim() } : result);
+      setBusy(null);
+      if (result.url) setTimeout(() => urlRef.current?.select(), 50);
+    });
+  };
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap gap-3">
+        <Button aria-disabled={pending || undefined} onClick={() => run("email")}>
+          {busy === "email" ? "Sending…" : sent ? "Email a new link" : "Email the link"}
+        </Button>
+        <Button variant="outline" aria-disabled={pending || undefined} onClick={() => run("copy")}>
+          {busy === "copy" ? "Making a link…" : "Make a link to copy"}
+        </Button>
+      </div>
+      <p className="max-w-2xl text-xs text-muted-foreground">
+        A copied link is for you to send them. Don&apos;t open it yourself: opening it records that they read the notice.
+      </p>
+      {state.url ? (
+        <div className="space-y-2">
+          <Label htmlFor="plan-link-url">Link to send them yourself</Label>
+          <Input id="plan-link-url" ref={urlRef} readOnly value={state.url} className="font-mono text-xs" data-testid="plan-link-url" />
+        </div>
+      ) : null}
+      <p role="status" className="text-sm" data-testid="plan-link-status">
+        {state.error ? <span className="text-destructive">{state.error}</span> : (state.message ?? "")}
+      </p>
+    </div>
+  );
+}
+
+export function NoteForm({ action, idPrefix }: { action: (prev: NoteState, form: FormData) => Promise<NoteState>; idPrefix: string }) {
+  const [state, formAction, pending] = useActionState<NoteState, FormData>(action, {});
+  useFormFocus(state, ["text"], idPrefix);
+  const field: Field = { id: `${idPrefix}-text`, error: state.fieldErrors?.text };
+  return (
+    <div className="space-y-3">
+      <form action={formAction} className="space-y-3" noValidate key={JSON.stringify(state.values ?? null)}>
+        <div className="space-y-2">
+          <Label htmlFor={field.id}>Check-in note</Label>
+          <Textarea id={field.id} name="text" rows={3} maxLength={2000} defaultValue={state.values?.text ?? ""} {...described(field)} />
+          <FieldError {...field} />
+        </div>
+        <Button type="submit" variant="outline" aria-disabled={pending || undefined}>
+          {pending ? "Adding…" : "Add note"}
+        </Button>
+      </form>
+      <Status id={`${idPrefix}-status`} error={state.error} message={state.message} />
     </div>
   );
 }
