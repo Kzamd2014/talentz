@@ -94,6 +94,9 @@ export async function getAiThemes(db: Db, orgId: string, assessmentId: string, r
 
 const AI_FAILED = "The AI couldn't write this just now, so the results without AI are shown. You can try again later.";
 
+export const AI_AFTER_DELETE =
+  "Themes can't be written with AI now: the email addresses used to take names out of comments were deleted, as set under How long data is kept in Settings.";
+
 /** Ask the AI for comment themes and save them for the report. */
 export async function generateAiThemes(db: Db, orgId: string, assessmentId: string, client?: AiClient): Promise<SaveResult> {
   const results = await getResults(db, orgId, assessmentId);
@@ -103,6 +106,13 @@ export async function generateAiThemes(db: Db, orgId: string, assessmentId: stri
   const ai = await aiClient(db, orgId, client);
   if (!ai) return { ok: false, error: "Add an AI provider in Settings first." };
 
+  // Names to remove come from the invite emails. Once those are deleted under
+  // the retention settings, nothing could be redacted, so refuse.
+  const [kept] = await db
+    .select({ invitesDeletedAt: assessment.invitesDeletedAt })
+    .from(assessment)
+    .where(eq(assessment.id, assessmentId));
+  if (kept?.invitesDeletedAt) return { ok: false, error: AI_AFTER_DELETE };
   const emails = await db.select({ email: invite.email }).from(invite).where(eq(invite.assessmentId, assessmentId));
   let themes: AiTheme[];
   try {

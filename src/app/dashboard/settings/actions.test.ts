@@ -4,7 +4,8 @@ import * as ai from "@/lib/data/ai";
 import * as demo from "@/lib/demo";
 import * as privacy from "@/lib/data/privacy";
 import { DB, expectRedirect, form, PRACTITIONER, sessionMock, signIn, signOut } from "@/test/actions";
-import { saveAiSettingsAction, savePrivacySettingsAction } from "./actions";
+import * as retention from "@/lib/data/retention";
+import { saveAiSettingsAction, savePrivacySettingsAction, saveRetentionAction } from "./actions";
 
 vi.mock("next/cache", async () => (await import("@/test/actions")).cacheMock);
 vi.mock("next/navigation", async () => (await import("@/test/actions")).navigationMock);
@@ -14,6 +15,7 @@ vi.mock("@/lib/data/activity", () => ({ recordActivity: vi.fn() }));
 vi.mock("@/lib/data/ai", () => ({ saveAiSettings: vi.fn() }));
 vi.mock("@/lib/demo", () => ({ isDemo: vi.fn(() => false) }));
 vi.mock("@/lib/data/privacy", () => ({ savePrivacySettings: vi.fn() }));
+vi.mock("@/lib/data/retention", () => ({ saveRetentionSettings: vi.fn() }));
 
 const save = vi.mocked(ai.saveAiSettings);
 const isDemo = vi.mocked(demo.isDemo);
@@ -86,5 +88,33 @@ describe("privacy notice settings action", () => {
     sessionMock.requirePractitioner.mockResolvedValue({ ...PRACTITIONER, role: "practitioner" });
     expect(await savePrivacySettingsAction({}, form(typed))).toEqual({ error: "Only an owner of your organization can do this." });
     expect(savePrivacy).not.toHaveBeenCalled();
+  });
+});
+
+describe("retention settings action", () => {
+  const saveRetention = vi.mocked(retention.saveRetentionSettings);
+  const typed = { inviteDays: "14", commentMonths: "12", planMonths: "6", orgId: "org-b" };
+
+  it("needs a signed-in practitioner and touches nothing otherwise", async () => {
+    signOut();
+    await expectRedirect(saveRetentionAction({}, form(typed)), "/sign-in");
+    expect(saveRetention).not.toHaveBeenCalled();
+  });
+
+  it("saves for the owner's organization and records that it changed", async () => {
+    saveRetention.mockResolvedValue(true);
+    expect(await saveRetentionAction({}, form(typed))).toMatchObject({ ok: true });
+    expect(saveRetention).toHaveBeenCalledWith(DB, "org-a", { inviteDays: 14, commentMonths: 12, planMonths: 6 });
+    expect(activity.recordActivity).toHaveBeenCalledWith(DB, expect.objectContaining({ orgId: "org-a" }), "retention_changed");
+  });
+
+  it("refuses numbers out of range, practitioners who aren't owners, and the demo", async () => {
+    const result = await saveRetentionAction({}, form({ ...typed, inviteDays: "0" }));
+    expect(result.fieldErrors?.inviteDays).toMatch(/from 1 to 3650/);
+    sessionMock.requirePractitioner.mockResolvedValue({ ...PRACTITIONER, role: "practitioner" });
+    expect(await saveRetentionAction({}, form(typed))).toEqual({ error: "Only an owner of your organization can do this." });
+    isDemo.mockReturnValue(true);
+    expect((await saveRetentionAction({}, form(typed))).error).toMatch(/demo/);
+    expect(saveRetention).not.toHaveBeenCalled();
   });
 });

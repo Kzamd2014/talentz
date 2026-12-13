@@ -6,6 +6,7 @@ import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
 import { getAiSettingsView, getAiThemes } from "@/lib/data/ai";
 import { getSavedPlan } from "@/lib/data/plan";
+import { getAssessment } from "@/lib/data/assessments";
 import { getResults } from "@/lib/data/results";
 import { hasReadinessView } from "@/lib/data/readiness";
 import { type Comparison, getComparison } from "@/lib/data/reruns";
@@ -43,7 +44,10 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
   const practitioner = await requirePractitioner();
   if (!isUuid(id)) notFound();
   // The only source of results. It enforces the 5-response floor on the server.
-  const results = await getResults(getDb(), practitioner.orgId, id);
+  const [results, kept] = await Promise.all([
+    getResults(getDb(), practitioner.orgId, id),
+    getAssessment(getDb(), practitioner.orgId, id),
+  ]);
   if (results.state === "not-found") notFound();
 
   if (results.state === "locked") {
@@ -237,8 +241,9 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
         themes={results.themes}
         aiThemes={aiThemes}
         comments={results.comments}
+        commentsDeletedAt={kept?.commentsDeletedAt ?? null}
         aiButton={
-          ai.hasKey && results.comments.length > 0 ? (
+          ai.hasKey && results.comments.length > 0 && !kept?.invitesDeletedAt ? (
             <AiThemesButton assessmentId={id} hasAiThemes={!!aiThemes} />
           ) : null
         }
@@ -402,13 +407,40 @@ function CommentThemes({
   themes,
   aiThemes,
   comments,
+  commentsDeletedAt,
   aiButton,
 }: {
   themes: Theme[];
   aiThemes: AiTheme[] | null;
   comments: Comment[];
+  commentsDeletedAt: Date | null;
   aiButton: React.ReactNode;
 }) {
+  if (commentsDeletedAt) {
+    const total = (aiThemes ?? themes).length;
+    return (
+      <section aria-labelledby="themes-heading" className="space-y-4">
+        <h2 id="themes-heading" className="text-xl font-semibold">
+          Comment themes
+        </h2>
+        <p className="text-sm text-muted-foreground" data-testid="comments-deleted">
+          The comments themselves were deleted on{" "}
+          {commentsDeletedAt.toLocaleDateString("en", { dateStyle: "medium", timeZone: "UTC" })}, as set under How
+          long data is kept in Settings. {total ? "The themes and how many comments fell under each are kept." : ""}
+        </p>
+        {total ? (
+          <ul className="grid gap-4 md:grid-cols-2" data-testid="theme-list">
+            {(aiThemes ?? themes).map((t) => (
+              <li key={t.name} className="print-keep flex items-baseline justify-between gap-3 rounded-xl border bg-card p-4 shadow-sm">
+                <h3 className="font-semibold">{t.name}</h3>
+                <span className="shrink-0 text-sm text-muted-foreground tabular-nums">{plural(t.count, "comment", "comments")}</span>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </section>
+    );
+  }
   const questions = [...new Set(comments.map((c) => c.question))];
   return (
     <section aria-labelledby="themes-heading" className="space-y-4">

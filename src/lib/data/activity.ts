@@ -76,5 +76,8 @@ export const ACTIVITY_WORDS: Record<ActivityAction, string> = {
   colleague_joined: "joined the organization",
   colleague_removed: "removed",
   colleague_made_owner: "gave owner rights to",
+  person_removed: "removed someone from the people list",
+  retention_cleanup: "deleted old data, as the retention settings say",
+  retention_changed: "changed how long data is kept",
   ai_settings_changed: "changed the AI settings",
 };

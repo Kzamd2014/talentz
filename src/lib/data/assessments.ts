@@ -68,7 +68,7 @@ export function isAcceptingAnswers(a: { status: string; closeAt: Date | null }, 
 }
 
 export type StatusChange = "open" | "close" | "reopen";
-export type StatusResult = "ok" | "not-found" | "not-allowed" | "no-questions";
+export type StatusResult = "ok" | "not-found" | "not-allowed" | "no-questions" | "data-deleted";
 
 /**
  * Open a draft (its questions are then fixed), close an open assessment, or
@@ -97,6 +97,12 @@ export async function changeAssessmentStatus(
     return "ok";
   }
   if (a.status !== "closed" && !(a.status === "open" && a.closeAt && a.closeAt <= new Date())) return "not-allowed";
+  // Emails or comments were deleted under the retention settings: reopening would change the results.
+  const [kept] = await db
+    .select({ invites: assessment.invitesDeletedAt, comments: assessment.commentsDeletedAt })
+    .from(assessment)
+    .where(eq(assessment.id, id));
+  if (kept?.invites || kept?.comments) return "data-deleted";
   const closeAt = a.closeAt && a.closeAt <= new Date() ? null : a.closeAt;
   await db.update(assessment).set({ status: "open", closeAt }).where(eq(assessment.id, id));
   await unfreezeResults(db, id);
@@ -104,16 +110,31 @@ export async function changeAssessmentStatus(
 }
 
 /**
- * Set or clear the close date. Returns false if not in this organization.
+ * Set or clear the close date. Returns "not-found" if not in this organization.
  * On an open assessment this takes it back from a passed close date, so any
- * results frozen when that date passed are cleared (as reopening does).
+ * results frozen when that date passed are cleared (as reopening does). That
+ * counts as reopening, so it is refused ("data-deleted") once emails or
+ * comments were deleted under the retention settings.
  */
-export async function setCloseDate(db: Db, orgId: string, id: string, closeAt: Date | null) {
-  const updated = await db
-    .update(assessment)
-    .set({ closeAt })
-    .where(and(eq(assessment.orgId, orgId), eq(assessment.id, id)))
-    .returning({ id: assessment.id, status: assessment.status });
-  if (updated[0]?.status === "open") await unfreezeResults(db, id);
-  return updated.length > 0;
+export async function setCloseDate(
+  db: Db,
+  orgId: string,
+  id: string,
+  closeAt: Date | null,
+): Promise<"ok" | "not-found" | "data-deleted"> {
+  const [a] = await db
+    .select({
+      status: assessment.status,
+      closeAt: assessment.closeAt,
+      invites: assessment.invitesDeletedAt,
+      comments: assessment.commentsDeletedAt,
+    })
+    .from(assessment)
+    .where(and(eq(assessment.orgId, orgId), eq(assessment.id, id)));
+  if (!a) return "not-found";
+  const closedByDate = a.status === "open" && a.closeAt !== null && a.closeAt <= new Date();
+  if (closedByDate && (a.invites || a.comments)) return "data-deleted";
+  await db.update(assessment).set({ closeAt }).where(and(eq(assessment.orgId, orgId), eq(assessment.id, id)));
+  if (a.status === "open") await unfreezeResults(db, id);
+  return "ok";
 }

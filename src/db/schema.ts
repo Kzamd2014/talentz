@@ -66,6 +66,14 @@ export const organization = pgTable("organization", {
   // them the notice tells respondents to ask whoever sent the survey.
   privacyContact: text("privacy_contact"),
   privacyPolicyUrl: text("privacy_policy_url"),
+  // How long data is kept (V3). A daily cleanup applies these; see
+  // src/lib/data/retention.ts. Results always stay.
+  /** Days after an assessment closes before respondent emails and links are deleted. */
+  retentionInviteDays: integer("retention_invite_days").notNull().default(30),
+  /** Months after an assessment closes before word-for-word comments are deleted (themes stay). */
+  retentionCommentMonths: integer("retention_comment_months").notNull().default(24),
+  /** Months after a development plan is closed before it is deleted. */
+  retentionPlanMonths: integer("retention_plan_months").notNull().default(12),
   createdAt: createdAt(),
 });
 
@@ -191,6 +199,10 @@ export const activityAction = pgEnum("activity_action", [
   "colleague_removed",
   "colleague_made_owner",
   "ai_settings_changed",
+  // V3. Neither names the person concerned.
+  "person_removed",
+  "retention_cleanup",
+  "retention_changed",
 ]);
 
 export const activity = pgTable("activity", {
@@ -371,6 +383,10 @@ export const assessment = pgTable("assessment", {
   // snapshot is exactly what getResults returned, floor already applied.
   resultsFrozenAt: timestamp("results_frozen_at", { withTimezone: true }),
   frozenResults: jsonb("frozen_results").$type<FrozenResults>(),
+  // Set by the retention cleanup (V3) when respondent emails and links, or
+  // word-for-word comments, were deleted. Results stay.
+  invitesDeletedAt: timestamp("invites_deleted_at", { withTimezone: true }),
+  commentsDeletedAt: timestamp("comments_deleted_at", { withTimezone: true }),
   createdAt: createdAt(),
 });
 

@@ -158,12 +158,15 @@ describe("invite and status actions", () => {
     m.changeStatus.mockResolvedValue("no-questions");
     expect((await changeStatusAction(ID, "open")).error).toMatch(/at least one question/);
     expect(activity.recordActivity).toHaveBeenCalledTimes(1);
+    m.changeStatus.mockResolvedValue("data-deleted");
+    expect((await changeStatusAction(ID, "reopen")).error).toMatch(/can't be reopened.*How long data is kept/);
     m.changeStatus.mockResolvedValue("not-found");
     expect((await changeStatusAction(ID, "reopen")).error).toMatch(/no longer exists/);
   });
 
   it("set a future close date, or clear it", async () => {
     const future = new Date(Date.now() + 86_400_000).toISOString();
+    m.setCloseDate.mockResolvedValue("ok");
     expect(await setCloseDateAction(ID, future)).toEqual({});
     expect(m.setCloseDate).toHaveBeenCalledWith(DB, "org-a", ID, new Date(future));
     expect(await setCloseDateAction(ID, "")).toEqual({});
@@ -171,5 +174,9 @@ describe("invite and status actions", () => {
     expect((await setCloseDateAction(ID, "2020-01-01T00:00:00Z")).error).toMatch(/future/);
     expect((await setCloseDateAction(ID, "soon")).error).toMatch(/doesn't look right/);
     expect(m.setCloseDate).toHaveBeenCalledTimes(2);
+    m.setCloseDate.mockResolvedValue("data-deleted");
+    expect((await setCloseDateAction(ID, future)).error).toMatch(/can't be reopened/);
+    m.setCloseDate.mockResolvedValue("not-found");
+    expect((await setCloseDateAction(ID, future)).error).toMatch(/no longer exists/);
   });
 });

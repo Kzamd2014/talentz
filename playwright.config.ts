@@ -36,5 +36,7 @@ export default defineConfig({
     url: baseURL,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
+    // Browser tests share one database; the daily cleanup mustn't run under them.
+    env: { RETENTION_SCHEDULE: "off" },
   },
 });

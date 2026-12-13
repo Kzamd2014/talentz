@@ -151,7 +151,7 @@ describe.skipIf(!hasDb)("invites and private links (database)", () => {
     expect(await issueReminderLinks(db, orgA, id)).toEqual({ ok: false, reason: "not-found" });
     expect(await getInviteCounts(db, orgA, id)).toBeNull();
     expect(await changeAssessmentStatus(db, orgA, id, "close")).toBe("not-found");
-    expect(await setCloseDate(db, orgA, id, null)).toBe(false);
+    expect(await setCloseDate(db, orgA, id, null)).toBe("not-found");
   });
 
   it("won't open an assessment with no questions", async () => {

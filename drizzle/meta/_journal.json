@@ -120,6 +120,13 @@
       "when": 1797123940609,
       "tag": "0016_privacy_notice",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797125201916,
+      "tag": "0017_retention",
+      "breakpoints": true
     }
   ]
 }

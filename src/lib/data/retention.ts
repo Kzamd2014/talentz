@@ -1,0 +1,189 @@
+/**
+ * Retention: how long Talentz keeps personal data, and the daily cleanup that
+ * applies each organization's settings. Results always stay.
+ *
+ * For every assessment that has closed (closed by hand, or its close date
+ * passed):
+ * - Saved progress that was never sent (draft answers) is deleted at once:
+ *   it is the only place answers sit next to an invite.
+ * - After `retentionInviteDays`, respondent email addresses and private
+ *   links are deleted. The invite rows stay, emptied, so response rates
+ *   still add up; the assessment can't be reopened after that.
+ * - After `retentionCommentMonths`, word-for-word comments are deleted.
+ *   The results are frozen first, and their keyword themes keep their names,
+ *   counts and keywords but lose the example comments; AI themes lose their
+ *   quotes.
+ * Closed development plans are deleted after `retentionPlanMonths` once
+ * plans exist (V3 task 5).
+ */
+import { and, eq, inArray, isNotNull, lte, ne, or, sql } from "drizzle-orm";
+import type { Db } from "@/db";
+import {
+  activity,
+  aiThemes,
+  answer,
+  assessment,
+  draftAnswer,
+  type FrozenResults,
+  invite,
+  organization,
+  response,
+} from "@/db/schema";
+import type { RetentionSettings } from "@/lib/privacy/retention";
+import { getResults } from "./results";
+
+export { RETENTION_LIMITS, type RetentionField, type RetentionSettings, validateRetention } from "@/lib/privacy/retention";
+
+export async function getRetentionSettings(db: Db, orgId: string): Promise<RetentionSettings | null> {
+  const [row] = await db
+    .select({
+      inviteDays: organization.retentionInviteDays,
+      commentMonths: organization.retentionCommentMonths,
+      planMonths: organization.retentionPlanMonths,
+    })
+    .from(organization)
+    .where(eq(organization.id, orgId));
+  return row ?? null;
+}
+
+export async function saveRetentionSettings(db: Db, orgId: string, s: RetentionSettings): Promise<boolean> {
+  const updated = await db
+    .update(organization)
+    .set({ retentionInviteDays: s.inviteDays, retentionCommentMonths: s.commentMonths, retentionPlanMonths: s.planMonths })
+    .where(eq(organization.id, orgId))
+    .returning({ id: organization.id });
+  return updated.length > 0;
+}
+
+/** When an assessment closed: the freeze time, else a close date that has passed. */
+const closedAt = (a: { status: string; frozenAt: Date | null; closeAt: Date | null }, now: Date) =>
+  a.frozenAt ?? (a.closeAt && a.closeAt <= now ? a.closeAt : a.status === "closed" ? now : null);
+
+const addDays = (d: Date, days: number) => new Date(d.getTime() + days * 86_400_000);
+const addMonths = (d: Date, months: number) => {
+  const out = new Date(d);
+  out.setUTCMonth(out.getUTCMonth() + months);
+  return out;
+};
+
+/** Frozen results without word-for-word comments: themes keep names, counts and keywords. */
+function withoutComments(frozen: FrozenResults): FrozenResults {
+  const results = frozen.results as { comments?: unknown[]; themes?: { examples?: unknown[] }[] };
+  return {
+    ...frozen,
+    results: {
+      ...results,
+      comments: [],
+      themes: (results.themes ?? []).map((t) => ({ ...t, examples: [] })),
+    },
+  };
+}
+
+export type CleanupSummary = { drafts: number; invites: number; comments: number };
+
+/** Apply one organization's retention settings. Safe to run any number of times. */
+export async function cleanUpOrganization(db: Db, orgId: string, now = new Date()): Promise<CleanupSummary> {
+  const settings = await getRetentionSettings(db, orgId);
+  const summary: CleanupSummary = { drafts: 0, invites: 0, comments: 0 };
+  if (!settings) return summary;
+
+  const candidates = await db
+    .select({
+      id: assessment.id,
+      status: assessment.status,
+      frozenAt: assessment.resultsFrozenAt,
+      closeAt: assessment.closeAt,
+      invitesDeletedAt: assessment.invitesDeletedAt,
+      commentsDeletedAt: assessment.commentsDeletedAt,
+    })
+    .from(assessment)
+    .where(
+      and(
+        eq(assessment.orgId, orgId),
+        ne(assessment.status, "draft"),
+        or(eq(assessment.status, "closed"), and(isNotNull(assessment.closeAt), lte(assessment.closeAt, now))),
+      ),
+    );
+
+  for (const a of candidates) {
+    const closed = closedAt(a, now);
+    if (!closed) continue;
+
+    // Unsent saved progress: never needed once the survey has closed.
+    const invitesHere = db.select({ id: invite.id }).from(invite).where(eq(invite.assessmentId, a.id));
+    const drafts = await db.delete(draftAnswer).where(inArray(draftAnswer.inviteId, invitesHere)).returning({ id: draftAnswer.id });
+    summary.drafts += drafts.length;
+
+    if (!a.invitesDeletedAt && addDays(closed, settings.inviteDays) <= now) {
+      // Empty the rows rather than delete them, so response rates still add up.
+      // The new token hash is not a hash of any token, so no link can match it.
+      const emptied = await db.transaction(async (tx) => {
+        const rows = await tx
+          .update(invite)
+          .set({ email: "", tokenHash: sql`'deleted-' || ${invite.id}::text` })
+          .where(and(eq(invite.assessmentId, a.id), ne(invite.email, "")))
+          .returning({ id: invite.id });
+        await tx.update(assessment).set({ invitesDeletedAt: now }).where(eq(assessment.id, a.id));
+        return rows.length;
+      });
+      summary.invites += emptied;
+    }
+
+    if (!a.commentsDeletedAt && addMonths(closed, settings.commentMonths) <= now) {
+      // Freeze first, so scores and theme counts stay as they were.
+      await getResults(db, orgId, a.id);
+      // One transaction, so a failed run can't mark comments deleted while AI quotes remain.
+      const cleared = await db.transaction(async (tx) => {
+        const [row] = await tx.select({ frozen: assessment.frozenResults }).from(assessment).where(eq(assessment.id, a.id));
+        const responsesHere = tx.select({ id: response.id }).from(response).where(eq(response.assessmentId, a.id));
+        const rows = await tx
+          .update(answer)
+          .set({ comment: null })
+          .where(and(inArray(answer.responseId, responsesHere), isNotNull(answer.comment)))
+          .returning({ id: answer.id });
+        // AI summaries are written from the comments and can repeat them: keep only names and counts.
+        const [ai] = await tx.select({ content: aiThemes.content }).from(aiThemes).where(eq(aiThemes.assessmentId, a.id));
+        if (ai) {
+          await tx
+            .update(aiThemes)
+            .set({ content: { themes: ai.content.themes.map((t) => ({ ...t, summary: "", quotes: [] })) } })
+            .where(eq(aiThemes.assessmentId, a.id));
+        }
+        await tx
+          .update(assessment)
+          .set({ commentsDeletedAt: now, ...(row?.frozen ? { frozenResults: withoutComments(row.frozen) } : {}) })
+          .where(eq(assessment.id, a.id));
+        return rows.length;
+      });
+      summary.comments += cleared;
+    }
+  }
+
+  if (summary.drafts || summary.invites || summary.comments) {
+    await db.insert(activity).values({ organizationId: orgId, userId: null, actorEmail: "Talentz", action: "retention_cleanup", subject: null });
+  }
+  return summary;
+}
+
+/** The daily cleanup for every organization. Returns totals for the log. */
+export async function runRetention(db: Db, now = new Date()) {
+  const orgs = await db.select({ id: organization.id }).from(organization);
+  const totals: CleanupSummary & { organizations: number } = { drafts: 0, invites: 0, comments: 0, organizations: orgs.length };
+  for (const org of orgs) {
+    try {
+      const s = await cleanUpOrganization(db, org.id, now);
+      totals.drafts += s.drafts;
+      totals.invites += s.invites;
+      totals.comments += s.comments;
+    } catch (error) {
+      // One organization's problem shouldn't stop the others.
+      console.error("Retention cleanup failed for an organization", error instanceof Error ? error.message : error);
+    }
+  }
+  return totals;
+}
+
+/** True when this assessment's emails or comments were deleted, so it can't be reopened. */
+export const dataDeleted = (a: { invitesDeletedAt: Date | null; commentsDeletedAt: Date | null }) =>
+  Boolean(a.invitesDeletedAt || a.commentsDeletedAt);
+

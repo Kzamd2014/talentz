@@ -47,8 +47,19 @@ async function Edit({ params }: { params: Promise<{ pid: string }> }) {
         <h2 id="remove-heading" className="text-lg font-semibold">
           Remove from the list
         </h2>
+        <p className="text-sm text-muted-foreground">
+          Removing someone deletes them from the people list and from their team. Survey invitations sent to them are deleted later, as set under How long data is kept in Settings. You can first{" "}
+          <a
+            href={`/dashboard/people/${pid}/export`}
+            download
+            className="underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            download what Talentz holds about them
+          </a>{" "}
+          to give to them.
+        </p>
         <ConfirmRemove
-          question={`Remove ${p.name} from the people list?`}
+          question={`Remove ${p.name} from the people list? Their details are deleted from the list.`}
           label="Remove from the list"
           confirmLabel="Yes, remove them"
           run={removePersonAction.bind(null, pid)}

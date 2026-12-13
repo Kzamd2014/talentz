@@ -179,8 +179,13 @@ export async function changeStatusAction(assessmentId: string, change: StatusCha
   if (result === "no-questions") return { error: "Add at least one question before opening." };
   if (result === "not-allowed") return { error: "That can't be done right now. Reload the page." };
   if (result === "not-found") return { error: "This assessment no longer exists." };
+  if (result === "data-deleted")
+    return { error: REOPEN_AFTER_DELETE };
   return {};
 }
+
+const REOPEN_AFTER_DELETE =
+  "This survey can't be reopened: its email addresses or comments were deleted, as set under How long data is kept in Settings. Run it again instead.";
 
 /** Set the close date. The browser sends the exact moment (end of the chosen day, its time zone). */
 export async function setCloseDateAction(assessmentId: string, isoOrEmpty: string): Promise<StatusState> {
@@ -192,7 +197,9 @@ export async function setCloseDateAction(assessmentId: string, isoOrEmpty: strin
     if (Number.isNaN(closeAt.getTime())) return { error: "That date doesn't look right." };
     if (closeAt <= new Date()) return { error: "Choose a close date in the future." };
   }
-  await setCloseDate(getDb(), practitioner.orgId, assessmentId, closeAt);
+  const result = await setCloseDate(getDb(), practitioner.orgId, assessmentId, closeAt);
+  if (result === "not-found") return { error: "This assessment no longer exists." };
+  if (result === "data-deleted") return { error: REOPEN_AFTER_DELETE };
   paths(assessmentId);
   return {};
 }
