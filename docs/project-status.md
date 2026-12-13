@@ -46,6 +46,7 @@ Phase 4: Build V2 (change management toolkit, docs/v2-plan.md). V1 1.0.0 release
 - ChatGPT, Gemini and DeepSeek as named AI choices that need only a key (Dec 12, 2026).
 
 ## Next
+- V3 plan drafted (docs/v3-plan.md, Dec 13, 2026): development plans, manager view, privacy groundwork; 13 task issues labelled v3. Build starts with task 1 once Kelly approves.
 - Kelly: the one-time Claude Code steps in docs/claude-code.md (trust the folder, install 3 plugins, sign in to Neon and Vercel, run /install-github-app).
 - Kelly: try the Deploy button on a fresh Vercel account, have a colleague follow the README setup guide, and run a first-time practitioner walkthrough.
 - Kelly: try stage 3 (stakeholder map and adoption), the change plan and the change report on the sample change.
