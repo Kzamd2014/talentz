@@ -62,6 +62,10 @@ export const organization = pgTable("organization", {
   aiBaseUrl: text("ai_base_url"),
   aiModel: text("ai_model"),
   aiKeyEncrypted: text("ai_key_encrypted"),
+  // Shown in the privacy notice on every survey (V3). Both optional: without
+  // them the notice tells respondents to ask whoever sent the survey.
+  privacyContact: text("privacy_contact"),
+  privacyPolicyUrl: text("privacy_policy_url"),
   createdAt: createdAt(),
 });
 

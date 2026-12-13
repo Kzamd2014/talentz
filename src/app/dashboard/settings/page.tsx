@@ -3,11 +3,13 @@ import { Suspense } from "react";
 import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
 import { getAiSettingsView } from "@/lib/data/ai";
+import { getPrivacySettings } from "@/lib/data/privacy";
 import { ACTIVITY_LIMIT, ACTIVITY_WORDS, listActivity } from "@/lib/data/activity";
 import { COLLEAGUE_INVITE_DAYS, listColleagues } from "@/lib/data/colleagues";
 import { isDemo } from "@/lib/demo";
 import { AiSettingsForm } from "./ai-settings-form";
 import { LocalTime } from "./local-time";
+import { PrivacySettingsForm } from "./privacy-settings-form";
 import {
   ColleagueChanges,
   COLLEAGUES_HEADING_ID,
@@ -25,10 +27,46 @@ export default function SettingsPage() {
         fallback={<p className="text-sm text-muted-foreground">Loading…</p>}
       >
         <Colleagues />
+        <Privacy />
         <AiSettings />
         <Activity />
       </Suspense>
     </div>
+  );
+}
+
+async function Privacy() {
+  const practitioner = await requirePractitioner();
+  const settings = await getPrivacySettings(getDb(), practitioner.orgId);
+  return (
+    <section aria-labelledby="privacy-heading" className="max-w-2xl space-y-4 rounded-xl border bg-card p-6 shadow-sm">
+      <div className="space-y-2">
+        <h2 id="privacy-heading" className="text-xl font-semibold">
+          Privacy notice
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          Every survey opens with a short privacy notice: what is collected, that answers are anonymous, and that
+          nothing is shown for fewer than 5 people. You can add who to contact and a link to your own policy.
+        </p>
+      </div>
+      {practitioner.role === "owner" ? (
+        <PrivacySettingsForm settings={settings} />
+      ) : (
+        <div className="space-y-1 text-sm" data-testid="privacy-readonly">
+          <dl className="space-y-1">
+            <div>
+              <dt className="inline font-medium">Contact: </dt>
+              <dd className="inline">{settings.contact ?? "not set"}</dd>
+            </div>
+            <div>
+              <dt className="inline font-medium">Policy link: </dt>
+              <dd className="inline break-all">{settings.policyUrl ?? "not set"}</dd>
+            </div>
+          </dl>
+          <p className="text-muted-foreground">Only an owner can change these.</p>
+        </div>
+      )}
+    </section>
   );
 }
 

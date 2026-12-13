@@ -140,3 +140,44 @@ test("works on a phone", async ({ page, context }) => {
   await expect(page.getByRole("button", { name: "Send my answers" })).toBeVisible();
   await expectNoAxeViolations(page);
 });
+
+test("the privacy notice comes before the first question and can be read again from the bottom", async ({ page, context }) => {
+  const tag = `${Date.now()}${Math.floor(Math.random() * 1e4)}`;
+  const { links } = await openSurvey(page, [`pia-${tag}@example.com`]);
+
+  // The owner adds a contact and a policy link.
+  await page.goto("/dashboard/settings");
+  await page.getByLabel("Who to contact with questions (optional)").fill("privacy@survey.test");
+  await page.getByLabel("Link to your privacy policy (optional)").fill("http://survey.test/privacy");
+  await page.getByRole("button", { name: "Save privacy notice" }).click();
+  await expect(page.getByText("Enter a full web address that starts with https://")).toBeVisible();
+  await page.getByLabel("Link to your privacy policy (optional)").fill("https://survey.test/privacy");
+  await page.getByRole("button", { name: "Save privacy notice" }).click();
+  await expect(page.getByTestId("privacy-status")).toContainText("Saved.");
+  await expect(page.getByRole("button", { name: "Save privacy notice" })).toBeFocused();
+
+  await context.clearCookies();
+  await page.goto(links[0]);
+  const notice = page.getByTestId("privacy-notice");
+  const summary = notice.locator("summary");
+  await expect(summary).toHaveText("Privacy notice: what is collected and who sees it");
+  // It sits above the first statement.
+  await expect(statements(page).first()).toBeVisible();
+  const noticeBox = await notice.boundingBox();
+  const firstQuestion = await statements(page).first().boundingBox();
+  expect(noticeBox!.y).toBeLessThan(firstQuestion!.y);
+
+  await summary.click();
+  await expect(notice).toContainText("stored without your name or email address");
+  await expect(notice).toContainText("at least 5 people");
+  await expect(notice).toContainText("contact privacy@survey.test");
+  await expect(notice.getByRole("link", { name: /Read the full privacy policy/ })).toHaveAttribute("href", "https://survey.test/privacy");
+  await expectNoAxeViolations(page);
+  await summary.click();
+
+  // From the bottom of the survey, the link opens it again and moves focus there.
+  await page.getByRole("link", { name: "Read the privacy notice" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(notice).toHaveAttribute("open", "");
+  await expect(summary).toBeFocused();
+});

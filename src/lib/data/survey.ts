@@ -2,6 +2,7 @@
  * Looking up a private link for the public survey pages. Nothing here needs
  * or checks a practitioner session: the token itself is the permission.
  */
+import type { PrivacySettings } from "@/lib/privacy/notice";
 import { asc, eq } from "drizzle-orm";
 import type { Db } from "@/db";
 import { answer, assessment, competency, draftAnswer, invite, item, organization, response } from "@/db/schema";
@@ -13,7 +14,17 @@ export type LinkState =
   | { state: "invalid" }
   | { state: "closed" }
   | { state: "used" }
-  | { state: "open"; inviteId: string; assessmentId: string; assessmentName: string; orgName: string; closeAt: Date | null };
+  | {
+      state: "open";
+      inviteId: string;
+      assessmentId: string;
+      assessmentName: string;
+      orgName: string;
+      closeAt: Date | null;
+      privacy: PrivacySettings;
+      /** Whether the organization has an AI provider set up, so the notice can say so. */
+      aiOn: boolean;
+    };
 
 export async function lookUpLink(db: Db, token: string, now = new Date()): Promise<LinkState> {
   if (!looksLikeToken(token)) return { state: "invalid" };
@@ -27,6 +38,9 @@ export async function lookUpLink(db: Db, token: string, now = new Date()): Promi
       status: assessment.status,
       closeAt: assessment.closeAt,
       orgName: organization.name,
+      privacyContact: organization.privacyContact,
+      privacyPolicyUrl: organization.privacyPolicyUrl,
+      aiProvider: organization.aiProvider,
     })
     .from(invite)
     .innerJoin(assessment, eq(assessment.id, invite.assessmentId))
@@ -43,6 +57,8 @@ export async function lookUpLink(db: Db, token: string, now = new Date()): Promi
     assessmentName: row.assessmentName,
     orgName: row.orgName,
     closeAt: row.closeAt,
+    privacy: { contact: row.privacyContact, policyUrl: row.privacyPolicyUrl },
+    aiOn: Boolean(row.aiProvider),
   };
 }
 

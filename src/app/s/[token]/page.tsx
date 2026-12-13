@@ -50,7 +50,7 @@ async function Survey({ params }: { params: Promise<{ token: string }> }) {
 
   return (
     <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:py-12">
-      <SurveyHeader orgName={link.orgName} assessmentName={link.assessmentName}>
+      <SurveyHeader orgName={link.orgName} assessmentName={link.assessmentName} privacy={link.privacy} aiOn={link.aiOn}>
         {hasProgress ? (
           <p className="rounded-lg border border-brass/40 bg-card px-4 py-2.5 text-sm" data-testid="welcome-back">
             Welcome back. Your earlier answers are filled in below.

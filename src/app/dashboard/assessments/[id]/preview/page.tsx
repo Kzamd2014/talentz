@@ -7,6 +7,7 @@ import { PageSkeleton } from "@/components/page-skeleton";
 import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
 import { getAssessment } from "@/lib/data/assessments";
+import { getPrivacySettings } from "@/lib/data/privacy";
 import { getSurveySections } from "@/lib/data/survey";
 import { isUuid } from "@/lib/ids";
 import { SurveyForm } from "@/app/s/[token]/survey-form";
@@ -31,7 +32,7 @@ async function Preview({ params }: { params: Promise<{ id: string }> }) {
   // Checks the assessment belongs to this organization before reading its questions.
   const a = await getAssessment(db, practitioner.orgId, id);
   if (!a) notFound();
-  const sections = await getSurveySections(db, a.id);
+  const [sections, privacy] = await Promise.all([getSurveySections(db, a.id), getPrivacySettings(db, practitioner.orgId)]);
 
   return (
     <div className="space-y-8">
@@ -51,7 +52,7 @@ async function Preview({ params }: { params: Promise<{ id: string }> }) {
         </Link>
       </div>
       <div className="mx-auto w-full max-w-3xl rounded-2xl border bg-background px-4 py-8 sm:px-8">
-        <SurveyHeader orgName={practitioner.orgName} assessmentName={a.name} />
+        <SurveyHeader orgName={practitioner.orgName} assessmentName={a.name} privacy={privacy} />
         <SurveyForm token="" sections={sections} initial={{}} preview />
       </div>
     </div>

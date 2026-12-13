@@ -5,6 +5,8 @@ import { getDb } from "@/db";
 import { ONLY_OWNERS, requirePractitioner } from "@/lib/auth/session";
 import { recordActivity } from "@/lib/data/activity";
 import { saveAiSettings } from "@/lib/data/ai";
+import { savePrivacySettings } from "@/lib/data/privacy";
+import { validatePrivacySettings } from "@/lib/privacy/notice";
 import { isDemo } from "@/lib/demo";
 
 export type AiSettingsState = { ok?: boolean; error?: string; message?: string };
@@ -29,4 +31,26 @@ export async function saveAiSettingsAction(_prev: AiSettingsState, form: FormDat
   await recordActivity(getDb(), practitioner, "ai_settings_changed");
   revalidatePath("/dashboard", "layout");
   return { ok: true, message: provider === "none" ? "AI is off and the key was removed." : "Saved. The key is stored encrypted and won't be shown again." };
+}
+
+export type PrivacySettingsState = {
+  ok?: boolean;
+  error?: string;
+  message?: string;
+  fieldErrors?: Partial<Record<"contact" | "policyUrl", string>>;
+  values?: { contact: string; policyUrl: string };
+};
+
+/** The contact and policy link shown in every survey's privacy notice. Owners only. */
+export async function savePrivacySettingsAction(_prev: PrivacySettingsState, form: FormData): Promise<PrivacySettingsState> {
+  const practitioner = await requirePractitioner();
+  if (practitioner.role !== "owner") return { error: ONLY_OWNERS };
+  const values = { contact: field(form, "contact"), policyUrl: field(form, "policyUrl") };
+  const checked = validatePrivacySettings(values);
+  if (!checked.ok) return { fieldErrors: checked.errors, values };
+  if (!(await savePrivacySettings(getDb(), practitioner.orgId, checked.settings))) {
+    return { error: "Your organization could not be found. Reload the page.", values };
+  }
+  // No page refresh: the form already shows what was saved, and a refresh would drop keyboard focus.
+  return { ok: true, message: "Saved. Surveys show this in their privacy notice from now on." };
 }

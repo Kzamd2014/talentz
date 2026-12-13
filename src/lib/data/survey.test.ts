@@ -2,6 +2,7 @@
  * Answering a survey through a private link, against a real Postgres
  * (skipped without DATABASE_URL; always runs in CI).
  */
+import { getPrivacySettings, savePrivacySettings } from "./privacy";
 import { eq, inArray } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createDb } from "@/db";
@@ -51,6 +52,19 @@ describe.skipIf(!hasDb)("answering a survey (database)", () => {
     if (link.state !== "open") throw new Error(`link for ${name} is ${link.state}`);
     return link.inviteId;
   }
+
+  it("gives the survey page the organization's privacy contact and policy link, and nothing else about it", async () => {
+    expect(await lookUpLink(db, tokens.three)).toMatchObject({ state: "open", orgName: "Survey Co", aiOn: false, privacy: { contact: null, policyUrl: null } });
+    await savePrivacySettings(db, orgId, { contact: "privacy@survey.test", policyUrl: "https://survey.test/privacy" });
+    expect(await lookUpLink(db, tokens.three)).toMatchObject({ privacy: { contact: "privacy@survey.test", policyUrl: "https://survey.test/privacy" } });
+    expect(await getPrivacySettings(db, orgId)).toEqual({ contact: "privacy@survey.test", policyUrl: "https://survey.test/privacy" });
+    // Another organization's settings are untouched, and an unknown one has none.
+    const [other] = await db.insert(organization).values({ name: "Other Co" }).returning();
+    expect(await getPrivacySettings(db, other.id)).toEqual({ contact: null, policyUrl: null });
+    await db.delete(organization).where(eq(organization.id, other.id));
+    expect(await getPrivacySettings(db, crypto.randomUUID())).toEqual({ contact: null, policyUrl: null });
+    expect(await savePrivacySettings(db, crypto.randomUUID(), { contact: "x", policyUrl: null })).toBe(false);
+  });
 
   it("groups questions by theme, with open questions last", async () => {
     const sections = await getSurveySections(db, assessmentId);

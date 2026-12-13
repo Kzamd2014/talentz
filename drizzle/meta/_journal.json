@@ -113,6 +113,13 @@
       "when": 1797123118288,
       "tag": "0015_people_and_teams",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1797123940609,
+      "tag": "0016_privacy_notice",
+      "breakpoints": true
     }
   ]
 }
