@@ -4,7 +4,11 @@ All notable changes to Talentz. Updated on every merge.
 
 ## Unreleased
 
+### Changed
+- Talentz now describes itself as a change tool for talent practitioners generally, not only in-house OD and talent teams: home page, page description, README, spec and AI prompts.
+
 ### Added
+- A footer on every page (hidden when printing) saying that each organization using Talentz is responsible for the personal data it collects, for following privacy law (consent, legal basis, how long data is kept) and for how it uses results, and that Talentz is MIT-licensed software provided as is, without warranty.
 - Architecture diagram (Mermaid) in the README's Tech stack section and in docs/architecture.md: who uses Talentz and how they get in, the one Next.js app, Postgres, SMTP email and the optional AI provider.
 - Manager accounts (V3 task 1, issue #69): when inviting a colleague from Settings, an owner now chooses Practitioner (the default) or Manager. A manager joins from the emailed link, signs in with an email link and lands on their own page, "Your teams". For now it says no teams are set up yet and lists what a manager will see: results only for their own teams once 5 or more people have answered, comment themes but never the comments, and never who was asked or who answered. Managers can't open the dashboard or do anything in it, and can't be made owners. Settings shows each person's and each pending invite's role. Still off in the demo.
 - People and teams (V3 task 2, issue #70): a "People" link in the dashboard header opens your organization's teams and people. Add a team with the survey group tags it covers (each tag can belong to only one team); owners choose which managers look after each team. Add people one at a time (name, email, team, job title) or paste lines straight from a spreadsheet: known emails are updated, teams that don't exist yet are created, and bad lines are listed by number. Edit a person or a team from its own page. People are kept apart from surveys: adding someone never sends them a survey link, and survey links never add anyone to People. Removing a colleague also takes them off any team they managed.

@@ -1,8 +1,8 @@
 # Talentz
 
-Open-source assessment and impact-measurement tools for organization development (OD) and talent practitioners.
+A free, open-source change tool for talent practitioners: assessments, change work and impact measurement.
 
-Talentz helps in-house OD and talent teams in mid-sized organizations diagnose their teams and show the impact of their work, without an enterprise HR software budget. Pick or build a competency model or assessment, send it to a team, get automatic scoring, gap analysis and comment themes, generate a report and action plan, then rerun it later to show change.
+Talentz helps talent practitioners diagnose their teams and show the impact of their work, without an enterprise HR software budget. Pick or build a competency model or assessment, send it to a team, get automatic scoring, gap analysis and comment themes, generate a report and action plan, then rerun it later to show change.
 
 **Try it:** a live demo is at <https://talentz-orcin.vercel.app>. Click **Try the demo** to get your own sample organization, no email needed.
 

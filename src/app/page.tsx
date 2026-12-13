@@ -53,8 +53,8 @@ export default function Home() {
             Find out how your team is really doing, then show what changed.
           </p>
           <p className="max-w-xl text-lg leading-relaxed text-muted-foreground">
-            Talentz is a free, open-source tool for in-house OD and talent
-            practitioners. Send a short survey through private links, get scores,
+            Talentz is a free, open-source change tool for talent practitioners.
+            Send a short survey through private links, get scores,
             gaps, comment themes and an action plan your leaders can read in
             minutes, and run it again later to show what changed.
           </p>
