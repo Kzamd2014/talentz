@@ -1,0 +1,148 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import * as people from "@/lib/data/people";
+import { DB, expectRedirect, form, ID, mockedFns, OTHER_ID, PRACTITIONER, sessionMock, signIn, signOut } from "@/test/actions";
+import {
+  addPersonAction,
+  createTeamAction,
+  deleteTeamAction,
+  pastePeopleAction,
+  removePersonAction,
+  setTeamManagersAction,
+  updatePersonAction,
+  updateTeamAction,
+} from "./actions";
+
+vi.mock("next/cache", async () => (await import("@/test/actions")).cacheMock);
+vi.mock("next/navigation", async () => (await import("@/test/actions")).navigationMock);
+vi.mock("@/db", async () => (await import("@/test/actions")).dbMock);
+vi.mock("@/lib/auth/session", async () => (await import("@/test/actions")).sessionMock);
+vi.mock("@/lib/data/people", () => ({
+  addPerson: vi.fn(),
+  createTeam: vi.fn(),
+  deleteTeam: vi.fn(),
+  pastePeople: vi.fn(),
+  removePerson: vi.fn(),
+  setTeamManagers: vi.fn(),
+  updatePerson: vi.fn(),
+  updateTeam: vi.fn(),
+}));
+
+const m = vi.mocked(people);
+const personForm = (extra: Record<string, string> = {}) => form({ name: "Kim Lee", email: "Kim@Org-A.test", team: "", jobTitle: "", ...extra });
+const teamForm = (extra: Record<string, string> = {}) => form({ name: "Sales", groupTags: "Sales East, Sales West", ...extra });
+
+const calls = () => [
+  createTeamAction({}, teamForm()),
+  updateTeamAction(ID, {}, teamForm()),
+  deleteTeamAction(ID),
+  setTeamManagersAction(ID, {}, form({ managerId: "user-m" })),
+  addPersonAction({}, personForm()),
+  updatePersonAction(ID, {}, personForm()),
+  removePersonAction(ID),
+  pastePeopleAction({}, form({ people: "Kim, kim@org-a.test" })),
+];
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  signIn();
+});
+
+describe("people and team actions", () => {
+  it("need a signed-in practitioner and touch nothing otherwise", async () => {
+    signOut();
+    for (const call of calls()) await expectRedirect(call, "/sign-in");
+    for (const fn of mockedFns(m)) expect(fn).not.toHaveBeenCalled();
+  });
+
+  it("don't run for managers: requirePractitioner sends them to their own view", async () => {
+    sessionMock.requirePractitioner.mockReset();
+    sessionMock.requirePractitioner.mockImplementation(async () => {
+      const { navigationMock } = await import("@/test/actions");
+      return navigationMock.redirect("/manager");
+    });
+    for (const call of calls()) await expectRedirect(call, "/manager");
+    for (const fn of mockedFns(m)) expect(fn).not.toHaveBeenCalled();
+  });
+
+  it("add a team to the practitioner's organization, ignoring any organization sent from the browser", async () => {
+    m.createTeam.mockResolvedValue({ ok: true, id: ID });
+    const result = await createTeamAction({}, teamForm({ orgId: "org-b" }));
+    expect(m.createTeam).toHaveBeenCalledWith(DB, "org-a", { name: "Sales", groupTags: ["Sales East", "Sales West"] });
+    expect(result).toEqual({ saved: 1, message: "Sales was added." });
+  });
+
+  it("explain a team name or survey group that's already used, and keep what was typed", async () => {
+    m.createTeam.mockResolvedValue({ ok: false, reason: "tag-taken", tag: "Sales East", team: "East" });
+    const result = await createTeamAction({}, teamForm());
+    expect(result.fieldErrors?.groupTags).toMatch(/"Sales East" already belongs to East/);
+    expect(result.values).toEqual({ name: "Sales", groupTags: "Sales East, Sales West" });
+    m.updateTeam.mockResolvedValue({ ok: false, reason: "name-taken" });
+    expect((await updateTeamAction(ID, {}, teamForm())).fieldErrors?.name).toMatch(/already has this name/);
+    expect((await createTeamAction({}, teamForm({ name: "" }))).fieldErrors?.name).toBe("Enter a team name.");
+  });
+
+  it("save and delete a team, then go back to the list", async () => {
+    m.updateTeam.mockResolvedValue({ ok: true, id: ID });
+    await expectRedirect(updateTeamAction(ID, {}, teamForm()), "/dashboard/people?done=team-saved");
+    expect(m.updateTeam).toHaveBeenCalledWith(DB, "org-a", ID, expect.objectContaining({ name: "Sales" }));
+    m.deleteTeam.mockResolvedValue("Sales");
+    await expectRedirect(deleteTeamAction(ID), "/dashboard/people?done=team-removed");
+    expect(m.deleteTeam).toHaveBeenCalledWith(DB, "org-a", ID);
+    m.deleteTeam.mockResolvedValue(null);
+    expect((await deleteTeamAction(ID)).error).toMatch(/no longer exists/);
+    expect((await deleteTeamAction("not-a-uuid")).error).toMatch(/no longer exists/);
+  });
+
+  it("let only owners choose a team's managers", async () => {
+    m.setTeamManagers.mockResolvedValue("ok");
+    const chosen = new FormData();
+    chosen.append("managerId", "user-m");
+    chosen.append("managerId", "user-n");
+    expect(await setTeamManagersAction(ID, {}, chosen)).toEqual({ message: "Managers saved." });
+    expect(m.setTeamManagers).toHaveBeenCalledWith(DB, "org-a", "user-a", ID, ["user-m", "user-n"]);
+    m.setTeamManagers.mockResolvedValue("not-manager");
+    expect((await setTeamManagersAction(ID, {}, chosen)).error).toMatch(/no longer a manager/);
+
+    m.setTeamManagers.mockClear();
+    sessionMock.requirePractitioner.mockResolvedValue({ ...PRACTITIONER, role: "practitioner" });
+    expect(await setTeamManagersAction(ID, {}, chosen)).toEqual({ error: "Only an owner of your organization can do this." });
+    expect(m.setTeamManagers).not.toHaveBeenCalled();
+  });
+
+  it("add a person with a team, and refuse a team id that isn't one", async () => {
+    m.addPerson.mockResolvedValue({ ok: true, id: OTHER_ID });
+    const result = await addPersonAction({}, personForm({ team: ID, jobTitle: "Lead" }));
+    expect(m.addPerson).toHaveBeenCalledWith(DB, "org-a", { name: "Kim Lee", email: "kim@org-a.test", jobTitle: "Lead", teamId: ID });
+    expect(result).toEqual({ saved: 1, message: "Kim Lee was added." });
+
+    m.addPerson.mockClear();
+    expect((await addPersonAction({}, personForm({ team: "drop table" }))).fieldErrors?.team).toMatch(/Choose a team/);
+    expect((await addPersonAction({}, personForm({ email: "nope" }))).fieldErrors?.email).toMatch(/valid work email/);
+    expect(m.addPerson).not.toHaveBeenCalled();
+    m.addPerson.mockResolvedValue({ ok: false, reason: "email-taken" });
+    expect((await addPersonAction({}, personForm())).fieldErrors?.email).toMatch(/already has this email/);
+  });
+
+  it("save and remove a person, then go back to the list", async () => {
+    m.updatePerson.mockResolvedValue({ ok: true, id: ID });
+    await expectRedirect(updatePersonAction(ID, {}, personForm()), "/dashboard/people?done=person-saved");
+    expect(m.updatePerson).toHaveBeenCalledWith(DB, "org-a", ID, expect.objectContaining({ email: "kim@org-a.test", teamId: null }));
+    m.updatePerson.mockResolvedValue({ ok: false, reason: "not-found" });
+    expect((await updatePersonAction(ID, {}, personForm())).error).toMatch(/no longer on the list/);
+    m.removePerson.mockResolvedValue("Kim Lee");
+    await expectRedirect(removePersonAction(ID), "/dashboard/people?done=person-removed");
+    expect(m.removePerson).toHaveBeenCalledWith(DB, "org-a", ID);
+  });
+
+  it("save a pasted list and report skipped lines by number", async () => {
+    m.pastePeople.mockResolvedValue({ added: 1, updated: 0, teamsCreated: ["Sales"] });
+    const result = await pastePeopleAction({}, form({ people: "Kim, kim@org-a.test, Sales\nno email" }));
+    expect(m.pastePeople).toHaveBeenCalledWith(DB, "org-a", [expect.objectContaining({ email: "kim@org-a.test", teamName: "Sales" })]);
+    expect(result.message).toBe("1 person added, 0 updated, new team: Sales. 1 line was skipped; see below.");
+    expect(result.problems).toEqual([{ line: 2, text: "no email", reason: "needs a valid work email address" }]);
+
+    m.pastePeople.mockClear();
+    expect((await pastePeopleAction({}, form({ people: "" }))).error).toMatch(/No one to add/);
+    expect(m.pastePeople).not.toHaveBeenCalled();
+  });
+});

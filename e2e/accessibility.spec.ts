@@ -81,6 +81,8 @@ test("every page passes the accessibility check", async ({ page }) => {
   await expectAccessible(page, "dashboard");
   await page.goto("/dashboard/settings");
   await expectAccessible(page, "settings");
+  await page.goto("/dashboard/people");
+  await expectAccessible(page, "people and teams");
 
   // A link that doesn't work, as a respondent sees it.
   await page.goto(`/s/${"x".repeat(43)}`);

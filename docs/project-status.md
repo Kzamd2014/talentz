@@ -45,10 +45,12 @@ Phase 5: Build V3 (development plans, manager view, privacy groundwork; docs/v3-
 - Decision: AI supports Claude and any OpenAI-compatible provider (e.g. DeepSeek), org's own key (Dec 11, 2026).
 - ChatGPT, Gemini and DeepSeek as named AI choices that need only a key (Dec 12, 2026).
 - V3 task 1 (issue #69): "member" renamed to "practitioner" (existing members keep their access) and a new manager role. Owners invite managers from Settings; managers sign in to their own "Your teams" page (a placeholder until teams arrive) and can't reach the dashboard. Built with unit, database and browser tests (Dec 13, 2026).
+- V3 task 2 (issue #70): people and teams. A People page for teams (with their survey group tags and managers) and people (added one by one or pasted from a spreadsheet), kept apart from survey data, with unit, database and browser tests (Dec 13, 2026).
 
 ## Next
-- V3 plan (docs/v3-plan.md, Dec 13, 2026): development plans, manager view, privacy groundwork; 13 task issues labelled v3. Task 1 built; next is task 2 (people and teams, issue #70), which gives managers teams to see.
-- V3 task 1: merge its pull request once CI passes.
+- V3 plan (docs/v3-plan.md, Dec 13, 2026): development plans, manager view, privacy groundwork; 13 task issues labelled v3. Tasks 1 and 2 built; next is task 3 (privacy notice, issue #71).
+- V3 task 1: merge PR 83 once CI passes.
+- V3 task 2: open its pull request (on top of task 1) and merge once CI passes.
 - Kelly: the one-time Claude Code steps in docs/claude-code.md (trust the folder, install 3 plugins, sign in to Neon and Vercel, run /install-github-app).
 - Kelly: try the Deploy button on a fresh Vercel account, have a colleague follow the README setup guide, and run a first-time practitioner walkthrough.
 - Kelly: try stage 3 (stakeholder map and adoption), the change plan and the change report on the sample change.
@@ -56,6 +58,6 @@ Phase 5: Build V3 (development plans, manager view, privacy groundwork; docs/v3-
 - Kelly: have someone who has never seen Talentz run a change in the demo (set up a change, run a readiness round, map stakeholders, record adoption, share the report) without help.
 
 ## Where we left off
-V3 task 1 (issue #69) is built, with tests, and in review (Dec 13, 2026): the "member" role is now "practitioner", and owners can invite managers, who sign in to a separate "Your teams" page that is a placeholder until teams exist. Every dashboard and manager page and action checks the role first, and a test keeps it that way. Next: task 2 (people and teams).
+V3 task 2 (issue #70) is built, with tests (Dec 13, 2026): a People page where practitioners keep teams and people, and owners choose each team's managers. People data never touches survey links or answers. Task 1 (PR 83) still awaits merge; next is task 3 (privacy notice, issue #71).
 
 Still open from V2: Kelly to publish the v2.0.0 release and run a first-time walkthrough; ChatGPT and Gemini are not yet tried against the live services.

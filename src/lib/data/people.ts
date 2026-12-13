@@ -1,0 +1,278 @@
+/**
+ * People and teams (V3). Named on purpose and kept apart from survey data:
+ * nothing here reads or writes invites, responses or answers, and nothing
+ * in the survey code reads these tables. Every function takes the signed-in
+ * user's organization and only touches rows in it.
+ */
+import { and, asc, count, eq, inArray, ne, sql } from "drizzle-orm";
+import type { Db } from "@/db";
+import { managerTeam, organization, person, team, user } from "@/db/schema";
+import type { PastedPerson } from "@/lib/people/validate";
+
+type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
+
+export type Team = { id: string; name: string; groupTags: string[]; managerIds: string[]; people: number };
+export type Person = { id: string; name: string; email: string; jobTitle: string | null; teamId: string | null; teamName: string | null };
+export type ManagerAccount = { id: string; email: string };
+
+/** Changes to one organization's teams run one at a time, so tag and name checks hold. */
+async function lockOrg(tx: Tx, orgId: string) {
+  const [row] = await tx.select({ id: organization.id }).from(organization).where(eq(organization.id, orgId)).for("update");
+  return Boolean(row);
+}
+
+export async function listTeams(db: Db, orgId: string): Promise<Team[]> {
+  const teams = await db
+    .select({ id: team.id, name: team.name, groupTags: team.groupTags })
+    .from(team)
+    .where(eq(team.orgId, orgId))
+    .orderBy(asc(team.name));
+  if (!teams.length) return [];
+  const ids = teams.map((t) => t.id);
+  const [managers, counts] = await Promise.all([
+    db.select({ teamId: managerTeam.teamId, userId: managerTeam.userId }).from(managerTeam).where(inArray(managerTeam.teamId, ids)),
+    db
+      .select({ teamId: person.teamId, n: count() })
+      .from(person)
+      .where(and(eq(person.orgId, orgId), inArray(person.teamId, ids)))
+      .groupBy(person.teamId),
+  ]);
+  return teams.map((t) => ({
+    ...t,
+    managerIds: managers.filter((m) => m.teamId === t.id).map((m) => m.userId),
+    people: counts.find((c) => c.teamId === t.id)?.n ?? 0,
+  }));
+}
+
+export async function getTeam(db: Db, orgId: string, teamId: string): Promise<Team | null> {
+  return (await listTeams(db, orgId)).find((t) => t.id === teamId) ?? null;
+}
+
+/** Everyone in the organization with the manager role, for assigning to teams. */
+export async function listManagers(db: Db, orgId: string): Promise<ManagerAccount[]> {
+  return db
+    .select({ id: user.id, email: user.email })
+    .from(user)
+    .where(and(eq(user.organizationId, orgId), eq(user.organizationRole, "manager")))
+    .orderBy(asc(user.email));
+}
+
+export type TeamResult =
+  | { ok: true; id: string }
+  | { ok: false; reason: "not-found" | "name-taken" }
+  | { ok: false; reason: "tag-taken"; tag: string; team: string };
+
+/** A name or group tag already used by another team (ignoring case), or null. */
+async function clash(tx: Tx, orgId: string, input: { name: string; groupTags: string[] }, exceptId?: string) {
+  const others = await tx
+    .select({ name: team.name, groupTags: team.groupTags })
+    .from(team)
+    .where(exceptId ? and(eq(team.orgId, orgId), ne(team.id, exceptId)) : eq(team.orgId, orgId));
+  if (others.some((o) => o.name.toLowerCase() === input.name.toLowerCase())) return { ok: false, reason: "name-taken" } as const;
+  for (const o of others) {
+    const tag = input.groupTags.find((t) => o.groupTags.some((g) => g.toLowerCase() === t.toLowerCase()));
+    if (tag) return { ok: false, reason: "tag-taken", tag, team: o.name } as const;
+  }
+  return null;
+}
+
+/** Add a team. Each survey group tag can belong to only one team. */
+export async function createTeam(db: Db, orgId: string, input: { name: string; groupTags: string[] }): Promise<TeamResult> {
+  return db.transaction(async (tx) => {
+    if (!(await lockOrg(tx, orgId))) return { ok: false, reason: "not-found" } as const;
+    const refused = await clash(tx, orgId, input);
+    if (refused) return refused;
+    const [row] = await tx.insert(team).values({ orgId, name: input.name, groupTags: input.groupTags }).returning({ id: team.id });
+    return { ok: true, id: row.id } as const;
+  });
+}
+
+export async function updateTeam(db: Db, orgId: string, teamId: string, input: { name: string; groupTags: string[] }): Promise<TeamResult> {
+  return db.transaction(async (tx) => {
+    if (!(await lockOrg(tx, orgId))) return { ok: false, reason: "not-found" } as const;
+    const refused = await clash(tx, orgId, input, teamId);
+    if (refused) return refused;
+    const updated = await tx
+      .update(team)
+      .set({ name: input.name, groupTags: input.groupTags })
+      .where(and(eq(team.id, teamId), eq(team.orgId, orgId)))
+      .returning({ id: team.id });
+    return updated.length ? ({ ok: true, id: teamId } as const) : ({ ok: false, reason: "not-found" } as const);
+  });
+}
+
+/** Delete a team. Its people stay, with no team; its managers lose it. */
+export async function deleteTeam(db: Db, orgId: string, teamId: string): Promise<string | null> {
+  const deleted = await db
+    .delete(team)
+    .where(and(eq(team.id, teamId), eq(team.orgId, orgId)))
+    .returning({ name: team.name });
+  return deleted[0]?.name ?? null;
+}
+
+export type ManagersResult = "ok" | "not-owner" | "not-found" | "not-manager";
+
+/**
+ * Set which managers look after a team. Owners only, checked in the same
+ * transaction; every id must be a manager in this organization.
+ */
+export async function setTeamManagers(
+  db: Db,
+  orgId: string,
+  ownerId: string,
+  teamId: string,
+  managerIds: string[],
+): Promise<ManagersResult> {
+  const ids = [...new Set(managerIds)];
+  return db.transaction(async (tx) => {
+    if (!(await lockOrg(tx, orgId))) return "not-found";
+    const [me] = await tx
+      .select({ role: user.organizationRole })
+      .from(user)
+      .where(and(eq(user.id, ownerId), eq(user.organizationId, orgId)));
+    if (me?.role !== "owner") return "not-owner";
+    const [found] = await tx.select({ id: team.id }).from(team).where(and(eq(team.id, teamId), eq(team.orgId, orgId)));
+    if (!found) return "not-found";
+    if (ids.length) {
+      const managers = await tx
+        .select({ id: user.id })
+        .from(user)
+        .where(and(inArray(user.id, ids), eq(user.organizationId, orgId), eq(user.organizationRole, "manager")));
+      if (managers.length !== ids.length) return "not-manager";
+    }
+    await tx.delete(managerTeam).where(eq(managerTeam.teamId, teamId));
+    if (ids.length) await tx.insert(managerTeam).values(ids.map((userId) => ({ userId, teamId })));
+    return "ok";
+  });
+}
+
+export async function listPeople(db: Db, orgId: string): Promise<Person[]> {
+  return db
+    .select({
+      id: person.id,
+      name: person.name,
+      email: person.email,
+      jobTitle: person.jobTitle,
+      teamId: person.teamId,
+      teamName: team.name,
+    })
+    .from(person)
+    .leftJoin(team, and(eq(team.id, person.teamId), eq(team.orgId, orgId)))
+    .where(eq(person.orgId, orgId))
+    .orderBy(asc(person.name), asc(person.email));
+}
+
+export async function getPerson(db: Db, orgId: string, personId: string): Promise<Person | null> {
+  const [row] = await db
+    .select({
+      id: person.id,
+      name: person.name,
+      email: person.email,
+      jobTitle: person.jobTitle,
+      teamId: person.teamId,
+      teamName: team.name,
+    })
+    .from(person)
+    .leftJoin(team, and(eq(team.id, person.teamId), eq(team.orgId, orgId)))
+    .where(and(eq(person.id, personId), eq(person.orgId, orgId)));
+  return row ?? null;
+}
+
+export type PersonInput = { name: string; email: string; jobTitle: string | null; teamId: string | null };
+export type PersonResult = { ok: true; id: string } | { ok: false; reason: "not-found" | "email-taken" | "no-team" };
+
+/** True when the team is in this organization (or no team was chosen). */
+async function teamInOrg(tx: Tx, orgId: string, teamId: string | null) {
+  if (!teamId) return true;
+  const [row] = await tx.select({ id: team.id }).from(team).where(and(eq(team.id, teamId), eq(team.orgId, orgId)));
+  return Boolean(row);
+}
+
+export async function addPerson(db: Db, orgId: string, input: PersonInput): Promise<PersonResult> {
+  return db.transaction(async (tx) => {
+    if (!(await lockOrg(tx, orgId))) return { ok: false, reason: "not-found" } as const;
+    if (!(await teamInOrg(tx, orgId, input.teamId))) return { ok: false, reason: "no-team" } as const;
+    const [taken] = await tx.select({ id: person.id }).from(person).where(and(eq(person.orgId, orgId), eq(person.email, input.email)));
+    if (taken) return { ok: false, reason: "email-taken" } as const;
+    const [row] = await tx.insert(person).values({ orgId, ...input }).returning({ id: person.id });
+    return { ok: true, id: row.id } as const;
+  });
+}
+
+export async function updatePerson(db: Db, orgId: string, personId: string, input: PersonInput): Promise<PersonResult> {
+  return db.transaction(async (tx) => {
+    if (!(await lockOrg(tx, orgId))) return { ok: false, reason: "not-found" } as const;
+    if (!(await teamInOrg(tx, orgId, input.teamId))) return { ok: false, reason: "no-team" } as const;
+    const [taken] = await tx
+      .select({ id: person.id })
+      .from(person)
+      .where(and(eq(person.orgId, orgId), eq(person.email, input.email), ne(person.id, personId)));
+    if (taken) return { ok: false, reason: "email-taken" } as const;
+    const updated = await tx
+      .update(person)
+      .set(input)
+      .where(and(eq(person.id, personId), eq(person.orgId, orgId)))
+      .returning({ id: person.id });
+    return updated.length ? ({ ok: true, id: personId } as const) : ({ ok: false, reason: "not-found" } as const);
+  });
+}
+
+/** Remove someone from the people list. Returns their name, or null. */
+export async function removePerson(db: Db, orgId: string, personId: string): Promise<string | null> {
+  const deleted = await db
+    .delete(person)
+    .where(and(eq(person.id, personId), eq(person.orgId, orgId)))
+    .returning({ name: person.name });
+  return deleted[0]?.name ?? null;
+}
+
+export type PasteSummary = { added: number; updated: number; teamsCreated: string[] };
+
+/**
+ * Save a pasted people list in one go. A known email updates that person
+ * (a blank team or job title keeps what was there); a new one adds them. Team names are matched ignoring case, and a team
+ * that doesn't exist yet is created (with no survey groups).
+ */
+export async function pastePeople(db: Db, orgId: string, people: PastedPerson[]): Promise<PasteSummary | null> {
+  return db.transaction(async (tx) => {
+    if (!(await lockOrg(tx, orgId))) return null;
+    const teams = await tx.select({ id: team.id, name: team.name }).from(team).where(eq(team.orgId, orgId));
+    const teamIds = new Map(teams.map((t) => [t.name.toLowerCase(), t.id]));
+    const teamsCreated: string[] = [];
+    for (const p of people) {
+      if (!p.teamName || teamIds.has(p.teamName.toLowerCase())) continue;
+      const [row] = await tx.insert(team).values({ orgId, name: p.teamName }).returning({ id: team.id });
+      teamIds.set(p.teamName.toLowerCase(), row.id);
+      teamsCreated.push(p.teamName);
+    }
+    const emails = people.map((p) => p.email);
+    const existing = emails.length
+      ? await tx.select({ email: person.email }).from(person).where(and(eq(person.orgId, orgId), inArray(person.email, emails)))
+      : [];
+    const known = new Set(existing.map((e) => e.email));
+    if (people.length) {
+      await tx
+        .insert(person)
+        .values(
+          people.map((p) => ({
+            orgId,
+            name: p.name,
+            email: p.email,
+            jobTitle: p.jobTitle,
+            teamId: p.teamName ? (teamIds.get(p.teamName.toLowerCase()) ?? null) : null,
+          })),
+        )
+        .onConflictDoUpdate({
+          target: [person.orgId, person.email],
+          // A blank team or job title keeps what was there.
+          set: {
+            name: sql`excluded.name`,
+            jobTitle: sql`coalesce(excluded.job_title, ${person.jobTitle})`,
+            teamId: sql`coalesce(excluded.team_id, ${person.teamId})`,
+          },
+        });
+    }
+    const updated = people.filter((p) => known.has(p.email)).length;
+    return { added: people.length - updated, updated, teamsCreated };
+  });
+}

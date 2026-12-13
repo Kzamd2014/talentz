@@ -1,0 +1,163 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Suspense } from "react";
+import { BackToDashboard } from "@/components/back-link";
+import { FocusOnMount } from "@/components/focus-on-mount";
+import { PageSkeleton } from "@/components/page-skeleton";
+import { getDb } from "@/db";
+import { requirePractitioner } from "@/lib/auth/session";
+import { listManagers, listPeople, listTeams } from "@/lib/data/people";
+import { addPersonAction, createTeamAction } from "./actions";
+import { PastePeopleForm, PersonForm, TeamForm } from "./people-forms";
+
+export const metadata: Metadata = { title: "People and teams · Talentz" };
+
+const linkClass = "underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+const DONE = {
+  "team-saved": "Team saved.",
+  "team-removed": "Team deleted. Its people are still on the list, with no team.",
+  "person-saved": "Changes saved.",
+  "person-removed": "Removed from the list.",
+} as const;
+
+export default function PeoplePage({ searchParams }: PageProps<"/dashboard/people">) {
+  return (
+    <div className="space-y-8">
+      <BackToDashboard />
+      <header className="space-y-3">
+        <h1 id="people-heading" tabIndex={-1} className="text-3xl font-semibold outline-none">
+          People and teams
+        </h1>
+        <p className="max-w-2xl text-sm text-muted-foreground" data-testid="people-privacy">
+          This list is for development plans and for managers&apos; view of their teams. It is separate from surveys:
+          adding someone here doesn&apos;t invite them to anything, and survey answers are never linked to anyone on it.
+        </p>
+      </header>
+      <Suspense fallback={<PageSkeleton />}>
+        <People searchParams={searchParams} />
+      </Suspense>
+    </div>
+  );
+}
+
+async function People({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const { done } = await searchParams;
+  const doneMessage = typeof done === "string" && done in DONE ? DONE[done as keyof typeof DONE] : "";
+  const practitioner = await requirePractitioner();
+  const db = getDb();
+  const [teams, people, managers] = await Promise.all([
+    listTeams(db, practitioner.orgId),
+    listPeople(db, practitioner.orgId),
+    listManagers(db, practitioner.orgId),
+  ]);
+  const managerEmail = new Map(managers.map((m) => [m.id, m.email]));
+
+  return (
+    <div className="space-y-10">
+      {doneMessage ? (
+        <>
+          <p id="people-done" tabIndex={-1} className="text-sm font-medium outline-none" data-testid="people-done">
+            {doneMessage}
+          </p>
+          <FocusOnMount id="people-done" />
+        </>
+      ) : null}
+
+      <section aria-labelledby="teams-heading" className="space-y-4">
+        <h2 id="teams-heading" className="text-2xl font-semibold">
+          Teams
+        </h2>
+        <p className="max-w-2xl text-sm text-muted-foreground">
+          A team lists the survey groups that belong to it, so a manager can later see their team&apos;s results.
+          Results are only ever shown for 5 or more people.
+        </p>
+        {teams.length ? (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm" data-testid="team-table">
+              <caption className="sr-only">Teams</caption>
+              <thead>
+                <tr className="border-b">
+                  <th scope="col" className="py-2 pr-4 font-medium">Team</th>
+                  <th scope="col" className="py-2 pr-4 font-medium">Survey groups</th>
+                  <th scope="col" className="py-2 pr-4 font-medium">Managers</th>
+                  <th scope="col" className="py-2 pr-4 font-medium">People</th>
+                  <th scope="col" className="py-2 font-medium"><span className="sr-only">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                {teams.map((t) => (
+                  <tr key={t.id} className="border-b align-top">
+                    <th scope="row" className="py-2 pr-4 font-medium">{t.name}</th>
+                    <td className="py-2 pr-4">{t.groupTags.length ? t.groupTags.join(", ") : <span className="text-muted-foreground">None yet</span>}</td>
+                    <td className="py-2 pr-4 break-all">
+                      {t.managerIds.length ? t.managerIds.map((id) => managerEmail.get(id)).filter(Boolean).join(", ") : <span className="text-muted-foreground">None</span>}
+                    </td>
+                    <td className="py-2 pr-4">{t.people}</td>
+                    <td className="py-2">
+                      <Link href={`/dashboard/people/teams/${t.id}/edit`} className={linkClass}>
+                        Edit<span className="sr-only"> {t.name}</span>
+                      </Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="text-sm" data-testid="no-teams">No teams yet.</p>
+        )}
+        <div className="space-y-3 rounded-xl border bg-card p-5 shadow-sm">
+          <h3 className="text-lg font-semibold">Add a team</h3>
+          <TeamForm action={createTeamAction} submitLabel="Add team" idPrefix="team" />
+        </div>
+      </section>
+
+      <section aria-labelledby="list-heading" className="space-y-4">
+        <h2 id="list-heading" className="text-2xl font-semibold">
+          People
+        </h2>
+        {people.length ? (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm" data-testid="people-table">
+              <caption className="sr-only">People ({people.length})</caption>
+              <thead>
+                <tr className="border-b">
+                  <th scope="col" className="py-2 pr-4 font-medium">Name</th>
+                  <th scope="col" className="py-2 pr-4 font-medium">Work email</th>
+                  <th scope="col" className="py-2 pr-4 font-medium">Team</th>
+                  <th scope="col" className="py-2 pr-4 font-medium">Job title</th>
+                  <th scope="col" className="py-2 font-medium"><span className="sr-only">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                {people.map((p) => (
+                  <tr key={p.id} className="border-b align-top">
+                    <th scope="row" className="py-2 pr-4 font-medium">{p.name}</th>
+                    <td className="py-2 pr-4 break-all">{p.email}</td>
+                    <td className="py-2 pr-4">{p.teamName ?? <span className="text-muted-foreground">No team</span>}</td>
+                    <td className="py-2 pr-4">{p.jobTitle ?? ""}</td>
+                    <td className="py-2">
+                      <Link href={`/dashboard/people/${p.id}/edit`} className={linkClass}>
+                        Edit<span className="sr-only"> {p.name}</span>
+                      </Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="text-sm" data-testid="no-people">No one on the list yet.</p>
+        )}
+        <div className="space-y-3 rounded-xl border bg-card p-5 shadow-sm">
+          <h3 className="text-lg font-semibold">Add a person</h3>
+          <PersonForm action={addPersonAction} teams={teams} submitLabel="Add person" idPrefix="person" />
+        </div>
+        <div className="space-y-3 rounded-xl border bg-card p-5 shadow-sm">
+          <h3 className="text-lg font-semibold">Add many people</h3>
+          <PastePeopleForm />
+        </div>
+      </section>
+    </div>
+  );
+}

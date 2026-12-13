@@ -1,0 +1,127 @@
+/**
+ * Checks for people and teams, and the reader for a pasted people list.
+ * Pure functions; no database.
+ */
+import { GROUP_MAX } from "@/lib/invites/parse";
+
+export const PEOPLE_LIMITS = { name: 100, email: 254, jobTitle: 100, teamName: 60, groupTag: GROUP_MAX, groupTags: 50 } as const;
+export const MAX_PEOPLE_PER_PASTE = 2000;
+
+const EMAIL = /^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]+$/;
+const squash = (s: string) => s.replace(/\s+/g, " ").trim();
+const str = (v: unknown) => (typeof v === "string" ? v : "");
+
+export type PersonInput = { name: string; email: string; teamName: string | null; jobTitle: string | null };
+export type PersonField = "name" | "email" | "team" | "jobTitle";
+export type FieldErrors<F extends string> = Partial<Record<F, string>>;
+
+/** One person typed into the form. `team` is a team id or "" for no team. */
+export function validatePerson(raw: { name?: unknown; email?: unknown; jobTitle?: unknown }) {
+  const errors: FieldErrors<PersonField> = {};
+  const name = squash(str(raw.name));
+  const email = str(raw.email).trim().toLowerCase();
+  const jobTitle = squash(str(raw.jobTitle));
+  if (!name) errors.name = "Enter their name.";
+  else if (name.length > PEOPLE_LIMITS.name) errors.name = `Keep the name to ${PEOPLE_LIMITS.name} characters.`;
+  if (!EMAIL.test(email) || email.length > PEOPLE_LIMITS.email) errors.email = "Enter a valid work email address.";
+  if (jobTitle.length > PEOPLE_LIMITS.jobTitle) errors.jobTitle = `Keep the job title to ${PEOPLE_LIMITS.jobTitle} characters.`;
+  if (Object.keys(errors).length) return { ok: false as const, errors };
+  return { ok: true as const, person: { name, email, jobTitle: jobTitle || null } };
+}
+
+export type TeamField = "name" | "groupTags";
+
+/** Group tags typed as a comma-separated list. Duplicates (ignoring case) are dropped. */
+export function parseGroupTags(raw: string): string[] {
+  const seen = new Set<string>();
+  const tags: string[] = [];
+  for (const part of raw.split(/[,\n]/)) {
+    const tag = squash(part);
+    if (!tag || seen.has(tag.toLowerCase())) continue;
+    seen.add(tag.toLowerCase());
+    tags.push(tag);
+  }
+  return tags;
+}
+
+export function validateTeam(raw: { name?: unknown; groupTags?: unknown }) {
+  const errors: FieldErrors<TeamField> = {};
+  const name = squash(str(raw.name));
+  const groupTags = parseGroupTags(str(raw.groupTags));
+  if (!name) errors.name = "Enter a team name.";
+  else if (name.length > PEOPLE_LIMITS.teamName) errors.name = `Keep the team name to ${PEOPLE_LIMITS.teamName} characters.`;
+  const long = groupTags.find((t) => t.length > PEOPLE_LIMITS.groupTag);
+  if (long) errors.groupTags = `Group "${long.slice(0, 20)}…" is longer than ${PEOPLE_LIMITS.groupTag} characters.`;
+  else if (groupTags.length > PEOPLE_LIMITS.groupTags) errors.groupTags = `A team can list up to ${PEOPLE_LIMITS.groupTags} groups.`;
+  if (Object.keys(errors).length) return { ok: false as const, errors };
+  return { ok: true as const, team: { name, groupTags } };
+}
+
+export type PastedPerson = PersonInput & { line: number };
+export type PasteProblem = { line: number; text: string; reason: string };
+
+/** Split one CSV line into fields, handling quotes ("Smith, Jo"). */
+function splitLine(line: string): string[] {
+  const separator = line.includes("\t") ? "\t" : line.includes(";") && !line.includes(",") ? ";" : ",";
+  const fields: string[] = [];
+  let current = "";
+  let quoted = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (quoted) {
+      if (ch === '"' && line[i + 1] === '"') {
+        current += '"';
+        i++;
+      } else if (ch === '"') quoted = false;
+      else current += ch;
+    } else if (ch === '"') quoted = true;
+    else if (ch === separator) {
+      fields.push(current);
+      current = "";
+    } else current += ch;
+  }
+  fields.push(current);
+  return fields.map((f) => f.trim());
+}
+
+/**
+ * Read a people list pasted from a spreadsheet. One person per line:
+ * name, work email, then optionally team and job title. A header row
+ * ("name, email, ...") is skipped. Bad rows are reported by line number.
+ */
+export function parsePeopleList(input: string) {
+  const people: PastedPerson[] = [];
+  const problems: PasteProblem[] = [];
+  const seen = new Set<string>();
+  const lines = input.replace(/^﻿/, "").split(/\r\n|\n|\r/);
+  for (const [index, raw] of lines.entries()) {
+    const line = index + 1;
+    const text = raw.trim();
+    if (!text) continue;
+    const [name = "", email = "", teamName = "", jobTitle = "", ...rest] = splitLine(text);
+    if (!people.length && !problems.length && /^name$/i.test(name) && /^(work )?e-?mail( address)?$/i.test(email)) continue;
+    const bad = (reason: string) => problems.push({ line, text, reason });
+    if (rest.some((f) => f !== "")) {
+      bad("too many columns (expected name, email, team, job title)");
+      continue;
+    }
+    const checked = validatePerson({ name, email: email.replace(/^<|>$/g, ""), jobTitle });
+    if (!checked.ok) {
+      bad(Object.values(checked.errors).join(" ").replace(/\.$/, "").toLowerCase().replace(/^enter /, "needs "));
+      continue;
+    }
+    const team = squash(teamName);
+    if (team.length > PEOPLE_LIMITS.teamName) {
+      bad(`team name is longer than ${PEOPLE_LIMITS.teamName} characters`);
+      continue;
+    }
+    if (seen.has(checked.person.email)) {
+      bad("this email appears earlier in the list");
+      continue;
+    }
+    seen.add(checked.person.email);
+    people.push({ ...checked.person, teamName: team || null, line });
+  }
+  const tooMany = people.length > MAX_PEOPLE_PER_PASTE;
+  return { people: people.slice(0, MAX_PEOPLE_PER_PASTE), problems, tooMany };
+}
