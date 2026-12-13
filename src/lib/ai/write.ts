@@ -59,7 +59,7 @@ const THEMES_SCHEMA = {
   additionalProperties: false,
 };
 
-const THEMES_SYSTEM = `You help an in-house organization development practitioner understand open comments from an anonymous team survey.
+const THEMES_SYSTEM = `You help an talent practitioner understand open comments from an anonymous team survey.
 Group the comments into between 2 and ${MAX_AI_THEMES} themes. For each theme give:
 - name: a short, plain-language name (2 to 5 words).
 - summary: one or two calm, neutral sentences on what people said, written for a report shown to leaders. Do not guess who wrote anything.
@@ -110,7 +110,7 @@ const PLAN_SCHEMA = {
   additionalProperties: false,
 };
 
-const PLAN_SYSTEM = `You help an in-house organization development practitioner turn anonymous team survey results into a short action plan.
+const PLAN_SYSTEM = `You help an talent practitioner turn anonymous team survey results into a short action plan.
 Write 3 to 5 priorities, most important first. Focus on the largest gaps between scores and targets, and on what the comment themes say.
 For each priority give:
 - title: a short action, starting with a verb.
@@ -162,7 +162,7 @@ const CHANGE_PLAN_SCHEMA = {
   additionalProperties: false,
 };
 
-const CHANGE_PLAN_SYSTEM = `You help an in-house organization development practitioner plan an organizational change.
+const CHANGE_PLAN_SYSTEM = `You help an talent practitioner plan an organizational change.
 Write 6 to 10 actions, grouped into three stages: "prepare" (before go-live), "launch" (around go-live) and "sustain" (after go-live).
 Base them on the lowest readiness areas, what the comment themes say, the stakeholders with high influence and low support, and adoption measures that are behind target.
 For each action give:

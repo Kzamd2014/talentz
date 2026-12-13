@@ -4,7 +4,7 @@
 Validate the idea with real OD practitioners before building beyond V1.
 
 ## Who it's for
-In-house organization development (OD) and talent practitioners on lean teams in mid-sized organizations, in any industry. They run assessments, change work and development programs without an enterprise HR software budget.
+Talent practitioners generally: in-house OD, talent and L&D people, HR business partners and independent consultants, often on lean teams, in any industry. They run assessments, change work and development programs without an enterprise HR software budget.
 
 ## Problem
 Diagnosis and impact measurement are mostly manual. A task analysis of 20 OD and talent roles found diagnosis work in 14 of them and impact measurement in 19, done mostly in survey tools, Excel and PowerPoint. Enterprise suites (Workday, SuccessFactors, Gloat) focus on HR administration and take months to implement.
