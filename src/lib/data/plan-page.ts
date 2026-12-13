@@ -9,6 +9,7 @@ import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import { devAction, devGoal, devNote, devPlan, organization, person } from "@/db/schema";
 import { hashToken, looksLikeToken } from "@/lib/invites/token";
+import { listCheckIns } from "./check-ins";
 import { NOTE_MAX } from "./dev-plans";
 
 export type PlanLink =
@@ -76,7 +77,7 @@ export async function getPersonPlan(db: Db, token: string) {
   const link = await openPlan(db, token);
   if (!link) return null;
   const [plan] = await db
-    .select({ title: devPlan.title, reviewOn: devPlan.reviewOn })
+    .select({ title: devPlan.title, reviewOn: devPlan.reviewOn, createdAt: devPlan.createdAt, nextCheckInOn: devPlan.nextCheckInOn, rhythm: devPlan.checkInRhythm })
     .from(devPlan)
     .where(eq(devPlan.id, link.planId));
   const goals = await db.select().from(devGoal).where(eq(devGoal.planId, link.planId)).orderBy(asc(devGoal.position), asc(devGoal.createdAt));
@@ -91,11 +92,15 @@ export async function getPersonPlan(db: Db, token: string) {
     .from(devNote)
     .where(eq(devNote.planId, link.planId))
     .orderBy(asc(devNote.createdAt));
+  const checkIns = await listCheckIns(db, link.planId);
   return {
     ...link,
     title: plan.title,
     reviewOn: plan.reviewOn,
+    startedOn: plan.createdAt.toISOString().slice(0, 10),
+    nextCheckInOn: plan.rhythm === "none" ? null : plan.nextCheckInOn,
     notes,
+    checkIns,
     goals: goals.map((g) => ({
       id: g.id,
       competency: g.competency,

@@ -205,3 +205,116 @@ test("the person opens their own plan from a private link, after reading who can
   await expect(person.getByRole("heading", { name: "This link doesn't work" })).toBeVisible();
   await person.context().close();
 });
+
+test("check-ins record updated levels, show progress, and the person can print a one-page summary", async ({ page, browser }) => {
+  await signUp(page, uniqueEmail("check-ins"), "Check Co");
+  await page.getByRole("link", { name: "People", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "People and teams" })).toBeVisible();
+  await page.locator("#person-name").fill("Sam Ortiz");
+  await page.locator("#person-email").fill(uniqueEmail("sam"));
+  await page.getByRole("button", { name: "Add person" }).click();
+  await expect(page.getByTestId("person-status")).toHaveText("Sam Ortiz was added.");
+  await page.getByRole("link", { name: "Edit Sam Ortiz" }).click();
+  await expect(page.getByRole("heading", { name: "Edit Sam Ortiz" })).toBeVisible();
+  await page.getByRole("button", { name: "Start plan" }).click();
+  await expect(page.getByRole("heading", { name: "Development plan: Sam Ortiz" })).toBeVisible();
+  for (const [name, now] of [
+    ["Coaching", "2"],
+    ["Listening", "3"],
+  ]) {
+    await page.locator("#new-goal-competency").selectOption("own");
+    await page.locator("#new-goal-customCompetency").fill(name);
+    await page.locator("#new-goal-currentLevel").selectOption(now);
+    await page.locator("#new-goal-targetLevel").selectOption("4");
+    await page.getByRole("button", { name: "Add goal" }).click();
+    await expect(page.getByTestId("new-goal-status")).toHaveText(`${name} was added.`);
+  }
+  const goal = page.getByTestId("goal").first();
+  await goal.getByText("Add an action").click();
+  await goal.locator("[id^=new-action-][id$=-text]").fill("Read a book on coaching");
+  await goal.locator("[id^=new-action-][id$=-kind]").selectOption({ label: "Learning" });
+  await goal.locator("[id^=new-action-][id$=-dueOn]").fill("2020-01-15");
+  await goal.getByRole("button", { name: /^Add action/ }).click();
+  await expect(goal.getByTestId("action")).toContainText("Overdue");
+  await expect(page.getByTestId("action-counts")).toHaveText("0 of 1 action done. 1 overdue.");
+  await expect(page.getByTestId("overdue-actions")).toContainText("Read a book on coaching (Coaching), due 15 Jan 2020");
+
+  // A rhythm sets the next check-in.
+  await expect(page.getByTestId("next-check-in")).toHaveText("No check-in rhythm is set, so no reminders are sent.");
+  await page.locator("#rhythm-rhythm").selectOption({ label: "Every month" });
+  await page.getByRole("button", { name: "Save rhythm" }).click();
+  await expect(page.getByTestId("rhythm-status")).toHaveText("Check-in rhythm saved.");
+  await expect(page.getByTestId("next-check-in")).toContainText("Every month. Next check-in on");
+
+  // A date in the future is refused, with focus on it.
+  await page.locator("#check-in-heldOn").fill("2999-01-01");
+  await page.getByRole("button", { name: "Record check-in" }).click();
+  await expect(page.locator("#check-in-heldOn-error")).toContainText("can't be later than today");
+  await expect(page.locator("#check-in-heldOn")).toBeFocused();
+
+  // Two check-ins; the levels start at the latest.
+  const today = new Date().toISOString().slice(0, 10);
+  const levels = page.locator("[id^=check-in-level-]");
+  await expect(levels.first()).toHaveValue("2");
+  // A goal left without a level: focus goes to it, and it says why.
+  await page.locator("#check-in-heldOn").fill(today);
+  await levels.nth(1).selectOption("");
+  await page.getByRole("button", { name: "Record check-in" }).click();
+  await expect(levels.nth(1)).toBeFocused();
+  await expect(levels.nth(1)).toHaveAccessibleDescription("Choose a level from 1 to 5 for every goal.");
+  await levels.nth(1).selectOption("3");
+  await page.locator("#check-in-heldOn").fill(today);
+  await levels.first().selectOption("3");
+  await page.locator("#check-in-note").fill("A good first month.");
+  await page.getByRole("button", { name: "Record check-in" }).click();
+  await expect(page.getByTestId("check-in-status")).toHaveText("Check-in recorded.");
+  await expect(page.getByTestId("check-in")).toHaveCount(1);
+  await expect(levels.first()).toHaveValue("3");
+  await expect(page.locator("#check-in-heldOn")).toHaveValue(today);
+  await page.locator("#check-in-note").fill("Recorded by mistake.");
+  await page.getByRole("button", { name: "Record check-in" }).click();
+  await expect(page.getByTestId("check-in")).toHaveCount(2);
+  await expectAccessible(page);
+
+  // Remove the mistake; focus goes back to the heading.
+  const mistake = page.getByTestId("check-in").filter({ hasText: "Recorded by mistake." });
+  await mistake.getByRole("button", { name: /^Remove check-in/ }).click();
+  await mistake.getByRole("button", { name: "Yes, remove it" }).click();
+  await expect(page.getByTestId("check-in")).toHaveCount(1);
+  await expect(page.getByRole("heading", { name: "Check-ins", level: 2 })).toBeFocused();
+
+  // Progress: the chart's numbers are in a table too.
+  const coaching = page.getByTestId("goal-progress").first();
+  await expect(coaching.getByTestId("goal-progress-summary")).toHaveText("Started at 2, now 3, aiming for 4. 1 level to go.");
+  await expect(coaching.getByRole("table", { name: "Coaching" }).getByRole("row")).toHaveCount(3);
+  await expect(page.getByTestId("goal").first()).toContainText("Started at 2 · Now 3 · Aim 4");
+
+  // In print, the forms drop out and the progress stays.
+  await page.emulateMedia({ media: "print" });
+  await expect(page.locator("#check-in-heldOn")).toBeHidden();
+  await expect(page.locator("#rhythm-rhythm")).toBeHidden();
+  await expect(coaching).toBeVisible();
+  await page.emulateMedia({ media: "screen" });
+
+  // The person sees the check-in and how it's going, and can print a one-page summary.
+  await page.getByRole("button", { name: "Make a link to copy" }).click();
+  await expect(page.getByTestId("plan-link-url")).toHaveValue(/\/p\/[A-Za-z0-9_-]{43}$/);
+  const person = await (await browser.newContext()).newPage();
+  await person.goto(await page.getByTestId("plan-link-url").inputValue());
+  await person.getByRole("button", { name: "I've read this. Open my plan" }).click();
+  await expect(person.getByRole("heading", { name: "Development plan", level: 1 })).toBeVisible();
+  await expect(person.getByTestId("person-next-check-in")).toContainText("Your next check-in is on");
+  await expect(person.getByTestId("person-check-ins")).toContainText("A good first month.");
+  await expect(person.getByTestId("person-progress").getByRole("row", { name: /Coaching/ })).toContainText("1 level to go");
+  await expect(person.getByTestId("person-goal").first()).toContainText("Past its date");
+  await expectAccessible(person);
+  await person.setViewportSize({ width: 320, height: 800 });
+  expect(await person.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await expectAccessible(person);
+  await person.emulateMedia({ media: "print" });
+  await expect(person.getByRole("button", { name: "Print a summary" })).toBeHidden();
+  await expect(person.getByRole("heading", { name: "Sharing with your manager" })).toBeHidden();
+  const pdf = (await person.pdf({ format: "A4" })).toString("latin1");
+  expect(pdf.match(/\/Type\s*\/Page(?!s)/g)).toHaveLength(1);
+  await person.context().close();
+});

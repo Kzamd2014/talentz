@@ -4,7 +4,7 @@
  */
 import { and, count, eq, gte, inArray, isNotNull, lt } from "drizzle-orm";
 import type { Db } from "@/db";
-import { loadSampleAssessment, loadSampleChange } from "@/db/sample-org";
+import { loadSampleAssessment, loadSampleChange, loadSamplePlan } from "@/db/sample-org";
 import { organization, user } from "@/db/schema";
 import { DEMO_HOURS } from "@/lib/demo";
 import { createOrganizationForUser } from "./organizations";
@@ -20,6 +20,7 @@ export async function setUpDemoOrg(db: Db, userId: string): Promise<string> {
   const orgId = await createOrganizationForUser(db, userId, DEMO_ORG_NAME);
   await loadSampleAssessment(db, orgId);
   await loadSampleChange(db, orgId);
+  await loadSamplePlan(db, orgId);
   return orgId;
 }
 

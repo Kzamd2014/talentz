@@ -21,7 +21,25 @@ function niceCeil(n: number) {
 
 const fmt = (n: number) => (Number.isInteger(n) ? n.toLocaleString("en") : n.toLocaleString("en", { maximumFractionDigits: 1 }));
 
-export function TrendChart({ points, target, markers = [], unit }: { points: TrendPoint[]; target: number | null; markers?: TrendMarker[]; unit?: string | null }) {
+export function TrendChart({
+  points,
+  target,
+  markers = [],
+  unit,
+  range,
+  valueLabel = "Recorded value",
+  fitWidth = false,
+}: {
+  points: TrendPoint[];
+  target: number | null;
+  markers?: TrendMarker[];
+  unit?: string | null;
+  /** A fixed scale, such as levels 1 to 5, with a tick at each whole number. */
+  range?: [number, number];
+  valueLabel?: string;
+  /** Shrink to fit narrow screens instead of scrolling sideways. */
+  fitWidth?: boolean;
+}) {
   const dates = [...points.map((p) => day(p.date)), ...markers.map((m) => day(m.date))];
   let x0 = Math.min(...dates);
   let x1 = Math.max(...dates);
@@ -31,15 +49,15 @@ export function TrendChart({ points, target, markers = [], unit }: { points: Tre
     x1 += 15 * 86_400_000;
   }
   const values = [...points.map((p) => p.value), ...(target !== null ? [target] : [])];
-  const y0 = Math.min(0, ...values);
-  const y1 = niceCeil(Math.max(...values, 0) * 1.1);
+  const y0 = range ? range[0] : Math.min(0, ...values);
+  const y1 = range ? range[1] : niceCeil(Math.max(...values, 0) * 1.1);
   const x = (iso: string) => PAD.left + ((day(iso) - x0) / (x1 - x0)) * (W - PAD.left - PAD.right);
   const y = (v: number) => PAD.top + (1 - (v - y0) / (y1 - y0)) * (H - PAD.top - PAD.bottom);
-  const ticks = [y0, (y0 + y1) / 2, y1];
+  const ticks = range ? Array.from({ length: range[1] - range[0] + 1 }, (_, n) => range[0] + n) : [y0, (y0 + y1) / 2, y1];
   const suffix = unit === "%" ? "%" : "";
 
   return (
-    <div aria-hidden="true" className="min-w-[30rem] text-xs">
+    <div aria-hidden="true" className={fitWidth ? "text-xs" : "min-w-[30rem] text-xs"}>
       <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="presentation">
         {ticks.map((t) => (
           <g key={t}>
@@ -69,8 +87,8 @@ export function TrendChart({ points, target, markers = [], unit }: { points: Tre
             strokeLinejoin="round"
           />
         ) : null}
-        {points.map((p) => (
-          <g key={p.date}>
+        {points.map((p, n) => (
+          <g key={`${p.date}-${n}`}>
             <circle cx={x(p.date)} cy={y(p.value)} r={4} className="fill-primary" />
             <text x={x(p.date)} y={H - PAD.bottom + 16} textAnchor="middle" className="fill-muted-foreground">
               {short(p.date)}
@@ -80,7 +98,7 @@ export function TrendChart({ points, target, markers = [], unit }: { points: Tre
       </svg>
       <div className="mt-1 flex flex-wrap gap-x-5 gap-y-1 text-muted-foreground">
         <span className="flex items-center gap-1.5">
-          <span className="size-3 rounded-full bg-primary" /> Recorded value
+          <span className="size-3 rounded-full bg-primary" /> {valueLabel}
         </span>
         {target !== null ? (
           <span className="flex items-center gap-1.5">

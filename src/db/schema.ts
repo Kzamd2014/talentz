@@ -628,6 +628,7 @@ export const person = pgTable(
 export const devPlanStatus = pgEnum("dev_plan_status", ["open", "closed"]);
 export const devActionKind = pgEnum("dev_action_kind", ["on_the_job", "with_others", "learning"]);
 export const devActionStatus = pgEnum("dev_action_status", ["not_started", "in_progress", "done"]);
+export const devCheckInRhythm = pgEnum("dev_check_in_rhythm", ["none", "monthly", "quarterly", "review_date"]);
 
 /** A development plan for one person. Deleted with the person. */
 export const devPlan = pgTable(
@@ -657,6 +658,10 @@ export const devPlan = pgTable(
     // Off until the person turns it on, on their own page.
     sharedWithManager: boolean("shared_with_manager").notNull().default(false),
     sharingChangedAt: timestamp("sharing_changed_at", { withTimezone: true }),
+    // Check-ins (V3 task 7): how often, the next one, and which date a reminder was last sent for.
+    checkInRhythm: devCheckInRhythm("check_in_rhythm").notNull().default("none"),
+    nextCheckInOn: date("next_check_in_on"),
+    reminderSentFor: date("reminder_sent_for"),
     createdAt: createdAt(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -720,4 +725,38 @@ export const devNote = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index("dev_note_plan").on(t.planId, t.createdAt)],
+);
+
+/** A check-in: held on a date, with a short note and an updated level for each goal. */
+export const devCheckIn = pgTable(
+  "dev_check_in",
+  {
+    id: id(),
+    planId: uuid("plan_id")
+      .notNull()
+      .references(() => devPlan.id, { onDelete: "cascade" }),
+    heldOn: date("held_on").notNull(),
+    note: text("note").notNull().default(""),
+    createdAt: createdAt(),
+  },
+  (t) => [index("dev_check_in_plan").on(t.planId, t.heldOn)],
+);
+
+/** The level agreed for one goal at one check-in. */
+export const devCheckInLevel = pgTable(
+  "dev_check_in_level",
+  {
+    checkInId: uuid("check_in_id")
+      .notNull()
+      .references(() => devCheckIn.id, { onDelete: "cascade" }),
+    goalId: uuid("goal_id")
+      .notNull()
+      .references(() => devGoal.id, { onDelete: "cascade" }),
+    level: integer("level").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.checkInId, t.goalId] }),
+    index("dev_check_in_level_goal").on(t.goalId),
+    check("dev_check_in_level_range", sql`${t.level} BETWEEN 1 AND 5`),
+  ],
 );

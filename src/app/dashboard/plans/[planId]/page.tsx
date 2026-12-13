@@ -3,9 +3,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { PageSkeleton } from "@/components/page-skeleton";
+import { GoalProgressCard } from "@/components/plans/goal-progress";
+import { PrintPageButton } from "@/components/print-page-button";
 import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
 import { getPlan, listCompetencySets } from "@/lib/data/dev-plans";
+import { isoDay, isOverdue, RHYTHM_LABELS } from "@/lib/dev-plans/check-ins";
+import { actionCounts, goalProgress } from "@/lib/dev-plans/progress";
 import { ACTION_KIND_LABELS, ACTION_STATUS_LABELS } from "@/lib/dev-plans/validate";
 import { isUuid } from "@/lib/ids";
 import { formatGap } from "@/lib/report/gap";
@@ -14,13 +18,27 @@ import {
   addGoalAction,
   addNoteAction,
   deleteActionAction,
+  deleteCheckInAction,
   deleteGoalAction,
   deletePlanAction,
+  recordCheckInAction,
+  setRhythmAction,
   updateActionAction,
   updateGoalAction,
   updatePlanAction,
 } from "../actions";
-import { ActionForm, ConfirmButton, GoalForm, NoteForm, PlanDetailsForm, PlanLinkPanel, PlanLive, PlanStatusButton } from "../plan-forms";
+import {
+  ActionForm,
+  CheckInForm,
+  ConfirmButton,
+  GoalForm,
+  NoteForm,
+  PlanDetailsForm,
+  PlanLinkPanel,
+  PlanLive,
+  PlanStatusButton,
+  RhythmForm,
+} from "../plan-forms";
 
 export const metadata: Metadata = { title: "Development plan · Talentz" };
 
@@ -57,6 +75,12 @@ async function Plan({ params }: { params: Promise<{ planId: string }> }) {
   if (!plan) notFound();
   const open = plan.status === "open";
   const about = [plan.person.jobTitle, plan.person.team].filter(Boolean).join(", ");
+  const today = isoDay(new Date());
+  const progress = goalProgress(plan.goals, plan.checkIns, isoDay(plan.createdAt));
+  const latest = Object.fromEntries(progress.map((p) => [p.goalId, p.latest]));
+  const counts = actionCounts(plan.goals, today);
+  const overdue = plan.goals.flatMap((g) => g.actions.filter((a) => isOverdue(a, today)).map((a) => ({ ...a, competency: g.competency })));
+  const checkInsNewestFirst = [...plan.checkIns].reverse();
 
   return (
     <>
@@ -68,10 +92,12 @@ async function Plan({ params }: { params: Promise<{ planId: string }> }) {
           {about ? `${about}. ` : ""}
           {open ? "Open" : `Closed${plan.closedAt ? ` on ${plan.closedAt.toLocaleDateString("en-GB", { dateStyle: "medium", timeZone: "UTC" })}` : ""}`}.
           {plan.reviewOn ? ` Review on ${day(plan.reviewOn)}.` : ""}
+          {open && plan.nextCheckInOn ? ` Next check-in on ${day(plan.nextCheckInOn)}.` : ""}
         </p>
         <p className="max-w-2xl text-sm text-muted-foreground">
           This plan is about {plan.person.name} by name, so it is not anonymous. It is never filled from survey answers.
         </p>
+        <PrintPageButton />
       </header>
 
       <PlanLive />
@@ -94,7 +120,8 @@ async function Plan({ params }: { params: Promise<{ planId: string }> }) {
                 <div className="space-y-1">
                   <h3 className="text-lg font-semibold">{g.competency}</h3>
                   <p className="text-sm tabular-nums" data-testid="goal-levels">
-                    Now {g.currentLevel} · Aim {g.targetLevel} · Gap {formatGap(g.targetLevel - g.currentLevel)}
+                    {plan.checkIns.length ? `Started at ${g.currentLevel} · ` : ""}Now {latest[g.id]} · Aim {g.targetLevel} · Gap{" "}
+                    {formatGap(g.targetLevel - latest[g.id])}
                   </p>
                   <p className="text-sm text-muted-foreground" data-testid="goal-self">
                     {g.selfLevel ? `Their own view: ${g.selfLevel}` : "They haven't given their own view yet."}
@@ -116,9 +143,10 @@ async function Plan({ params }: { params: Promise<{ planId: string }> }) {
                           <p className="text-xs text-muted-foreground">
                             {ACTION_KIND_LABELS[a.kind]} · {ACTION_STATUS_LABELS[a.status]}
                             {a.dueOn ? ` · Due ${day(a.dueOn)}` : ""}
+                            {isOverdue(a, today) ? <strong className="font-semibold text-destructive"> · Overdue</strong> : null}
                           </p>
                           {open ? (
-                            <details className="space-y-3">
+                            <details className="space-y-3 print:hidden">
                               <summary className={summaryClass}>
                                 Change<span className="sr-only"> action {m + 1} of {g.competency}</span>
                               </summary>
@@ -150,7 +178,7 @@ async function Plan({ params }: { params: Promise<{ planId: string }> }) {
                 </div>
 
                 {open ? (
-                  <div className="space-y-3">
+                  <div className="space-y-3 print:hidden">
                     <details>
                       <summary className={summaryClass}>
                         Add an action<span className="sr-only"> to {g.competency}</span>
@@ -197,8 +225,96 @@ async function Plan({ params }: { params: Promise<{ planId: string }> }) {
         )}
       </section>
 
+      {plan.goals.length ? (
+        <section aria-labelledby="progress-heading" className="space-y-4">
+          <h2 id="progress-heading" className="text-2xl font-semibold">
+            Progress
+          </h2>
+          <p className="text-sm" data-testid="action-counts">
+            {counts.total
+              ? `${counts.done} of ${counts.total} action${counts.total === 1 ? "" : "s"} done.${counts.overdue ? ` ${counts.overdue} overdue.` : ""}`
+              : "No actions yet."}
+          </p>
+          {overdue.length ? (
+            <ul className="list-disc space-y-1 pl-5 text-sm" data-testid="overdue-actions" aria-label="Overdue actions">
+              {overdue.map((a) => (
+                <li key={a.id}>
+                  {a.text} ({a.competency}), due {day(a.dueOn!)}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          <ul className="space-y-4">
+            {progress.map((p) => (
+              <GoalProgressCard key={p.goalId} goal={p} />
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      <section aria-labelledby="check-ins-heading" className="space-y-4">
+        <h2 id="check-ins-heading" tabIndex={-1} className="text-2xl font-semibold outline-none">
+          Check-ins
+        </h2>
+        <p className="text-sm" data-testid="next-check-in">
+          {plan.checkInRhythm === "none"
+            ? "No check-in rhythm is set, so no reminders are sent."
+            : `${RHYTHM_LABELS[plan.checkInRhythm]}. ${plan.nextCheckInOn ? `Next check-in on ${day(plan.nextCheckInOn)}.` : "No check-in is due until the review date changes."}`}
+        </p>
+        {open ? (
+          <div className="print:hidden">
+            <RhythmForm action={setRhythmAction.bind(null, plan.id)} value={plan.checkInRhythm} idPrefix="rhythm" />
+          </div>
+        ) : null}
+        {checkInsNewestFirst.length ? (
+          <ol className="space-y-3" data-testid="check-ins">
+            {checkInsNewestFirst.map((c) => (
+              <li key={c.id} className="print-keep space-y-2 rounded-lg border p-3" data-testid="check-in">
+                <h3 className="font-medium">Check-in on {day(c.heldOn)}</h3>
+                {plan.goals.some((g) => g.id in c.levels) ? (
+                  <p className="text-sm tabular-nums">
+                    {plan.goals
+                      .filter((g) => g.id in c.levels)
+                      .map((g) => `${g.competency}: ${c.levels[g.id]}`)
+                      .join(" · ")}
+                  </p>
+                ) : null}
+                {c.note ? <p className="text-sm whitespace-pre-line">{c.note}</p> : null}
+                {open ? (
+                  <div className="print:hidden">
+                    <ConfirmButton
+                      id={`remove-check-in-${c.id}`}
+                      question="Remove this check-in and the levels recorded at it?"
+                      label="Remove check-in"
+                      labelContext={`on ${day(c.heldOn)}`}
+                      confirmLabel="Yes, remove it"
+                      run={deleteCheckInAction.bind(null, plan.id, c.id)}
+                      doneFocusId="check-ins-heading"
+                      doneMessage="Check-in removed."
+                    />
+                  </div>
+                ) : null}
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className="text-sm text-muted-foreground">No check-ins yet.</p>
+        )}
+        {open ? (
+          <div className="space-y-3 print:hidden">
+            <h3 className="text-lg font-semibold">Record a check-in</h3>
+            <CheckInForm
+              action={recordCheckInAction.bind(null, plan.id, plan.goals.map((g) => g.id))}
+              goals={plan.goals.map((g) => ({ id: g.id, competency: g.competency, latest: latest[g.id] }))}
+              today={today}
+              idPrefix="check-in"
+            />
+          </div>
+        ) : null}
+      </section>
+
       {open ? (
-        <section aria-labelledby="add-goal-heading" className="space-y-4">
+        <section aria-labelledby="add-goal-heading" className="space-y-4 print:hidden">
           <h2 id="add-goal-heading" className="text-2xl font-semibold">
             Add a goal
           </h2>
@@ -212,7 +328,7 @@ async function Plan({ params }: { params: Promise<{ planId: string }> }) {
 
       <section aria-labelledby="notes-heading" className="space-y-4">
         <h2 id="notes-heading" className="text-2xl font-semibold">
-          Check-in notes
+          Notes
         </h2>
         {plan.notes.length ? (
           <ul className="space-y-3" data-testid="notes">
@@ -228,10 +344,14 @@ async function Plan({ params }: { params: Promise<{ planId: string }> }) {
         ) : (
           <p className="text-sm text-muted-foreground">No notes yet.</p>
         )}
-        {open ? <NoteForm action={addNoteAction.bind(null, plan.id)} idPrefix="note" /> : null}
+        {open ? (
+          <div className="print:hidden">
+            <NoteForm action={addNoteAction.bind(null, plan.id)} idPrefix="note" />
+          </div>
+        ) : null}
       </section>
 
-      <section aria-labelledby="link-heading" className="space-y-4">
+      <section aria-labelledby="link-heading" className="space-y-4 print:hidden">
         <h2 id="link-heading" className="text-2xl font-semibold">
           {plan.person.name}&apos;s own page
         </h2>
@@ -263,7 +383,7 @@ async function Plan({ params }: { params: Promise<{ planId: string }> }) {
         )}
       </section>
 
-      <section aria-labelledby="details-heading" className="space-y-4">
+      <section aria-labelledby="details-heading" className="space-y-4 print:hidden">
         <h2 id="details-heading" className="text-2xl font-semibold">
           Plan details
         </h2>

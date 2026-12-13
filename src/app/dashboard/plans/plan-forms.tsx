@@ -14,12 +14,15 @@ import {
   LEVELS,
   PLAN_LIMITS,
 } from "@/lib/dev-plans/validate";
+import { RHYTHM_LABELS, RHYTHMS, type Rhythm } from "@/lib/dev-plans/check-ins";
 import {
   type ActionFormState,
+  type CheckInState,
   type GoalFormState,
   type LinkState,
   type NoteState,
   type PlanDetailsState,
+  type RhythmState,
   sendPlanLinkAction,
   setPlanStatusAction,
 } from "./actions";
@@ -445,7 +448,7 @@ export function NoteForm({ action, idPrefix }: { action: (prev: NoteState, form:
     <div className="space-y-3">
       <form action={formAction} className="space-y-3" noValidate key={JSON.stringify(state.values ?? null)}>
         <div className="space-y-2">
-          <Label htmlFor={field.id}>Check-in note</Label>
+          <Label htmlFor={field.id}>Note</Label>
           <Textarea id={field.id} name="text" rows={3} maxLength={2000} defaultValue={state.values?.text ?? ""} {...described(field)} />
           <FieldError {...field} />
         </div>
@@ -454,6 +457,108 @@ export function NoteForm({ action, idPrefix }: { action: (prev: NoteState, form:
         </Button>
       </form>
       <Status id={`${idPrefix}-status`} error={state.error} message={state.message} />
+    </div>
+  );
+}
+
+export function RhythmForm({ action, value, idPrefix }: { action: (prev: RhythmState, form: FormData) => Promise<RhythmState>; value: Rhythm; idPrefix: string }) {
+  const [state, formAction, pending] = useActionState<RhythmState, FormData>(action, {});
+  useFormFocus(state, [], idPrefix);
+  const field: Field = { id: `${idPrefix}-rhythm`, hint: "yes" };
+  return (
+    <div className="space-y-3">
+      <form action={formAction} className="flex flex-wrap items-end gap-3" noValidate>
+        <div className="space-y-2">
+          <Label htmlFor={field.id}>How often to check in</Label>
+          <select id={field.id} name="rhythm" className={`${selectClass} w-auto min-w-56`} defaultValue={value} {...described(field)}>
+            {RHYTHMS.map((r) => (
+              <option key={r} value={r}>
+                {RHYTHM_LABELS[r]}
+              </option>
+            ))}
+          </select>
+        </div>
+        <Button type="submit" variant="outline" aria-disabled={pending || undefined}>
+          {pending ? "Saving…" : "Save rhythm"}
+        </Button>
+      </form>
+      <p id={`${field.id}-hint`} className="max-w-2xl text-xs text-muted-foreground">
+        A week before each check-in, Talentz emails you and your colleagues a reminder. The person gets one too once
+        they have a link to their plan.
+      </p>
+      <Status id={`${idPrefix}-status`} error={state.error} message={state.message} />
+    </div>
+  );
+}
+
+export function CheckInForm({
+  action,
+  goals,
+  today,
+  idPrefix,
+}: {
+  action: (prev: CheckInState, form: FormData) => Promise<CheckInState>;
+  /** Each goal with the level to start the select at (its latest). */
+  goals: { id: string; competency: string; latest: number }[];
+  today: string;
+  idPrefix: string;
+}) {
+  const [state, formAction, pending] = useActionState<CheckInState, FormData>(action, {});
+  // On a levels error, focus the first goal left without a level.
+  const firstEmpty = goals.find((g) => !state.values?.levels[g.id]) ?? goals[0];
+  useFormFocus(state, ["heldOn", "levels", "note"], idPrefix, firstEmpty ? { levels: `${idPrefix}-level-${firstEmpty.id}` } : {});
+  const held: Field = { id: `${idPrefix}-heldOn`, error: state.fieldErrors?.heldOn };
+  const note: Field = { id: `${idPrefix}-note`, error: state.fieldErrors?.note, hint: "yes" };
+  const levelsError = state.fieldErrors?.levels;
+  const shown = { heldOn: today, note: "", ...state.values };
+  return (
+    <div className="space-y-3">
+      <form action={formAction} className="space-y-4" noValidate key={JSON.stringify(state.values ?? null)}>
+        <div className="max-w-xs space-y-2">
+          <Label htmlFor={held.id}>Date of the check-in</Label>
+          <Input id={held.id} name="heldOn" type="date" max={today} defaultValue={shown.heldOn} {...described(held)} />
+          <FieldError {...held} />
+        </div>
+        {goals.length ? (
+          <fieldset className="space-y-3" aria-describedby={levelsError ? `${idPrefix}-levels-error` : undefined}>
+            <legend className="text-sm font-medium">Level you agreed for each goal, from 1 to 5</legend>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {goals.map((g) => {
+                const id = `${idPrefix}-level-${g.id}`;
+                const value = state.values?.levels[g.id] ?? String(g.latest);
+                return (
+                  <div key={g.id} className="space-y-2">
+                    <Label htmlFor={id}>{g.competency}</Label>
+                    <select id={id} name={`level-${g.id}`} className={selectClass} defaultValue={value} aria-invalid={levelsError && !value ? true : undefined}
+                      aria-describedby={levelsError ? `${idPrefix}-levels-error` : undefined}
+                    >
+                      <option value="">Choose 1 to 5</option>
+                      {LEVELS.map((l) => (
+                        <option key={l} value={l}>
+                          {l}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                );
+              })}
+            </div>
+            <FieldError id={`${idPrefix}-levels`} error={levelsError} />
+          </fieldset>
+        ) : null}
+        <div className="space-y-2">
+          <Label htmlFor={note.id}>Check-in note{goals.length ? " (optional)" : " (required)"}</Label>
+          <Textarea id={note.id} name="note" rows={3} maxLength={2000} defaultValue={shown.note} {...described(note)} />
+          <p id={`${note.id}-hint`} className="text-xs text-muted-foreground">
+            What you talked about and what happens next. They see this on their plan page.
+          </p>
+          <FieldError {...note} />
+        </div>
+        <Button type="submit" aria-disabled={pending || undefined}>
+          {pending ? "Saving…" : "Record check-in"}
+        </Button>
+      </form>
+      <Status id={`${idPrefix}-status`} error={generalError(state)} message={state.message} />
     </div>
   );
 }
