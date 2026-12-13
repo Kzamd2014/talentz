@@ -4,25 +4,20 @@ name: Update README
 # README.md and commit that straight to main. Bigger README changes (feature
 # sections, set-up steps) are still written by hand in the pull request.
 #
-# Skipped for: bots, pull requests labelled "skip-readme", and pull requests
-# that change only Markdown files or docs/.
+# Skipped for: pushes that didn't come from a pull request, bots, pull
+# requests labelled "skip-readme", and pull requests that change only
+# Markdown files or docs/.
 #
-# pull_request_target so that merges from forks can update the README too.
-# It is safe here because this workflow never checks out or runs the pull
-# request's code: only main, and only scripts/update-readme.mjs from main.
-# The title is passed in an environment variable, never pasted into a script.
+# Runs on the push to main (the same trigger CI uses), so it only ever runs
+# main's own code. The pull request title goes through an environment
+# variable and is never pasted into a script.
 #
 # A push made with GITHUB_TOKEN does not start other workflows, so this can't
 # loop, and CI does not run again for a README-only commit.
 
 on:
-  pull_request_target:
-    types: [closed]
+  push:
     branches: [main]
-
-permissions:
-  contents: write
-  pull-requests: read
 
 concurrency:
   group: update-readme
@@ -31,40 +26,63 @@ concurrency:
 jobs:
   update:
     name: Add merged pull request to README
-    if: >-
-      github.event.pull_request.merged == true &&
-      github.event.pull_request.user.type != 'Bot' &&
-      !contains(github.event.pull_request.labels.*.name, 'skip-readme')
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: read
     env:
-      PR_NUMBER: ${{ github.event.pull_request.number }}
-      PR_TITLE: ${{ github.event.pull_request.title }}
-      PR_MERGED_AT: ${{ github.event.pull_request.merged_at }}
-      PR_URL: ${{ github.event.pull_request.html_url }}
       GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      SHA: ${{ github.sha }}
     steps:
-      - name: Skip pull requests that only change docs
-        id: files
+      - name: Find the merged pull request
+        id: pr
         run: |
-          files=$(gh api "repos/${{ github.repository }}/pulls/$PR_NUMBER/files?per_page=100" --jq '.[].filename')
-          if [ -n "$files" ] && ! printf '%s\n' "$files" | grep -Ev '(\.md$|^docs/)' >/dev/null; then
-            echo "Only Markdown or docs changed; nothing to add."
-            echo "skip=true" >> "$GITHUB_OUTPUT"
+          pr=$(gh api "repos/$REPO/commits/$SHA/pulls" \
+            --jq '[.[] | select(.merged_at != null and .base.ref == "main")][0] // empty')
+          if [ -z "$pr" ]; then
+            echo "No merged pull request for this push; nothing to add."
+            exit 0
           fi
+          number=$(jq -r .number <<<"$pr")
+          if [ "$(jq -r .user.type <<<"$pr")" = "Bot" ]; then
+            echo "Opened by a bot; skipping."; exit 0
+          fi
+          if jq -e '[.labels[].name] | index("skip-readme")' <<<"$pr" >/dev/null; then
+            echo "Labelled skip-readme; skipping."; exit 0
+          fi
+          files=$(gh api "repos/$REPO/pulls/$number/files?per_page=100" --jq '.[].filename')
+          if [ -n "$files" ] && ! grep -Ev '(\.md$|^docs/)' <<<"$files" >/dev/null; then
+            echo "Only Markdown or docs changed; skipping."; exit 0
+          fi
+          {
+            echo "number=$number"
+            echo "merged_at=$(jq -r .merged_at <<<"$pr")"
+            echo "url=$(jq -r .html_url <<<"$pr")"
+            echo "title<<TITLE_END_$SHA"
+            jq -r .title <<<"$pr" | tr -d '\r\n'
+            echo
+            echo "TITLE_END_$SHA"
+          } >> "$GITHUB_OUTPUT"
 
       - uses: actions/checkout@v4
-        if: steps.files.outputs.skip != 'true'
+        if: steps.pr.outputs.number != ''
         with:
           ref: main
 
       - uses: actions/setup-node@v4
-        if: steps.files.outputs.skip != 'true'
+        if: steps.pr.outputs.number != ''
         with:
           node-version: 22
 
       - name: Update and push README
-        if: steps.files.outputs.skip != 'true'
+        if: steps.pr.outputs.number != ''
+        env:
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
+          PR_TITLE: ${{ steps.pr.outputs.title }}
+          PR_MERGED_AT: ${{ steps.pr.outputs.merged_at }}
+          PR_URL: ${{ steps.pr.outputs.url }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
