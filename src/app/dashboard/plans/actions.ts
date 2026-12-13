@@ -21,6 +21,8 @@ import {
   updatePlan,
 } from "@/lib/data/dev-plans";
 import { deleteCheckIn, recordCheckIn, setCheckInRhythm } from "@/lib/data/check-ins";
+import { suggestActions } from "@/lib/data/suggestions";
+import type { SuggestedAction } from "@/lib/dev-plans/suggested-actions";
 import { isoDay, isRhythm } from "@/lib/dev-plans/check-ins";
 import {
   type ActionField,
@@ -278,4 +280,27 @@ export async function deleteCheckInAction(planId: string, checkInId: string): Pr
   if (!result.ok) return { error: result.reason === "closed" ? CLOSED : GONE };
   revalidatePath(planPath(planId));
   return {};
+}
+
+export type SuggestState = { error?: string; source?: "ai" | "list"; actions?: SuggestedAction[]; notice?: string };
+
+/** Suggested actions for a goal: from the AI provider if one is set up, otherwise from the bundled list. Nothing is saved. */
+export async function suggestActionsAction(planId: string, goalId: string): Promise<SuggestState> {
+  const practitioner = await requirePractitioner();
+  if (!isUuid(String(planId)) || !isUuid(String(goalId))) return { error: GONE };
+  const result = await suggestActions(getDb(), practitioner.orgId, goalId);
+  if (!result.ok) return { error: result.reason === "closed" ? CLOSED : GONE };
+  return { source: result.source, actions: result.actions, notice: result.notice };
+}
+
+/** Add one suggested action to a goal, as "not started" with no due date; it can be changed afterwards. */
+export async function addSuggestedActionAction(planId: string, goalId: string, action: SuggestedAction): Promise<{ error?: string; message?: string }> {
+  const practitioner = await requirePractitioner();
+  if (!isUuid(String(planId)) || !isUuid(String(goalId))) return { error: GONE };
+  const checked = validateAction({ text: action?.text, kind: action?.kind, dueOn: "", status: "not_started" });
+  if (!checked.ok) return { error: "This suggestion can't be added. Add the action yourself instead." };
+  const result = await addAction(getDb(), practitioner.orgId, goalId, checked.action);
+  if (!result.ok) return refusal(result);
+  revalidatePath(planPath(String(planId)));
+  return { message: `Added "${checked.action.text}". Use Change on it to set a due date or edit it.` };
 }

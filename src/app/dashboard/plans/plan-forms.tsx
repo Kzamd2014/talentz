@@ -23,7 +23,10 @@ import {
   type NoteState,
   type PlanDetailsState,
   type RhythmState,
+  type SuggestState,
+  addSuggestedActionAction,
   sendPlanLinkAction,
+  suggestActionsAction,
   setPlanStatusAction,
 } from "./actions";
 
@@ -559,6 +562,107 @@ export function CheckInForm({
         </Button>
       </form>
       <Status id={`${idPrefix}-status`} error={generalError(state)} message={state.message} />
+    </div>
+  );
+}
+
+/** "Suggest actions" for one goal: shows suggestions to add one by one. */
+export function SuggestActions({ planId, goalId, competency }: { planId: string; goalId: string; competency: string }) {
+  const [state, setState] = useState<SuggestState | null>(null);
+  const [added, setAdded] = useState<number[]>([]);
+  const [addingIndex, setAddingIndex] = useState<number | null>(null);
+  const [focusAdded, setFocusAdded] = useState<number | null>(null);
+  const [status, setStatus] = useState<{ error?: string; message?: string }>({});
+  const [pending, start] = useTransition();
+  const [adding, startAdding] = useTransition();
+  const listRef = useRef<HTMLDivElement>(null);
+  const shown = useRef<SuggestState | null>(null);
+  useEffect(() => {
+    if (state && shown.current !== state) {
+      shown.current = state;
+      listRef.current?.focus();
+    }
+  }, [state]);
+  const id = `suggest-${goalId}`;
+  // The Add button turns into "Added": keep focus there rather than losing it.
+  useEffect(() => {
+    if (focusAdded !== null) document.getElementById(`${id}-added-${focusAdded}`)?.focus();
+  }, [focusAdded, id]);
+  return (
+    <div className="space-y-3">
+      <Button
+        type="button"
+        variant="outline"
+        aria-disabled={pending || undefined}
+        onClick={() => {
+          if (pending) return;
+          start(async () => {
+            setAdded([]);
+            setStatus({});
+            setState(await suggestActionsAction(planId, goalId));
+          });
+        }}
+      >
+        {pending ? "Finding suggestions…" : state ? "Suggest again" : "Suggest actions"}
+        <span className="sr-only"> for {competency}</span>
+      </Button>
+      {state?.error ? (
+        <p className="text-sm text-destructive" role="alert">
+          {state.error}
+        </p>
+      ) : null}
+      {state?.actions ? (
+        <div ref={listRef} tabIndex={-1} aria-labelledby={`${id}-heading`} aria-describedby={`${id}-source`} role="group" className="space-y-2 rounded-lg border bg-muted/30 p-3 outline-none focus-visible:ring-2 focus-visible:ring-ring" data-testid="suggestions">
+          <p id={`${id}-heading`} className="text-sm font-medium">
+            Suggested actions for {competency}
+          </p>
+          <p id={`${id}-source`} className="text-xs text-muted-foreground" data-testid="suggestions-source">
+            {state.notice ??
+              (state.source === "ai"
+                ? "Suggested by your organization's AI provider from the competency, levels and job title only. Check them before adding."
+                : "From Talentz's own list of suggested actions.")}
+          </p>
+          <ul className="space-y-2">
+            {state.actions.map((a, n) => (
+              <li key={`${n}-${a.text}`} className="flex flex-wrap items-start justify-between gap-2 rounded-md border bg-card p-2" data-testid="suggestion">
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm">{a.text}</p>
+                  <p className="text-xs text-muted-foreground">{ACTION_KIND_LABELS[a.kind]}</p>
+                </div>
+                {added.includes(n) ? (
+                  <span id={`${id}-added-${n}`} tabIndex={-1} className="rounded-sm text-sm text-muted-foreground outline-none focus-visible:outline-2 focus-visible:outline-ring">
+                    Added<span className="sr-only">: {a.text}</span>
+                  </span>
+                ) : (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    aria-disabled={adding || undefined}
+                    onClick={() => {
+                      if (adding) return;
+                      setAddingIndex(n);
+                      startAdding(async () => {
+                        const result = await addSuggestedActionAction(planId, goalId, a);
+                        setStatus(result);
+                        setAddingIndex(null);
+                        if (!result.error) {
+                          setAdded((x) => [...x, n]);
+                          setFocusAdded(n);
+                        }
+                      });
+                    }}
+                  >
+                    {addingIndex === n ? "Adding…" : "Add"}
+                    <span className="sr-only"> suggested action {n + 1}: {a.text}</span>
+                  </Button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      <Status id={`${id}-status`} error={status.error} message={status.message} />
     </div>
   );
 }

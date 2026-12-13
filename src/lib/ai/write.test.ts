@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { CompetencyScore } from "@/lib/scoring/score";
 import { type AiClient, clientFor, openAiCompatibleClient, parseJson } from "./provider";
 import { validateAiSettings } from "./settings";
-import { draftChangePlanWithAi, draftPlanWithAi, writeThemes } from "./write";
+import { draftChangePlanWithAi, draftPlanWithAi, suggestActionsPrompt, suggestActionsWithAi, writeThemes } from "./write";
 
 const stub = (answer: unknown) => {
   const completeJson = vi.fn<AiClient["completeJson"]>(async () => (typeof answer === "string" ? answer : JSON.stringify(answer)));
@@ -229,5 +229,32 @@ describe("draftChangePlanWithAi", () => {
     const sent = completeJson.mock.calls[0][0].prompt;
     expect(sent).toContain("[name]'s dashboard logins");
     for (const secret of ["Priya", "Shah", "kim"]) expect(sent).not.toContain(secret);
+  });
+});
+
+describe("suggestActionsWithAi", () => {
+  const input = { competency: "Coaching", currentLevel: 2, targetLevel: 4, jobTitle: "Team  lead" };
+
+  it("sends only the competency, levels and job title", () => {
+    expect(suggestActionsPrompt(input)).toBe(
+      "Competency: Coaching\nLevel now: 2 of 5. Level to aim for: 4 of 5 (1 is just starting, 5 could teach others).\nJob title: Team lead",
+    );
+    expect(suggestActionsPrompt({ ...input, jobTitle: null })).toContain("No job title given.");
+  });
+
+  it("keeps only usable actions, at most five, and throws when none are", async () => {
+    const { client } = stub({
+      actions: [
+        { text: "Coach one person a week", kind: "on_the_job" },
+        { text: "", kind: "learning" },
+        { text: "Go fishing", kind: "holiday" },
+        ...Array.from({ length: 6 }, (_, n) => ({ text: `Read book ${n}`, kind: "learning" })),
+      ],
+    });
+    const actions = await suggestActionsWithAi(client, input);
+    expect(actions).toHaveLength(5);
+    expect(actions[0]).toEqual({ text: "Coach one person a week", kind: "on_the_job" });
+    await expect(suggestActionsWithAi(stub({ actions: [{ text: "x", kind: "nope" }] }).client, input)).rejects.toThrow("no usable actions");
+    await expect(suggestActionsWithAi(stub("not json").client, input)).rejects.toThrow();
   });
 });

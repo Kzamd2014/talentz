@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as checkIns from "@/lib/data/check-ins";
 import * as plans from "@/lib/data/dev-plans";
+import * as suggestions from "@/lib/data/suggestions";
 import * as demo from "@/lib/demo";
 import * as email from "@/lib/email";
 import { DB, expectRedirect, form, ID, mockedFns, OTHER_ID, sessionMock, signIn, signOut } from "@/test/actions";
@@ -8,6 +9,7 @@ import {
   addActionAction,
   addGoalAction,
   addNoteAction,
+  addSuggestedActionAction,
   createPlanAction,
   deleteActionAction,
   deleteCheckInAction,
@@ -17,6 +19,7 @@ import {
   sendPlanLinkAction,
   setPlanStatusAction,
   setRhythmAction,
+  suggestActionsAction,
   updateActionAction,
   updateGoalAction,
   updatePlanAction,
@@ -48,6 +51,8 @@ vi.mock("@/lib/data/check-ins", () => ({ setCheckInRhythm: vi.fn(), recordCheckI
 
 const m = vi.mocked(plans);
 const c = vi.mocked(checkIns);
+vi.mock("@/lib/data/suggestions", () => ({ suggestActions: vi.fn() }));
+const sg = vi.mocked(suggestions);
 const today = new Date().toISOString().slice(0, 10);
 const planForm = (extra: Record<string, string> = {}) => form({ title: "Growth plan", reviewOn: "2027-03-31", ...extra });
 const goalForm = (extra: Record<string, string> = {}) =>
@@ -70,6 +75,8 @@ const calls = () => [
   setRhythmAction(ID, {}, form({ rhythm: "monthly" })),
   recordCheckInAction(ID, [OTHER_ID], {}, form({ heldOn: today, note: "", [`level-${OTHER_ID}`]: "3" })),
   deleteCheckInAction(ID, OTHER_ID),
+  suggestActionsAction(ID, OTHER_ID),
+  addSuggestedActionAction(ID, OTHER_ID, { text: "Coach", kind: "learning" }),
 ];
 
 beforeEach(() => {
@@ -81,7 +88,7 @@ describe("development plan actions", () => {
   it("need a signed-in practitioner and touch nothing otherwise", async () => {
     signOut();
     for (const call of calls()) await expectRedirect(call, "/sign-in");
-    for (const fn of [...mockedFns(m), ...mockedFns(c)]) expect(fn).not.toHaveBeenCalled();
+    for (const fn of [...mockedFns(m), ...mockedFns(c), ...mockedFns(sg)]) expect(fn).not.toHaveBeenCalled();
     expect(email.sendEmail).not.toHaveBeenCalled();
   });
 
@@ -92,7 +99,7 @@ describe("development plan actions", () => {
       return navigationMock.redirect("/manager");
     });
     for (const call of calls()) await expectRedirect(call, "/manager");
-    for (const fn of [...mockedFns(m), ...mockedFns(c)]) expect(fn).not.toHaveBeenCalled();
+    for (const fn of [...mockedFns(m), ...mockedFns(c), ...mockedFns(sg)]) expect(fn).not.toHaveBeenCalled();
   });
 
   it("start a plan in the practitioner's organization and open it", async () => {
@@ -204,5 +211,22 @@ describe("development plan actions", () => {
     expect(await deleteCheckInAction(ID, OTHER_ID)).toEqual({});
     expect(c.deleteCheckIn).toHaveBeenCalledWith(DB, "org-a", ID, OTHER_ID, today);
     expect((await deleteCheckInAction(ID, "nope")).error).toMatch(/no longer exists/);
+  });
+
+  it("suggest actions for a goal and add one, checked like any action", async () => {
+    sg.suggestActions.mockResolvedValue({ ok: true, source: "list", actions: [{ text: "Coach one person", kind: "on_the_job" }] });
+    expect(await suggestActionsAction(ID, OTHER_ID)).toEqual({ source: "list", actions: [{ text: "Coach one person", kind: "on_the_job" }], notice: undefined });
+    expect(sg.suggestActions).toHaveBeenCalledWith(DB, "org-a", OTHER_ID);
+    sg.suggestActions.mockResolvedValue({ ok: false, reason: "closed" });
+    expect((await suggestActionsAction(ID, OTHER_ID)).error).toMatch(/closed/);
+    expect((await suggestActionsAction(ID, "nope")).error).toMatch(/no longer exists/);
+
+    m.addAction.mockResolvedValue({ ok: true });
+    expect((await addSuggestedActionAction(ID, OTHER_ID, { text: " Coach  one person ", kind: "on_the_job" })).message).toMatch(/^Added/);
+    expect(m.addAction).toHaveBeenCalledWith(DB, "org-a", OTHER_ID, { text: "Coach one person", kind: "on_the_job", dueOn: null, status: "not_started" });
+    m.addAction.mockClear();
+    expect((await addSuggestedActionAction(ID, OTHER_ID, { text: "x", kind: "holiday" as never })).error).toMatch(/can't be added/);
+    expect((await addSuggestedActionAction(ID, OTHER_ID, { text: "x".repeat(301), kind: "learning" })).error).toMatch(/can't be added/);
+    expect(m.addAction).not.toHaveBeenCalled();
   });
 });

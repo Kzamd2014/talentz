@@ -239,6 +239,26 @@ test("check-ins record updated levels, show progress, and the person can print a
   await expect(page.getByTestId("action-counts")).toHaveText("0 of 1 action done. 1 overdue.");
   await expect(page.getByTestId("overdue-actions")).toContainText("Read a book on coaching (Coaching), due 15 Jan 2020");
 
+  // Suggested actions from Talentz's own list (no AI key here); add one.
+  await goal.getByRole("button", { name: "Suggest actions for Coaching" }).click();
+  const suggested = goal.getByTestId("suggestions");
+  await expect(suggested).toBeFocused();
+  await expect(goal.getByTestId("suggestions-source")).toHaveText("From Talentz's own list of suggested actions.");
+  await expect(suggested.getByTestId("suggestion")).toHaveCount(5);
+  await suggested.getByTestId("suggestion").nth(3).getByRole("button", { name: /^Add suggested action 4/ }).click();
+  await expect(suggested.getByTestId("suggestion").nth(3)).toContainText("Added");
+  await expect(suggested.getByTestId("suggestion").nth(3).getByText("Added")).toBeFocused();
+  await expect(goal.locator("[id^=suggest-][id$=-status]")).toContainText("Added \"");
+  await expect(goal.getByTestId("action")).toHaveCount(2);
+  await expect(goal.getByTestId("action").nth(1)).toContainText("Learning · Not started");
+  await expectAccessible(page);
+  // Remove it again so the counts below stay the same.
+  const extra = goal.getByTestId("action").nth(1);
+  await extra.getByText("Change").click();
+  await extra.getByRole("button", { name: /^Remove action/ }).click();
+  await extra.getByRole("button", { name: "Yes, remove it" }).click();
+  await expect(goal.getByTestId("action")).toHaveCount(1);
+
   // A rhythm sets the next check-in.
   await expect(page.getByTestId("next-check-in")).toHaveText("No check-in rhythm is set, so no reminders are sent.");
   await page.locator("#rhythm-rhythm").selectOption({ label: "Every month" });
