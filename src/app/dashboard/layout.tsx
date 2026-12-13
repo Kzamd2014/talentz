@@ -34,6 +34,12 @@ async function AccountMenu() {
         {practitioner.orgName} · {isDemoEmail(practitioner.email) ? "Demo visitor" : practitioner.email}
       </span>
       <Link
+        href="/dashboard/people"
+        className="rounded-sm underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+      >
+        People
+      </Link>
+      <Link
         href="/dashboard/settings"
         className="rounded-sm underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
       >

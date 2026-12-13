@@ -26,6 +26,7 @@ import {
   numeric,
   pgEnum,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   unique,
@@ -536,3 +537,65 @@ export const aiThemes = pgTable("ai_themes", {
   content: jsonb("content").$type<AiThemesContent>().notNull(),
   createdAt: createdAt(),
 });
+
+// --- People and teams (V3) ------------------------------------------------
+//
+// Named on purpose: the people an organization builds development plans for,
+// and the teams its managers look after. Kept apart from survey data: no
+// table here references an invite, response or answer, and no survey table
+// references these. A team lines up with survey results only through the
+// group tags it lists, which are labels, never people.
+
+/**
+ * A team: a name and the survey group tags that make it up. Each group tag
+ * belongs to at most one team in an organization (checked when saving), so
+ * team figures can't overlap.
+ */
+export const team = pgTable(
+  "team",
+  {
+    id: id(),
+    orgId: uuid("org_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    groupTags: text("group_tags").array().notNull().default(sql`'{}'::text[]`),
+    createdAt: createdAt(),
+  },
+  (t) => [unique("team_org_name").on(t.orgId, t.name)],
+);
+
+/** Which teams a manager looks after. Owners assign them. */
+export const managerTeam = pgTable(
+  "manager_team",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    teamId: uuid("team_id")
+      .notNull()
+      .references(() => team.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.teamId] })],
+);
+
+/**
+ * Someone in the organization a practitioner may build a development plan
+ * for. Not a respondent record: adding people never creates survey invites,
+ * and pasting survey respondents never creates people.
+ */
+export const person = pgTable(
+  "person",
+  {
+    id: id(),
+    orgId: uuid("org_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    email: text("email").notNull(),
+    teamId: uuid("team_id").references(() => team.id, { onDelete: "set null" }),
+    jobTitle: text("job_title"),
+    createdAt: createdAt(),
+  },
+  (t) => [unique("person_org_email").on(t.orgId, t.email), index("person_team").on(t.teamId)],
+);

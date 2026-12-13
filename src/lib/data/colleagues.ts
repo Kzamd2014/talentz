@@ -10,7 +10,7 @@
  */
 import { and, asc, count, eq, gt } from "drizzle-orm";
 import type { Db } from "@/db";
-import { colleagueInvite, organization, session, user } from "@/db/schema";
+import { colleagueInvite, managerTeam, organization, session, user } from "@/db/schema";
 import { hashToken, looksLikeToken, newToken } from "@/lib/invites/token";
 
 /** How long a colleague invite works. */
@@ -239,6 +239,8 @@ export async function removeColleague(db: Db, orgId: string, ownerId: string, ta
       .set({ organizationId: null, organizationRole: null, updatedAt: new Date() })
       .where(eq(user.id, targetId));
     await tx.delete(session).where(eq(session.userId, targetId));
+    // A removed manager no longer looks after any team here.
+    await tx.delete(managerTeam).where(eq(managerTeam.userId, targetId));
     return "ok";
   });
 }
