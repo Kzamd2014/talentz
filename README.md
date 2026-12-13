@@ -13,6 +13,7 @@ Talentz helps talent practitioners diagnose their teams and show the impact of t
 The last 10 pull requests merged into `main`, added automatically when each one merges. The full list is in [docs/changelog.md](docs/changelog.md).
 
 <!-- recent-changes:start -->
+- 2026-12-13: Fix the README update workflow so it starts ([#103](https://github.com/Kzamd2014/talentz/pull/103))
 - 2026-12-13: Retarget to talent practitioners and add a data-responsibility footer ([#102](https://github.com/Kzamd2014/talentz/pull/102))
 - 2026-12-13: Update the README's recent changes automatically from merged PRs ([#101](https://github.com/Kzamd2014/talentz/pull/101))
 - 2026-12-13: Pseudonymous mode: codes in place of names, owner-only reveal (#98) ([#100](https://github.com/Kzamd2014/talentz/pull/100))
@@ -22,7 +23,6 @@ The last 10 pull requests merged into `main`, added automatically when each one 
 - 2026-12-13: Explore results: groups, rounds and statements ([#94](https://github.com/Kzamd2014/talentz/pull/94))
 - 2026-12-13: The person's private plan page (#74) ([#93](https://github.com/Kzamd2014/talentz/pull/93))
 - 2026-12-13: Development plan builder (#73) ([#87](https://github.com/Kzamd2014/talentz/pull/87))
-- 2026-12-13: Data retention and deletion (#72) ([#86](https://github.com/Kzamd2014/talentz/pull/86))
 <!-- recent-changes:end -->
 
 ## What it does
