@@ -128,6 +128,37 @@ describe.skipIf(!hasDb)("results and the anonymity floor (database)", () => {
     ]);
   });
 
+  it("leaves a statement out of a group's figures when it could be worked out by subtraction", async () => {
+    const { id, items } = await newAssessment();
+    // Ops 10, Sales 5: both shown. On the first statement only 5 Ops and 1 Sales person rated; the rest chose Don't know.
+    const target = items.find((i) => i.type === "rating")!;
+    for (let n = 0; n < 15; n++) {
+      const group = n < 10 ? "Ops" : "Sales";
+      const rates = group === "Ops" ? n < 5 : n === 10;
+      const [r] = await db.insert(response).values({ assessmentId: id, groupTag: group, submittedOn: "2026-12-12" }).returning();
+      await db.insert(answer).values(
+        items
+          .filter((i) => i.type === "rating")
+          .map((i) =>
+            i.id === target.id && !rates
+              ? { responseId: r.id, itemId: i.id, rating: null, dontKnow: true, comment: null }
+              : { responseId: r.id, itemId: i.id, rating: i.id === target.id && group === "Sales" ? 5 : 4, dontKnow: false, comment: null },
+          ),
+      );
+    }
+    const results = await getResults(db, orgA, id);
+    if (results.state !== "ready") throw new Error("expected ready");
+    // Everyone: 6 ratings on the statement, so it shows overall.
+    const everyone = results.scores.competencies.flatMap((c) => c.items).find((i) => i.itemId === target.id)!;
+    expect(everyone).toMatchObject({ rated: 6, suppressed: false });
+    // In both groups it is left out, so no group figure rests on it.
+    for (const g of results.groups) {
+      if (!g.shown) throw new Error(`expected ${g.name} shown`);
+      const item = g.scores.competencies.flatMap((c) => c.items).find((i) => i.itemId === target.id)!;
+      expect(item).toMatchObject({ suppressed: true, mean: null });
+    }
+  });
+
   it("never returns another organization's results", async () => {
     const { id, items } = await newAssessment();
     for (let n = 0; n < 5; n++) await addResponse(id, items, 3, null);
@@ -197,5 +228,26 @@ describe.skipIf(!hasDb)("results and the anonymity floor (database)", () => {
     await db.update(assessment).set({ frozenResults: { version: 0, results: { state: "old" } } }).where(eq(assessment.id, id));
     const again = await getResults(db, orgA, id);
     expect(again).toEqual(first);
+  });
+
+  it("keeps an old snapshot's comment themes when retention deleted the comments", async () => {
+    const { id, items } = await newAssessment();
+    await changeAssessmentStatus(db, orgA, id, "open");
+    for (let n = 0; n < 5; n++) await addResponse(id, items, 3, null);
+    await changeAssessmentStatus(db, orgA, id, "close");
+    const first = await getResults(db, orgA, id);
+    if (first.state !== "ready") throw new Error("expected ready");
+    const themes = [{ name: "Kept theme", count: 5, keywords: ["kept"], examples: [] }];
+    // As retention leaves it: comments gone from answers and the snapshot, themes kept, with an older version.
+    await db.update(answer).set({ comment: null }).where(inArray(answer.itemId, items.map((i) => i.id)));
+    await db
+      .update(assessment)
+      .set({ commentsDeletedAt: new Date(), frozenResults: { version: 1, results: { ...first, comments: [], themes } } })
+      .where(eq(assessment.id, id));
+    const again = await getResults(db, orgA, id);
+    if (again.state !== "ready") throw new Error("expected ready");
+    expect(again.themes).toEqual(themes);
+    expect(again.comments).toEqual([]);
+    expect(again.scores).toEqual(first.scores);
   });
 });

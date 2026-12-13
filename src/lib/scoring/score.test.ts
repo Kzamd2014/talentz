@@ -10,6 +10,7 @@ import {
   type ScoringResponse,
   score,
   scoreItem,
+  statementsToWithhold,
 } from "./score";
 
 const rate = (itemId: string, rating: number): ScoringAnswer => ({ itemId, rating, dontKnow: false, comment: null });
@@ -203,5 +204,32 @@ describe("groupsToShow edge cases", () => {
   it("counts several small groups together as the left-over set", () => {
     expect([...groupsToShow(sizes([["Ops", 6], ["A", 3], ["B", 2]]))]).toEqual(["Ops"]);
     expect([...groupsToShow(sizes([["Ops", 6], ["A", 2], ["B", 2]]))]).toEqual([]);
+  });
+});
+
+describe("statementsToWithhold", () => {
+  const groups = (entries: [string, [string, number][]][]) => new Map(entries.map(([g, e]) => [g, new Map(e)]));
+
+  it("leaves a statement out of a group with fewer than 5 ratings on it", () => {
+    const out = statementsToWithhold(["s1", "s2"], new Map([["s1", 15], ["s2", 10]]), groups([["Ops", [["s1", 4], ["s2", 5]]], ["HR", [["s1", 6], ["s2", 5]]]]));
+    expect([...out.get("Ops")!]).toEqual(["s1"]);
+    expect([...out.get("HR")!]).toEqual([]);
+  });
+
+  it("leaves a statement out when the remaining ratings could be worked out by subtraction", () => {
+    // 6 rated S overall; Ops rated it 5 times and Sales once. Showing Ops on S would reveal that one rating.
+    const out = statementsToWithhold(["S"], new Map([["S", 6]]), groups([["Ops", [["S", 5]]], ["Sales", [["S", 1]]]]));
+    expect([...out.get("Ops")!]).toEqual(["S"]);
+    expect([...out.get("Sales")!]).toEqual(["S"]);
+  });
+
+  it("keeps a statement when nothing small is left over", () => {
+    const out = statementsToWithhold(["S"], new Map([["S", 15]]), groups([["Ops", [["S", 10]]], ["Sales", [["S", 5]]]]));
+    expect([...out.get("Ops")!]).toEqual([]);
+    expect([...out.get("Sales")!]).toEqual([]);
+    // Leaving out the smallest counted group is enough: left over 2 + 5 = 7.
+    const some = statementsToWithhold(["S"], new Map([["S", 16]]), groups([["Ops", [["S", 9]]], ["Sales", [["S", 5]]]]));
+    expect([...some.get("Ops")!]).toEqual([]);
+    expect([...some.get("Sales")!]).toEqual(["S"]);
   });
 });

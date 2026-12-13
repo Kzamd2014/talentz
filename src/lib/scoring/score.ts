@@ -58,7 +58,7 @@ export const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 10
 
 const emptyDistribution = (): Distribution => [0, 0, 0, 0, 0];
 
-const isRating = (r: number | null): r is number => r !== null && Number.isInteger(r) && r >= 1 && r <= 5;
+export const isRating = (r: number | null): r is number => r !== null && Number.isInteger(r) && r >= 1 && r <= 5;
 
 export function mean(values: number[]): number | null {
   if (values.length === 0) return null;
@@ -166,6 +166,38 @@ export function groupsToShow(groupSizes: Map<string | null, number>): Set<string
   }
   // A single shown group covering everyone repeats the overall result; that's fine.
   return new Set(shown.map(([name]) => name));
+}
+
+/**
+ * Which statements to leave out of each shown group's figures. Groups that
+ * pass the floor overall can still have few ratings on one statement (others
+ * chose "Don't know" or skipped it), and a group's section average can stand
+ * in for a statement's score. So, per statement, the same rule as
+ * groupsToShow: a group counts only with at least ANONYMITY_FLOOR ratings, and
+ * the ratings left out of counted groups must be none or at least the floor,
+ * or they could be worked out from the everyone figure; if needed the smallest
+ * counted groups are left out until that holds. Returns, per group, the
+ * statement ids to leave out.
+ */
+export function statementsToWithhold(
+  itemIds: string[],
+  totalRated: Map<string, number>,
+  groupRated: Map<string, Map<string, number>>,
+): Map<string, Set<string>> {
+  const withheld = new Map([...groupRated.keys()].map((g) => [g, new Set<string>()]));
+  for (const itemId of itemIds) {
+    const counted = [...groupRated.entries()]
+      .map(([g, rated]) => [g, rated.get(itemId) ?? 0] as const)
+      .filter(([, n]) => n >= ANONYMITY_FLOOR)
+      .sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0]));
+    let leftOver = (totalRated.get(itemId) ?? 0) - counted.reduce((n, [, size]) => n + size, 0);
+    while (leftOver > 0 && leftOver < ANONYMITY_FLOOR && counted.length > 0) {
+      leftOver += counted.shift()![1];
+    }
+    const keep = new Set(counted.map(([g]) => g));
+    for (const [g, set] of withheld) if (!keep.has(g)) set.add(itemId);
+  }
+  return withheld;
 }
 
 export type ChangeRow = { name: string; before: number | null; after: number | null; change: number | null };
