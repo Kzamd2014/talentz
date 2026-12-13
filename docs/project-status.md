@@ -53,7 +53,10 @@ Phase 5: Build V3 (development plans, manager view, privacy groundwork; docs/v3-
 - V3 task 5 merged as PR 87 (Dec 13, 2026).
 - V3 task 6 (issue #74): the person's private plan page. Practitioners email or copy a private link; the person reads the plan notice (the date is recorded per plan), then gives their own view on each goal, ticks actions done, adds check-in notes and chooses whether to share with their manager (off by default). Practitioners see all of this and add their own notes. Built with unit, database and browser tests (Dec 13, 2026).
 
+- Reports tasks 1 and 2 (issues #88, #89): an "Explore results" panel on the Results tab (everyone or one group, compare with any unlocked earlier round, open a section to see its statements), and a fix so group figures leave out statements that could be worked out by subtraction. Built with unit, database and browser tests (Dec 13, 2026).
+
 ## Next
+- Reports plan (docs/reports-plan.md, issues #88-#91): live read-only share links for leaders (tasks 3 and 4) next.
 - V3 plan (docs/v3-plan.md, Dec 13, 2026): development plans, manager view, privacy groundwork; 13 task issues labelled v3. Tasks 1 to 6 built, 1 to 5 merged.
 - V3 task 6: commit on its own branch, open its pull request and merge once CI passes.
 - V3 task 7 (issue #75): check-ins and progress (reminders, a progress view, a one-page print).

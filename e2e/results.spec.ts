@@ -130,7 +130,10 @@ test("results at 5+ responses: scores, gaps largest first, groups under 5 hidden
   // Only Ops is offered; within a group, statement figures are never shown.
   await expect(explorer.getByRole("radio")).toHaveCount(2);
   await expect(page.getByTestId("explorer-hidden-groups")).toContainText("Fin, Sales");
-  await explorer.getByText("Ops").click();
+  // Keyboard only: arrow keys move between the radio buttons.
+  await explorer.getByRole("radio", { name: /Everyone/ }).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(explorer.getByRole("radio", { name: /Ops/ })).toBeChecked();
   await expect(page.getByTestId("explorer-summary")).toContainText("Ops: 5 responses, overall 4.00 of 5");
   await expect(explorer.getByRole("list", { name: /Statements in/ })).toHaveCount(0);
   await expect(page.getByTestId("explorer-group-note")).toBeVisible();
@@ -202,6 +205,11 @@ test("run again as a new round and see the change", async ({ page }) => {
   // The explorer compares with round 1 by default.
   await expect(page.getByTestId("explorer-summary")).toContainText("+2.00 since round 1");
   await expect(page.getByLabel("Compare with")).toHaveValue(id);
+  const section = page.getByTestId("explorer").getByRole("button", { name: /Clarity/ });
+  await section.focus();
+  await page.keyboard.press("Enter");
+  await expect(section).toHaveAttribute("aria-expanded", "true");
+  await expect(page.getByRole("list", { name: "Statements in Clarity" })).toBeVisible();
   await expectAccessible(page);
 
   // The dashboard lists both rounds.

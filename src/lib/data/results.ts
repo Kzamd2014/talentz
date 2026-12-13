@@ -19,10 +19,12 @@ import { answer, assessment, competency, type FrozenResults, item, response, tem
 import {
   ANONYMITY_FLOOR,
   groupsToShow,
+  isRating,
   type Scores,
   type ScoringAnswer,
   type ScoringResponse,
   score,
+  statementsToWithhold,
 } from "@/lib/scoring/score";
 import { type Theme, themeComments } from "@/lib/themes/keywords";
 
@@ -59,8 +61,12 @@ export type Results =
 /** The single guard: true only when a set of responses may be shown. */
 export const passesFloor = (responses: number) => responses >= ANONYMITY_FLOOR;
 
-/** Bump when the shape of Results changes, so older snapshots are taken again. */
-export const RESULTS_VERSION = 1;
+/**
+ * Bump when the shape of Results or how they are worked out changes, so older
+ * snapshots are taken again. 2: group figures leave out statements that could
+ * be worked out by subtraction (statementsToWithhold).
+ */
+export const RESULTS_VERSION = 2;
 
 type Owned = { id: string; name: string; kind: "competency" | "pulse" | null };
 type Shown = Exclude<Results, { state: "not-found" }>;
@@ -75,6 +81,7 @@ export async function getResults(db: Db, orgId: string, assessmentId: string): P
       closeAt: assessment.closeAt,
       frozenAt: assessment.resultsFrozenAt,
       frozen: assessment.frozenResults,
+      commentsDeletedAt: assessment.commentsDeletedAt,
     })
     .from(assessment)
     .leftJoin(template, eq(template.id, assessment.templateId))
@@ -89,7 +96,13 @@ export async function getResults(db: Db, orgId: string, assessmentId: string): P
   if (owned.frozen?.version === RESULTS_VERSION && owned.frozenAt) {
     return { ...(owned.frozen.results as Shown), name: owned.name, frozenAt: owned.frozenAt.toISOString() };
   }
-  const results = await computeResults(db, owned);
+  let results = await computeResults(db, owned);
+  // Retention may have deleted the comments since an older snapshot was taken:
+  // keep that snapshot's comments and themes rather than lose them.
+  if (owned.frozen && owned.commentsDeletedAt && results.state === "ready") {
+    const old = owned.frozen.results as Partial<Extract<Shown, { state: "ready" }>>;
+    results = { ...results, comments: old.comments ?? [], themes: old.themes ?? [] };
+  }
   // A close date that passed counts from that date; a manual close from now.
   const frozenAt = owned.frozenAt ?? (owned.status === "open" && owned.closeAt ? owned.closeAt : now);
   const snapshot: FrozenResults = { version: RESULTS_VERSION, results };
@@ -158,14 +171,30 @@ async function computeResults(db: Db, owned: Owned): Promise<Shown> {
   const sizes = new Map<string | null, number>();
   for (const r of scoring) sizes.set(r.groupTag, (sizes.get(r.groupTag) ?? 0) + 1);
   const shown = groupsToShow(sizes);
+  // Per statement, leave out ratings that could be worked out by subtraction (see statementsToWithhold).
+  const isRated = (a: ScoringAnswer) => !a.dontKnow && isRating(a.rating);
+  const ratedIn = (set: ScoringResponse[]) => {
+    const counts = new Map<string, number>();
+    for (const r of set) for (const a of r.answers) if (isRated(a)) counts.set(a.itemId, (counts.get(a.itemId) ?? 0) + 1);
+    return counts;
+  };
+  const ratingIds = items.filter((i) => i.type === "rating").map((i) => i.id);
+  const withheld = statementsToWithhold(
+    ratingIds,
+    ratedIn(scoring),
+    new Map([...shown].map((g) => [g, ratedIn(scoring.filter((r) => r.groupTag === g))])),
+  );
   const groups: GroupResult[] = [...sizes.keys()]
     .filter((g): g is string => g !== null)
     .sort((a, b) => a.localeCompare(b))
-    .map((name) =>
-      shown.has(name)
-        ? { name, shown: true, scores: scoreSet(scoring.filter((r) => r.groupTag === name)) }
-        : { name, shown: false },
-    );
+    .map((name) => {
+      if (!shown.has(name)) return { name, shown: false };
+      const leaveOut = withheld.get(name)!;
+      const set = scoring
+        .filter((r) => r.groupTag === name)
+        .map((r) => ({ ...r, answers: r.answers.filter((a) => !leaveOut.has(a.itemId)) }));
+      return { name, shown: true, scores: scoreSet(set) };
+    });
 
   const questionText = new Map(items.map((i) => [i.id, i.text]));
   const order = new Map(items.map((i, n) => [i.id, n]));

@@ -2,6 +2,7 @@
 
 import { useId, useState } from "react";
 import type { ExploreRound, ExploreView } from "@/lib/data/explore";
+import { selectClass } from "@/components/form-field";
 import { formatGap } from "@/lib/report/gap";
 import { round2 } from "@/lib/scoring/score";
 import { cn } from "@/lib/utils";
@@ -14,6 +15,20 @@ import { cn } from "@/lib/utils";
  */
 
 const fmt = (n: number | null | undefined) => (n === null || n === undefined ? "–" : n.toFixed(2));
+
+/** A missing figure: a dash on screen, words for screen readers. */
+function Missing({ label = "none" }: { label?: string }) {
+  return (
+    <>
+      <span aria-hidden="true" className="text-muted-foreground">
+        –
+      </span>
+      <span className="sr-only">{label}</span>
+    </>
+  );
+}
+
+const figure = (n: number | null | undefined) => (n === null || n === undefined ? <Missing /> : n.toFixed(2));
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 
@@ -23,7 +38,7 @@ function change(before: number | null | undefined, after: number | null) {
 }
 
 function ChangeText({ by }: { by: number | null }) {
-  if (by === null) return <span className="text-muted-foreground">–</span>;
+  if (by === null) return <Missing label="not available" />;
   if (by === 0) return <span>No change</span>;
   return <span className={by > 0 ? "text-primary" : "text-brass-foreground"}>{by > 0 ? `+${by.toFixed(2)}` : `−${(-by).toFixed(2)}`}</span>;
 }
@@ -94,7 +109,7 @@ export function ResultsExplorer({
                 />
                 {v.label}
                 <span className={cn("ml-1.5 tabular-nums", v.key === view.key ? "text-primary-foreground/80" : "text-muted-foreground")}>
-                  ({v.responses})
+                  ({plural(v.responses, "response", "responses")})
                 </span>
               </label>
             ))}
@@ -110,7 +125,7 @@ export function ResultsExplorer({
               id={`${ids}-round`}
               value={roundId}
               onChange={(e) => setRoundId(e.target.value)}
-              className="h-9 rounded-md border bg-background px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              className={cn(selectClass, "w-auto bg-background")}
             >
               <option value="">No comparison</option>
               {rounds.map((r) => (
@@ -123,8 +138,8 @@ export function ResultsExplorer({
         ) : null}
       </div>
 
-      <div className="space-y-1 text-sm text-muted-foreground" aria-live="polite" data-testid="explorer-summary">
-        <p>
+      <div className="space-y-1 text-sm text-muted-foreground">
+        <p aria-live="polite" aria-atomic="true" data-testid="explorer-summary">
           <span className="font-medium text-foreground">{view.label}</span>: {plural(view.responses, "response", "responses")},
           overall <span className="font-medium text-foreground tabular-nums">{fmt(view.overall)}</span> of 5
           {comparing && before ? (
@@ -185,24 +200,24 @@ export function ResultsExplorer({
                       <button
                         type="button"
                         aria-expanded={isOpen}
-                        aria-controls={panelId}
+                        aria-controls={isOpen ? panelId : undefined}
                         onClick={() => toggle(s.id)}
-                        className="group inline-flex items-center gap-2 rounded text-left underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                        className="-my-1 inline-flex min-h-8 items-center gap-2 rounded py-1 text-left underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                       >
                         <span aria-hidden="true" className={cn("inline-block transition-transform", isOpen && "rotate-90")}>
                           ›
                         </span>
                         {s.name}
-                        <span className="sr-only">, {isOpen ? "hide" : "show"} statements</span>
+                        <span className="sr-only">, statements</span>
                       </button>
                     ) : (
                       s.name
                     )}
                   </th>
-                  <td className="px-4 py-2 text-right font-medium tabular-nums">{fmt(s.mean)}</td>
-                  <td className="px-4 py-2 text-right tabular-nums">{fmt(s.target)}</td>
+                  <td className="px-4 py-2 text-right font-medium tabular-nums">{figure(s.mean)}</td>
+                  <td className="px-4 py-2 text-right tabular-nums">{figure(s.target)}</td>
                   <td className="px-4 py-2 text-right tabular-nums text-brass-foreground">
-                    {s.gap === null ? <span className="text-muted-foreground">–</span> : formatGap(s.gap)}
+                    {s.gap === null ? <Missing /> : formatGap(s.gap)}
                   </td>
                   {comparing && before ? (
                     <td className="px-4 py-2 text-right tabular-nums">
@@ -222,6 +237,7 @@ export function ResultsExplorer({
                                 <span className="text-muted-foreground">Too few answers to show</span>
                               ) : (
                                 <>
+                                  <span className="sr-only">average </span>
                                   <span className="font-medium">{fmt(st.mean)}</span>{" "}
                                   <span className="text-muted-foreground">({plural(st.rated, "answer", "answers")})</span>
                                 </>
@@ -246,7 +262,9 @@ export function ResultsExplorer({
       ) : null}
       {lockedRounds.length ? (
         <p className="text-sm text-muted-foreground" data-testid="explorer-locked-rounds">
-          Round {lockedRounds.join(", round ")} can&apos;t be compared with: fewer than 5 people answered.
+          {lockedRounds.length === 1
+            ? `Round ${lockedRounds[0]} can't be compared with: fewer than 5 people answered.`
+            : `Rounds ${[...lockedRounds].reverse().slice(0, -1).join(", ")} and ${lockedRounds[0]} can't be compared with: fewer than 5 people answered in each.`}
         </p>
       ) : null}
     </section>
