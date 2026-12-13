@@ -10,6 +10,8 @@ import type { Db } from "@/db";
 import { devAction, devGoal, devNote, devPlan, organization, person, team, template } from "@/db/schema";
 import type { ActionInput, GoalInput, PlanInput } from "@/lib/dev-plans/validate";
 import { hashToken, newToken } from "@/lib/invites/token";
+import { isoDay } from "@/lib/dev-plans/check-ins";
+import { followReviewDate, listCheckIns } from "./check-ins";
 
 export type PlanChange = { ok: true } | { ok: false; reason: "not-found" | "closed" };
 const NOT_FOUND = { ok: false, reason: "not-found" } as const;
@@ -85,6 +87,8 @@ export async function getPlan(db: Db, orgId: string, planId: string) {
       noticeAcceptedVia: devPlan.noticeAcceptedVia,
       sharedWithManager: devPlan.sharedWithManager,
       sharingChangedAt: devPlan.sharingChangedAt,
+      checkInRhythm: devPlan.checkInRhythm,
+      nextCheckInOn: devPlan.nextCheckInOn,
       person: { id: person.id, name: person.name, email: person.email, jobTitle: person.jobTitle, team: team.name },
     })
     .from(devPlan)
@@ -114,9 +118,11 @@ export async function getPlan(db: Db, orgId: string, planId: string) {
     .from(devNote)
     .where(eq(devNote.planId, planId))
     .orderBy(asc(devNote.createdAt));
+  const checkIns = await listCheckIns(db, planId);
   return {
     ...plan,
     notes,
+    checkIns,
     goals: goals.map((g) => ({
       id: g.id,
       competency: g.competency,
@@ -174,7 +180,9 @@ export async function updatePlan(db: Db, orgId: string, planId: string, input: P
     .set({ title: input.title, reviewOn: input.reviewOn, updatedAt: new Date() })
     .where(and(eq(devPlan.id, planId), eq(devPlan.orgId, orgId), eq(devPlan.status, "open")))
     .returning({ id: devPlan.id });
-  return updated.length ? OK : CLOSED;
+  if (!updated.length) return CLOSED;
+  await followReviewDate(db, orgId, planId, isoDay(new Date()));
+  return OK;
 }
 
 /** Close or reopen a plan. */
@@ -323,6 +331,13 @@ export async function plansForExport(db: Db, orgId: string, personId: string) {
       noticeReadOn: p.noticeAcceptedAt?.toISOString().slice(0, 10) ?? null,
       sharedWithManager: p.sharedWithManager,
       notes: p.notes.map((n) => ({ by: n.author, on: n.createdAt.toISOString().slice(0, 10), text: n.text })),
+      checkInRhythm: p.checkInRhythm,
+      nextCheckInOn: p.nextCheckInOn,
+      checkIns: p.checkIns.map((c) => ({
+        on: c.heldOn,
+        note: c.note,
+        levels: p.goals.filter((g) => g.id in c.levels).map((g) => ({ competency: g.competency, level: c.levels[g.id] })),
+      })),
       goals: p.goals.map((g) => ({
         competency: g.competency,
         currentLevel: g.currentLevel,

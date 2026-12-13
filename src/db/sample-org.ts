@@ -11,12 +11,19 @@ import { getChangePlan, saveChangePlan } from "../lib/data/change-plan";
 import { attachAssessment, createChange } from "../lib/data/changes";
 import { createStakeholder, updateStakeholder } from "../lib/data/stakeholders";
 import { getPlan, savePlan } from "../lib/data/plan";
+import { addDays, isoDay, nextCheckIn } from "../lib/dev-plans/check-ins";
 import type { Db } from "./index";
 import {
   answer,
   assessment,
   competency,
+  devAction,
+  devCheckIn,
+  devCheckInLevel,
+  devGoal,
+  devPlan,
   invite,
+  person,
   item,
   response,
   stakeholderMove,
@@ -27,6 +34,7 @@ import {
   sampleAssessmentName,
   sampleChange,
   sampleComments,
+  samplePlan,
   sampleReadinessComments,
   sampleReadinessGroups,
   sampleReadinessRounds,
@@ -217,4 +225,41 @@ export async function loadSampleChange(
   const plan = await getChangePlan(db, orgId, changeId);
   if (plan) await saveChangePlan(db, orgId, changeId, plan.plan);
   return changeId;
+}
+
+/**
+ * Add the sample person with a development plan, two check-ins and visible
+ * progress. Returns the plan id.
+ */
+export async function loadSamplePlan(db: Db, orgId: string, now = new Date()): Promise<string> {
+  const today = isoDay(now);
+  const on = (days: number) => addDays(today, days);
+  const [who] = await db.insert(person).values({ orgId, ...samplePlan.person }).returning({ id: person.id });
+  const lastCheckIn = on(-Math.min(...samplePlan.checkIns.map((c) => c.daysAgo)));
+  const reviewOn = on(samplePlan.reviewInDays);
+  const [plan] = await db
+    .insert(devPlan)
+    .values({
+      orgId,
+      personId: who.id,
+      title: samplePlan.title,
+      reviewOn,
+      checkInRhythm: "monthly",
+      nextCheckInOn: nextCheckIn({ rhythm: "monthly", since: lastCheckIn, reviewOn, lastHeldOn: lastCheckIn }),
+      createdAt: new Date(`${on(-samplePlan.startedDaysAgo)}T09:00:00Z`),
+    })
+    .returning({ id: devPlan.id });
+  const goalIds: string[] = [];
+  for (const [position, { actions, ...goal }] of samplePlan.goals.entries()) {
+    const [g] = await db.insert(devGoal).values({ planId: plan.id, ...goal, position }).returning({ id: devGoal.id });
+    goalIds.push(g.id);
+    await db.insert(devAction).values(
+      actions.map(({ dueInDays, ...a }, n) => ({ goalId: g.id, ...a, dueOn: on(dueInDays), position: n })),
+    );
+  }
+  for (const c of samplePlan.checkIns) {
+    const [row] = await db.insert(devCheckIn).values({ planId: plan.id, heldOn: on(-c.daysAgo), note: c.note }).returning({ id: devCheckIn.id });
+    await db.insert(devCheckInLevel).values(goalIds.map((goalId, n) => ({ checkInId: row.id, goalId, level: c.levels[n] })));
+  }
+  return plan.id;
 }

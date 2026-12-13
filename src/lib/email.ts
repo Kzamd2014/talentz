@@ -183,3 +183,51 @@ export function planLinkEmail(opts: { to: string; url: string; orgName: string; 
 </body></html>`;
   return { to, subject: `Your development plan at ${orgName}`, text, html };
 }
+
+const longDay = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { dateStyle: "long", timeZone: "UTC" });
+
+/**
+ * A check-in reminder to the person in a plan. With `url` it carries their
+ * new private link (it replaces the earlier one); without, it points them to
+ * the link they were given.
+ */
+export function personCheckInEmail(opts: { to: string; name: string; orgName: string; dueOn: string; url: string | null }): Email {
+  const { to, name, orgName, dueOn, url } = opts;
+  const intro = `A check-in on your development plan at ${orgName} is coming up on ${longDay(dueOn)}.`;
+  const ask = "Before then, you might mark the actions you've done, give your own view of each goal and add a note about how it's going.";
+  const linkNote = url
+    ? "This link is just for you, so please don't forward it. It replaces the link in earlier emails."
+    : "Open your plan with the private link you were given. If you can't find it, ask the person who set up your plan for a new one.";
+  const text = ["Hello " + name + ",", "", intro, "", ask, "", ...(url ? ["Open your plan here:", url, ""] : []), linkNote].join("\n");
+  const safeUrl = url ? escapeHtml(url) : "";
+  const html = `<!doctype html>
+<html><body style="font-family: system-ui, sans-serif; color: #171717; line-height: 1.5;">
+  <p>Hello ${escapeHtml(name)},</p>
+  <p>${escapeHtml(intro)}</p>
+  <p>${escapeHtml(ask)}</p>
+  ${
+    url
+      ? `<p><a href="${safeUrl}" style="display: inline-block; background: #171717; color: #ffffff; padding: 10px 16px; border-radius: 6px; text-decoration: none;">Open your plan</a></p>
+  <p>Or copy this link into your browser:<br><a href="${safeUrl}">${safeUrl}</a></p>`
+      : ""
+  }
+  <p>${escapeHtml(linkNote)}</p>
+</body></html>`;
+  return { to, subject: `Your plan check-in on ${longDay(dueOn)}`, text, html };
+}
+
+/** A check-in reminder to a practitioner, with a link to the plan in the dashboard. */
+export function practitionerCheckInEmail(opts: { to: string; personName: string; planTitle: string; dueOn: string; url: string }): Email {
+  const { to, personName, planTitle, dueOn, url } = opts;
+  const intro = `A check-in on ${personName}'s plan "${planTitle}" is due on ${longDay(dueOn)}.`;
+  const how = "After you meet, record the check-in on the plan with a short note and the level you agree for each goal.";
+  const text = [intro, "", how, "", url].join("\n");
+  const safeUrl = escapeHtml(url);
+  const html = `<!doctype html>
+<html><body style="font-family: system-ui, sans-serif; color: #171717; line-height: 1.5;">
+  <p>${escapeHtml(intro)}</p>
+  <p>${escapeHtml(how)}</p>
+  <p><a href="${safeUrl}">Open the plan</a></p>
+</body></html>`;
+  return { to, subject: `Check-in due: ${personName}, ${longDay(dueOn)}`, text, html };
+}

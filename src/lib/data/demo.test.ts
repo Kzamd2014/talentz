@@ -2,11 +2,13 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 import { createDb } from "@/db";
-import { sampleAssessmentName, sampleChange } from "@/db/sample-data";
+import { sampleAssessmentName, sampleChange, samplePlan } from "@/db/sample-data";
 import { assessment, change, organization, user } from "@/db/schema";
 import { syncBundledTemplates } from "@/templates/sync";
 import { listAssessments } from "./assessments";
+import { actionCounts, goalProgress } from "@/lib/dev-plans/progress";
 import { deleteOldDemos, recentDemoCount, setUpDemoOrg } from "./demo";
+import { getPlan, listPlans } from "./dev-plans";
 import { getSavedPlan } from "./plan";
 import { getReadinessOverTime, hasReadinessView } from "./readiness";
 import { listStakeholders } from "./stakeholders";
@@ -49,6 +51,20 @@ describe.skipIf(!hasDb)("demo organizations (database)", () => {
     expect((await listAssessments(db, orgId)).find((x) => x.id === a.id)?.responses).toBe(7);
     expect((await getSavedPlan(db, orgId, a.id))?.content.items.length).toBeGreaterThan(0);
     expect(await recentDemoCount(db)).toBe(before + 1);
+  });
+
+  it("gives a visitor a sample development plan with two check-ins and visible progress", async () => {
+    await syncBundledTemplates(db);
+    const orgId = await setUpDemoOrg(db, await demoUser());
+    const [only] = await listPlans(db, orgId);
+    const plan = (await getPlan(db, orgId, only.id))!;
+    expect(plan.person.name).toBe(samplePlan.person.name);
+    expect(plan.checkIns).toHaveLength(2);
+    expect(plan.checkInRhythm).toBe("monthly");
+    expect(plan.nextCheckInOn! > new Date().toISOString().slice(0, 10)).toBe(true);
+    const progress = goalProgress(plan.goals, plan.checkIns, plan.createdAt.toISOString().slice(0, 10));
+    expect(progress[0]).toMatchObject({ start: 2, latest: 3 });
+    expect(actionCounts(plan.goals, new Date().toISOString().slice(0, 10))).toMatchObject({ total: 4, done: 2, overdue: 1 });
   });
 
   it("gives a visitor a sample change whose readiness moved between two rounds", async () => {

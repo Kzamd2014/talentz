@@ -1,8 +1,9 @@
 /**
  * Runs once when the server starts. On a long-running server (Docker Compose,
  * `npm start`), schedules the daily retention cleanup inside the app, so no
- * extra service is needed. Vercel runs it through Vercel Cron instead
- * (vercel.json), and RETENTION_SCHEDULE=off turns this off.
+ * extra service is needed, and sends check-in reminders on the same daily
+ * run. Vercel runs both through Vercel Cron instead (vercel.json), and
+ * RETENTION_SCHEDULE=off turns this off.
  */
 export async function register() {
   if (process.env.NEXT_RUNTIME !== "nodejs") return;

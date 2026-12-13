@@ -97,3 +97,29 @@ export function validateAction(raw: { text?: unknown; kind?: unknown; dueOn?: un
   if (Object.keys(errors).length) return { ok: false as const, errors };
   return { ok: true as const, action: { text, kind, dueOn: dueOn ?? null, status } satisfies ActionInput };
 }
+
+export const CHECK_IN_NOTE_MAX = 2000;
+export type CheckInField = "heldOn" | "note" | "levels";
+export type CheckInInput = { heldOn: string; note: string; levels: Record<string, number> };
+
+/**
+ * A check-in: the date it was held (today or earlier), a short note, and a
+ * level from 1 to 5 for every goal in `goalIds` (form fields `level-<goalId>`).
+ */
+export function validateCheckIn(raw: { heldOn?: unknown; note?: unknown; levels?: Record<string, unknown> }, goalIds: string[], today: string) {
+  const errors: FieldErrors<CheckInField> = {};
+  const heldOn = parseDay(str(raw.heldOn));
+  const note = str(raw.note).trim();
+  if (!heldOn) errors.heldOn = "Enter the date of the check-in.";
+  else if (heldOn > today) errors.heldOn = "Record a check-in once it has happened, so the date can't be later than today.";
+  if (note.length > CHECK_IN_NOTE_MAX) errors.note = `Keep the note to ${CHECK_IN_NOTE_MAX} characters.`;
+  const levels: Record<string, number> = {};
+  for (const id of goalIds) {
+    const n = level(raw.levels?.[id]);
+    if (n === null) errors.levels = "Choose a level from 1 to 5 for every goal.";
+    else levels[id] = n;
+  }
+  if (!note && goalIds.length === 0 && !errors.note) errors.note = "Write a short note about the check-in.";
+  if (Object.keys(errors).length) return { ok: false as const, errors };
+  return { ok: true as const, checkIn: { heldOn: heldOn!, note, levels } satisfies CheckInInput };
+}

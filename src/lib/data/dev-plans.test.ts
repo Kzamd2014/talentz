@@ -30,7 +30,7 @@ import { cleanUpOrganization, saveRetentionSettings } from "./retention";
 
 describe("development plans never read survey data", () => {
   it("imports no survey tables", () => {
-    for (const file of ["src/lib/data/dev-plans.ts", "src/lib/data/plan-page.ts"]) {
+    for (const file of ["src/lib/data/dev-plans.ts", "src/lib/data/plan-page.ts", "src/lib/data/check-ins.ts", "src/lib/data/check-in-reminders.ts"]) {
       const src = readFileSync(file, "utf8");
       const m = /import \{([^}]*)\} from "@\/db\/schema"/.exec(src);
       const tables = (m?.[1] ?? "").split(",").map((s) => s.replace(/^type\s+/, "").trim());
@@ -47,6 +47,7 @@ describe("development plans never read survey data", () => {
       "src/app/p/[token]/page.tsx",
       "src/app/p/[token]/actions.ts",
       "src/app/p/[token]/plan-page-forms.tsx",
+      "src/components/plans/goal-progress.tsx",
     ];
     for (const file of pages) {
       expect(readFileSync(file, "utf8"), file).not.toMatch(/@\/lib\/data\/(results|survey|invites|readiness|reruns|ai|assessments)"|@\/db\/schema"/);
@@ -173,6 +174,9 @@ describe.skipIf(!hasDb)("development plans (database)", () => {
         noticeReadOn: null,
         sharedWithManager: false,
         notes: [],
+        checkInRhythm: "none",
+        nextCheckInOn: null,
+        checkIns: [],
         goals: [{ ...goal, yourOwnView: null, actions: [{ text: action.text, kind: action.kind, dueOn: action.dueOn, status: action.status }] }],
       },
     ]);

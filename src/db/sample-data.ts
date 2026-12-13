@@ -148,3 +148,47 @@ export const sampleAdoption = [
     ],
   },
 ];
+
+/**
+ * A sample development plan with two check-ins, so the plan pages show
+ * progress. Days are relative to the day the sample is loaded. Made up; never
+ * drawn from the sample survey.
+ */
+export const samplePlan = {
+  person: { name: "Jordan Lee", email: "jordan.lee@example.com", jobTitle: "Operations team lead" },
+  title: "Growing as a team lead",
+  startedDaysAgo: 90,
+  reviewInDays: 90,
+  goals: [
+    {
+      competency: "Developing people",
+      currentLevel: 2,
+      targetLevel: 4,
+      selfLevel: 3,
+      why: "The team has grown to eight, and each person needs a clear next step.",
+      actions: [
+        { text: "Hold a monthly one-to-one with each person, with one question about their development", kind: "on_the_job", dueInDays: -30, status: "done" },
+        { text: "Plan two stretch assignments with an experienced team lead", kind: "with_others", dueInDays: 20, status: "in_progress" },
+      ],
+    },
+    {
+      competency: "Communicating and listening",
+      currentLevel: 3,
+      targetLevel: 4,
+      selfLevel: 3,
+      why: "Feedback from the team is that decisions arrive without the reasons.",
+      actions: [
+        { text: "Start each weekly team meeting with ten minutes for the team's questions", kind: "on_the_job", dueInDays: -45, status: "done" },
+        { text: "Finish a short course on giving feedback", kind: "learning", dueInDays: -5, status: "not_started" },
+      ],
+    },
+  ],
+  checkIns: [
+    { daysAgo: 60, levels: [2, 3], note: "Agreed a monthly one-to-one rhythm. Jordan wants practice at giving feedback that lands." },
+    {
+      daysAgo: 28,
+      levels: [3, 3],
+      note: "One-to-ones are in place and the team says they help. Next: the feedback course and the first stretch assignment.",
+    },
+  ],
+} as const;

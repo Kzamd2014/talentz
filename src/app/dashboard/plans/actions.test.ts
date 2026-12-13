@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import * as checkIns from "@/lib/data/check-ins";
 import * as plans from "@/lib/data/dev-plans";
 import * as demo from "@/lib/demo";
 import * as email from "@/lib/email";
@@ -9,10 +10,13 @@ import {
   addNoteAction,
   createPlanAction,
   deleteActionAction,
+  deleteCheckInAction,
   deleteGoalAction,
   deletePlanAction,
+  recordCheckInAction,
   sendPlanLinkAction,
   setPlanStatusAction,
+  setRhythmAction,
   updateActionAction,
   updateGoalAction,
   updatePlanAction,
@@ -40,7 +44,11 @@ vi.mock("@/lib/data/dev-plans", () => ({
   updatePlan: vi.fn(),
 }));
 
+vi.mock("@/lib/data/check-ins", () => ({ setCheckInRhythm: vi.fn(), recordCheckIn: vi.fn(), deleteCheckIn: vi.fn() }));
+
 const m = vi.mocked(plans);
+const c = vi.mocked(checkIns);
+const today = new Date().toISOString().slice(0, 10);
 const planForm = (extra: Record<string, string> = {}) => form({ title: "Growth plan", reviewOn: "2027-03-31", ...extra });
 const goalForm = (extra: Record<string, string> = {}) =>
   form({ competency: "Coaching", customCompetency: "", currentLevel: "2", targetLevel: "4", why: "New team", ...extra });
@@ -59,6 +67,9 @@ const calls = () => [
   deleteActionAction(ID, OTHER_ID),
   sendPlanLinkAction(ID, "email"),
   addNoteAction(ID, {}, form({ text: "Hi" })),
+  setRhythmAction(ID, {}, form({ rhythm: "monthly" })),
+  recordCheckInAction(ID, [OTHER_ID], {}, form({ heldOn: today, note: "", [`level-${OTHER_ID}`]: "3" })),
+  deleteCheckInAction(ID, OTHER_ID),
 ];
 
 beforeEach(() => {
@@ -70,7 +81,7 @@ describe("development plan actions", () => {
   it("need a signed-in practitioner and touch nothing otherwise", async () => {
     signOut();
     for (const call of calls()) await expectRedirect(call, "/sign-in");
-    for (const fn of mockedFns(m)) expect(fn).not.toHaveBeenCalled();
+    for (const fn of [...mockedFns(m), ...mockedFns(c)]) expect(fn).not.toHaveBeenCalled();
     expect(email.sendEmail).not.toHaveBeenCalled();
   });
 
@@ -81,7 +92,7 @@ describe("development plan actions", () => {
       return navigationMock.redirect("/manager");
     });
     for (const call of calls()) await expectRedirect(call, "/manager");
-    for (const fn of mockedFns(m)) expect(fn).not.toHaveBeenCalled();
+    for (const fn of [...mockedFns(m), ...mockedFns(c)]) expect(fn).not.toHaveBeenCalled();
   });
 
   it("start a plan in the practitioner's organization and open it", async () => {
@@ -159,5 +170,39 @@ describe("development plan actions", () => {
     expect(await addNoteAction(ID, {}, form({ text: " Good progress. " }))).toEqual({ message: "Note added." });
     expect(m.addPractitionerNote).toHaveBeenCalledWith(DB, "org-a", ID, "Good progress.");
     expect((await addNoteAction(ID, {}, form({ text: "  " }))).fieldErrors?.text).toBe("Write a note first.");
+  });
+
+  it("set the check-in rhythm", async () => {
+    c.setCheckInRhythm.mockResolvedValue({ ok: true });
+    expect(await setRhythmAction(ID, {}, form({ rhythm: "quarterly", orgId: "org-b" }))).toEqual({ message: "Check-in rhythm saved." });
+    expect(c.setCheckInRhythm).toHaveBeenCalledWith(DB, "org-a", ID, "quarterly", today);
+    expect(await setRhythmAction(ID, {}, form({ rhythm: "none" }))).toEqual({ message: "Check-in reminders are off." });
+    expect((await setRhythmAction(ID, {}, form({ rhythm: "weekly" }))).error).toMatch(/how often/);
+    c.setCheckInRhythm.mockResolvedValue({ ok: false, reason: "closed" });
+    expect((await setRhythmAction(ID, {}, form({ rhythm: "monthly" }))).error).toMatch(/closed/);
+  });
+
+  it("record a check-in with a level for every goal on the form, and remove one", async () => {
+    c.recordCheckIn.mockResolvedValue({ ok: true });
+    const goals = [ID, OTHER_ID];
+    const levels = { [`level-${ID}`]: "3", [`level-${OTHER_ID}`]: "4" };
+    expect(await recordCheckInAction(ID, goals, {}, form({ heldOn: today, note: " Went well. ", ...levels }))).toEqual({ message: "Check-in recorded." });
+    expect(c.recordCheckIn).toHaveBeenCalledWith(DB, "org-a", ID, { heldOn: today, note: "Went well.", levels: { [ID]: 3, [OTHER_ID]: 4 } }, today);
+
+    c.recordCheckIn.mockClear();
+    const missing = await recordCheckInAction(ID, goals, {}, form({ heldOn: today, note: "", [`level-${ID}`]: "3" }));
+    expect(missing.fieldErrors?.levels).toMatch(/every goal/);
+    const future = await recordCheckInAction(ID, goals, {}, form({ heldOn: "2999-01-01", note: "", ...levels }));
+    expect(future.fieldErrors?.heldOn).toMatch(/later than today/);
+    expect(future.values?.levels[ID]).toBe("3");
+    expect(c.recordCheckIn).not.toHaveBeenCalled();
+
+    c.recordCheckIn.mockResolvedValue({ ok: false, reason: "goals-changed" });
+    expect((await recordCheckInAction(ID, goals, {}, form({ heldOn: today, note: "", ...levels }))).error).toMatch(/goals changed/);
+
+    c.deleteCheckIn.mockResolvedValue({ ok: true });
+    expect(await deleteCheckInAction(ID, OTHER_ID)).toEqual({});
+    expect(c.deleteCheckIn).toHaveBeenCalledWith(DB, "org-a", ID, OTHER_ID, today);
+    expect((await deleteCheckInAction(ID, "nope")).error).toMatch(/no longer exists/);
   });
 });

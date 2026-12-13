@@ -20,7 +20,18 @@ import {
   updateGoal,
   updatePlan,
 } from "@/lib/data/dev-plans";
-import { type ActionField, type GoalField, type PlanField, validateAction, validateGoal, validatePlan } from "@/lib/dev-plans/validate";
+import { deleteCheckIn, recordCheckIn, setCheckInRhythm } from "@/lib/data/check-ins";
+import { isoDay, isRhythm } from "@/lib/dev-plans/check-ins";
+import {
+  type ActionField,
+  type CheckInField,
+  type GoalField,
+  type PlanField,
+  validateAction,
+  validateCheckIn,
+  validateGoal,
+  validatePlan,
+} from "@/lib/dev-plans/validate";
 import { isDemo } from "@/lib/demo";
 import { planLinkEmail, sendEmail } from "@/lib/email";
 import { isUuid } from "@/lib/ids";
@@ -213,4 +224,58 @@ export async function addNoteAction(planId: string, _prev: NoteState, form: Form
   if (!result.ok) return { ...refusal(result, PLAN_GONE), values: { text: note } };
   revalidatePath(planPath(planId));
   return { message: "Note added." };
+}
+
+export type RhythmState = { error?: string; message?: string };
+
+/** How often check-ins happen, which sets when reminders go out. */
+export async function setRhythmAction(planId: string, _prev: RhythmState, form: FormData): Promise<RhythmState> {
+  const practitioner = await requirePractitioner();
+  const rhythm = text(form, "rhythm");
+  if (!isUuid(String(planId))) return { error: PLAN_GONE };
+  if (!isRhythm(rhythm)) return { error: "Choose how often to check in." };
+  const result = await setCheckInRhythm(getDb(), practitioner.orgId, planId, rhythm, isoDay(new Date()));
+  if (!result.ok) return { error: result.reason === "closed" ? CLOSED : PLAN_GONE };
+  revalidatePath(planPath(planId));
+  return { message: rhythm === "none" ? "Check-in reminders are off." : "Check-in rhythm saved." };
+}
+
+export type CheckInState = {
+  error?: string;
+  fieldErrors?: FieldErrors<CheckInField>;
+  message?: string;
+  values?: { heldOn: string; note: string; levels: Record<string, string> };
+};
+
+/** Record a check-in: its date, a note and the level agreed for each goal shown on the form. */
+export async function recordCheckInAction(planId: string, goalIds: string[], _prev: CheckInState, form: FormData): Promise<CheckInState> {
+  const practitioner = await requirePractitioner();
+  const ids = Array.isArray(goalIds) ? goalIds.map(String).filter(isUuid) : [];
+  const values = {
+    heldOn: text(form, "heldOn"),
+    note: text(form, "note"),
+    levels: Object.fromEntries(ids.map((id) => [id, text(form, `level-${id}`)])),
+  };
+  if (!isUuid(String(planId))) return { error: PLAN_GONE, values };
+  const today = isoDay(new Date());
+  const checked = validateCheckIn(values, ids, today);
+  if (!checked.ok) return { fieldErrors: checked.errors, values };
+  const result = await recordCheckIn(getDb(), practitioner.orgId, planId, checked.checkIn, today);
+  if (!result.ok) {
+    const error =
+      result.reason === "closed" ? CLOSED : result.reason === "goals-changed" ? "The plan's goals changed since this page opened. Reload the page and try again." : PLAN_GONE;
+    return { error, values };
+  }
+  revalidatePath(planPath(planId));
+  return { message: "Check-in recorded." };
+}
+
+/** Remove a check-in recorded by mistake. */
+export async function deleteCheckInAction(planId: string, checkInId: string): Promise<{ error?: string }> {
+  const practitioner = await requirePractitioner();
+  if (!isUuid(String(planId)) || !isUuid(String(checkInId))) return { error: GONE };
+  const result = await deleteCheckIn(getDb(), practitioner.orgId, planId, checkInId, isoDay(new Date()));
+  if (!result.ok) return { error: result.reason === "closed" ? CLOSED : GONE };
+  revalidatePath(planPath(planId));
+  return {};
 }
