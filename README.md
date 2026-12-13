@@ -8,6 +8,23 @@ Talentz helps in-house OD and talent teams in mid-sized organizations diagnose t
 
 > **Status:** Version 2.0 adds a lean change management toolkit (see below). See [docs/project-status.md](docs/project-status.md).
 
+## Recent changes
+
+The last 10 pull requests merged into `main`, added automatically when each one merges. The full list is in [docs/changelog.md](docs/changelog.md).
+
+<!-- recent-changes:start -->
+- 2026-12-13: Pseudonymous mode: codes in place of names, owner-only reveal (#98) ([#100](https://github.com/Kzamd2014/talentz/pull/100))
+- 2026-12-13: Suggested actions for development goals (V3 task 8) ([#97](https://github.com/Kzamd2014/talentz/pull/97))
+- 2026-12-13: Development plan check-ins, progress and reminders (V3 task 7) ([#96](https://github.com/Kzamd2014/talentz/pull/96))
+- 2026-12-13: Share live read-only reports with leaders ([#95](https://github.com/Kzamd2014/talentz/pull/95))
+- 2026-12-13: Explore results: groups, rounds and statements ([#94](https://github.com/Kzamd2014/talentz/pull/94))
+- 2026-12-13: The person's private plan page (#74) ([#93](https://github.com/Kzamd2014/talentz/pull/93))
+- 2026-12-13: Development plan builder (#73) ([#87](https://github.com/Kzamd2014/talentz/pull/87))
+- 2026-12-13: Data retention and deletion (#72) ([#86](https://github.com/Kzamd2014/talentz/pull/86))
+- 2026-12-13: Privacy notice on every survey (#71) ([#85](https://github.com/Kzamd2014/talentz/pull/85))
+- 2026-12-13: People and teams (V3 task 2) ([#84](https://github.com/Kzamd2014/talentz/pull/84))
+<!-- recent-changes:end -->
+
 ## What it does
 
 - Start from a template (a leadership competency set, a short engagement pulse or a change readiness check) or build your own assessment.

@@ -27,6 +27,7 @@ Phase 5: Build V3 (development plans, manager view, privacy groundwork; docs/v3-
 - Plan task 15 (issue #16): accessibility and security pass (Dec 12, 2026). Talentz 1.0.0 released on GitHub (Dec 12, 2026).
 - Visual design: evergreen and brass theme approved by Kelly and applied to every page (Dec 12, 2026).
 - Leadership competency set: Claude's original draft approved by Kelly (Dec 12, 2026).
+- README "Recent changes" list updates itself from merged pull requests (`.github/workflows/readme.yml`) (Dec 13, 2026).
 - Claude Code setup for contributors: hooks, deny rules, MCP servers, plugins, subagents, GitHub Action and draft routines (docs/claude-code.md) (Dec 12, 2026).
 - V2 task 1 (issue #43): V1 audit leftovers closed: server action tests, 4-vs-5 rerun and AI-below-floor tests, CI check that the floor suites ran, results frozen at close (Dec 12, 2026).
 - V2 task 2 (issue #44): invite colleagues, owner and member roles (Dec 12, 2026).
