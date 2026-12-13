@@ -8,6 +8,7 @@ import { getAiSettingsView, getAiThemes } from "@/lib/data/ai";
 import { getSavedPlan } from "@/lib/data/plan";
 import { getAssessment } from "@/lib/data/assessments";
 import { getResults } from "@/lib/data/results";
+import { getExploreData } from "@/lib/data/explore";
 import { hasReadinessView } from "@/lib/data/readiness";
 import { type Comparison, getComparison } from "@/lib/data/reruns";
 import { isUuid } from "@/lib/ids";
@@ -17,6 +18,7 @@ import type { AiTheme } from "@/lib/ai/write";
 import type { Theme } from "@/lib/themes/keywords";
 import { AiThemesButton } from "./ai-themes-button";
 import { DistributionChart, ScoreChart } from "./charts";
+import { ResultsExplorer } from "./explorer";
 import { FrozenNote } from "./frozen-note";
 import { PrintButton } from "./print-button";
 import { GapChart } from "@/components/report/gap-chart";
@@ -75,12 +77,13 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
   }
 
   const { scores, sectionLabel: label, groups } = results;
-  const [plan, comparison, ai, aiThemes, readiness] = await Promise.all([
+  const [plan, comparison, ai, aiThemes, readiness, explore] = await Promise.all([
     getSavedPlan(getDb(), practitioner.orgId, id),
     getComparison(getDb(), practitioner.orgId, id),
     getAiSettingsView(getDb(), practitioner.orgId),
     getAiThemes(getDb(), practitioner.orgId, id, results.responses),
     hasReadinessView(getDb(), practitioner.orgId, id),
+    getExploreData(getDb(), practitioner.orgId, id, results),
   ]);
   const comps = scores.competencies.filter((c) => c.items.length > 0);
   const gaps = byLargestGap(comps);
@@ -166,6 +169,16 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
           </div>
         </dl>
       </section>
+
+      {explore.state === "ready" ? (
+        <ResultsExplorer
+          label={explore.label}
+          views={explore.views}
+          hiddenGroups={explore.hiddenGroups}
+          rounds={explore.rounds}
+          lockedRounds={explore.lockedRounds}
+        />
+      ) : null}
 
       <section aria-labelledby="scores-heading" className="space-y-4">
         <h2 id="scores-heading" className="text-xl font-semibold">
