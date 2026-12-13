@@ -38,6 +38,7 @@ import {
   PlanLive,
   PlanStatusButton,
   RhythmForm,
+  SuggestActions,
 } from "../plan-forms";
 
 export const metadata: Metadata = { title: "Development plan · Talentz" };
@@ -179,6 +180,7 @@ async function Plan({ params }: { params: Promise<{ planId: string }> }) {
 
                 {open ? (
                   <div className="space-y-3 print:hidden">
+                    <SuggestActions planId={plan.id} goalId={g.id} competency={g.competency} />
                     <details>
                       <summary className={summaryClass}>
                         Add an action<span className="sr-only"> to {g.competency}</span>

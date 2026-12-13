@@ -52,18 +52,18 @@ Phase 5: Build V3 (development plans, manager view, privacy groundwork; docs/v3-
 - V3 task 5 (issue #73): development plan builder. Practitioners start a named plan for someone on the People list, with goals (competency, current and target level, why) and actions (type, due date, status); plans can be edited, closed (read-only, checked on the server), reopened and deleted, and are listed under "Plans". Plans are in the person's download and the daily cleanup deletes closed ones after the set period. Built with unit, database and browser tests (Dec 13, 2026).
 - V3 task 5 merged as PR 87 (Dec 13, 2026).
 - V3 task 6 (issue #74): the person's private plan page. Practitioners email or copy a private link; the person reads the plan notice (the date is recorded per plan), then gives their own view on each goal, ticks actions done, adds check-in notes and chooses whether to share with their manager (off by default). Practitioners see all of this and add their own notes. Built with unit, database and browser tests; merged as PR 93 (Dec 13, 2026).
-- V3 task 7 (issue #75): check-ins and progress. Each plan has a check-in rhythm (none, monthly, every three months, on the review date); practitioners record dated check-ins with an agreed level per goal; a Progress section charts each goal and counts actions done and overdue. Reminder emails go out a week before each check-in to the person and the org's owners and practitioners (off in the demo). The person's page has a "How it's going" table and a one-page printed summary. Sample data and the demo include Jordan Lee's plan with two check-ins. Built with unit, database and browser tests, on branch claude/project-thread-lc1d39, in review as a pull request (Dec 13, 2026).
+- V3 task 7 (issue #75): check-ins and progress. Each plan has a check-in rhythm (none, monthly, every three months, on the review date); practitioners record dated check-ins with an agreed level per goal; a Progress section charts each goal and counts actions done and overdue. Reminder emails go out a week before each check-in to the person and the org's owners and practitioners (off in the demo). The person's page has a "How it's going" table and a one-page printed summary. Sample data and the demo include Jordan Lee's plan with two check-ins. Built with unit, database and browser tests; merged as PR 96 (Dec 13, 2026).
+- V3 task 8 (issue #76): suggested actions for each goal, from Talentz's own list or the organization's AI provider (sent only the competency, levels and job title), falling back to the list when the AI fails. Built with unit, database and browser tests; waiting for Kelly to approve the list's wording (Dec 13, 2026).
 
 - Reports tasks 1 and 2 (issues #88, #89): an "Explore results" panel on the Results tab (everyone or one group, compare with any unlocked earlier round, open a section to see its statements), and a fix so group figures leave out statements that could be worked out by subtraction. Built with unit, database and browser tests (Dec 13, 2026).
 
 - Reports tasks 3 and 4 (issues #90, #91): read-only share links for leaders, with figures that move only in steps of 5 responses, with unit, database and browser tests (Dec 13, 2026).
 
 ## Next
-- V3 plan (docs/v3-plan.md, Dec 13, 2026): development plans, manager view, privacy groundwork; 13 task issues labelled v3. Tasks 1 to 7 built, 1 to 6 merged.
-- V3 task 7: merge its pull request once CI passes.
+- V3 plan (docs/v3-plan.md, Dec 13, 2026): development plans, manager view, privacy groundwork; 13 task issues labelled v3. Tasks 1 to 8 built, 1 to 7 merged.
+- V3 task 8: Kelly to approve the suggested action list (src/lib/dev-plans/suggested-actions.ts), then merge its pull request.
 - Stage 2 is ready to try: Kelly or a practitioner to check development plans, the person's page and check-ins on Jordan Lee's sample plan in the demo (after task 8).
 - Reports plan (docs/reports-plan.md, issues #88-#91): all four tasks built. Later candidates: trends across many rounds, scheduled digests, exports. Worth a follow-up: the practitioner's own results page also shows live figures while a survey is open (the known limit in docs/architecture.md).
-- V3 task 8 (issue #76): suggested actions; Kelly to approve the action list.
 - Later, optional: show the team's anonymous gaps beside a plan (left out of task 5).
 - On Vercel installs, set `CRON_SECRET` so the daily cleanup and check-in reminders run.
 - Kelly: the one-time Claude Code steps in docs/claude-code.md (trust the folder, install 3 plugins, sign in to Neon and Vercel, run /install-github-app).
@@ -73,6 +73,6 @@ Phase 5: Build V3 (development plans, manager view, privacy groundwork; docs/v3-
 - Kelly: have someone who has never seen Talentz run a change in the demo (set up a change, run a readiness round, map stakeholders, record adoption, share the report) without help.
 
 ## Where we left off
-V3 tasks 1 to 6 are merged (PRs 83-87 and 93); task 7 is built with tests but not yet merged. Task 7 (issue #75, Dec 13, 2026) adds check-ins, a progress chart per goal, reminder emails a week ahead and a one-page printed summary for the person; it is on branch claude/project-thread-lc1d39, in review as a pull request. Next is task 8 (issue #76), suggested actions, then the stage 2 practitioner check.
+V3 tasks 1 to 7 are merged (PRs 83-87, 93 and 96). Task 8 (issue #76, suggested actions) is built with tests and waits for Kelly to approve the wording of the suggested action list. Stage 2 is then complete: next is the stage 2 practitioner check with Jordan Lee's sample plan in the demo, before stage 3 (task 9, the manager's team view).
 
 Still open from V2: Kelly to publish the v2.0.0 release and run a first-time walkthrough; ChatGPT and Gemini are not yet tried against the live services.

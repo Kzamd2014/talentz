@@ -225,3 +225,60 @@ export async function draftChangePlanWithAi(client: AiClient, name: string, inpu
   if (!check.ok || check.plan.items.length === 0) throw new AiError("The AI answer had no usable plan.");
   return check.plan;
 }
+
+// --- Suggested development actions (V3) ----------------------------------
+
+/**
+ * Everything the AI is told about a development goal: the competency, the
+ * levels and the job title. Never the person's name, email, notes, own view
+ * or anything from surveys.
+ */
+export type SuggestInput = { competency: string; currentLevel: number; targetLevel: number; jobTitle: string | null };
+
+export const MAX_SUGGESTIONS = 5;
+const SUGGEST_KINDS = ["on_the_job", "with_others", "learning"] as const;
+
+const SUGGEST_SYSTEM =
+  "You suggest practical development actions for one goal in a person's development plan. " +
+  "Write in plain, friendly English with no jargon, each action one sentence a person could start this month. " +
+  "Mix the three kinds: on_the_job (learning by doing in their own work), with_others (mentoring, feedback, shadowing) and learning (courses, reading). " +
+  `Give at most ${MAX_SUGGESTIONS} actions.`;
+
+const SUGGEST_SCHEMA = {
+  type: "object",
+  properties: {
+    actions: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: { text: { type: "string" }, kind: { type: "string", enum: [...SUGGEST_KINDS] } },
+        required: ["text", "kind"],
+        additionalProperties: false,
+      },
+    },
+  },
+  required: ["actions"],
+  additionalProperties: false,
+};
+
+export function suggestActionsPrompt(input: SuggestInput): string {
+  const clean = (s: string, max: number) => s.replace(/\s+/g, " ").trim().slice(0, max);
+  return [
+    `Competency: ${clean(input.competency, 120)}`,
+    `Level now: ${input.currentLevel} of 5. Level to aim for: ${input.targetLevel} of 5 (1 is just starting, 5 could teach others).`,
+    input.jobTitle ? `Job title: ${clean(input.jobTitle, 120)}` : "No job title given.",
+  ].join("\n");
+}
+
+/** AI-suggested actions, checked; throws if none are usable. */
+export async function suggestActionsWithAi(client: AiClient, input: SuggestInput, timeoutMs = AI_TIMEOUT_MS) {
+  const answer = await ask(client, SUGGEST_SYSTEM, suggestActionsPrompt(input), SUGGEST_SCHEMA, timeoutMs);
+  const raw = isRecord(answer) && Array.isArray(answer.actions) ? answer.actions : [];
+  const actions = raw
+    .filter(isRecord)
+    .map((a) => ({ text: str(a.text, 300), kind: String(a.kind) }))
+    .filter((a): a is { text: string; kind: (typeof SUGGEST_KINDS)[number] } => a.text.length > 0 && (SUGGEST_KINDS as readonly string[]).includes(a.kind))
+    .slice(0, MAX_SUGGESTIONS);
+  if (!actions.length) throw new AiError("The AI answer had no usable actions.");
+  return actions;
+}

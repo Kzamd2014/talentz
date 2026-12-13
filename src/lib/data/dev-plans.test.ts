@@ -30,12 +30,14 @@ import { cleanUpOrganization, saveRetentionSettings } from "./retention";
 
 describe("development plans never read survey data", () => {
   it("imports no survey tables", () => {
-    for (const file of ["src/lib/data/dev-plans.ts", "src/lib/data/plan-page.ts", "src/lib/data/check-ins.ts", "src/lib/data/check-in-reminders.ts"]) {
+    for (const file of ["src/lib/data/dev-plans.ts", "src/lib/data/plan-page.ts", "src/lib/data/check-ins.ts", "src/lib/data/check-in-reminders.ts", "src/lib/data/suggestions.ts"]) {
       const src = readFileSync(file, "utf8");
       const m = /import \{([^}]*)\} from "@\/db\/schema"/.exec(src);
       const tables = (m?.[1] ?? "").split(",").map((s) => s.replace(/^type\s+/, "").trim());
       expect(tables.filter((t) => ["invite", "response", "answer", "draftAnswer", "assessment", "item", "aiThemes", "competency"].includes(t)), file).toEqual([]);
-      expect(src, file).not.toMatch(/from "\.\/(results|survey|invites|readiness|reruns|ai)"/);
+      // Suggestions may load the organization's AI client, and nothing else from ai.ts.
+      const rest = src.replace('import { aiClient } from "./ai";', "");
+      expect(rest, file).not.toMatch(/from "\.\/(results|survey|invites|readiness|reruns|ai)"/);
       // Nor in raw SQL.
       expect(src, file).not.toMatch(/"(response|answer|invite|draft_answer|assessment|item|ai_themes)"/);
     }
