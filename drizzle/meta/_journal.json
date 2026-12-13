@@ -127,6 +127,13 @@
       "when": 1797125201916,
       "tag": "0017_retention",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797126705846,
+      "tag": "0018_dev_plans",
+      "breakpoints": true
     }
   ]
 }

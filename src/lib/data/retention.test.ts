@@ -108,7 +108,7 @@ describe.skipIf(!hasDb)("retention cleanup (database)", () => {
 
     // The day after closing: only unsent saved progress goes.
     const day1 = await cleanUpOrganization(db, orgId, new Date(closed.getTime() + DAY));
-    expect(day1).toEqual({ drafts: expect.any(Number), invites: 0, comments: 0 });
+    expect(day1).toEqual({ drafts: expect.any(Number), invites: 0, comments: 0, plans: 0 });
     expect(day1.drafts).toBeGreaterThan(0);
     const bigInvites = db.select({ id: invite.id }).from(invite).where(eq(invite.assessmentId, big.id));
     expect(await db.select().from(draftAnswer).where(inArray(draftAnswer.inviteId, bigInvites))).toEqual([]);
@@ -151,7 +151,7 @@ describe.skipIf(!hasDb)("retention cleanup (database)", () => {
     expect(smallAnswers.every((a) => a.comment === null)).toBe(true);
 
     // Running again changes nothing.
-    expect(await cleanUpOrganization(db, orgId, new Date(closed.getTime() + 26 * 31 * DAY))).toEqual({ drafts: 0, invites: 0, comments: 0 });
+    expect(await cleanUpOrganization(db, orgId, new Date(closed.getTime() + 26 * 31 * DAY))).toEqual({ drafts: 0, invites: 0, comments: 0, plans: 0 });
 
     // The activity record says a cleanup happened, naming nobody.
     const logged = await db

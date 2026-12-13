@@ -10,7 +10,7 @@ const call = (auth?: string) => GET(new Request("https://talentz.test/api/retent
 
 beforeEach(() => {
   vi.clearAllMocks();
-  run.mockResolvedValue({ drafts: 1, invites: 2, comments: 3, organizations: 4 });
+  run.mockResolvedValue({ drafts: 1, invites: 2, comments: 3, plans: 0, organizations: 4 });
 });
 afterEach(() => vi.unstubAllEnvs());
 
@@ -32,7 +32,7 @@ describe("the scheduled retention cleanup endpoint", () => {
     vi.stubEnv("CRON_SECRET", "s3cret-value");
     const response = await call("Bearer s3cret-value");
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ ok: true, drafts: 1, invites: 2, comments: 3, organizations: 4 });
+    expect(await response.json()).toEqual({ ok: true, drafts: 1, invites: 2, comments: 3, plans: 0, organizations: 4 });
     expect(run).toHaveBeenCalledTimes(1);
   });
 });

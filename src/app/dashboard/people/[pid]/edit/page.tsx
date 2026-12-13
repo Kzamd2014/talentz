@@ -4,10 +4,15 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
+import { listPlansForPerson } from "@/lib/data/dev-plans";
 import { getPerson, listTeams } from "@/lib/data/people";
 import { isUuid } from "@/lib/ids";
 import { removePersonAction, updatePersonAction } from "../../actions";
 import { ConfirmRemove, PersonForm } from "../../people-forms";
+import { createPlanAction } from "../../../plans/actions";
+import { PlanDetailsForm } from "../../../plans/plan-forms";
+
+const linkClass = "underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 export const metadata: Metadata = { title: "Edit person · Talentz" };
 
@@ -26,7 +31,11 @@ async function Edit({ params }: { params: Promise<{ pid: string }> }) {
   const practitioner = await requirePractitioner();
   if (!isUuid(pid)) notFound();
   const db = getDb();
-  const [p, teams] = await Promise.all([getPerson(db, practitioner.orgId, pid), listTeams(db, practitioner.orgId)]);
+  const [p, teams, plans] = await Promise.all([
+    getPerson(db, practitioner.orgId, pid),
+    listTeams(db, practitioner.orgId),
+    listPlansForPerson(db, practitioner.orgId, pid),
+  ]);
   if (!p) notFound();
   return (
     <>
@@ -43,12 +52,45 @@ async function Edit({ params }: { params: Promise<{ pid: string }> }) {
         submitLabel="Save changes"
         idPrefix="edit"
       />
+      <section aria-labelledby="plans-heading" className="space-y-4">
+        <h2 id="plans-heading" className="text-lg font-semibold">
+          Development plans
+        </h2>
+        {plans.length ? (
+          <ul className="space-y-1 text-sm" data-testid="person-plans">
+            {plans.map((plan) => (
+              <li key={plan.id}>
+                <Link href={`/dashboard/plans/${plan.id}`} className={linkClass}>
+                  {plan.title}
+                  <span className="sr-only">
+                    {" "}
+                    ({plan.status === "open" ? "open" : "closed"}
+                    {plan.reviewOn ? `, review ${plan.reviewOn}` : ""})
+                  </span>
+                </Link>{" "}
+                <span className="text-muted-foreground">
+                  ({plan.status === "open" ? "open" : "closed"}, {plan.goals} {plan.goals === 1 ? "goal" : "goals"})
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-muted-foreground">No plans yet.</p>
+        )}
+        <h3 className="font-medium">Start a development plan</h3>
+        <PlanDetailsForm
+          action={createPlanAction.bind(null, pid)}
+          values={{ title: "Development plan", reviewOn: "" }}
+          submitLabel="Start plan"
+          idPrefix="new-plan"
+        />
+      </section>
       <section aria-labelledby="remove-heading" className="space-y-3 rounded-xl border p-5">
         <h2 id="remove-heading" className="text-lg font-semibold">
           Remove from the list
         </h2>
         <p className="text-sm text-muted-foreground">
-          Removing someone deletes them from the people list and from their team. Survey invitations sent to them are deleted later, as set under How long data is kept in Settings. You can first{" "}
+          Removing someone deletes them from the people list and from their team, with their development plans. Survey invitations sent to them are deleted later, as set under How long data is kept in Settings. You can first{" "}
           <a
             href={`/dashboard/people/${pid}/export`}
             download
@@ -59,7 +101,7 @@ async function Edit({ params }: { params: Promise<{ pid: string }> }) {
           to give to them.
         </p>
         <ConfirmRemove
-          question={`Remove ${p.name} from the people list? Their details are deleted from the list.`}
+          question={`Remove ${p.name} from the people list? Their details and development plans are deleted.`}
           label="Remove from the list"
           confirmLabel="Yes, remove them"
           run={removePersonAction.bind(null, pid)}

@@ -619,3 +619,73 @@ export const person = pgTable(
   },
   (t) => [unique("person_org_email").on(t.orgId, t.email), index("person_team").on(t.teamId)],
 );
+
+// --- Development plans (V3) -----------------------------------------------
+// Named on purpose: a plan is about one person on the people list. Nothing
+// here links to survey invites, responses or answers, and nothing in a plan
+// is ever filled from survey results.
+
+export const devPlanStatus = pgEnum("dev_plan_status", ["open", "closed"]);
+export const devActionKind = pgEnum("dev_action_kind", ["on_the_job", "with_others", "learning"]);
+export const devActionStatus = pgEnum("dev_action_status", ["not_started", "in_progress", "done"]);
+
+/** A development plan for one person. Deleted with the person. */
+export const devPlan = pgTable(
+  "dev_plan",
+  {
+    id: id(),
+    orgId: uuid("org_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    personId: uuid("person_id")
+      .notNull()
+      .references(() => person.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    reviewOn: date("review_on"),
+    status: devPlanStatus("status").notNull().default("open"),
+    // When it was last closed; the retention cleanup deletes closed plans a set time after this.
+    closedAt: timestamp("closed_at", { withTimezone: true }),
+    createdAt: createdAt(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("dev_plan_org").on(t.orgId), index("dev_plan_person").on(t.personId)],
+);
+
+/** One goal in a plan: a competency, where the person is now and where they aim to be (1-5). */
+export const devGoal = pgTable(
+  "dev_goal",
+  {
+    id: id(),
+    planId: uuid("plan_id")
+      .notNull()
+      .references(() => devPlan.id, { onDelete: "cascade" }),
+    competency: text("competency").notNull(),
+    currentLevel: integer("current_level").notNull(),
+    targetLevel: integer("target_level").notNull(),
+    why: text("why").notNull().default(""),
+    position: integer("position").notNull().default(0),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("dev_goal_plan").on(t.planId),
+    check("dev_goal_levels", sql`${t.currentLevel} BETWEEN 1 AND 5 AND ${t.targetLevel} BETWEEN 1 AND 5`),
+  ],
+);
+
+/** A step towards a goal. */
+export const devAction = pgTable(
+  "dev_action",
+  {
+    id: id(),
+    goalId: uuid("goal_id")
+      .notNull()
+      .references(() => devGoal.id, { onDelete: "cascade" }),
+    text: text("text").notNull(),
+    kind: devActionKind("kind").notNull(),
+    dueOn: date("due_on"),
+    status: devActionStatus("status").notNull().default("not_started"),
+    position: integer("position").notNull().default(0),
+    createdAt: createdAt(),
+  },
+  (t) => [index("dev_action_goal").on(t.goalId)],
+);

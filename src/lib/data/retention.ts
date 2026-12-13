@@ -23,6 +23,7 @@ import {
   aiThemes,
   answer,
   assessment,
+  devPlan,
   draftAnswer,
   type FrozenResults,
   invite,
@@ -79,12 +80,12 @@ function withoutComments(frozen: FrozenResults): FrozenResults {
   };
 }
 
-export type CleanupSummary = { drafts: number; invites: number; comments: number };
+export type CleanupSummary = { drafts: number; invites: number; comments: number; plans: number };
 
 /** Apply one organization's retention settings. Safe to run any number of times. */
 export async function cleanUpOrganization(db: Db, orgId: string, now = new Date()): Promise<CleanupSummary> {
   const settings = await getRetentionSettings(db, orgId);
-  const summary: CleanupSummary = { drafts: 0, invites: 0, comments: 0 };
+  const summary: CleanupSummary = { drafts: 0, invites: 0, comments: 0, plans: 0 };
   if (!settings) return summary;
 
   const candidates = await db
@@ -159,7 +160,15 @@ export async function cleanUpOrganization(db: Db, orgId: string, now = new Date(
     }
   }
 
-  if (summary.drafts || summary.invites || summary.comments) {
+  // Closed development plans, with their goals and actions, a set time after closing.
+  const cutoff = addMonths(now, -settings.planMonths);
+  const plans = await db
+    .delete(devPlan)
+    .where(and(eq(devPlan.orgId, orgId), eq(devPlan.status, "closed"), isNotNull(devPlan.closedAt), lte(devPlan.closedAt, cutoff)))
+    .returning({ id: devPlan.id });
+  summary.plans += plans.length;
+
+  if (summary.drafts || summary.invites || summary.comments || summary.plans) {
     await db.insert(activity).values({ organizationId: orgId, userId: null, actorEmail: "Talentz", action: "retention_cleanup", subject: null });
   }
   return summary;
@@ -168,13 +177,14 @@ export async function cleanUpOrganization(db: Db, orgId: string, now = new Date(
 /** The daily cleanup for every organization. Returns totals for the log. */
 export async function runRetention(db: Db, now = new Date()) {
   const orgs = await db.select({ id: organization.id }).from(organization);
-  const totals: CleanupSummary & { organizations: number } = { drafts: 0, invites: 0, comments: 0, organizations: orgs.length };
+  const totals: CleanupSummary & { organizations: number } = { drafts: 0, invites: 0, comments: 0, plans: 0, organizations: orgs.length };
   for (const org of orgs) {
     try {
       const s = await cleanUpOrganization(db, org.id, now);
       totals.drafts += s.drafts;
       totals.invites += s.invites;
       totals.comments += s.comments;
+      totals.plans += s.plans;
     } catch (error) {
       // One organization's problem shouldn't stop the others.
       console.error("Retention cleanup failed for an organization", error instanceof Error ? error.message : error);
