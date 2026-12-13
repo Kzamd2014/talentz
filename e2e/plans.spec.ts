@@ -1,0 +1,122 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, type Page, test } from "@playwright/test";
+import { signUp, uniqueEmail } from "./helpers";
+
+async function expectAccessible(page: Page) {
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(async () => {
+    const axe = await new AxeBuilder({ page }).analyze();
+    expect(axe.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" ")}`)).toEqual([]);
+  }).toPass({ timeout: 5000 });
+}
+
+test("a practitioner builds a development plan, closes it and reopens it", async ({ page }) => {
+  await signUp(page, uniqueEmail("plans"), "Plans Co");
+
+  // A person to plan with.
+  await page.getByRole("link", { name: "People", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "People and teams" })).toBeVisible();
+  await page.locator("#person-name").fill("Robin Vale");
+  await page.locator("#person-email").fill("robin@plans.test");
+  await page.getByRole("button", { name: "Add person" }).click();
+  await expect(page.getByTestId("person-status")).toHaveText("Robin Vale was added.");
+  await page.getByRole("link", { name: "Edit Robin Vale" }).click();
+  await expect(page.getByRole("heading", { name: "Edit Robin Vale" })).toBeVisible();
+  await expectAccessible(page);
+
+  // Start a plan: a missing title is refused, then it opens.
+  await page.locator("#new-plan-title").fill("");
+  await page.getByRole("button", { name: "Start plan" }).click();
+  await expect(page.locator("#new-plan-title-error")).toHaveText("Give the plan a title.");
+  await expect(page.locator("#new-plan-title")).toBeFocused();
+  await page.locator("#new-plan-title").fill("Growth plan");
+  await page.locator("#new-plan-reviewOn").fill("2027-03-31");
+  await page.getByRole("button", { name: "Start plan" }).click();
+  await expect(page.getByRole("heading", { name: "Growth plan: Robin Vale" })).toBeVisible();
+  await expect(page.getByTestId("plan-summary")).toContainText("Review on 31 Mar 2027");
+  await expectAccessible(page);
+
+  // A goal from a bundled set, and one of their own.
+  const firstCompetency = await page.locator("#new-goal-competency optgroup option").first().textContent();
+  await page.locator("#new-goal-competency").selectOption({ label: firstCompetency! });
+  await page.locator("#new-goal-currentLevel").selectOption("2");
+  await page.locator("#new-goal-targetLevel").selectOption("4");
+  await page.locator("#new-goal-why").fill("Leads a new team from March.");
+  await page.getByRole("button", { name: "Add goal" }).click();
+  await expect(page.getByTestId("new-goal-status")).toHaveText(`${firstCompetency} was added.`);
+  await expect(page.getByTestId("goal").first()).toContainText("Now 2 · Aim 4 · Gap −2.00");
+
+  await page.locator("#new-goal-competency").selectOption("own");
+  await page.locator("#new-goal-customCompetency").fill("Negotiation");
+  await page.getByRole("button", { name: "Add goal" }).click();
+  await expect(page.locator("#new-goal-currentLevel-error")).toHaveText("Choose where they are now, from 1 to 5.");
+  await expect(page.locator("#new-goal-currentLevel")).toBeFocused();
+  await page.locator("#new-goal-currentLevel").selectOption("3");
+  await page.locator("#new-goal-targetLevel").selectOption("3");
+  await page.getByRole("button", { name: "Add goal" }).click();
+  await expect(page.getByTestId("goal")).toHaveCount(2);
+  await expect(page.getByTestId("goal").nth(1)).toContainText("Gap On target");
+  // The form is ready for the next goal: no leftover "your own" box.
+  await expect(page.locator("#new-goal-competency")).toHaveValue("");
+  await expect(page.locator("#new-goal-customCompetency")).toHaveCount(0);
+  // Typing nothing in "your own" puts focus on that box.
+  await page.locator("#new-goal-competency").selectOption("own");
+  await page.getByRole("button", { name: "Add goal" }).click();
+  await expect(page.locator("#new-goal-customCompetency")).toBeFocused();
+  await expect(page.locator("#new-goal-customCompetency-error")).toHaveText("Choose a competency, or type your own.");
+
+  // An action on the first goal, then mark it done.
+  const first = page.getByTestId("goal").first();
+  await first.getByText("Add an action").click();
+  await first.getByLabel("Action", { exact: true }).fill("Shadow a senior lead in two client meetings");
+  await first.getByLabel("Type of action").selectOption({ label: "With other people" });
+  await first.getByLabel("Due date (optional)").fill("2027-02-01");
+  await first.getByRole("button", { name: "Add action" }).click();
+  await expect(first.getByTestId("action")).toContainText("With other people · Not started · Due 1 Feb 2027");
+  const act = first.getByTestId("action");
+  await act.getByText("Change").click();
+  await act.getByLabel("Status").selectOption({ label: "Done" });
+  await act.getByRole("button", { name: "Save action" }).click();
+  await expect(act).toContainText("With other people · Done");
+  await expectAccessible(page);
+
+  // A second action, removed with the keyboard: focus lands on the goal's actions and it is announced.
+  // "Add an action" is still open from before.
+  await first.locator("[id^=new-action-][id$=-text]").fill("Read a book on coaching");
+  await first.locator("[id^=new-action-][id$=-kind]").selectOption({ label: "Learning" });
+  await first.getByRole("button", { name: /^Add action/ }).click();
+  await expect(first.getByTestId("action")).toHaveCount(2);
+  const second = first.getByTestId("action").nth(1);
+  await second.getByText("Change").click();
+  await second.getByRole("button", { name: /^Remove action/ }).focus();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Shift+Tab");
+  await expect(second.getByRole("button", { name: "Yes, remove it" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(first.getByTestId("action")).toHaveCount(1);
+  await expect(page.getByTestId("plan-live")).toHaveText("Action removed.");
+  await expect(first.getByRole("heading", { name: /^Actions/ })).toBeFocused();
+
+  // Close: nothing can be changed. Reopen: it can again.
+  await page.getByRole("button", { name: "Close this plan" }).click();
+  await expect(page.getByTestId("plan-closed")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Add goal" })).toHaveCount(0);
+  await expect(page.getByTestId("plan-summary")).toContainText("Closed on");
+  await expect(page.getByTestId("plan-status-message")).toHaveText("Plan closed. Reopen it to make changes.");
+  await expectAccessible(page);
+  await page.getByRole("button", { name: "Reopen this plan" }).click();
+  await expect(page.getByTestId("plan-closed")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Add goal" })).toBeVisible();
+
+  // The plans list shows it; deleting it goes back there.
+  await page.getByRole("link", { name: "Plans", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Development plans" })).toBeVisible();
+  await expect(page.getByTestId("plans-table")).toContainText("Robin Vale");
+  await expectAccessible(page);
+  await page.getByRole("link", { name: "Growth plan for Robin Vale" }).click();
+  await expect(page.getByRole("heading", { name: "Growth plan: Robin Vale" })).toBeVisible();
+  await page.getByRole("button", { name: "Delete plan" }).click();
+  await page.getByRole("button", { name: "Yes, delete the plan" }).click();
+  await expect(page.getByTestId("plans-done")).toHaveText("Plan deleted.");
+  await expect(page.getByTestId("no-plans")).toBeVisible();
+});

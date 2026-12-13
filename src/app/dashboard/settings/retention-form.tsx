@@ -24,7 +24,7 @@ const FIELDS: { key: RetentionField; label: string; unit: string; hint: string }
     key: "planMonths",
     label: "Closed development plans",
     unit: "months after a plan is closed",
-    hint: "Applies once your organization uses development plans.",
+    hint: "Each plan is deleted with its goals and actions.",
   },
 ];
 

@@ -265,11 +265,12 @@ export function ConfirmRemove({
   const [error, setError] = useState<string>();
   const keepRef = useRef<HTMLButtonElement>(null);
   const removeRef = useRef<HTMLButtonElement>(null);
-  const asked = useRef(false);
+  // Effects run again when a cached page is shown again: move focus only when `confirming` changes.
+  const last = useRef(confirming);
   useEffect(() => {
-    if (confirming) keepRef.current?.focus();
-    else if (asked.current) removeRef.current?.focus();
-    asked.current = asked.current || confirming;
+    if (last.current === confirming) return;
+    last.current = confirming;
+    (confirming ? keepRef : removeRef).current?.focus();
   }, [confirming]);
   return (
     <div className="flex flex-wrap items-center gap-3">

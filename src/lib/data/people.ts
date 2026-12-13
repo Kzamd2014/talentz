@@ -8,6 +8,7 @@ import { and, asc, count, eq, inArray, ne, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import { managerTeam, organization, person, team, user } from "@/db/schema";
 import type { PastedPerson } from "@/lib/people/validate";
+import { plansForExport } from "./dev-plans";
 
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 
@@ -222,6 +223,7 @@ export type PersonExport = {
   exportedAt: string;
   organization: string;
   person: { name: string; email: string; team: string | null; jobTitle: string | null; addedOn: string };
+  developmentPlans: Awaited<ReturnType<typeof plansForExport>>;
 };
 
 /**
@@ -251,6 +253,7 @@ export async function exportPerson(db: Db, orgId: string, personId: string, now 
     exportedAt: now.toISOString(),
     organization: row.org,
     person: { name: row.name, email: row.email, team: row.team, jobTitle: row.jobTitle, addedOn: row.createdAt.toISOString().slice(0, 10) },
+    developmentPlans: await plansForExport(db, orgId, personId),
   };
 }
 
