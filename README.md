@@ -6,7 +6,7 @@ Talentz helps talent practitioners diagnose their teams and show the impact of t
 
 **Try it:** a live demo is at <https://talentz-orcin.vercel.app>. Click **Try the demo** to get your own sample organization, no email needed.
 
-> **Status:** Version 2.0 adds a lean change management toolkit (see below). See [docs/project-status.md](docs/project-status.md).
+> **Status:** Version 2.0 adds a lean change management toolkit. Version 3 (development plans, manager accounts and privacy tools) is being built and its finished parts are already in `main` (see below). See [docs/project-status.md](docs/project-status.md).
 
 ## Recent changes
 
@@ -48,6 +48,24 @@ The last 10 pull requests merged into `main`, added automatically when each one 
 - **Change plan.** A Prepare, Launch and Sustain plan drafted from readiness, comment themes, the stakeholder map and adoption, which you edit and save. Optional AI can draft it too, without seeing anyone's name.
 - **Change report.** One printable report for leaders: readiness over time, adoption against targets and the plan. The stakeholder map stays out unless you include it.
 - **Sample change.** Sample data and the demo include a sample change, "New scheduling system", with two readiness rounds, a stakeholder map, two adoption measures and a saved plan.
+
+### New in version 3 (in progress)
+
+Version 3 is being built in stages (plan: [docs/v3-plan.md](docs/v3-plan.md)). These parts are finished and merged:
+
+- **Roles, including managers.** Organizations now have owners, practitioners and managers. Owners invite managers from **Settings**; managers sign in to their own page and can't reach the practitioner dashboard.
+- **Teams and people.** A **People** page lists teams (with their survey group tags and managers) and people, added one by one or pasted from a spreadsheet. It is kept apart from survey answers.
+- **Privacy notice.** Every survey shows a plain-language privacy notice, with a privacy contact and policy link that owners set in **Settings**.
+- **Retention and deletion.** Owners choose how long survey emails and links, comments and development plans are kept. A daily cleanup deletes them after that, and a person's data can be downloaded before removal.
+- **Development plans.** Practitioners build a plan for someone on the People list, with goals (competency, current and target level, why) and actions with due dates. Plans can be closed, reopened and deleted.
+- **The person's own plan page.** The person gets a private link, no account needed. They read the plan notice, give their own view of each goal, tick off actions, add notes and choose whether to share the plan with their manager (off by default).
+- **Check-ins and progress.** Set a check-in rhythm, record dated check-ins with an agreed level per goal, and see progress charts and actions done or overdue. Reminder emails go out a week before each check-in.
+- **Suggested actions.** "Suggest actions" on a goal offers ideas from Talentz's own list, or from your organization's AI provider if one is set up (it sees only the competency, levels and job title).
+- **Pseudonymous mode.** Owners can show everyone on the People list and stakeholder maps as codes such as P-4821 instead of names. Only owners can reveal a name, and each reveal is recorded.
+- **Explore results.** The Results tab has an interactive panel: switch between everyone and each group that can be shown, compare with an earlier round, and open a section to see its statements.
+- **Share with leaders.** Make a read-only link to a live report for someone without an account, for 7, 30 or 90 days, and turn it off at any time. Leaders see scores, gaps, comment theme names and the action plan, never the comments, and nothing below 5 responses.
+
+Still to come: the manager view of their own teams (team results, team readiness and the plans people share with them), then the demo, docs and the 3.0 release.
 
 The full product spec is in [docs/spec.md](docs/spec.md).
 
