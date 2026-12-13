@@ -6,6 +6,7 @@ Updated at the end of every session.
 Phase 5: Build V3 (development plans, manager view, privacy groundwork; docs/v3-plan.md, issues #69-#81). V2 2.0.0 built; release not yet published.
 
 ## Done
+- Dashboard left-sidebar navigation (desktop and phone) and the new "score to target" logo, approved by Kelly from mockups (Dec 13, 2026).
 - Home page and docs retargeted to talent practitioners generally; site-wide data-responsibility footer added (Dec 13, 2026). Footer wording is not legal advice; a lawyer review is suggested.
 - V2 stages 1 and 2 tested with practitioners; Kelly reported it successful (Dec 12, 2026). Usability feedback is handled separately.
 - Phase 1 plan and V1 decisions (Dec 11, 2026).
