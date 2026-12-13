@@ -3,7 +3,7 @@
 Updated at the end of every session.
 
 ## Current phase
-Phase 5: Build V3 (development plans, manager view, privacy groundwork; docs/v3-plan.md, issues #69-#81). V2 2.0.0 built; release not yet published.
+Phase 5: Build V3 (development plans, manager view, privacy groundwork; docs/v3-plan.md, issues #69-#81). V2 2.0.0 released on GitHub (Dec 13, 2026).
 
 ## Done
 - Home page and docs retargeted to talent practitioners generally; site-wide data-responsibility footer added (Dec 13, 2026). Footer wording is not legal advice; a lawyer review is suggested.
