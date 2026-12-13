@@ -132,7 +132,7 @@ describe.skipIf(!hasDb)("people and teams (database)", () => {
     const pat = await addPerson(db, orgId, { name: "Pat", email: mail("pat"), jobTitle: null, teamId: null });
     if (!pat.ok) throw new Error(pat.reason);
     expect(await updatePerson(db, orgId, pat.id, { name: "Pat", email: mail("kim"), jobTitle: null, teamId: null })).toEqual({ ok: false, reason: "email-taken" });
-    expect(await updatePerson(db, orgId, pat.id, { name: "Pat Ng", email: mail("pat"), jobTitle: "Analyst", teamId: t.id })).toEqual({ ok: true, id: pat.id });
+    expect(await updatePerson(db, orgId, pat.id, { name: "Pat Ng", email: mail("pat"), jobTitle: "Analyst", teamId: t.id })).toEqual({ ok: true, id: pat.id, code: expect.stringMatching(/^P-\d{4}$/) });
     expect((await listPeople(db, orgId)).map((p) => [p.name, p.teamName, p.jobTitle])).toEqual([
       ["Kim Lee", "Sales", "Lead"],
       ["Pat Ng", "Sales", "Analyst"],

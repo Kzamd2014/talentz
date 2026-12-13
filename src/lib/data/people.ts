@@ -9,11 +9,25 @@ import type { Db } from "@/db";
 import { managerTeam, organization, person, team, user } from "@/db/schema";
 import type { PastedPerson } from "@/lib/people/validate";
 import { plansForExport } from "./dev-plans";
+import { newCodes, personEmail, personLabel } from "./pseudonyms";
 
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 
 export type Team = { id: string; name: string; groupTags: string[]; managerIds: string[]; people: number };
-export type Person = { id: string; name: string; email: string; jobTitle: string | null; teamId: string | null; teamName: string | null };
+/**
+ * Someone on the people list as practitioners see them. In pseudonymous mode
+ * `name` is their code and `email` is null (see src/lib/data/pseudonyms.ts).
+ */
+export type Person = {
+  id: string;
+  name: string;
+  email: string | null;
+  code: string;
+  pseudonymous: boolean;
+  jobTitle: string | null;
+  teamId: string | null;
+  teamName: string | null;
+};
 export type ManagerAccount = { id: string; email: string };
 
 /** Changes to one organization's teams run one at a time, so tag and name checks hold. */
@@ -147,40 +161,42 @@ export async function setTeamManagers(
   });
 }
 
+const personFields = {
+  id: person.id,
+  name: personLabel,
+  email: personEmail,
+  code: person.code,
+  pseudonymous: organization.pseudonymous,
+  jobTitle: person.jobTitle,
+  teamId: person.teamId,
+  teamName: team.name,
+};
+
+/** The people list, by name (or by code in pseudonymous mode, so the order says nothing about names). */
 export async function listPeople(db: Db, orgId: string): Promise<Person[]> {
   return db
-    .select({
-      id: person.id,
-      name: person.name,
-      email: person.email,
-      jobTitle: person.jobTitle,
-      teamId: person.teamId,
-      teamName: team.name,
-    })
+    .select(personFields)
     .from(person)
+    .innerJoin(organization, eq(organization.id, person.orgId))
     .leftJoin(team, and(eq(team.id, person.teamId), eq(team.orgId, orgId)))
     .where(eq(person.orgId, orgId))
-    .orderBy(asc(person.name), asc(person.email));
+    .orderBy(asc(personLabel), asc(person.code));
 }
 
 export async function getPerson(db: Db, orgId: string, personId: string): Promise<Person | null> {
   const [row] = await db
-    .select({
-      id: person.id,
-      name: person.name,
-      email: person.email,
-      jobTitle: person.jobTitle,
-      teamId: person.teamId,
-      teamName: team.name,
-    })
+    .select(personFields)
     .from(person)
+    .innerJoin(organization, eq(organization.id, person.orgId))
     .leftJoin(team, and(eq(team.id, person.teamId), eq(team.orgId, orgId)))
     .where(and(eq(person.id, personId), eq(person.orgId, orgId)));
   return row ?? null;
 }
 
 export type PersonInput = { name: string; email: string; jobTitle: string | null; teamId: string | null };
-export type PersonResult = { ok: true; id: string } | { ok: false; reason: "not-found" | "email-taken" | "no-team" };
+/** For an edit: a null name or email keeps what is there (pseudonymous mode doesn't show them). */
+export type PersonUpdate = { name: string | null; email: string | null; jobTitle: string | null; teamId: string | null };
+export type PersonResult = { ok: true; id: string; code: string } | { ok: false; reason: "not-found" | "email-taken" | "no-team" };
 
 /** True when the team is in this organization (or no team was chosen). */
 async function teamInOrg(tx: Tx, orgId: string, teamId: string | null) {
@@ -195,26 +211,34 @@ export async function addPerson(db: Db, orgId: string, input: PersonInput): Prom
     if (!(await teamInOrg(tx, orgId, input.teamId))) return { ok: false, reason: "no-team" } as const;
     const [taken] = await tx.select({ id: person.id }).from(person).where(and(eq(person.orgId, orgId), eq(person.email, input.email)));
     if (taken) return { ok: false, reason: "email-taken" } as const;
-    const [row] = await tx.insert(person).values({ orgId, ...input }).returning({ id: person.id });
-    return { ok: true, id: row.id } as const;
+    const [code] = await newCodes(tx, orgId, "person", 1);
+    const [row] = await tx.insert(person).values({ orgId, code, ...input }).returning({ id: person.id });
+    return { ok: true, id: row.id, code } as const;
   });
 }
 
-export async function updatePerson(db: Db, orgId: string, personId: string, input: PersonInput): Promise<PersonResult> {
+export async function updatePerson(db: Db, orgId: string, personId: string, input: PersonUpdate): Promise<PersonResult> {
   return db.transaction(async (tx) => {
     if (!(await lockOrg(tx, orgId))) return { ok: false, reason: "not-found" } as const;
     if (!(await teamInOrg(tx, orgId, input.teamId))) return { ok: false, reason: "no-team" } as const;
-    const [taken] = await tx
-      .select({ id: person.id })
-      .from(person)
-      .where(and(eq(person.orgId, orgId), eq(person.email, input.email), ne(person.id, personId)));
-    if (taken) return { ok: false, reason: "email-taken" } as const;
+    if (input.email) {
+      const [taken] = await tx
+        .select({ id: person.id })
+        .from(person)
+        .where(and(eq(person.orgId, orgId), eq(person.email, input.email), ne(person.id, personId)));
+      if (taken) return { ok: false, reason: "email-taken" } as const;
+    }
     const updated = await tx
       .update(person)
-      .set(input)
+      .set({
+        jobTitle: input.jobTitle,
+        teamId: input.teamId,
+        ...(input.name ? { name: input.name } : {}),
+        ...(input.email ? { email: input.email } : {}),
+      })
       .where(and(eq(person.id, personId), eq(person.orgId, orgId)))
-      .returning({ id: person.id });
-    return updated.length ? ({ ok: true, id: personId } as const) : ({ ok: false, reason: "not-found" } as const);
+      .returning({ id: person.id, code: person.code });
+    return updated.length ? ({ ok: true, id: personId, code: updated[0].code } as const) : ({ ok: false, reason: "not-found" } as const);
   });
 }
 
@@ -291,11 +315,14 @@ export async function pastePeople(db: Db, orgId: string, people: PastedPerson[])
       : [];
     const known = new Set(existing.map((e) => e.email));
     if (people.length) {
+      // A code for every row; rows that update someone keep their old code.
+      const codes = await newCodes(tx, orgId, "person", people.length);
       await tx
         .insert(person)
         .values(
-          people.map((p) => ({
+          people.map((p, i) => ({
             orgId,
+            code: codes[i],
             name: p.name,
             email: p.email,
             jobTitle: p.jobTitle,

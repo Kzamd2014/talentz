@@ -7,6 +7,8 @@ import { requirePractitioner } from "@/lib/auth/session";
 import { listPlansForPerson } from "@/lib/data/dev-plans";
 import { getPerson, listTeams } from "@/lib/data/people";
 import { isUuid } from "@/lib/ids";
+import { RevealName } from "@/components/reveal-name";
+import { revealNameAction } from "../../../reveal-actions";
 import { removePersonAction, updatePersonAction } from "../../actions";
 import { ConfirmRemove, PersonForm } from "../../people-forms";
 import { createPlanAction } from "../../../plans/actions";
@@ -45,10 +47,22 @@ async function Edit({ params }: { params: Promise<{ pid: string }> }) {
         </Link>
       </p>
       <h1 className="text-3xl font-semibold">Edit {p.name}</h1>
+      {p.pseudonymous && practitioner.role === "owner" ? (
+        <p className="text-sm">
+          <RevealName code={p.code} reveal={revealNameAction.bind(null, "person", pid)} />
+        </p>
+      ) : null}
       <PersonForm
         action={updatePersonAction.bind(null, pid)}
         teams={teams}
-        values={{ name: p.name, email: p.email, team: p.teamId ?? "", jobTitle: p.jobTitle ?? "" }}
+        values={{
+          // In pseudonymous mode the page never has the name or email to fill in.
+          name: p.pseudonymous ? "" : p.name,
+          email: p.email ?? "",
+          team: p.teamId ?? "",
+          jobTitle: p.jobTitle ?? "",
+        }}
+        keepBlank={p.pseudonymous}
         submitLabel="Save changes"
         idPrefix="edit"
       />
@@ -90,15 +104,22 @@ async function Edit({ params }: { params: Promise<{ pid: string }> }) {
           Remove from the list
         </h2>
         <p className="text-sm text-muted-foreground">
-          Removing someone deletes them from the people list and from their team, with their development plans. Survey invitations sent to them are deleted later, as set under How long data is kept in Settings. You can first{" "}
-          <a
-            href={`/dashboard/people/${pid}/export`}
-            download
-            className="underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          >
-            download what Talentz holds about them
-          </a>{" "}
-          to give to them.
+          Removing someone deletes them from the people list and from their team, with their development plans. Survey invitations sent to them are deleted later, as set under How long data is kept in Settings.{" "}
+          {p.pseudonymous && practitioner.role !== "owner" ? (
+            <>While pseudonymous mode is on, only an owner can download what Talentz holds about them.</>
+          ) : (
+            <>
+              You can first{" "}
+              <a
+                href={`/dashboard/people/${pid}/export`}
+                download
+                className="underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              >
+                download what Talentz holds about them
+              </a>{" "}
+              to give to them.
+            </>
+          )}
         </p>
         <ConfirmRemove
           question={`Remove ${p.name} from the people list? Their details and development plans are deleted.`}

@@ -7,6 +7,7 @@ import { recordActivity } from "@/lib/data/activity";
 import { saveAiSettings } from "@/lib/data/ai";
 import { savePrivacySettings } from "@/lib/data/privacy";
 import { saveRetentionSettings } from "@/lib/data/retention";
+import { setPseudonymous } from "@/lib/data/pseudonyms";
 import { type RetentionField, validateRetention } from "@/lib/privacy/retention";
 import { validatePrivacySettings } from "@/lib/privacy/notice";
 import { isDemo } from "@/lib/demo";
@@ -78,4 +79,21 @@ export async function saveRetentionAction(_prev: RetentionState, form: FormData)
   }
   await recordActivity(getDb(), practitioner, "retention_changed");
   return { ok: true, message: "Saved. The daily cleanup uses these from now on." };
+}
+
+export type PseudonymousState = { error?: string; message?: string };
+
+/** Turn pseudonymous mode on or off. Owners only; the data layer checks again. */
+export async function setPseudonymousAction(_prev: PseudonymousState, form: FormData): Promise<PseudonymousState> {
+  const practitioner = await requirePractitioner();
+  if (practitioner.role !== "owner") return { error: ONLY_OWNERS };
+  const on = field(form, "pseudonymous") === "on";
+  if ((await setPseudonymous(getDb(), practitioner.orgId, practitioner.userId, on)) !== "ok") return { error: ONLY_OWNERS };
+  await recordActivity(getDb(), practitioner, on ? "pseudonymous_turned_on" : "pseudonymous_turned_off");
+  revalidatePath("/dashboard", "layout");
+  return {
+    message: on
+      ? "Pseudonymous mode is on. People and stakeholders now show as codes."
+      : "Pseudonymous mode is off. Names show again.",
+  };
 }

@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { RevealName } from "@/components/reveal-name";
+import { revealNameAction } from "../../../reveal-actions";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -78,7 +80,7 @@ async function Stakeholders({
         </h1>
         {doneMessage ? <FocusOnMount id="map-heading" /> : null}
         <p className="max-w-2xl text-sm text-muted-foreground" data-testid="stakeholder-privacy">
-          Only practitioners in your organization see this map. It is never shown to the people who answer surveys, and it
+          {list?.[0]?.pseudonymous ? "Pseudonymous mode is on: stakeholders show as codes. " : ""}Only practitioners in your organization see this map. It is never shown to the people who answer surveys, and it
           is left out of reports unless you choose to include it.
         </p>
         <p role="status" className="text-sm font-medium" data-testid="map-status">
@@ -100,7 +102,7 @@ async function Stakeholders({
               people.
             </p>
             <StakeholderGrid list={list} />
-            <StakeholderTable changeId={id} list={list} />
+            <StakeholderTable changeId={id} list={list} owner={practitioner.role === "owner"} />
           </>
         )}
       </section>
@@ -115,7 +117,7 @@ async function Stakeholders({
   );
 }
 
-function StakeholderTable({ changeId, list }: { changeId: string; list: Stakeholder[] }) {
+function StakeholderTable({ changeId, list, owner }: { changeId: string; list: Stakeholder[]; owner: boolean }) {
   return (
     <div role="region" tabIndex={0} aria-label="Table of stakeholders" className="overflow-x-auto rounded-xl border bg-card shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
       <table className="w-full text-sm" data-testid="stakeholder-table">
@@ -137,6 +139,11 @@ function StakeholderTable({ changeId, list }: { changeId: string; list: Stakehol
             <tr key={s.id} className="border-b align-top last:border-0">
               <th scope="row" className="px-4 py-2 text-left font-medium">
                 {s.name}
+                {s.pseudonymous && owner ? (
+                  <span className="block font-normal">
+                    <RevealName code={s.code} reveal={revealNameAction.bind(null, "stakeholder", s.id)} />
+                  </span>
+                ) : null}
                 {s.group ? <span className="block text-xs font-normal text-muted-foreground">{s.group}</span> : null}
                 {isFocus(s) ? <span className="mt-1 inline-block rounded-full bg-brass/25 px-2 py-0.5 text-xs font-normal">Focus</span> : null}
               </th>

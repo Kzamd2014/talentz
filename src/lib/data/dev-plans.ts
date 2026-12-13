@@ -12,6 +12,7 @@ import type { ActionInput, GoalInput, PlanInput } from "@/lib/dev-plans/validate
 import { hashToken, newToken } from "@/lib/invites/token";
 import { isoDay } from "@/lib/dev-plans/check-ins";
 import { followReviewDate, listCheckIns } from "./check-ins";
+import { personEmail, personLabel } from "./pseudonyms";
 
 export type PlanChange = { ok: true } | { ok: false; reason: "not-found" | "closed" };
 const NOT_FOUND = { ok: false, reason: "not-found" } as const;
@@ -42,13 +43,15 @@ export async function listPlans(db: Db, orgId: string) {
       status: devPlan.status,
       reviewOn: devPlan.reviewOn,
       personId: person.id,
-      personName: person.name,
+      // The code in pseudonymous mode, and sorted by it, so the order says nothing about names.
+      personName: personLabel,
       goals: goalCount,
     })
     .from(devPlan)
     .innerJoin(person, and(eq(person.id, devPlan.personId), eq(person.orgId, orgId)))
+    .innerJoin(organization, eq(organization.id, devPlan.orgId))
     .where(eq(devPlan.orgId, orgId))
-    .orderBy(desc(sql`${devPlan.status} = 'open'`), asc(person.name), desc(devPlan.createdAt));
+    .orderBy(desc(sql`${devPlan.status} = 'open'`), asc(personLabel), desc(devPlan.createdAt));
 }
 
 /** One person's plans. */
@@ -89,10 +92,20 @@ export async function getPlan(db: Db, orgId: string, planId: string) {
       sharingChangedAt: devPlan.sharingChangedAt,
       checkInRhythm: devPlan.checkInRhythm,
       nextCheckInOn: devPlan.nextCheckInOn,
-      person: { id: person.id, name: person.name, email: person.email, jobTitle: person.jobTitle, team: team.name },
+      // In pseudonymous mode `name` is the person's code and `email` is null.
+      person: {
+        id: person.id,
+        name: personLabel,
+        email: personEmail,
+        code: person.code,
+        pseudonymous: organization.pseudonymous,
+        jobTitle: person.jobTitle,
+        team: team.name,
+      },
     })
     .from(devPlan)
     .innerJoin(person, and(eq(person.id, devPlan.personId), eq(person.orgId, orgId)))
+    .innerJoin(organization, eq(organization.id, devPlan.orgId))
     .leftJoin(team, and(eq(team.id, person.teamId), eq(team.orgId, orgId)))
     .where(and(eq(devPlan.id, planId), eq(devPlan.orgId, orgId)));
   if (!plan) return null;

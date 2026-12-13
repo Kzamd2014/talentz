@@ -17,16 +17,28 @@ export type FieldErrors<F extends string> = Partial<Record<F, string>>;
 
 /** One person typed into the form. `team` is a team id or "" for no team. */
 export function validatePerson(raw: { name?: unknown; email?: unknown; jobTitle?: unknown }) {
+  const checked = validatePersonEdit(raw, false);
+  if (!checked.ok) return checked;
+  return { ok: true as const, person: { ...checked.person, name: checked.person.name!, email: checked.person.email! } };
+}
+
+/**
+ * An edit. With `keepBlank` (pseudonymous mode, where the form can't show the
+ * current name and email), a blank name or email means "keep what is there" and comes back as null.
+ */
+export function validatePersonEdit(raw: { name?: unknown; email?: unknown; jobTitle?: unknown }, keepBlank: boolean) {
   const errors: FieldErrors<PersonField> = {};
   const name = squash(str(raw.name));
   const email = str(raw.email).trim().toLowerCase();
   const jobTitle = squash(str(raw.jobTitle));
-  if (!name) errors.name = "Enter their name.";
+  if (!name && !keepBlank) errors.name = "Enter their name.";
   else if (name.length > PEOPLE_LIMITS.name) errors.name = `Keep the name to ${PEOPLE_LIMITS.name} characters.`;
-  if (!EMAIL.test(email) || email.length > PEOPLE_LIMITS.email) errors.email = "Enter a valid work email address.";
+  if (email || !keepBlank) {
+    if (!EMAIL.test(email) || email.length > PEOPLE_LIMITS.email) errors.email = "Enter a valid work email address.";
+  }
   if (jobTitle.length > PEOPLE_LIMITS.jobTitle) errors.jobTitle = `Keep the job title to ${PEOPLE_LIMITS.jobTitle} characters.`;
   if (Object.keys(errors).length) return { ok: false as const, errors };
-  return { ok: true as const, person: { name, email, jobTitle: jobTitle || null } };
+  return { ok: true as const, person: { name: name || null, email: email || null, jobTitle: jobTitle || null } };
 }
 
 export type TeamField = "name" | "groupTags";

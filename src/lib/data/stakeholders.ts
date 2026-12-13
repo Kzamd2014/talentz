@@ -7,13 +7,17 @@
  */
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import type { Db } from "@/db";
-import { change, stakeholder, stakeholderMove } from "@/db/schema";
+import { change, organization, stakeholder, stakeholderMove } from "@/db/schema";
 import type { StakeholderInput } from "@/lib/stakeholders/validate";
+import { newCodes, stakeholderLabel } from "./pseudonyms";
 
 export type Position = { influence: number; support: number; recordedAt: Date };
 
+/** In pseudonymous mode `name` is the stakeholder's code. */
 export type Stakeholder = StakeholderInput & {
   id: string;
+  code: string;
+  pseudonymous: boolean;
   /** When they were last placed on the grid. */
   placedAt: Date;
   /** Where they were before the latest placement, if they have moved. */
@@ -30,7 +34,9 @@ async function ownsChange(db: Db, orgId: string, changeId: string) {
 
 const fields = {
   id: stakeholder.id,
-  name: stakeholder.name,
+  name: stakeholderLabel,
+  code: stakeholder.code,
+  pseudonymous: organization.pseudonymous,
   group: stakeholder.group,
   notes: stakeholder.notes,
   influence: stakeholder.influence,
@@ -45,8 +51,9 @@ export async function listStakeholders(db: Db, orgId: string, changeId: string):
   const rows = await db
     .select(fields)
     .from(stakeholder)
+    .innerJoin(organization, eq(organization.id, stakeholder.orgId))
     .where(and(eq(stakeholder.orgId, orgId), eq(stakeholder.changeId, changeId)))
-    .orderBy(desc(stakeholder.influence), asc(stakeholder.support), asc(stakeholder.name));
+    .orderBy(desc(stakeholder.influence), asc(stakeholder.support), asc(stakeholderLabel));
   if (rows.length === 0) return [];
   const moves = await db
     .select()
@@ -69,6 +76,7 @@ export async function getStakeholder(db: Db, orgId: string, changeId: string, id
   const [row] = await db
     .select(fields)
     .from(stakeholder)
+    .innerJoin(organization, eq(organization.id, stakeholder.orgId))
     .where(and(eq(stakeholder.orgId, orgId), eq(stakeholder.changeId, changeId), eq(stakeholder.id, id)));
   return row ?? null;
 }
@@ -77,14 +85,24 @@ export async function getStakeholder(db: Db, orgId: string, changeId: string, id
 export async function createStakeholder(db: Db, orgId: string, changeId: string, input: StakeholderInput): Promise<string | null> {
   if (!(await ownsChange(db, orgId, changeId))) return null;
   return db.transaction(async (tx) => {
-    const [row] = await tx.insert(stakeholder).values({ orgId, changeId, ...input }).returning({ id: stakeholder.id });
+    const [code] = await newCodes(tx, orgId, "stakeholder", 1);
+    const [row] = await tx.insert(stakeholder).values({ orgId, changeId, code, ...input }).returning({ id: stakeholder.id });
     await tx.insert(stakeholderMove).values({ stakeholderId: row.id, influence: input.influence, support: input.support });
     return row.id;
   });
 }
 
-/** Save a stakeholder's details. A new place on the grid is kept as a move. */
-export async function updateStakeholder(db: Db, orgId: string, changeId: string, id: string, input: StakeholderInput): Promise<boolean> {
+/**
+ * Save a stakeholder's details. A new place on the grid is kept as a move.
+ * A null name keeps the current one (pseudonymous mode doesn't show it).
+ */
+export async function updateStakeholder(
+  db: Db,
+  orgId: string,
+  changeId: string,
+  id: string,
+  input: Omit<StakeholderInput, "name"> & { name: string | null },
+): Promise<boolean> {
   return db.transaction(async (tx) => {
     const [before] = await tx
       .select({ influence: stakeholder.influence, support: stakeholder.support })
@@ -92,7 +110,11 @@ export async function updateStakeholder(db: Db, orgId: string, changeId: string,
       .where(and(eq(stakeholder.orgId, orgId), eq(stakeholder.changeId, changeId), eq(stakeholder.id, id)))
       .for("update");
     if (!before) return false;
-    await tx.update(stakeholder).set(input).where(eq(stakeholder.id, id));
+    const { name, ...rest } = input;
+    await tx
+      .update(stakeholder)
+      .set(name ? { ...rest, name } : rest)
+      .where(eq(stakeholder.id, id));
     if (before.influence !== input.influence || before.support !== input.support) {
       await tx.insert(stakeholderMove).values({ stakeholderId: id, influence: input.influence, support: input.support });
     }

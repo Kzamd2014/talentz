@@ -36,6 +36,7 @@ import {
 } from "@/lib/dev-plans/validate";
 import { isDemo } from "@/lib/demo";
 import { planLinkEmail, sendEmail } from "@/lib/email";
+import { isPseudonymous } from "@/lib/data/pseudonyms";
 import { isUuid } from "@/lib/ids";
 import { planUrl } from "@/lib/invites/token";
 import type { FieldErrors } from "@/lib/people/validate";
@@ -210,7 +211,9 @@ export async function sendPlanLinkAction(planId: string, how: "email" | "copy"):
     console.error("Could not send plan link email", error instanceof Error ? error.message : error);
     return { error: "The email couldn't be sent just now. Try again, or copy a link instead." };
   }
-  return { message: `A new link was emailed to ${result.email}. Any earlier link no longer works.` };
+  // In pseudonymous mode the page doesn't show their email, so neither does this.
+  const to = (await isPseudonymous(getDb(), practitioner.orgId)) ? "them" : result.email;
+  return { message: `A new link was emailed to ${to}. Any earlier link no longer works.` };
 }
 
 export type NoteState = { error?: string; fieldErrors?: { text?: string }; message?: string; values?: { text: string } };

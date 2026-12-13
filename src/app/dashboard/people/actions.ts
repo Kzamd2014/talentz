@@ -26,8 +26,10 @@ import {
   type PersonField,
   type TeamField,
   validatePerson,
+  validatePersonEdit,
   validateTeam,
 } from "@/lib/people/validate";
+import { isPseudonymous } from "@/lib/data/pseudonyms";
 
 const PATH = "/dashboard/people";
 
@@ -111,13 +113,16 @@ function personRefusal(result: Exclude<PersonResult, { ok: true }>): Pick<Person
   return { error: PERSON_GONE };
 }
 
-/** Check a person form. A team id that isn't a uuid is refused here; the data layer checks it's in this organization. */
-function checkPerson(values: ReturnType<typeof personValues>) {
-  const checked = validatePerson(values);
+/** A team id that isn't a uuid is refused here; the data layer checks it's in this organization. */
+function checkTeamId<T>(values: ReturnType<typeof personValues>, checked: { ok: true; person: T } | { ok: false; errors: FieldErrors<PersonField> }) {
   const teamId = values.team === "" ? null : values.team;
   if (teamId && !isUuid(teamId)) return { ok: false as const, errors: { ...(checked.ok ? {} : checked.errors), team: "Choose a team from the list." } };
   if (!checked.ok) return checked;
   return { ok: true as const, person: { ...checked.person, teamId } };
+}
+
+function checkPerson(values: ReturnType<typeof personValues>) {
+  return checkTeamId(values, validatePerson(values));
 }
 
 /** Add someone to the people list. Sends nothing to them. */
@@ -129,14 +134,18 @@ export async function addPersonAction(prev: PersonFormState, form: FormData): Pr
   const result = await addPerson(getDb(), practitioner.orgId, checked.person);
   if (!result.ok) return { ...personRefusal(result), values, saved: prev.saved };
   revalidatePath(PATH);
-  return { saved: (prev.saved ?? 0) + 1, message: `${checked.person.name} was added.` };
+  // In pseudonymous mode the page shows codes, so the message does too.
+  const who = (await isPseudonymous(getDb(), practitioner.orgId)) ? result.code : checked.person.name;
+  return { saved: (prev.saved ?? 0) + 1, message: `${who} was added.` };
 }
 
 export async function updatePersonAction(personId: string, _prev: PersonFormState, form: FormData): Promise<PersonFormState> {
   const practitioner = await requirePractitioner();
   const values = personValues(form);
   if (!isUuid(String(personId))) return { error: PERSON_GONE, values };
-  const checked = checkPerson(values);
+  // In pseudonymous mode the form can't show the name and email, so blank keeps them.
+  const keepBlank = await isPseudonymous(getDb(), practitioner.orgId);
+  const checked = checkTeamId(values, validatePersonEdit(values, keepBlank));
   if (!checked.ok) return { fieldErrors: checked.errors, values };
   const result = await updatePerson(getDb(), practitioner.orgId, personId, checked.person);
   if (!result.ok) return { ...personRefusal(result), values };

@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { RevealName } from "@/components/reveal-name";
+import { revealNameAction } from "../../../../../reveal-actions";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -29,7 +31,8 @@ async function Edit({ params }: { params: Promise<{ id: string; sid: string }> }
   const s = await getStakeholder(getDb(), practitioner.orgId, id, sid);
   if (!s) notFound();
   const values = {
-    name: s.name,
+    // In pseudonymous mode the page never has the name to fill in.
+    name: s.pseudonymous ? "" : s.name,
     group: s.group ?? "",
     notes: s.notes ?? "",
     influence: String(s.influence),
@@ -46,7 +49,18 @@ async function Edit({ params }: { params: Promise<{ id: string; sid: string }> }
       </p>
       <h1 className="text-3xl font-semibold">Edit {s.name}</h1>
       <p className="text-sm text-muted-foreground">A new place on the grid is kept with today&apos;s date, so you can see who has moved.</p>
-      <StakeholderForm action={updateStakeholderAction.bind(null, id, sid)} values={values} submitLabel="Save changes" idPrefix="edit" />
+      {s.pseudonymous && practitioner.role === "owner" ? (
+        <p className="text-sm">
+          <RevealName code={s.code} reveal={revealNameAction.bind(null, "stakeholder", sid)} />
+        </p>
+      ) : null}
+      <StakeholderForm
+        action={updateStakeholderAction.bind(null, id, sid)}
+        values={values}
+        keepBlankName={s.pseudonymous}
+        submitLabel="Save changes"
+        idPrefix="edit"
+      />
       <section aria-labelledby="remove-heading" className="space-y-3 rounded-xl border p-5">
         <h2 id="remove-heading" className="text-lg font-semibold">
           Remove from the map

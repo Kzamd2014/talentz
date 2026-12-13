@@ -12,6 +12,7 @@ import { addDays, isoDay, REMINDER_DAYS_BEFORE } from "@/lib/dev-plans/check-ins
 import { personCheckInEmail, practitionerCheckInEmail, sendEmail, type Email } from "@/lib/email";
 import { appUrl } from "@/lib/app-url";
 import { hashToken, newToken, planUrl } from "@/lib/invites/token";
+import { personLabel } from "./pseudonyms";
 
 export type ReminderTotals = { plans: number; emails: number; failed: number };
 
@@ -58,7 +59,7 @@ export async function runCheckInReminders(
         // Closed, rescheduled or already reminded since the list was read.
         if (!plan?.dueOn) return 0;
         const [who] = await tx
-          .select({ name: person.name, email: person.email, orgName: organization.name })
+          .select({ name: person.name, email: person.email, label: personLabel, orgName: organization.name })
           .from(person)
           .innerJoin(organization, eq(organization.id, person.orgId))
           .where(and(eq(person.id, plan.personId), eq(person.orgId, plan.orgId)));
@@ -77,7 +78,7 @@ export async function runCheckInReminders(
         const emails: Email[] = [];
         const dashboardUrl = `${appUrl()}/dashboard/plans/${plan.id}`;
         for (const p of practitioners) {
-          emails.push(practitionerCheckInEmail({ to: p.email, personName: who.name, planTitle: plan.title, dueOn: plan.dueOn, url: dashboardUrl }));
+          emails.push(practitionerCheckInEmail({ to: p.email, personName: who.label, planTitle: plan.title, dueOn: plan.dueOn, url: dashboardUrl }));
         }
         // The person hears only once they have been given a link. An emailed
         // link is replaced, so the reminder carries one that works; a copied

@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { RevealName } from "@/components/reveal-name";
+import { revealNameAction } from "../../reveal-actions";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -95,8 +97,15 @@ async function Plan({ params }: { params: Promise<{ planId: string }> }) {
           {plan.reviewOn ? ` Review on ${day(plan.reviewOn)}.` : ""}
           {open && plan.nextCheckInOn ? ` Next check-in on ${day(plan.nextCheckInOn)}.` : ""}
         </p>
+        {plan.person.pseudonymous && practitioner.role === "owner" ? (
+          <p className="text-sm">
+            <RevealName code={plan.person.code} reveal={revealNameAction.bind(null, "person", plan.person.id)} />
+          </p>
+        ) : null}
         <p className="max-w-2xl text-sm text-muted-foreground">
-          This plan is about {plan.person.name} by name, so it is not anonymous. It is never filled from survey answers.
+          {plan.person.pseudonymous
+            ? `This plan is about a named person, shown here as ${plan.person.code} because pseudonymous mode is on. It is not anonymous to them or to owners. It is never filled from survey answers.`
+            : `This plan is about ${plan.person.name} by name, so it is not anonymous. It is never filled from survey answers.`}
         </p>
         <PrintPageButton />
       </header>

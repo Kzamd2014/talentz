@@ -6,6 +6,7 @@ import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
 import { createStakeholder, deleteStakeholder, updateStakeholder } from "@/lib/data/stakeholders";
 import { isUuid } from "@/lib/ids";
+import { isPseudonymous } from "@/lib/data/pseudonyms";
 import { type StakeholderField, type StakeholderFieldErrors, validateStakeholder } from "@/lib/stakeholders/validate";
 
 export type StakeholderFormState = {
@@ -36,7 +37,9 @@ export async function createStakeholderAction(changeId: string, prev: Stakeholde
   const id = await createStakeholder(getDb(), practitioner.orgId, changeId, result.stakeholder);
   if (!id) return { errors: [NOT_FOUND], values: typed(form), saved: prev.saved };
   revalidatePath(mapPath(changeId));
-  return { saved: (prev.saved ?? 0) + 1, message: `${result.stakeholder.name} was added to the map.` };
+  // In pseudonymous mode the map shows codes, so the message names no one.
+  const hidden = await isPseudonymous(getDb(), practitioner.orgId);
+  return { saved: (prev.saved ?? 0) + 1, message: hidden ? "Added to the map." : `${result.stakeholder.name} was added to the map.` };
 }
 
 export async function updateStakeholderAction(
@@ -47,9 +50,12 @@ export async function updateStakeholderAction(
 ): Promise<StakeholderFormState> {
   const practitioner = await requirePractitioner();
   if (!isUuid(String(changeId)) || !isUuid(String(stakeholderId))) return { errors: [GONE] };
-  const result = validateStakeholder(typed(form));
+  // In pseudonymous mode the form can't show the name, so a blank name keeps it.
+  const keepBlankName = await isPseudonymous(getDb(), practitioner.orgId);
+  const result = validateStakeholder(typed(form), { keepBlankName });
   if (!result.ok) return { errors: result.errors, fieldErrors: result.fieldErrors, values: typed(form) };
-  if (!(await updateStakeholder(getDb(), practitioner.orgId, changeId, stakeholderId, result.stakeholder))) {
+  const input = { ...result.stakeholder, name: result.stakeholder.name || null };
+  if (!(await updateStakeholder(getDb(), practitioner.orgId, changeId, stakeholderId, input))) {
     return { errors: [GONE], values: typed(form) };
   }
   revalidatePath(mapPath(changeId));

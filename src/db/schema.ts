@@ -74,6 +74,12 @@ export const organization = pgTable("organization", {
   retentionCommentMonths: integer("retention_comment_months").notNull().default(24),
   /** Months after a development plan is closed before it is deleted. */
   retentionPlanMonths: integer("retention_plan_months").notNull().default(12),
+  /**
+   * Pseudonymous mode (V3): people and stakeholders show as codes (P-0142,
+   * S-0317) everywhere on the dashboard and in practitioner emails. Only an
+   * owner can reveal a name. See src/lib/data/pseudonyms.ts.
+   */
+  pseudonymous: boolean("pseudonymous").notNull().default(false),
   createdAt: createdAt(),
 });
 
@@ -206,6 +212,10 @@ export const activityAction = pgEnum("activity_action", [
   // Reports: read-only share links for leaders. The subject is the assessment.
   "report_shared",
   "report_share_turned_off",
+  // Pseudonymous mode. The subject is the code, never the name.
+  "pseudonymous_turned_on",
+  "pseudonymous_turned_off",
+  "name_revealed",
 ]);
 
 export const activity = pgTable("activity", {
@@ -302,9 +312,11 @@ export const stakeholder = pgTable(
     support: integer("support").notNull(),
     action: text("action"),
     actionOwner: text("action_owner"),
+    /** Shown in place of the name in pseudonymous mode. Random, never derived from the name. */
+    code: text("code").notNull(),
     createdAt: createdAt(),
   },
-  (t) => [index("stakeholder_change").on(t.changeId)],
+  (t) => [index("stakeholder_change").on(t.changeId), unique("stakeholder_org_code").on(t.orgId, t.code)],
 );
 
 /** Each place a stakeholder has been put on the grid, so shifts show over time. */
@@ -616,11 +628,17 @@ export const person = pgTable(
       .references(() => organization.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
     email: text("email").notNull(),
+    /** Shown in place of the name in pseudonymous mode. Random, never derived from the name or email. */
+    code: text("code").notNull(),
     teamId: uuid("team_id").references(() => team.id, { onDelete: "set null" }),
     jobTitle: text("job_title"),
     createdAt: createdAt(),
   },
-  (t) => [unique("person_org_email").on(t.orgId, t.email), index("person_team").on(t.teamId)],
+  (t) => [
+    unique("person_org_email").on(t.orgId, t.email),
+    unique("person_org_code").on(t.orgId, t.code),
+    index("person_team").on(t.teamId),
+  ],
 );
 
 // --- Development plans (V3) -----------------------------------------------

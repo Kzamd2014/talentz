@@ -6,7 +6,7 @@
  */
 import { and, eq } from "drizzle-orm";
 import type { Db } from "@/db";
-import { assessment, type ChangePlanContent, change, changePlan, template } from "@/db/schema";
+import { assessment, type ChangePlanContent, change, changePlan, organization, stakeholder, template } from "@/db/schema";
 import type { AiClient } from "@/lib/ai/provider";
 import { draftChangePlanWithAi } from "@/lib/ai/write";
 import { type ChangePlanInputs, draftChangePlan, validateChangePlan } from "@/lib/changes/plan";
@@ -16,6 +16,30 @@ import { aiClient } from "./ai";
 import { getChange } from "./changes";
 import { getResults } from "./results";
 import { listStakeholders } from "./stakeholders";
+import { swapNames } from "./pseudonyms";
+
+/**
+ * In pseudonymous mode, a saved plan written while names showed (for example
+ * "Win support from Sam Lee") gets each stakeholder's code in place of their
+ * name before it leaves the server.
+ */
+async function hideStakeholderNames(db: Db, orgId: string, changeId: string, content: ChangePlanContent): Promise<ChangePlanContent> {
+  const pairs = await db
+    .select({ name: stakeholder.name, code: stakeholder.code })
+    .from(stakeholder)
+    .innerJoin(organization, eq(organization.id, stakeholder.orgId))
+    .where(and(eq(stakeholder.orgId, orgId), eq(stakeholder.changeId, changeId), eq(organization.pseudonymous, true)));
+  if (!pairs.length) return content;
+  const swap = (text: string | undefined) => (text === undefined ? undefined : swapNames(text, pairs));
+  return {
+    ...content,
+    items: content.items.map((item) => {
+      const out = { ...item, title: swapNames(item.title, pairs) };
+      for (const key of ["detail", "owner", "due"] as const) if (item[key] !== undefined) out[key] = swap(item[key]);
+      return out;
+    }),
+  };
+}
 
 /** Everything a draft is built from, all scoped to the organization. Null when the change isn't the organization's. */
 export async function changePlanInputs(db: Db, orgId: string, changeId: string): Promise<{ name: string; inputs: ChangePlanInputs } | null> {
@@ -71,7 +95,10 @@ export async function getChangePlan(db: Db, orgId: string, changeId: string, opt
   if (!gathered) return null;
   const round = gathered.inputs.readiness?.round ?? null;
   const [saved] = options.draft ? [] : await db.select().from(changePlan).where(eq(changePlan.changeId, changeId));
-  if (saved) return { name: gathered.name, plan: saved.content, saved: true, updatedAt: saved.updatedAt, round };
+  if (saved) {
+    const plan = await hideStakeholderNames(db, orgId, changeId, saved.content);
+    return { name: gathered.name, plan, saved: true, updatedAt: saved.updatedAt, round };
+  }
   return { name: gathered.name, plan: draftChangePlan(gathered.inputs), saved: false, updatedAt: null, round };
 }
 
@@ -82,7 +109,8 @@ export async function getSavedChangePlan(db: Db, orgId: string, changeId: string
     .from(changePlan)
     .innerJoin(change, eq(change.id, changePlan.changeId))
     .where(and(eq(change.orgId, orgId), eq(change.id, changeId)));
-  return row ?? null;
+  if (!row) return null;
+  return { ...row, content: await hideStakeholderNames(db, orgId, changeId, row.content) };
 }
 
 async function ownsChange(db: Db, orgId: string, changeId: string) {

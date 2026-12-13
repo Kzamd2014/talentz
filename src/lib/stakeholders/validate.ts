@@ -31,7 +31,11 @@ export function cleanLevel(value: unknown): number | null {
   return /^[1-5]$/.test(text) ? Number(text) : null;
 }
 
-export function validateStakeholder(input: Partial<Record<StakeholderField, unknown>>):
+/**
+ * With `keepBlankName` (an edit in pseudonymous mode, where the form can't show
+ * the name), a blank name is allowed and comes back as "", meaning keep it.
+ */
+export function validateStakeholder(input: Partial<Record<StakeholderField, unknown>>, { keepBlankName = false } = {}):
   | { ok: true; stakeholder: StakeholderInput }
   | { ok: false; errors: string[]; fieldErrors: StakeholderFieldErrors } {
   const fieldErrors: StakeholderFieldErrors = {};
@@ -41,7 +45,7 @@ export function validateStakeholder(input: Partial<Record<StakeholderField, unkn
   };
 
   const name = tidy(input.name);
-  if (!name) fieldErrors.name = "Give a name or role.";
+  if (!name && !keepBlankName) fieldErrors.name = "Give a name or role.";
   else text("name", "the name or role", name);
   const group = text("group", "the group", tidy(input.group));
   const notes = text("notes", "the notes", multiline(input.notes));

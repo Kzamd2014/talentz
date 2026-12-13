@@ -19,6 +19,14 @@ function described({ id, error, hint }: Field) {
   return { "aria-invalid": error ? true : undefined, "aria-describedby": ids || undefined };
 }
 
+function FieldHint({ id, hint }: Field) {
+  return hint ? (
+    <p id={`${id}-hint`} className="text-sm text-muted-foreground">
+      {hint}
+    </p>
+  ) : null;
+}
+
 function FieldError({ id, error }: Field) {
   return error ? (
     <p id={`${id}-error`} className="text-sm text-destructive">
@@ -103,38 +111,48 @@ export function PersonForm({
   values,
   submitLabel,
   idPrefix,
+  keepBlank = false,
 }: {
   action: (prev: PersonFormState, form: FormData) => Promise<PersonFormState>;
   teams: { id: string; name: string }[];
   values?: { name: string; email: string; team: string; jobTitle: string };
   submitLabel: string;
   idPrefix: string;
+  /** Pseudonymous mode, editing: the name and email aren't shown, and blank keeps them. */
+  keepBlank?: boolean;
 }) {
   const [state, formAction, pending] = useActionState<PersonFormState, FormData>(action, {});
   const shown = { name: "", email: "", team: "", jobTitle: "", ...values, ...state.values };
   useFormFocus(state, ["name", "email", "team", "jobTitle"], idPrefix);
-  const f = (key: "name" | "email" | "team" | "jobTitle"): Field => ({ id: `${idPrefix}-${key}`, error: state.fieldErrors?.[key] });
+  const keepHint = keepBlank ? "Hidden in pseudonymous mode. Leave blank to keep it, or type a new one to replace it." : undefined;
+  const f = (key: "name" | "email" | "team" | "jobTitle"): Field => ({
+    id: `${idPrefix}-${key}`,
+    error: state.fieldErrors?.[key],
+    hint: key === "name" || key === "email" ? keepHint : undefined,
+  });
   return (
     <div className="space-y-3">
       <form action={formAction} className="space-y-4" noValidate key={JSON.stringify(state.values ?? null)}>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
-            <Label htmlFor={f("name").id}>Name</Label>
-            <Input id={f("name").id} name="name" required autoComplete="off" maxLength={PEOPLE_LIMITS.name} defaultValue={shown.name} {...described(f("name"))} />
+            <Label htmlFor={f("name").id}>{keepBlank ? "New name (optional)" : "Name"}</Label>
+            <Input id={f("name").id} name="name" required={!keepBlank} autoComplete="off" maxLength={PEOPLE_LIMITS.name} defaultValue={shown.name} {...described(f("name"))} />
+            <FieldHint {...f("name")} />
             <FieldError {...f("name")} />
           </div>
           <div className="space-y-2">
-            <Label htmlFor={f("email").id}>Work email</Label>
+            <Label htmlFor={f("email").id}>{keepBlank ? "New work email (optional)" : "Work email"}</Label>
             <Input
               id={f("email").id}
               name="email"
               type="email"
-              required
+              required={!keepBlank}
               autoComplete="off"
               maxLength={PEOPLE_LIMITS.email}
               defaultValue={shown.email}
               {...described(f("email"))}
             />
+            <FieldHint {...f("email")} />
             <FieldError {...f("email")} />
           </div>
           <div className="space-y-2">
