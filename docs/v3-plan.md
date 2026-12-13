@@ -4,7 +4,7 @@ Status: draft for Kelly (Dec 13, 2026). Source: docs/spec.md, docs/architecture.
 
 V3 brings people into Talentz, carefully. A practitioner can build a **development plan** with a named person (gaps to goals, actions and check-ins), **managers** get a view of their own team's results, readiness and plans without ever seeing who said what, and the app gains the **privacy groundwork** that person-level data needs: a clear notice and consent, retention and deletion, and finer roles.
 
-Each task is one branch and one pull request, with tests, and ends with the docs updates CLAUDE.md asks for. Tasks are grouped into four stages; each stage ends with something Kelly can try. GitHub issues are labelled `v3` and `v3-stage-N`.
+Each task is one branch and one pull request, with tests, and ends with the docs updates CLAUDE.md asks for. Tasks are grouped into four stages; each stage ends with something Kelly can try. GitHub issues #69 to #81 (tasks 1 to 13, in order) are labelled `v3` and `v3-stage-N`.
 
 ## Decisions this plan relies on (Dec 13, 2026)
 
