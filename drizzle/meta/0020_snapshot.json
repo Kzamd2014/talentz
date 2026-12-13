@@ -1,5 +1,5 @@
 {
-  "id": "99b3871a-ab49-4d95-9f75-1d3d5c62b9ec",
+  "id": "5cd5f0b9-7a6a-4e77-b03c-852553a51c65",
   "prevId": "c4e9a84f-f6ae-40ad-a2b8-045b96540066",
   "version": "7",
   "dialect": "postgresql",
@@ -1187,175 +1187,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.dev_check_in": {
-      "name": "dev_check_in",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "plan_id": {
-          "name": "plan_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "held_on": {
-          "name": "held_on",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "note": {
-          "name": "note",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "''"
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "dev_check_in_plan": {
-          "name": "dev_check_in_plan",
-          "columns": [
-            {
-              "expression": "plan_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "held_on",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "dev_check_in_plan_id_dev_plan_id_fk": {
-          "name": "dev_check_in_plan_id_dev_plan_id_fk",
-          "tableFrom": "dev_check_in",
-          "tableTo": "dev_plan",
-          "columnsFrom": [
-            "plan_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.dev_check_in_level": {
-      "name": "dev_check_in_level",
-      "schema": "",
-      "columns": {
-        "check_in_id": {
-          "name": "check_in_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "goal_id": {
-          "name": "goal_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "level": {
-          "name": "level",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {
-        "dev_check_in_level_goal": {
-          "name": "dev_check_in_level_goal",
-          "columns": [
-            {
-              "expression": "goal_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "dev_check_in_level_check_in_id_dev_check_in_id_fk": {
-          "name": "dev_check_in_level_check_in_id_dev_check_in_id_fk",
-          "tableFrom": "dev_check_in_level",
-          "tableTo": "dev_check_in",
-          "columnsFrom": [
-            "check_in_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "dev_check_in_level_goal_id_dev_goal_id_fk": {
-          "name": "dev_check_in_level_goal_id_dev_goal_id_fk",
-          "tableFrom": "dev_check_in_level",
-          "tableTo": "dev_goal",
-          "columnsFrom": [
-            "goal_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "dev_check_in_level_check_in_id_goal_id_pk": {
-          "name": "dev_check_in_level_check_in_id_goal_id_pk",
-          "columns": [
-            "check_in_id",
-            "goal_id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "dev_check_in_level_range": {
-          "name": "dev_check_in_level_range",
-          "value": "\"dev_check_in_level\".\"level\" BETWEEN 1 AND 5"
-        }
-      },
-      "isRLSEnabled": false
-    },
     "public.dev_goal": {
       "name": "dev_goal",
       "schema": "",
@@ -1637,26 +1468,6 @@
         "sharing_changed_at": {
           "name": "sharing_changed_at",
           "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "check_in_rhythm": {
-          "name": "check_in_rhythm",
-          "type": "dev_check_in_rhythm",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'none'"
-        },
-        "next_check_in_on": {
-          "name": "next_check_in_on",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "reminder_sent_for": {
-          "name": "reminder_sent_for",
-          "type": "date",
           "primaryKey": false,
           "notNull": false
         },
@@ -2313,6 +2124,197 @@
           ]
         }
       },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.report_share": {
+      "name": "report_share",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "org_id": {
+          "name": "org_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "assessment_id": {
+          "name": "assessment_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "token_hash": {
+          "name": "token_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "label": {
+          "name": "label",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_by": {
+          "name": "created_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "turned_off_at": {
+          "name": "turned_off_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "last_opened_at": {
+          "name": "last_opened_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "report_share_assessment_idx": {
+          "name": "report_share_assessment_idx",
+          "columns": [
+            {
+              "expression": "assessment_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "report_share_org_id_organization_id_fk": {
+          "name": "report_share_org_id_organization_id_fk",
+          "tableFrom": "report_share",
+          "tableTo": "organization",
+          "columnsFrom": [
+            "org_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "report_share_assessment_id_assessment_id_fk": {
+          "name": "report_share_assessment_id_assessment_id_fk",
+          "tableFrom": "report_share",
+          "tableTo": "assessment",
+          "columnsFrom": [
+            "assessment_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "report_share_created_by_user_id_fk": {
+          "name": "report_share_created_by_user_id_fk",
+          "tableFrom": "report_share",
+          "tableTo": "user",
+          "columnsFrom": [
+            "created_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "report_share_token_hash_unique": {
+          "name": "report_share_token_hash_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "token_hash"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.report_share_snapshot": {
+      "name": "report_share_snapshot",
+      "schema": "",
+      "columns": {
+        "assessment_id": {
+          "name": "assessment_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "responses": {
+          "name": "responses",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "content": {
+          "name": "content",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "published_at": {
+          "name": "published_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "report_share_snapshot_assessment_id_assessment_id_fk": {
+          "name": "report_share_snapshot_assessment_id_assessment_id_fk",
+          "tableFrom": "report_share_snapshot",
+          "tableTo": "assessment",
+          "columnsFrom": [
+            "assessment_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
@@ -2993,7 +2995,9 @@
         "ai_settings_changed",
         "person_removed",
         "retention_cleanup",
-        "retention_changed"
+        "retention_changed",
+        "report_shared",
+        "report_share_turned_off"
       ]
     },
     "public.assessment_status": {
@@ -3021,16 +3025,6 @@
         "not_started",
         "in_progress",
         "done"
-      ]
-    },
-    "public.dev_check_in_rhythm": {
-      "name": "dev_check_in_rhythm",
-      "schema": "public",
-      "values": [
-        "none",
-        "monthly",
-        "quarterly",
-        "review_date"
       ]
     },
     "public.dev_note_author": {

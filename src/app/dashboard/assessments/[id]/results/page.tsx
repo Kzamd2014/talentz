@@ -19,6 +19,9 @@ import type { Theme } from "@/lib/themes/keywords";
 import { AiThemesButton } from "./ai-themes-button";
 import { DistributionChart, ScoreChart } from "./charts";
 import { ResultsExplorer } from "./explorer";
+import { SharePanel } from "./share-panel";
+import { listShares } from "@/lib/data/shares";
+import { isDemo } from "@/lib/demo";
 import { FrozenNote } from "./frozen-note";
 import { PrintButton } from "./print-button";
 import { GapChart } from "@/components/report/gap-chart";
@@ -51,6 +54,10 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
     getAssessment(getDb(), practitioner.orgId, id),
   ]);
   if (results.state === "not-found") notFound();
+  const sharing =
+    kept && kept.status !== "draft" && !isDemo() ? (
+      <Shares assessmentId={id} orgId={practitioner.orgId} />
+    ) : null;
 
   if (results.state === "locked") {
     const left = results.needed - results.responses;
@@ -72,6 +79,7 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
           </p>
         </section>
         {results.frozenAt ? <FrozenNote frozenAt={results.frozenAt} /> : null}
+        {sharing}
       </div>
     );
   }
@@ -366,7 +374,26 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
           </p>
         )}
       </section>
+      {sharing}
     </div>
+  );
+}
+
+/** Share links for this report. The caller has checked the practitioner and the assessment. */
+async function Shares({ assessmentId, orgId }: { assessmentId: string; orgId: string }) {
+  const shares = await listShares(getDb(), orgId, assessmentId);
+  return (
+    <SharePanel
+      assessmentId={assessmentId}
+      now={new Date().toISOString()}
+      shares={shares.map((s) => ({
+        id: s.id,
+        label: s.label,
+        expiresAt: s.expiresAt.toISOString(),
+        turnedOffAt: s.turnedOffAt?.toISOString() ?? null,
+        lastOpenedAt: s.lastOpenedAt?.toISOString() ?? null,
+      }))}
+    />
   );
 }
 

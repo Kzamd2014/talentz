@@ -203,6 +203,9 @@ export const activityAction = pgEnum("activity_action", [
   "person_removed",
   "retention_cleanup",
   "retention_changed",
+  // Reports: read-only share links for leaders. The subject is the assessment.
+  "report_shared",
+  "report_share_turned_off",
 ]);
 
 export const activity = pgTable("activity", {
@@ -760,3 +763,47 @@ export const devCheckInLevel = pgTable(
     check("dev_check_in_level_range", sql`${t.level} BETWEEN 1 AND 5`),
   ],
 );
+
+/**
+ * A read-only link to an assessment's report, for leaders (docs/reports-plan.md).
+ * Like survey links, only a hash of the token is kept. A link works until its
+ * expiry date or until it is turned off, and shows results only through
+ * getResults, so the 5-response floor holds.
+ */
+export const reportShare = pgTable(
+  "report_share",
+  {
+    id: id(),
+    orgId: uuid("org_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    assessmentId: uuid("assessment_id")
+      .notNull()
+      .references(() => assessment.id, { onDelete: "cascade" }),
+    tokenHash: text("token_hash").notNull().unique(),
+    /** Who the link is for, in the practitioner's words, e.g. "Leadership team". */
+    label: text("label").notNull(),
+    createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    turnedOffAt: timestamp("turned_off_at", { withTimezone: true }),
+    lastOpenedAt: timestamp("last_opened_at", { withTimezone: true }),
+  },
+  (t) => [index("report_share_assessment_idx").on(t.assessmentId)],
+);
+
+/**
+ * What share links show for an assessment, published in steps. A new version
+ * is published only once 5 or more responses have come in since the last, so
+ * comparing two readings of a share link always covers at least 5 people.
+ * One per assessment, shared by all its links, so two links can't be
+ * compared either. Holds only figures, theme names and counts: never comments.
+ */
+export const reportShareSnapshot = pgTable("report_share_snapshot", {
+  assessmentId: uuid("assessment_id")
+    .primaryKey()
+    .references(() => assessment.id, { onDelete: "cascade" }),
+  responses: integer("responses").notNull(),
+  content: jsonb("content").$type<Record<string, unknown>>().notNull(),
+  publishedAt: timestamp("published_at", { withTimezone: true }).notNull().defaultNow(),
+});

@@ -56,11 +56,13 @@ Phase 5: Build V3 (development plans, manager view, privacy groundwork; docs/v3-
 
 - Reports tasks 1 and 2 (issues #88, #89): an "Explore results" panel on the Results tab (everyone or one group, compare with any unlocked earlier round, open a section to see its statements), and a fix so group figures leave out statements that could be worked out by subtraction. Built with unit, database and browser tests (Dec 13, 2026).
 
+- Reports tasks 3 and 4 (issues #90, #91): read-only share links for leaders, with figures that move only in steps of 5 responses, with unit, database and browser tests (Dec 13, 2026).
+
 ## Next
-- Reports plan (docs/reports-plan.md, issues #88-#91): live read-only share links for leaders (tasks 3 and 4) next.
 - V3 plan (docs/v3-plan.md, Dec 13, 2026): development plans, manager view, privacy groundwork; 13 task issues labelled v3. Tasks 1 to 7 built, 1 to 6 merged.
 - V3 task 7: merge its pull request once CI passes.
 - Stage 2 is ready to try: Kelly or a practitioner to check development plans, the person's page and check-ins on Jordan Lee's sample plan in the demo (after task 8).
+- Reports plan (docs/reports-plan.md, issues #88-#91): all four tasks built. Later candidates: trends across many rounds, scheduled digests, exports. Worth a follow-up: the practitioner's own results page also shows live figures while a survey is open (the known limit in docs/architecture.md).
 - V3 task 8 (issue #76): suggested actions; Kelly to approve the action list.
 - Later, optional: show the team's anonymous gaps beside a plan (left out of task 5).
 - On Vercel installs, set `CRON_SECRET` so the daily cleanup and check-in reminders run.

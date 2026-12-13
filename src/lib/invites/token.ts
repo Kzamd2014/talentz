@@ -29,3 +29,8 @@ export function colleagueInviteUrl(token: string): string {
 export function planUrl(token: string): string {
   return `${appUrl()}/p/${token}`;
 }
+
+/** A read-only report link for leaders. */
+export function reportShareUrl(token: string): string {
+  return `${appUrl()}/r/${token}`;
+}
