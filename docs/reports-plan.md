@@ -16,6 +16,7 @@ Out of scope here: trend charts across many rounds, scheduled email digests and 
 - **Comments are never broken down by group**, and the share page shows comment themes and how many comments fell under each, never the comments themselves or AI quotes.
 - **Rounds:** a round is offered for comparison only when its own results are unlocked.
 - **Share links** work like survey links: a 32-byte random token, only its SHA-256 hash stored, shown once to the practitioner. Each link has an expiry (7, 30 or 90 days; 30 by default) and can be turned off. The page is `noindex`, sends no referrer, and shows nothing at all for an unknown, expired or turned-off link. Links are deleted with their assessment.
+- **Figures on share links move in steps of 5.** While a survey is open, a leader could otherwise compare two readings (before and after one person answers) and work out that person's answers. So share links show a published version of the figures, one per assessment for all its links, that moves on only once 5 or more responses have come in since the last. Below the floor the page says "fewer than 5" without the count, and a theme shows its count only when it is 5 or more. (Found in the privacy review; added Dec 13.)
 - **Who can share:** practitioners and owners only (`requirePractitioner()`). Managers can't create or see share links. Demo mode hides sharing.
 - The stakeholder map, invite lists and anything about who was asked or who answered are never on the share page.
 

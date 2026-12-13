@@ -80,4 +80,6 @@ export const ACTIVITY_WORDS: Record<ActivityAction, string> = {
   retention_cleanup: "deleted old data, as the retention settings say",
   retention_changed: "changed how long data is kept",
   ai_settings_changed: "changed the AI settings",
+  report_shared: "made a share link for the report of",
+  report_share_turned_off: "turned off a share link for the report of",
 };

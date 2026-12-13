@@ -55,8 +55,10 @@ Phase 5: Build V3 (development plans, manager view, privacy groundwork; docs/v3-
 
 - Reports tasks 1 and 2 (issues #88, #89): an "Explore results" panel on the Results tab (everyone or one group, compare with any unlocked earlier round, open a section to see its statements), and a fix so group figures leave out statements that could be worked out by subtraction. Built with unit, database and browser tests (Dec 13, 2026).
 
+- Reports tasks 3 and 4 (issues #90, #91): read-only share links for leaders, with figures that move only in steps of 5 responses, with unit, database and browser tests (Dec 13, 2026).
+
 ## Next
-- Reports plan (docs/reports-plan.md, issues #88-#91): live read-only share links for leaders (tasks 3 and 4) next.
+- Reports plan (docs/reports-plan.md, issues #88-#91): all four tasks built. Later candidates: trends across many rounds, scheduled digests, exports. Worth a follow-up: the practitioner's own results page also shows live figures while a survey is open (the known limit in docs/architecture.md).
 - V3 plan (docs/v3-plan.md, Dec 13, 2026): development plans, manager view, privacy groundwork; 13 task issues labelled v3. Tasks 1 to 6 built, 1 to 5 merged.
 - V3 task 6: commit on its own branch, open its pull request and merge once CI passes.
 - V3 task 7 (issue #75): check-ins and progress (reminders, a progress view, a one-page print).
