@@ -12,6 +12,7 @@ import { formatGap } from "@/lib/report/gap";
 import {
   addActionAction,
   addGoalAction,
+  addNoteAction,
   deleteActionAction,
   deleteGoalAction,
   deletePlanAction,
@@ -19,7 +20,7 @@ import {
   updateGoalAction,
   updatePlanAction,
 } from "../actions";
-import { ActionForm, ConfirmButton, GoalForm, PlanDetailsForm, PlanLive, PlanStatusButton } from "../plan-forms";
+import { ActionForm, ConfirmButton, GoalForm, NoteForm, PlanDetailsForm, PlanLinkPanel, PlanLive, PlanStatusButton } from "../plan-forms";
 
 export const metadata: Metadata = { title: "Development plan · Talentz" };
 
@@ -29,6 +30,8 @@ const summaryClass =
 
 /** A yyyy-mm-dd date as "13 Dec 2026". */
 const day = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { dateStyle: "medium", timeZone: "UTC" });
+const when = (d: Date) => d.toLocaleDateString("en-GB", { dateStyle: "medium", timeZone: "UTC" });
+const AUTHOR = { person: "They wrote", practitioner: "A practitioner wrote", manager: "Their manager wrote" } as const;
 
 export default function PlanPage({ params }: PageProps<"/dashboard/plans/[planId]">) {
   return (
@@ -92,6 +95,9 @@ async function Plan({ params }: { params: Promise<{ planId: string }> }) {
                   <h3 className="text-lg font-semibold">{g.competency}</h3>
                   <p className="text-sm tabular-nums" data-testid="goal-levels">
                     Now {g.currentLevel} · Aim {g.targetLevel} · Gap {formatGap(g.targetLevel - g.currentLevel)}
+                  </p>
+                  <p className="text-sm text-muted-foreground" data-testid="goal-self">
+                    {g.selfLevel ? `Their own view: ${g.selfLevel}` : "They haven't given their own view yet."}
                   </p>
                   {g.why ? <p className="text-sm text-muted-foreground whitespace-pre-line">{g.why}</p> : null}
                 </div>
@@ -203,6 +209,59 @@ async function Plan({ params }: { params: Promise<{ planId: string }> }) {
           <GoalForm action={addGoalAction.bind(null, plan.id)} sets={sets} submitLabel="Add goal" idPrefix="new-goal" />
         </section>
       ) : null}
+
+      <section aria-labelledby="notes-heading" className="space-y-4">
+        <h2 id="notes-heading" className="text-2xl font-semibold">
+          Check-in notes
+        </h2>
+        {plan.notes.length ? (
+          <ul className="space-y-3" data-testid="notes">
+            {plan.notes.map((n) => (
+              <li key={n.id} className="space-y-1 rounded-lg border p-3">
+                <p className="text-xs text-muted-foreground">
+                  {AUTHOR[n.author]} on {when(n.createdAt)}
+                </p>
+                <p className="text-sm whitespace-pre-line">{n.text}</p>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-muted-foreground">No notes yet.</p>
+        )}
+        {open ? <NoteForm action={addNoteAction.bind(null, plan.id)} idPrefix="note" /> : null}
+      </section>
+
+      <section aria-labelledby="link-heading" className="space-y-4">
+        <h2 id="link-heading" className="text-2xl font-semibold">
+          {plan.person.name}&apos;s own page
+        </h2>
+        <ul className="space-y-1 text-sm" data-testid="link-facts">
+          <li>
+            {plan.hasLink && plan.linkSentAt ? `A private link was last made on ${when(plan.linkSentAt)}.` : "No private link has been made yet."}
+          </li>
+          <li>
+            {plan.noticeAcceptedAt
+              ? `They read the plan notice and opened their plan on ${when(plan.noticeAcceptedAt)}${plan.noticeAcceptedVia === "copy" ? ", from a link that was copied rather than emailed" : ""}.`
+              : "They haven't opened their plan yet."}
+          </li>
+          <li>
+            {plan.sharedWithManager
+              ? `They share this plan with their manager${plan.sharingChangedAt ? ` (since ${when(plan.sharingChangedAt)})` : ""}.`
+              : "They don't share this plan with their manager. Only they can turn that on."}
+          </li>
+        </ul>
+        {open ? (
+          <>
+            <p className="max-w-2xl text-sm text-muted-foreground">
+              On their page they read who can see the plan, then give their own view of each goal, mark actions done
+              and add notes. No account is needed. A new link replaces the old one.
+            </p>
+            <PlanLinkPanel planId={plan.id} sent={plan.hasLink} />
+          </>
+        ) : (
+          <p className="text-sm text-muted-foreground">Their link stopped working when the plan was closed. Reopen the plan to send a new one.</p>
+        )}
+      </section>
 
       <section aria-labelledby="details-heading" className="space-y-4">
         <h2 id="details-heading" className="text-2xl font-semibold">

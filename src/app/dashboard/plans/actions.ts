@@ -7,10 +7,13 @@ import { requirePractitioner } from "@/lib/auth/session";
 import {
   addAction,
   addGoal,
+  addPractitionerNote,
   createPlan,
   deleteAction,
   deleteGoal,
   deletePlan,
+  issuePlanLink,
+  NOTE_MAX,
   type PlanChange,
   setPlanStatus,
   updateAction,
@@ -18,7 +21,10 @@ import {
   updatePlan,
 } from "@/lib/data/dev-plans";
 import { type ActionField, type GoalField, type PlanField, validateAction, validateGoal, validatePlan } from "@/lib/dev-plans/validate";
+import { isDemo } from "@/lib/demo";
+import { planLinkEmail, sendEmail } from "@/lib/email";
 import { isUuid } from "@/lib/ids";
+import { planUrl } from "@/lib/invites/token";
 import type { FieldErrors } from "@/lib/people/validate";
 
 const PATH = "/dashboard/plans";
@@ -168,4 +174,43 @@ export async function deleteActionAction(planId: string, actionId: string): Prom
   if (!result.ok) return refusal(result);
   revalidatePath(planPath(String(planId)));
   return {};
+}
+
+export type LinkState = { error?: string; message?: string; url?: string };
+
+/**
+ * Give the person a new private link to their plan, by email or to copy and
+ * send yourself. Any earlier link stops working. In the demo, emails are off.
+ */
+export async function sendPlanLinkAction(planId: string, how: "email" | "copy"): Promise<LinkState> {
+  const practitioner = await requirePractitioner();
+  if (!isUuid(String(planId)) || (how !== "email" && how !== "copy")) return { error: PLAN_GONE };
+  if (how === "email" && isDemo()) return { error: 'Emails are turned off in the demo. Use "Copy a link" instead to open the plan page yourself.' };
+  const result = await issuePlanLink(getDb(), practitioner.orgId, planId, new Date(), how);
+  if (!result.ok) return refusal(result, PLAN_GONE);
+  revalidatePath(planPath(planId));
+  const url = planUrl(result.token);
+  if (how === "copy") return { url, message: "Here is a new link to send them. Any earlier link no longer works." };
+  try {
+    await sendEmail(planLinkEmail({ to: result.email, url, orgName: result.orgName, name: result.name }));
+  } catch (error) {
+    console.error("Could not send plan link email", error instanceof Error ? error.message : error);
+    return { error: "The email couldn't be sent just now. Try again, or copy a link instead." };
+  }
+  return { message: `A new link was emailed to ${result.email}. Any earlier link no longer works.` };
+}
+
+export type NoteState = { error?: string; fieldErrors?: { text?: string }; message?: string; values?: { text: string } };
+
+/** A check-in note from the practitioner. */
+export async function addNoteAction(planId: string, _prev: NoteState, form: FormData): Promise<NoteState> {
+  const practitioner = await requirePractitioner();
+  const note = text(form, "text").trim();
+  if (!isUuid(String(planId))) return { error: PLAN_GONE, values: { text: note } };
+  if (!note) return { fieldErrors: { text: "Write a note first." }, values: { text: note } };
+  if (note.length > NOTE_MAX) return { fieldErrors: { text: `Keep the note to ${NOTE_MAX} characters.` }, values: { text: note } };
+  const result = await addPractitionerNote(getDb(), practitioner.orgId, planId, note);
+  if (!result.ok) return { ...refusal(result, PLAN_GONE), values: { text: note } };
+  revalidatePath(planPath(planId));
+  return { message: "Note added." };
 }

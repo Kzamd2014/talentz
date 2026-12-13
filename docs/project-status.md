@@ -50,11 +50,14 @@ Phase 5: Build V3 (development plans, manager view, privacy groundwork; docs/v3-
 - V3 task 4 (issue #72): data retention. Owners set how long survey emails and links, comments and development plans are kept; a daily cleanup (inside the app on Docker Compose, Vercel Cron on Vercel, or `npm run retention`) deletes them, plus unsent saved progress at close. People can be downloaded before removal. Built with unit, database and browser tests (Dec 13, 2026).
 - V3 tasks 1 to 4 merged as PRs 83, 84, 85 and 86 (Dec 13, 2026).
 - V3 task 5 (issue #73): development plan builder. Practitioners start a named plan for someone on the People list, with goals (competency, current and target level, why) and actions (type, due date, status); plans can be edited, closed (read-only, checked on the server), reopened and deleted, and are listed under "Plans". Plans are in the person's download and the daily cleanup deletes closed ones after the set period. Built with unit, database and browser tests (Dec 13, 2026).
+- V3 task 5 merged as PR 87 (Dec 13, 2026).
+- V3 task 6 (issue #74): the person's private plan page. Practitioners email or copy a private link; the person reads the plan notice (the date is recorded per plan), then gives their own view on each goal, ticks actions done, adds check-in notes and chooses whether to share with their manager (off by default). Practitioners see all of this and add their own notes. Built with unit, database and browser tests (Dec 13, 2026).
 
 ## Next
-- V3 plan (docs/v3-plan.md, Dec 13, 2026): development plans, manager view, privacy groundwork; 13 task issues labelled v3. Tasks 1 to 5 built, 1 to 4 merged.
-- V3 task 5: commit on its own branch, open its pull request and merge once CI passes.
-- V3 task 6 (issue #74): the person's private plan page, with the development plan privacy notice and per-plan consent moved from task 3.
+- V3 plan (docs/v3-plan.md, Dec 13, 2026): development plans, manager view, privacy groundwork; 13 task issues labelled v3. Tasks 1 to 6 built, 1 to 5 merged.
+- V3 task 6: commit on its own branch, open its pull request and merge once CI passes.
+- V3 task 7 (issue #75): check-ins and progress (reminders, a progress view, a one-page print).
+- V3 task 8 (issue #76): suggested actions; Kelly to approve the action list.
 - Later, optional: show the team's anonymous gaps beside a plan (left out of task 5).
 - On Vercel installs, set `CRON_SECRET` so the daily cleanup runs.
 - Kelly: the one-time Claude Code steps in docs/claude-code.md (trust the folder, install 3 plugins, sign in to Neon and Vercel, run /install-github-app).
@@ -64,6 +67,6 @@ Phase 5: Build V3 (development plans, manager view, privacy groundwork; docs/v3-
 - Kelly: have someone who has never seen Talentz run a change in the demo (set up a change, run a readiness round, map stakeholders, record adoption, share the report) without help.
 
 ## Where we left off
-V3 tasks 1 to 4 are merged (PRs 83-86). Task 5 (issue #73, development plan builder) is built with tests but not yet committed (Dec 13, 2026): practitioners can write named plans with goals and actions for people on the People list, and closed plans are deleted after the retention period. Next is task 6 (issue #74), the person's private plan page.
+V3 tasks 1 to 5 are merged (PRs 83-87). Task 6 (issue #74, the person's private plan page) is built with tests (Dec 13, 2026): the person opens their plan from a private link, reads the notice, adds their own view and notes, and chooses whether their manager sees it. Next is task 7 (issue #75), check-ins and progress.
 
 Still open from V2: Kelly to publish the v2.0.0 release and run a first-time walkthrough; ChatGPT and Gemini are not yet tried against the live services.

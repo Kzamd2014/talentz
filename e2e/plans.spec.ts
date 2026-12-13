@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
-import { signUp, uniqueEmail } from "./helpers";
+import { getLinkFromEmail, signUp, uniqueEmail } from "./helpers";
 
 async function expectAccessible(page: Page) {
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
@@ -119,4 +119,89 @@ test("a practitioner builds a development plan, closes it and reopens it", async
   await page.getByRole("button", { name: "Yes, delete the plan" }).click();
   await expect(page.getByTestId("plans-done")).toHaveText("Plan deleted.");
   await expect(page.getByTestId("no-plans")).toBeVisible();
+});
+
+test("the person opens their own plan from a private link, after reading who can see it", async ({ page, browser }) => {
+  await signUp(page, uniqueEmail("plan-link"), "Link Co");
+  const robin = uniqueEmail("robin");
+
+  await page.getByRole("link", { name: "People", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "People and teams" })).toBeVisible();
+  await page.locator("#person-name").fill("Robin Vale");
+  await page.locator("#person-email").fill(robin);
+  await page.getByRole("button", { name: "Add person" }).click();
+  await expect(page.getByTestId("person-status")).toHaveText("Robin Vale was added.");
+  await page.getByRole("link", { name: "Edit Robin Vale" }).click();
+  await expect(page.getByRole("heading", { name: "Edit Robin Vale" })).toBeVisible();
+  await page.getByRole("button", { name: "Start plan" }).click();
+  await expect(page.getByRole("heading", { name: "Development plan: Robin Vale" })).toBeVisible();
+  await page.locator("#new-goal-competency").selectOption("own");
+  await page.locator("#new-goal-customCompetency").fill("Coaching");
+  await page.locator("#new-goal-currentLevel").selectOption("2");
+  await page.locator("#new-goal-targetLevel").selectOption("4");
+  await page.getByRole("button", { name: "Add goal" }).click();
+  const goal = page.getByTestId("goal").first();
+  await goal.getByText("Add an action").click();
+  await goal.locator("[id^=new-action-][id$=-text]").fill("Shadow a senior lead");
+  await goal.locator("[id^=new-action-][id$=-kind]").selectOption({ label: "With other people" });
+  await goal.getByRole("button", { name: /^Add action/ }).click();
+  await expect(goal.getByTestId("action")).toHaveCount(1);
+  await expect(page.getByTestId("link-facts")).toContainText("No private link has been made yet.");
+
+  // Email the link; the person opens it with no account, on a phone.
+  await page.getByRole("button", { name: "Email the link" }).click();
+  await expect(page.getByTestId("plan-link-status")).toHaveText(`A new link was emailed to ${robin}. Any earlier link no longer works.`);
+  const link = await getLinkFromEmail(robin, /https?:\/\/\S+\/p\/[A-Za-z0-9_-]{43}/);
+  const person = await (await browser.newContext({ viewport: { width: 375, height: 740 } })).newPage();
+  await person.goto(link);
+
+  // The notice comes first, and nothing of the plan shows until it is read.
+  await expect(person.getByRole("heading", { name: "Before you open your plan" })).toBeVisible();
+  await expect(person.getByTestId("plan-notice")).toContainText("not anonymous");
+  await expect(person.getByText("Shadow a senior lead")).toHaveCount(0);
+  await expectAccessible(person);
+  await person.getByRole("button", { name: "I've read this. Open my plan" }).focus();
+  await person.keyboard.press("Enter");
+  await expect(person.getByRole("heading", { name: "Development plan", level: 1 })).toBeFocused();
+  expect(await person.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+  await expectAccessible(person);
+
+  // Their own view, an action done, a note, and sharing turned on.
+  await person.getByLabel(/Your own view of where you are now/).selectOption("3");
+  await person.getByRole("button", { name: /^Save my view/ }).click();
+  await expect(person.getByText("Your view, 3, was saved.")).toBeVisible();
+  await person.getByLabel("Shadow a senior lead").focus();
+  await person.keyboard.press("Space");
+  await expect(person.getByLabel("Shadow a senior lead")).toBeChecked();
+  await expect(person.getByText("Marked done.")).toBeVisible();
+  await person.getByLabel("Add a note").fill("First client meeting went well.");
+  await person.getByRole("button", { name: "Add note" }).click();
+  await expect(person.getByTestId("person-notes")).toContainText("You wrote");
+  await expect(person.getByTestId("sharing-state")).toHaveText("Not shared with your manager.");
+  await person.getByRole("button", { name: "Share with my manager" }).click();
+  await expect(person.getByTestId("sharing-status")).toHaveText("Your plan is now shared with your manager.");
+  await expect(person.getByTestId("sharing-state")).toHaveText("Shared with your manager.");
+
+  // The practitioner sees their view, the note and the sharing choice, labelled as theirs.
+  await page.reload();
+  await page.getByRole("button", { name: "Make a link to copy" }).click();
+  await expect(page.getByTestId("plan-link-url")).toHaveValue(/\/p\/[A-Za-z0-9_-]{43}$/);
+  await expectAccessible(page);
+  // That new link replaced the emailed one.
+  await person.reload();
+  await expect(person.getByRole("heading", { name: "This link doesn't work" })).toBeVisible();
+  await person.goto(await page.getByTestId("plan-link-url").inputValue());
+  await expect(person.getByRole("heading", { name: "Development plan", level: 1 })).toBeVisible();
+  await expect(page.getByTestId("goal-self").first()).toHaveText("Their own view: 3");
+  await expect(page.getByTestId("action").first()).toContainText("Done");
+  await expect(page.getByTestId("notes")).toContainText("They wrote");
+  await expect(page.getByTestId("link-facts")).toContainText("They read the plan notice and opened their plan on");
+  await expect(page.getByTestId("link-facts")).toContainText("They share this plan with their manager");
+
+  // Closing the plan stops the link.
+  await page.getByRole("button", { name: "Close this plan" }).click();
+  await expect(page.getByTestId("plan-closed")).toBeVisible();
+  await person.reload();
+  await expect(person.getByRole("heading", { name: "This link doesn't work" })).toBeVisible();
+  await person.context().close();
 });

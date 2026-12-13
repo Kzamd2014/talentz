@@ -1,7 +1,7 @@
 import { getTableConfig } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
 import { response } from "@/db/schema";
-import { surveyNotice, validatePrivacySettings } from "./notice";
+import { planNotice, surveyNotice, validatePrivacySettings } from "./notice";
 
 describe("surveyNotice", () => {
   it("says what is collected, that answers are anonymous, the floor of 5, and who to ask", () => {
@@ -48,5 +48,17 @@ describe("validatePrivacySettings", () => {
       expect(validatePrivacySettings({ policyUrl })).toMatchObject({ ok: false, errors: { policyUrl: expect.stringContaining("https://") } });
     }
     expect(validatePrivacySettings({ contact: "x".repeat(201) })).toMatchObject({ ok: false, errors: { contact: expect.any(String) } });
+  });
+});
+
+describe("planNotice", () => {
+  it("says the plan is named, who sees it, that sharing is the person's choice, and how long it is kept", () => {
+    const text = JSON.stringify(planNotice("Acme", { contact: "hr@acme.test", policyUrl: null }, { planMonths: 12 }));
+    expect(text).toMatch(/not anonymous/);
+    expect(text).toMatch(/never linked/);
+    expect(text).toMatch(/only if you turn on sharing on your plan page/);
+    expect(text).toMatch(/deleted 12 months after it is closed/);
+    expect(text).toContain("hr@acme.test");
+    expect(JSON.stringify(planNotice("Acme", { contact: null, policyUrl: null }, { planMonths: 1 }))).toMatch(/1 month after/);
   });
 });

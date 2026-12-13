@@ -67,3 +67,44 @@ export function surveyNotice(orgName: string, settings: PrivacySettings, options
     },
   ];
 }
+
+/**
+ * The notice that opens each development plan page. Unlike surveys, a plan is
+ * about the person by name; it says so, who can see it, and how long it is kept.
+ */
+export function planNotice(
+  orgName: string,
+  settings: PrivacySettings,
+  options: { planMonths: number },
+): NoticeSection[] {
+  return [
+    {
+      heading: "This plan is about you, by name",
+      paragraphs: [
+        "Unlike a survey, this plan is not anonymous. It holds your name, your goals, the levels you and others give, your actions and any notes you add.",
+        "Nothing in it comes from your survey answers, and it is never linked to them. Your survey answers stay anonymous.",
+      ],
+    },
+    {
+      heading: "Who can see it",
+      paragraphs: [
+        `You, and the people at ${orgName} who run development plans in Talentz.`,
+        "Your manager sees it only if you turn on sharing on your plan page. It is off until you do, and you can turn it off at any time.",
+      ],
+    },
+    {
+      heading: "How long it is kept",
+      paragraphs: [
+        `The plan is deleted ${options.planMonths} ${options.planMonths === 1 ? "month" : "months"} after it is closed, or straight away if you are removed from ${orgName}'s people list. You can ask for a copy of what is held about you.`,
+      ],
+    },
+    {
+      heading: "Questions",
+      paragraphs: [
+        settings.contact
+          ? `If you have questions about this plan or your data, contact ${settings.contact}.`
+          : "If you have questions about this plan or your data, ask the person who sent you this link.",
+      ],
+    },
+  ];
+}

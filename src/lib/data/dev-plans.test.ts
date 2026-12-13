@@ -30,16 +30,23 @@ import { cleanUpOrganization, saveRetentionSettings } from "./retention";
 
 describe("development plans never read survey data", () => {
   it("imports no survey tables", () => {
-    const src = readFileSync("src/lib/data/dev-plans.ts", "utf8");
-    const m = /import \{([^}]*)\} from "@\/db\/schema"/.exec(src);
-    const tables = (m?.[1] ?? "").split(",").map((s) => s.replace(/^type\s+/, "").trim());
-    expect(tables.filter((t) => ["invite", "response", "answer", "draftAnswer", "assessment", "item", "aiThemes", "competency"].includes(t))).toEqual([]);
-    expect(src).not.toMatch(/from "\.\/(results|survey|invites|readiness|reruns|ai)"/);
+    for (const file of ["src/lib/data/dev-plans.ts", "src/lib/data/plan-page.ts"]) {
+      const src = readFileSync(file, "utf8");
+      const m = /import \{([^}]*)\} from "@\/db\/schema"/.exec(src);
+      const tables = (m?.[1] ?? "").split(",").map((s) => s.replace(/^type\s+/, "").trim());
+      expect(tables.filter((t) => ["invite", "response", "answer", "draftAnswer", "assessment", "item", "aiThemes", "competency"].includes(t)), file).toEqual([]);
+      expect(src, file).not.toMatch(/from "\.\/(results|survey|invites|readiness|reruns|ai)"/);
+      // Nor in raw SQL.
+      expect(src, file).not.toMatch(/"(response|answer|invite|draft_answer|assessment|item|ai_themes)"/);
+    }
     const pages = [
       "src/app/dashboard/plans/actions.ts",
       "src/app/dashboard/plans/page.tsx",
       "src/app/dashboard/plans/[planId]/page.tsx",
       "src/app/dashboard/plans/plan-forms.tsx",
+      "src/app/p/[token]/page.tsx",
+      "src/app/p/[token]/actions.ts",
+      "src/app/p/[token]/plan-page-forms.tsx",
     ];
     for (const file of pages) {
       expect(readFileSync(file, "utf8"), file).not.toMatch(/@\/lib\/data\/(results|survey|invites|readiness|reruns|ai|assessments)"|@\/db\/schema"/);
@@ -88,7 +95,7 @@ describe.skipIf(!hasDb)("development plans (database)", () => {
     expect(await addGoal(db, orgA, id, goal)).toEqual({ ok: true });
     expect(await addGoal(db, orgA, id, { ...goal, competency: "Negotiation", currentLevel: 3, targetLevel: 3, why: "" })).toEqual({ ok: true });
     let plan = (await getPlan(db, orgA, id))!;
-    expect(plan.person).toEqual({ id: kim, name: "Kim Lee", jobTitle: "Team lead", team: "Sales" });
+    expect(plan.person).toEqual({ id: kim, name: "Kim Lee", email: "kim@plans-a.test", jobTitle: "Team lead", team: "Sales" });
     expect(plan.goals.map((g) => g.competency)).toEqual(["Coaching", "Negotiation"]);
     const [g1, g2] = plan.goals;
     expect(await addAction(db, orgA, g1.id, action)).toEqual({ ok: true });
@@ -163,7 +170,10 @@ describe.skipIf(!hasDb)("development plans (database)", () => {
         status: "open",
         reviewOn: "2027-06-30",
         startedOn: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
-        goals: [{ ...goal, actions: [{ text: action.text, kind: action.kind, dueOn: action.dueOn, status: action.status }] }],
+        noticeReadOn: null,
+        sharedWithManager: false,
+        notes: [],
+        goals: [{ ...goal, yourOwnView: null, actions: [{ text: action.text, kind: action.kind, dueOn: action.dueOn, status: action.status }] }],
       },
     ]);
     expect(await removePerson(db, p.id, added.id)).toBe("Ana Ruiz");

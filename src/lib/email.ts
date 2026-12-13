@@ -162,3 +162,24 @@ export function surveyEmail(opts: {
     : `${orgName} would like your views`;
   return { to, subject, text, html };
 }
+
+/** The private link to a person's own development plan. */
+export function planLinkEmail(opts: { to: string; url: string; orgName: string; name: string }): Email {
+  const { to, url, orgName, name } = opts;
+  const intro = `${orgName} has started a development plan with you in Talentz.`;
+  const what = "On your plan page you can see your goals and actions, give your own view of each goal, mark actions done and add notes. No account or password is needed.";
+  const privacy = "Your plan is not anonymous, unlike surveys. The page explains who can see it before it opens.";
+  const linkNote = "This link is just for you, so please don't forward it. It replaces any earlier link.";
+  const text = ["Hello " + name + ",", "", intro, "", "Open your plan here:", url, "", what, privacy, linkNote].join("\n");
+  const safeUrl = escapeHtml(url);
+  const html = `<!doctype html>
+<html><body style="font-family: system-ui, sans-serif; color: #171717; line-height: 1.5;">
+  <p>Hello ${escapeHtml(name)},</p>
+  <p>${escapeHtml(intro)}</p>
+  <p><a href="${safeUrl}" style="display: inline-block; background: #171717; color: #ffffff; padding: 10px 16px; border-radius: 6px; text-decoration: none;">Open your plan</a></p>
+  <p>Or copy this link into your browser:<br><a href="${safeUrl}">${safeUrl}</a></p>
+  <p>${escapeHtml(what)}</p>
+  <p>${escapeHtml(privacy)} ${escapeHtml(linkNote)}</p>
+</body></html>`;
+  return { to, subject: `Your development plan at ${orgName}`, text, html };
+}

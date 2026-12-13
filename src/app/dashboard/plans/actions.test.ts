@@ -1,13 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as plans from "@/lib/data/dev-plans";
+import * as demo from "@/lib/demo";
+import * as email from "@/lib/email";
 import { DB, expectRedirect, form, ID, mockedFns, OTHER_ID, sessionMock, signIn, signOut } from "@/test/actions";
 import {
   addActionAction,
   addGoalAction,
+  addNoteAction,
   createPlanAction,
   deleteActionAction,
   deleteGoalAction,
   deletePlanAction,
+  sendPlanLinkAction,
   setPlanStatusAction,
   updateActionAction,
   updateGoalAction,
@@ -18,9 +22,14 @@ vi.mock("next/cache", async () => (await import("@/test/actions")).cacheMock);
 vi.mock("next/navigation", async () => (await import("@/test/actions")).navigationMock);
 vi.mock("@/db", async () => (await import("@/test/actions")).dbMock);
 vi.mock("@/lib/auth/session", async () => (await import("@/test/actions")).sessionMock);
+vi.mock("@/lib/demo", () => ({ isDemo: vi.fn(() => false) }));
+vi.mock("@/lib/email", () => ({ sendEmail: vi.fn(), planLinkEmail: vi.fn((o: object) => ({ ...o, subject: "s", text: "t", html: "h" })) }));
 vi.mock("@/lib/data/dev-plans", () => ({
+  NOTE_MAX: 2000,
   addAction: vi.fn(),
   addGoal: vi.fn(),
+  addPractitionerNote: vi.fn(),
+  issuePlanLink: vi.fn(),
   createPlan: vi.fn(),
   deleteAction: vi.fn(),
   deleteGoal: vi.fn(),
@@ -48,6 +57,8 @@ const calls = () => [
   addActionAction(ID, OTHER_ID, {}, actionForm()),
   updateActionAction(ID, OTHER_ID, {}, actionForm()),
   deleteActionAction(ID, OTHER_ID),
+  sendPlanLinkAction(ID, "email"),
+  addNoteAction(ID, {}, form({ text: "Hi" })),
 ];
 
 beforeEach(() => {
@@ -60,6 +71,7 @@ describe("development plan actions", () => {
     signOut();
     for (const call of calls()) await expectRedirect(call, "/sign-in");
     for (const fn of mockedFns(m)) expect(fn).not.toHaveBeenCalled();
+    expect(email.sendEmail).not.toHaveBeenCalled();
   });
 
   it("don't run for managers", async () => {
@@ -118,5 +130,34 @@ describe("development plan actions", () => {
     await expectRedirect(deletePlanAction(ID), "/dashboard/plans?done=plan-deleted");
     m.deletePlan.mockResolvedValue(null);
     expect((await deletePlanAction(ID)).error).toMatch(/no longer exists/);
+  });
+
+  it("email the person a new link, or make one to copy; never email in the demo", async () => {
+    vi.mocked(demo.isDemo).mockReturnValue(false);
+    m.issuePlanLink.mockResolvedValue({ ok: true, token: "t".repeat(43), email: "kim@org-a.test", name: "Kim", orgName: "Org A" });
+    expect(await sendPlanLinkAction(ID, "email")).toEqual({ message: "A new link was emailed to kim@org-a.test. Any earlier link no longer works." });
+    expect(m.issuePlanLink).toHaveBeenCalledWith(DB, "org-a", ID, expect.any(Date), "email");
+    expect(email.sendEmail).toHaveBeenCalledWith(expect.objectContaining({ to: "kim@org-a.test", url: expect.stringMatching(/\/p\/t{43}$/) }));
+    const copied = await sendPlanLinkAction(ID, "copy");
+    expect(copied.url).toMatch(/\/p\/t{43}$/);
+    expect(email.sendEmail).toHaveBeenCalledTimes(1);
+
+    vi.mocked(demo.isDemo).mockReturnValue(true);
+    m.issuePlanLink.mockClear();
+    expect((await sendPlanLinkAction(ID, "email")).error).toMatch(/turned off in the demo/);
+    expect(m.issuePlanLink).not.toHaveBeenCalled();
+    expect((await sendPlanLinkAction(ID, "copy")).url).toBeTruthy();
+    vi.mocked(demo.isDemo).mockReturnValue(false);
+
+    m.issuePlanLink.mockResolvedValue({ ok: false, reason: "closed" });
+    expect((await sendPlanLinkAction(ID, "email")).error).toMatch(/closed/);
+    expect((await sendPlanLinkAction("nope", "email")).error).toMatch(/no longer exists/);
+  });
+
+  it("add a practitioner's check-in note", async () => {
+    m.addPractitionerNote.mockResolvedValue({ ok: true });
+    expect(await addNoteAction(ID, {}, form({ text: " Good progress. " }))).toEqual({ message: "Note added." });
+    expect(m.addPractitionerNote).toHaveBeenCalledWith(DB, "org-a", ID, "Good progress.");
+    expect((await addNoteAction(ID, {}, form({ text: "  " }))).fieldErrors?.text).toBe("Write a note first.");
   });
 });

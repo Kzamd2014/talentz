@@ -645,6 +645,18 @@ export const devPlan = pgTable(
     status: devPlanStatus("status").notNull().default("open"),
     // When it was last closed; the retention cleanup deletes closed plans a set time after this.
     closedAt: timestamp("closed_at", { withTimezone: true }),
+    // The person's private link: only a hash, as for survey links. Cleared when the plan closes.
+    linkTokenHash: text("link_token_hash").unique(),
+    linkSentAt: timestamp("link_sent_at", { withTimezone: true }),
+    // "email" or "copy": a copied link may have been opened by someone else, so the plan page says so.
+    linkKind: text("link_kind"),
+    // How the link was given when the notice was read.
+    noticeAcceptedVia: text("notice_accepted_via"),
+    // When the person read the plan notice and opened their plan (their consent, per plan).
+    noticeAcceptedAt: timestamp("notice_accepted_at", { withTimezone: true }),
+    // Off until the person turns it on, on their own page.
+    sharedWithManager: boolean("shared_with_manager").notNull().default(false),
+    sharingChangedAt: timestamp("sharing_changed_at", { withTimezone: true }),
     createdAt: createdAt(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -663,12 +675,15 @@ export const devGoal = pgTable(
     currentLevel: integer("current_level").notNull(),
     targetLevel: integer("target_level").notNull(),
     why: text("why").notNull().default(""),
+    // The person's own view of where they are now, from their plan page.
+    selfLevel: integer("self_level"),
     position: integer("position").notNull().default(0),
     createdAt: createdAt(),
   },
   (t) => [
     index("dev_goal_plan").on(t.planId),
     check("dev_goal_levels", sql`${t.currentLevel} BETWEEN 1 AND 5 AND ${t.targetLevel} BETWEEN 1 AND 5`),
+    check("dev_goal_self_level", sql`${t.selfLevel} IS NULL OR ${t.selfLevel} BETWEEN 1 AND 5`),
   ],
 );
 
@@ -688,4 +703,21 @@ export const devAction = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index("dev_action_goal").on(t.goalId)],
+);
+
+export const devNoteAuthor = pgEnum("dev_note_author", ["person", "practitioner", "manager"]);
+
+/** A check-in note on a plan, labelled with who wrote it. */
+export const devNote = pgTable(
+  "dev_note",
+  {
+    id: id(),
+    planId: uuid("plan_id")
+      .notNull()
+      .references(() => devPlan.id, { onDelete: "cascade" }),
+    author: devNoteAuthor("author").notNull(),
+    text: text("text").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("dev_note_plan").on(t.planId, t.createdAt)],
 );

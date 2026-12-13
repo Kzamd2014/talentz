@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { signInEmail, surveyEmail } from "./email";
+import { planLinkEmail, signInEmail, surveyEmail } from "./email";
 
 describe("signInEmail", () => {
   const url = "http://localhost:3000/api/auth/magic-link/verify?token=abc&callbackURL=%2Fdashboard";
@@ -44,5 +44,16 @@ describe("surveyEmail", () => {
     expect(email.subject).toMatch(/^Reminder:/);
     expect(email.text).toContain("replaces any earlier link");
     expect(email.text).not.toContain("closes on");
+  });
+});
+
+describe("planLinkEmail", () => {
+  it("contains the link, says the plan is not anonymous, and escapes HTML", () => {
+    const mail = planLinkEmail({ to: "kim@a.test", url: "https://t.example/p/abc?x=1&y=2", orgName: "A <Co>", name: "Kim" });
+    expect(mail.subject).toBe("Your development plan at A <Co>");
+    expect(mail.text).toContain("https://t.example/p/abc?x=1&y=2");
+    expect(mail.text).toMatch(/not anonymous/);
+    expect(mail.html).toContain("A &lt;Co&gt;");
+    expect(mail.html).toContain("x=1&amp;y=2");
   });
 });
