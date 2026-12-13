@@ -60,7 +60,7 @@ describe("colleague actions", () => {
   });
 
   it("refuse members: only owners invite, remove or promote", async () => {
-    sessionMock.requirePractitioner.mockResolvedValue({ ...PRACTITIONER, role: "member" });
+    sessionMock.requirePractitioner.mockResolvedValue({ ...PRACTITIONER, role: "practitioner" });
     for (const call of calls()) expect(await call).toEqual({ error: "Only an owner of your organization can do this." });
     for (const fn of dataFns()) expect(fn).not.toHaveBeenCalled();
     expect(activity.recordActivity).not.toHaveBeenCalled();
@@ -73,15 +73,25 @@ describe("colleague actions", () => {
   });
 
   it("invite a colleague to the owner's organization and email the link", async () => {
-    m.invite.mockResolvedValue({ ok: true, token: "tok", email: "sam@org-a.test", orgName: "Org A" });
+    m.invite.mockResolvedValue({ ok: true, token: "tok", email: "sam@org-a.test", orgName: "Org A", role: "practitioner" });
     const result = await inviteColleagueAction({}, form({ email: "Sam@Org-A.test", orgId: "org-b" }));
-    expect(m.invite).toHaveBeenCalledWith(DB, "org-a", "user-a", "Sam@Org-A.test");
+    expect(m.invite).toHaveBeenCalledWith(DB, "org-a", "user-a", "Sam@Org-A.test", "practitioner");
     expect(m.send).toHaveBeenCalledWith(
       expect.objectContaining({ to: "sam@org-a.test", subject: "Join Org A on Talentz", text: expect.stringContaining("https://talentz.test/join/tok") }),
     );
     expect(result).toMatchObject({ ok: true, message: expect.stringContaining("sam@org-a.test") });
     expect(JSON.stringify(result)).not.toContain("tok");
     expect(activity.recordActivity).toHaveBeenCalledWith(DB, expect.objectContaining({ orgId: "org-a" }), "colleague_invited", { colleagueEmail: "sam@org-a.test" });
+  });
+
+  it("invite a manager, with an email that says what a manager sees", async () => {
+    m.invite.mockResolvedValue({ ok: true, token: "tok", email: "max@org-a.test", orgName: "Org A", role: "manager" });
+    const result = await inviteColleagueAction({}, form({ email: "max@org-a.test", role: "manager" }));
+    expect(m.invite).toHaveBeenCalledWith(DB, "org-a", "user-a", "max@org-a.test", "manager");
+    expect(m.send).toHaveBeenCalledWith(expect.objectContaining({ text: expect.stringContaining("as a manager, to see results for your own teams") }));
+    expect(result.ok).toBe(true);
+    m.invite.mockResolvedValue({ ok: false, reason: "invalid-role" });
+    expect((await inviteColleagueAction({}, form({ email: "max@org-a.test", role: "owner" }))).error).toMatch(/practitioner or manager/);
   });
 
   it("say plainly when someone already belongs to another organization", async () => {
@@ -93,7 +103,7 @@ describe("colleague actions", () => {
 
   it("report an email that couldn't be sent", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
-    m.invite.mockResolvedValue({ ok: true, token: "tok", email: "sam@org-a.test", orgName: "Org A" });
+    m.invite.mockResolvedValue({ ok: true, token: "tok", email: "sam@org-a.test", orgName: "Org A", role: "practitioner" });
     m.send.mockRejectedValue(new Error("smtp down"));
     expect((await inviteColleagueAction({}, form({ email: "sam@org-a.test" }))).error).toMatch(/couldn't be sent/);
   });
@@ -119,6 +129,8 @@ describe("colleague actions", () => {
     expect((await removeColleagueAction("user-a")).error).toMatch(/can't remove yourself/);
     m.remove.mockResolvedValue("last-owner");
     expect((await removeColleagueAction("user-b")).error).toMatch(/at least one owner/);
+    m.makeOwner.mockResolvedValue("manager");
+    expect((await makeOwnerAction("user-b")).error).toMatch(/Managers can't be made owners/);
     expect((await cancelColleagueInviteAction("x")).error).toMatch(/already used or withdrawn/);
   });
 });

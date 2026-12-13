@@ -42,7 +42,7 @@ describe("AI settings action", () => {
   });
 
   it("refuses members: only owners change AI settings", async () => {
-    sessionMock.requirePractitioner.mockResolvedValue({ ...PRACTITIONER, role: "member" });
+    sessionMock.requirePractitioner.mockResolvedValue({ ...PRACTITIONER, role: "practitioner" });
     expect(await saveAiSettingsAction({}, form(fields))).toEqual({ error: "Only an owner of your organization can do this." });
     expect(save).not.toHaveBeenCalled();
   });

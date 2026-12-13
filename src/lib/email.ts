@@ -57,12 +57,23 @@ export function signInEmail(to: string, url: string, minutesValid: number): Emai
 }
 
 /** The email a colleague receives when an owner invites them. */
-export function colleagueInviteEmail(opts: { to: string; url: string; orgName: string; inviterEmail: string; days: number }): Email {
-  const { to, url, orgName, inviterEmail, days } = opts;
+export function colleagueInviteEmail(opts: {
+  to: string;
+  url: string;
+  orgName: string;
+  inviterEmail: string;
+  days: number;
+  role?: "practitioner" | "manager";
+}): Email {
+  const { to, url, orgName, inviterEmail, days, role = "practitioner" } = opts;
+  const why =
+    role === "manager"
+      ? "as a manager, to see results for your own teams"
+      : "to share its assessments and reports";
   const text = [
     "Hello,",
     "",
-    `${inviterEmail} invited you to join ${orgName} on Talentz, to share its assessments and reports.`,
+    `${inviterEmail} invited you to join ${orgName} on Talentz, ${why}.`,
     "",
     "Use this link to join:",
     url,
@@ -75,7 +86,7 @@ export function colleagueInviteEmail(opts: { to: string; url: string; orgName: s
   const html = `<!doctype html>
 <html><body style="font-family: system-ui, sans-serif; color: #171717; line-height: 1.5;">
   <p>Hello,</p>
-  <p>${escapeHtml(inviterEmail)} invited you to join <strong>${escapeHtml(orgName)}</strong> on Talentz, to share its assessments and reports.</p>
+  <p>${escapeHtml(inviterEmail)} invited you to join <strong>${escapeHtml(orgName)}</strong> on Talentz, ${escapeHtml(why)}.</p>
   <p><a href="${safeUrl}" style="display: inline-block; background: #171717; color: #ffffff; padding: 10px 16px; border-radius: 6px; text-decoration: none;">Join ${escapeHtml(orgName)}</a></p>
   <p>Or copy this link into your browser:<br><a href="${safeUrl}">${safeUrl}</a></p>
   <p>The link works once and expires in ${days} days. If you weren't expecting this, you can ignore this email.</p>

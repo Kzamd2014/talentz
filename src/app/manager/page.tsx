@@ -1,0 +1,45 @@
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import { PageSkeleton } from "@/components/page-skeleton";
+import { requireManager } from "@/lib/auth/session";
+
+export const metadata: Metadata = { title: "Your teams · Talentz" };
+
+/** Manager home. Team results, readiness and shared plans arrive in later V3 tasks. */
+export default function ManagerHomePage() {
+  return (
+    <div className="space-y-6">
+      <h1 className="text-3xl font-semibold">Your teams</h1>
+      <Suspense fallback={<PageSkeleton />}>
+        <ManagerHome />
+      </Suspense>
+    </div>
+  );
+}
+
+async function ManagerHome() {
+  const manager = await requireManager();
+  return (
+    <div className="max-w-2xl space-y-6">
+      <section aria-labelledby="no-teams-heading" className="space-y-2 rounded-xl border bg-card p-6 shadow-sm" data-testid="manager-no-teams">
+        <h2 id="no-teams-heading" className="text-xl font-semibold">
+          No teams yet
+        </h2>
+        <p className="text-sm">
+          {manager.orgName} hasn&apos;t added you to a team yet. Once it does, your team&apos;s survey results will
+          appear here.
+        </p>
+      </section>
+      <section aria-labelledby="privacy-heading" className="space-y-2">
+        <h2 id="privacy-heading" className="text-lg font-semibold">
+          What you can see here
+        </h2>
+        <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+          <li>Results only for your own teams, and only once at least 5 people on a team have answered.</li>
+          <li>The main themes in comments, never the comments themselves.</li>
+          <li>Never who was asked to answer or who did.</li>
+        </ul>
+      </section>
+    </div>
+  );
+}

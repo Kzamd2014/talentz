@@ -17,13 +17,14 @@ import { colleagueInviteEmail, sendEmail } from "@/lib/email";
 import { isUuid } from "@/lib/ids";
 import { colleagueInviteUrl } from "@/lib/invites/token";
 
-export type ColleagueState = { ok?: boolean; error?: string; message?: string; email?: string };
+export type ColleagueState = { ok?: boolean; error?: string; message?: string; email?: string; role?: string };
 
 const DEMO_OFF = "Inviting colleagues is turned off in the demo.";
 
 const INVITE_ERRORS = {
   "not-owner": ONLY_OWNERS,
   "invalid-email": "Enter a valid email address.",
+  "invalid-role": "Choose practitioner or manager.",
   "already-member": "That person is already in your organization.",
   "other-org":
     "That person already uses Talentz with another organization. Each person can belong to one organization, so they would need to leave it first.",
@@ -35,8 +36,9 @@ export async function inviteColleagueAction(_prev: ColleagueState, form: FormDat
   if (isDemo()) return { error: DEMO_OFF };
   if (practitioner.role !== "owner") return { error: ONLY_OWNERS };
   const typed = String(form.get("email") ?? "");
-  const result = await inviteColleague(getDb(), practitioner.orgId, practitioner.userId, typed);
-  if (!result.ok) return { error: INVITE_ERRORS[result.reason], email: typed };
+  const role = String(form.get("role") ?? "practitioner");
+  const result = await inviteColleague(getDb(), practitioner.orgId, practitioner.userId, typed, role);
+  if (!result.ok) return { error: INVITE_ERRORS[result.reason], email: typed, role };
   try {
     await sendEmail(
       colleagueInviteEmail({
@@ -45,6 +47,7 @@ export async function inviteColleagueAction(_prev: ColleagueState, form: FormDat
         orgName: result.orgName,
         inviterEmail: practitioner.email,
         days: COLLEAGUE_INVITE_DAYS,
+        role: result.role,
       }),
     );
   } catch (error) {
@@ -54,7 +57,8 @@ export async function inviteColleagueAction(_prev: ColleagueState, form: FormDat
   }
   await recordActivity(getDb(), practitioner, "colleague_invited", { colleagueEmail: result.email });
   revalidatePath("/dashboard/settings");
-  return { ok: true, message: `Invite sent to ${result.email}. The link works for ${COLLEAGUE_INVITE_DAYS} days.` };
+  const as = result.role === "manager" ? " as a manager" : "";
+  return { ok: true, message: `Invite sent to ${result.email}${as}. The link works for ${COLLEAGUE_INVITE_DAYS} days.` };
 }
 
 const CHANGE_ERRORS: Record<Exclude<MemberChange, "ok">, string> = {
@@ -62,6 +66,7 @@ const CHANGE_ERRORS: Record<Exclude<MemberChange, "ok">, string> = {
   "not-found": "That person isn't in your organization any more. Reload the page.",
   self: "You can't remove yourself. Ask another owner to do it.",
   "last-owner": "Your organization needs at least one owner. Make someone else an owner first.",
+  manager: "Managers can't be made owners. To give them the full dashboard, remove them and invite them again as a practitioner.",
 };
 
 async function change(
@@ -84,7 +89,7 @@ export async function removeColleagueAction(targetId: string): Promise<Colleague
   return change((orgId, userId) => removeColleague(getDb(), orgId, userId, targetId), targetId, "colleague_removed");
 }
 
-/** Make a member an owner. Owners only. */
+/** Make a practitioner an owner. Owners only. */
 export async function makeOwnerAction(targetId: string): Promise<ColleagueState> {
   return change((orgId, userId) => makeOwner(getDb(), orgId, userId, targetId), targetId, "colleague_made_owner");
 }

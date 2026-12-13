@@ -39,8 +39,8 @@ describe.skipIf(!hasDb)("colleagues (database)", () => {
     orgIds.push(orgId);
     return { owner, orgId };
   }
-  async function join(orgId: string, owner: string, name: string) {
-    const invite = await inviteColleague(db, orgId, owner, mail(name));
+  async function join(orgId: string, owner: string, name: string, role: "practitioner" | "manager" = "practitioner") {
+    const invite = await inviteColleague(db, orgId, owner, mail(name), role);
     if (!invite.ok) throw new Error(invite.reason);
     const accepted = await acceptColleagueInvite(db, invite.token);
     if (!accepted.ok) throw new Error(accepted.reason);
@@ -62,7 +62,7 @@ describe.skipIf(!hasDb)("colleagues (database)", () => {
     expect((await listColleagues(db, orgId)).members).toEqual([{ id: owner, email: mail("a"), role: "owner" }]);
   });
 
-  it("invites by email with a hashed, single-use, expiring link, and the colleague joins as a member", async () => {
+  it("invites by email with a hashed, single-use, expiring link, and the colleague joins as a practitioner", async () => {
     const { owner, orgId } = await newOrg("b");
     const invite = await inviteColleague(db, orgId, owner, `  ${mail("c").toUpperCase()} `);
     if (!invite.ok) throw new Error(invite.reason);
@@ -72,15 +72,15 @@ describe.skipIf(!hasDb)("colleagues (database)", () => {
     expect(JSON.stringify(stored)).not.toContain(invite.token);
     expect((await listColleagues(db, orgId)).invites).toEqual([expect.objectContaining({ email: mail("c") })]);
 
-    expect(await lookUpColleagueInvite(db, invite.token)).toEqual({ state: "ok", email: mail("c"), orgName: "Org b" });
-    expect(await acceptColleagueInvite(db, invite.token)).toEqual({ ok: true, email: mail("c"), orgId, userId: expect.any(String) });
+    expect(await lookUpColleagueInvite(db, invite.token)).toEqual({ state: "ok", email: mail("c"), orgName: "Org b", role: "practitioner" });
+    expect(await acceptColleagueInvite(db, invite.token)).toEqual({ ok: true, email: mail("c"), orgId, userId: expect.any(String), role: "practitioner" });
     expect(await acceptColleagueInvite(db, invite.token)).toEqual({ ok: false, reason: "used" });
     expect(await lookUpColleagueInvite(db, invite.token)).toEqual({ state: "used" });
 
     const { members, invites } = await listColleagues(db, orgId);
     expect(members.map((m) => [m.email, m.role])).toEqual([
       [mail("b"), "owner"],
-      [mail("c"), "member"],
+      [mail("c"), "practitioner"],
     ]);
     expect(invites).toEqual([]);
     userIds.push(members[1].id);
@@ -156,6 +156,29 @@ describe.skipIf(!hasDb)("colleagues (database)", () => {
     expect(await removeColleague(db, orgId, second, owner)).toBe("ok");
     expect(await removeColleague(db, orgId, second, second)).toBe("self");
     expect((await listColleagues(db, orgId)).members).toEqual([expect.objectContaining({ id: second, role: "owner" })]);
+  });
+
+  it("invites a manager, who joins as a manager and can't be made an owner or invite anyone", async () => {
+    const { owner, orgId } = await newOrg(`m1-${run}`);
+    expect(await inviteColleague(db, orgId, owner, mail(`m0-${run}`), "owner")).toEqual({ ok: false, reason: "invalid-role" });
+    expect(await inviteColleague(db, orgId, owner, mail(`m0-${run}`), "admin")).toEqual({ ok: false, reason: "invalid-role" });
+
+    const invite = await inviteColleague(db, orgId, owner, mail(`m2-${run}`), "manager");
+    if (!invite.ok) throw new Error(invite.reason);
+    expect((await listColleagues(db, orgId)).invites).toEqual([expect.objectContaining({ email: mail(`m2-${run}`), role: "manager" })]);
+    expect(await lookUpColleagueInvite(db, invite.token)).toMatchObject({ state: "ok", role: "manager" });
+    const accepted = await acceptColleagueInvite(db, invite.token);
+    if (!accepted.ok) throw new Error(accepted.reason);
+    userIds.push(accepted.userId);
+    expect(accepted.role).toBe("manager");
+    const [row] = await db.select().from(user).where(eq(user.id, accepted.userId));
+    expect(row.organizationRole).toBe("manager");
+
+    expect(await makeOwner(db, orgId, owner, accepted.userId)).toBe("manager");
+    expect(await inviteColleague(db, orgId, accepted.userId, mail(`m3-${run}`))).toEqual({ ok: false, reason: "not-owner" });
+    expect(await removeColleague(db, orgId, accepted.userId, owner)).toBe("not-owner");
+    // Owners can still remove a manager.
+    expect(await removeColleague(db, orgId, owner, accepted.userId)).toBe("ok");
   });
 
   it("keeps an owner when two owners remove each other at the same moment", async () => {

@@ -28,12 +28,14 @@ export async function acceptInviteAction(token: string): Promise<JoinState> {
   if (!result.ok) return { error: REFUSED[result.reason] };
   await recordActivity(getDb(), { orgId: result.orgId, userId: result.userId, email: result.email }, "colleague_joined");
 
+  // Managers have their own home; everyone else lands on the dashboard.
+  const home = result.role === "manager" ? "/manager" : "/dashboard";
   const signedIn = await getSignedInUser();
-  if (signedIn?.email === result.email) redirect("/dashboard");
+  if (signedIn?.email === result.email) redirect(home);
 
   try {
     await getAuth().api.signInMagicLink({
-      body: { email: result.email, callbackURL: "/dashboard", errorCallbackURL: "/sign-in/link-expired" },
+      body: { email: result.email, callbackURL: home, errorCallbackURL: "/sign-in/link-expired" },
       headers: await headers(),
     });
   } catch (error) {

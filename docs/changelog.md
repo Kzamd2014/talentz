@@ -4,6 +4,13 @@ All notable changes to Talentz. Updated on every merge.
 
 ## Unreleased
 
+### Added
+- Manager accounts (V3 task 1, issue #69): when inviting a colleague from Settings, an owner now chooses Practitioner (the default) or Manager. A manager joins from the emailed link, signs in with an email link and lands on their own page, "Your teams". For now it says no teams are set up yet and lists what a manager will see: results only for their own teams once 5 or more people have answered, comment themes but never the comments, and never who was asked or who answered. Managers can't open the dashboard or do anything in it, and can't be made owners. Settings shows each person's and each pending invite's role. Still off in the demo.
+- A test that checks every dashboard and manager page, action and route checks the person's role before doing anything else.
+
+### Changed
+- The "member" role is now called "practitioner". Existing members keep exactly the same access; the database update renames the role in place.
+
 ### Documentation
 - V3 build plan: docs/v3-plan.md (development plans, manager view, privacy groundwork). Spec milestones updated.
 

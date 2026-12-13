@@ -12,7 +12,15 @@ export type Practitioner = {
   orgId: string;
   orgName: string;
   /** Owners manage colleagues and AI settings. */
-  role: "owner" | "member";
+  role: "owner" | "practitioner";
+};
+
+/** A signed-in manager: sees only their own teams, never the dashboard. */
+export type Manager = {
+  userId: string;
+  email: string;
+  orgId: string;
+  orgName: string;
 };
 
 export const ONLY_OWNERS = "Only an owner of your organization can do this.";
@@ -41,17 +49,32 @@ export async function getSignedInUser() {
 
 /**
  * Use at the top of every dashboard page and server action. Sends signed-out
- * visitors to sign-in and new practitioners to organization setup.
+ * visitors to sign-in, new practitioners to organization setup and managers
+ * to the manager view, so a manager can't open a dashboard page or run a
+ * dashboard action. A missing role (older accounts) counts as practitioner.
  */
 export async function requirePractitioner(): Promise<Practitioner> {
   const signedIn = await getSignedInUser();
   if (!signedIn) redirect("/sign-in");
   if (!signedIn.orgId || !signedIn.orgName) redirect("/welcome");
+  if (signedIn.role === "manager") redirect("/manager");
   return {
     userId: signedIn.id,
     email: signedIn.email,
     orgId: signedIn.orgId,
     orgName: signedIn.orgName,
-    role: signedIn.role === "owner" ? "owner" : "member",
+    role: signedIn.role === "owner" ? "owner" : "practitioner",
   };
+}
+
+/**
+ * Use at the top of every manager page and server action. Only managers pass;
+ * owners and practitioners are sent to the dashboard.
+ */
+export async function requireManager(): Promise<Manager> {
+  const signedIn = await getSignedInUser();
+  if (!signedIn) redirect("/sign-in");
+  if (!signedIn.orgId || !signedIn.orgName) redirect("/welcome");
+  if (signedIn.role !== "manager") redirect("/dashboard");
+  return { userId: signedIn.id, email: signedIn.email, orgId: signedIn.orgId, orgName: signedIn.orgName };
 }
