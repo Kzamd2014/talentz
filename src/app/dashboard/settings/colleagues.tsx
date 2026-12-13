@@ -13,6 +13,7 @@ import {
 } from "./colleague-actions";
 
 export const COLLEAGUES_HEADING_ID = "colleagues-heading";
+const ROLE_ERROR = "Choose practitioner or manager.";
 
 const Announce = createContext<(message: string) => void>(() => {});
 
@@ -47,7 +48,7 @@ export function InviteColleagueForm() {
     <form ref={formRef} action={formAction} className="space-y-3" noValidate>
       <div className="space-y-2">
         <Label htmlFor="colleague-email">Colleague&apos;s work email</Label>
-        <div className="flex flex-wrap gap-2">
+        <div>
           <Input
             id="colleague-email"
             name="email"
@@ -56,18 +57,59 @@ export function InviteColleagueForm() {
             className="max-w-sm"
             defaultValue={state.ok ? "" : state.email}
             aria-describedby="colleague-email-hint colleague-email-status"
-            aria-invalid={state.error ? true : undefined}
+            aria-invalid={state.error && state.error !== ROLE_ERROR ? true : undefined}
             required
           />
-          <Button type="submit" disabled={pending}>
-            {pending ? "Sending…" : "Send invite"}
-          </Button>
         </div>
       </div>
+      <fieldset className="space-y-2">
+        <legend className="text-sm font-medium">What they can do</legend>
+        <RoleChoice
+          value="practitioner"
+          label="Practitioner"
+          hint="Works on assessments, reports, change projects and plans, like you."
+          defaultChecked={state.role !== "manager"}
+        />
+        <RoleChoice
+          value="manager"
+          label="Manager"
+          hint="Sees only their own teams' results, once 5 or more people have answered. Never individual comments or who answered."
+          defaultChecked={state.role === "manager"}
+        />
+      </fieldset>
+      <Button type="submit" disabled={pending}>
+        {pending ? "Sending…" : "Send invite"}
+      </Button>
       <p id="colleague-email-status" role="status" className="text-sm" data-testid="colleague-status">
         {state.error ? <span className="text-destructive">{state.error}</span> : state.message}
       </p>
     </form>
+  );
+}
+
+function RoleChoice({ value, label, hint, defaultChecked }: { value: string; label: string; hint: string; defaultChecked: boolean }) {
+  const id = `colleague-role-${value}`;
+  return (
+    <label htmlFor={id} className="flex cursor-pointer items-start gap-2 rounded-md p-1">
+      <input
+        type="radio"
+        id={id}
+        name="role"
+        value={value}
+        defaultChecked={defaultChecked}
+        aria-labelledby={`${id}-label`}
+        aria-describedby={`${id}-hint`}
+        className="mt-1 size-4 shrink-0 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      />
+      <span>
+        <span id={`${id}-label`} className="text-sm font-medium">
+          {label}
+        </span>
+        <span id={`${id}-hint`} className="block text-sm text-muted-foreground">
+          {hint}
+        </span>
+      </span>
+    </label>
   );
 }
 

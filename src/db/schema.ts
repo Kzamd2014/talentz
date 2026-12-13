@@ -44,8 +44,12 @@ export const assessmentStatus = pgEnum("assessment_status", [
 ]);
 export const itemType = pgEnum("item_type", ["rating", "comment"]);
 export const planSource = pgEnum("plan_source", ["template", "ai"]);
-/** Owners manage colleagues and AI settings; members do everything else. */
-export const memberRole = pgEnum("member_role", ["owner", "member"]);
+/**
+ * Owners manage colleagues and AI settings; practitioners do everything else
+ * in the dashboard. Managers sign in to a separate, read-only manager view of
+ * their own teams and never reach the dashboard (V3).
+ */
+export const memberRole = pgEnum("member_role", ["owner", "practitioner", "manager"]);
 
 export const organization = pgTable("organization", {
   id: id(),
@@ -155,7 +159,7 @@ export const colleagueInvite = pgTable("colleague_invite", {
     .references(() => organization.id, { onDelete: "cascade" }),
   email: text("email").notNull(),
   tokenHash: text("token_hash").notNull().unique(),
-  role: memberRole("role").notNull().default("member"),
+  role: memberRole("role").notNull().default("practitioner"),
   invitedBy: text("invited_by").references(() => user.id, { onDelete: "set null" }),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   accepted: boolean("accepted").notNull().default(false),

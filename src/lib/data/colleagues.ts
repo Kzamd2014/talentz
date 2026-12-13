@@ -1,6 +1,7 @@
 /**
  * Colleagues sharing an organization. Owners invite, remove and promote;
- * members can do everything else. Every change re-checks, inside the same
+ * practitioners can do everything else in the dashboard; managers only see
+ * the manager view of their own teams. Every change re-checks, inside the same
  * transaction, that the person asking is an owner of that organization, so
  * the rule holds on the server whatever the browser sends.
  *
@@ -23,8 +24,17 @@ export const cleanEmail = (raw: unknown) => {
   return EMAIL_PATTERN.test(email) && email.length <= 254 ? email : null;
 };
 
-export type Colleague = { id: string; email: string; role: "owner" | "member" };
-export type PendingInvite = { id: string; email: string; expiresAt: Date };
+export type Role = "owner" | "practitioner" | "manager";
+/** The roles an owner can invite someone into. Owners are made, not invited. */
+export type InvitableRole = Exclude<Role, "owner">;
+export const INVITABLE_ROLES: readonly InvitableRole[] = ["practitioner", "manager"];
+export const isInvitableRole = (raw: unknown): raw is InvitableRole => INVITABLE_ROLES.includes(raw as InvitableRole);
+
+export type Colleague = { id: string; email: string; role: Role };
+export type PendingInvite = { id: string; email: string; role: InvitableRole; expiresAt: Date };
+
+/** Older accounts can have no role; they count as practitioners. */
+const roleOf = (raw: string | null): Role => (raw === "owner" || raw === "manager" ? raw : "practitioner");
 
 /** Everyone in the organization, owners first, and invites still waiting. */
 export async function listColleagues(db: Db, orgId: string): Promise<{ members: Colleague[]; invites: PendingInvite[] }> {
@@ -34,7 +44,7 @@ export async function listColleagues(db: Db, orgId: string): Promise<{ members: 
     .where(eq(user.organizationId, orgId))
     .orderBy(asc(user.organizationRole), asc(user.email));
   const invites = await db
-    .select({ id: colleagueInvite.id, email: colleagueInvite.email, expiresAt: colleagueInvite.expiresAt })
+    .select({ id: colleagueInvite.id, email: colleagueInvite.email, role: colleagueInvite.role, expiresAt: colleagueInvite.expiresAt })
     .from(colleagueInvite)
     .where(
       and(
@@ -44,7 +54,10 @@ export async function listColleagues(db: Db, orgId: string): Promise<{ members: 
       ),
     )
     .orderBy(asc(colleagueInvite.email));
-  return { members: rows.map((r) => ({ ...r, role: r.role === "owner" ? "owner" : "member" })), invites };
+  return {
+    members: rows.map((r) => ({ ...r, role: roleOf(r.role) })),
+    invites: invites.map((i) => ({ ...i, role: i.role === "manager" ? "manager" : "practitioner" })),
+  };
 }
 
 /**
@@ -62,16 +75,25 @@ async function isOwner(tx: Tx, orgId: string, userId: string) {
 }
 
 export type InviteResult =
-  | { ok: true; token: string; email: string; orgName: string }
-  | { ok: false; reason: "not-owner" | "invalid-email" | "already-member" | "other-org" };
+  | { ok: true; token: string; email: string; orgName: string; role: InvitableRole }
+  | { ok: false; reason: "not-owner" | "invalid-email" | "invalid-role" | "already-member" | "other-org" };
 
 /**
- * Invite a colleague. Returns the link's token once, for emailing; only its
- * hash is kept. Inviting the same address again replaces the earlier link.
+ * Invite a colleague as a practitioner or a manager. Returns the link's token
+ * once, for emailing; only its hash is kept. Inviting the same address again
+ * replaces the earlier link (and its role).
  */
-export async function inviteColleague(db: Db, orgId: string, ownerId: string, rawEmail: unknown): Promise<InviteResult> {
+export async function inviteColleague(
+  db: Db,
+  orgId: string,
+  ownerId: string,
+  rawEmail: unknown,
+  rawRole: unknown = "practitioner",
+): Promise<InviteResult> {
   const email = cleanEmail(rawEmail);
   if (!email) return { ok: false, reason: "invalid-email" };
+  if (!isInvitableRole(rawRole)) return { ok: false, reason: "invalid-role" };
+  const role = rawRole;
   return db.transaction(async (tx) => {
     if (!(await isOwner(tx, orgId, ownerId))) return { ok: false, reason: "not-owner" } as const;
     const [existing] = await tx.select({ orgId: user.organizationId }).from(user).where(eq(user.email, email));
@@ -86,12 +108,12 @@ export async function inviteColleague(db: Db, orgId: string, ownerId: string, ra
       organizationId: orgId,
       email,
       tokenHash: hashToken(token),
-      role: "member",
+      role,
       invitedBy: ownerId,
       expiresAt: new Date(Date.now() + COLLEAGUE_INVITE_DAYS * 86_400_000),
     });
     const [org] = await tx.select({ name: organization.name }).from(organization).where(eq(organization.id, orgId));
-    return { ok: true, token, email, orgName: org.name } as const;
+    return { ok: true, token, email, orgName: org.name, role } as const;
   });
 }
 
@@ -110,7 +132,7 @@ export async function cancelColleagueInvite(db: Db, orgId: string, ownerId: stri
 }
 
 export type InviteLookup =
-  | { state: "ok"; email: string; orgName: string }
+  | { state: "ok"; email: string; orgName: string; role: InvitableRole }
   | { state: "invalid" }
   | { state: "expired" }
   | { state: "used" }
@@ -126,6 +148,7 @@ export async function lookUpColleagueInvite(db: Db, token: string): Promise<Invi
       orgName: organization.name,
       expiresAt: colleagueInvite.expiresAt,
       accepted: colleagueInvite.accepted,
+      role: colleagueInvite.role,
     })
     .from(colleagueInvite)
     .innerJoin(organization, eq(organization.id, colleagueInvite.organizationId))
@@ -135,15 +158,15 @@ export async function lookUpColleagueInvite(db: Db, token: string): Promise<Invi
   if (row.expiresAt <= new Date()) return { state: "expired" };
   const [existing] = await db.select({ orgId: user.organizationId }).from(user).where(eq(user.email, row.email));
   if (existing?.orgId && existing.orgId !== row.orgId) return { state: "other-org", email: row.email, orgName: row.orgName };
-  return { state: "ok", email: row.email, orgName: row.orgName };
+  return { state: "ok", email: row.email, orgName: row.orgName, role: row.role === "manager" ? "manager" : "practitioner" };
 }
 
 export type AcceptResult =
-  | { ok: true; email: string; orgId: string; userId: string }
+  | { ok: true; email: string; orgId: string; userId: string; role: InvitableRole }
   | { ok: false; reason: "invalid" | "expired" | "used" | "other-org" };
 
 /**
- * Accept an invite: the invited address joins the organization as a member
+ * Accept an invite: the invited address joins the organization in the invited role
  * (an account is made for it if it has none). Only that address can then
  * sign in, so a forwarded link gives nobody else access.
  */
@@ -182,11 +205,12 @@ export async function acceptColleagueInvite(db: Db, token: string): Promise<Acce
         .where(eq(user.id, existing.id));
     }
     await tx.update(colleagueInvite).set({ accepted: true }).where(eq(colleagueInvite.id, invite.id));
-    return { ok: true, email: invite.email, orgId: invite.organizationId, userId } as const;
+    const role: InvitableRole = invite.role === "manager" ? "manager" : "practitioner";
+    return { ok: true, email: invite.email, orgId: invite.organizationId, userId, role } as const;
   });
 }
 
-export type MemberChange = "ok" | "not-owner" | "not-found" | "self" | "last-owner";
+export type MemberChange = "ok" | "not-owner" | "not-found" | "self" | "last-owner" | "manager";
 
 /**
  * Remove a colleague from the organization. They are signed out everywhere,
@@ -219,10 +243,18 @@ export async function removeColleague(db: Db, orgId: string, ownerId: string, ta
   });
 }
 
-/** Make a member an owner too. */
+/**
+ * Make a practitioner an owner too. Managers can't become owners directly:
+ * owners see everything, which a manager by design does not.
+ */
 export async function makeOwner(db: Db, orgId: string, ownerId: string, targetId: string): Promise<MemberChange> {
   return db.transaction(async (tx) => {
     if (!(await isOwner(tx, orgId, ownerId))) return "not-owner";
+    const [target] = await tx
+      .select({ role: user.organizationRole })
+      .from(user)
+      .where(and(eq(user.id, targetId), eq(user.organizationId, orgId)));
+    if (target?.role === "manager") return "manager";
     const updated = await tx
       .update(user)
       .set({ organizationRole: "owner", updatedAt: new Date() })

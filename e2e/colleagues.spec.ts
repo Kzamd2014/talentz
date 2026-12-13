@@ -77,6 +77,53 @@ test("an owner invites a colleague, who joins, shares the assessments, and loses
   await theirs.close();
 });
 
+test("an owner invites a manager, who lands on the manager view and can't open the dashboard", async ({ page, browser }) => {
+  const owner = uniqueEmail("owner");
+  const manager = uniqueEmail("manager");
+  await signUp(page, owner, "Managed Co");
+
+  await page.goto("/dashboard/settings");
+  // Keyboard order: email, then the role choice, then the button.
+  await page.getByLabel("Colleague's work email").fill(manager);
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("radio", { name: "Practitioner" })).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(page.getByRole("radio", { name: "Manager" })).toBeChecked();
+  await page.getByRole("button", { name: "Send invite" }).click();
+  await expect(page.getByTestId("colleague-status")).toContainText(`Invite sent to ${manager} as a manager`);
+  await expect(page.getByTestId("colleague-invites")).toContainText("Manager");
+
+  const theirs = await browser.newContext();
+  const them = await theirs.newPage();
+  await them.goto(await getLinkFromEmail(manager, JOIN_LINK));
+  await expect(them.getByText("You've been invited as a manager")).toBeVisible();
+  await them.getByRole("button", { name: "Join Managed Co" }).click();
+  await expect(them.getByRole("heading", { name: "Check your email" })).toBeVisible();
+  await them.goto(await getSignInLink(manager));
+  await expect(them).toHaveURL(/\/manager$/);
+  await expect(them.getByRole("heading", { name: "Your teams" })).toBeVisible();
+  await expect(them.getByTestId("manager-no-teams")).toBeVisible();
+  await expectAccessible(them);
+
+  // Every dashboard page sends a manager back to their own view.
+  for (const path of ["/dashboard", "/dashboard/settings", "/dashboard/assessments/new", "/dashboard/changes/new"]) {
+    await them.goto(path);
+    await expect(them).toHaveURL(/\/manager$/);
+  }
+
+  // The owner sees them as a manager, who can be removed but not made an owner.
+  await page.reload();
+  const row = page.getByTestId("colleague-list").getByRole("listitem").filter({ hasText: manager });
+  await expect(row).toContainText("Manager");
+  await expect(page.getByRole("button", { name: `Make owner ${manager}` })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: `Remove ${manager}` })).toBeVisible();
+
+  // And an owner going to the manager view is sent to the dashboard.
+  await page.goto("/manager");
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await theirs.close();
+});
+
 test("a used or made-up invite link says so plainly", async ({ page }) => {
   await page.goto(`/join/${"a".repeat(43)}`);
   await expect(page.getByRole("heading", { name: "This invite link doesn't work" })).toBeVisible();

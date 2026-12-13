@@ -70,6 +70,8 @@ async function AiSettings() {
   );
 }
 
+const ROLE_LABEL = { owner: "Owner", practitioner: "Practitioner", manager: "Manager" } as const;
+
 const dateText = (d: Date) =>
   d.toLocaleDateString("en", { dateStyle: "medium", timeZone: "UTC" });
 
@@ -95,8 +97,10 @@ async function Colleagues() {
             Colleagues
           </h2>
           <p className="text-sm text-muted-foreground">
-            Everyone here sees and works on the same assessments and reports.
-            Owners can also invite and remove colleagues and change AI settings.
+            Owners and practitioners see and work on the same assessments and
+            reports. Owners can also invite and remove colleagues and change AI
+            settings. Managers only see results for their own teams, never
+            individual comments or who answered.
           </p>
         </div>
         <ul className="divide-y rounded-lg border" data-testid="colleague-list">
@@ -113,11 +117,11 @@ async function Colleagues() {
               </span>
               <span className="flex flex-wrap items-center gap-2">
                 <span className="rounded-full bg-secondary px-2.5 py-0.5 text-xs font-medium">
-                  {m.role === "owner" ? "Owner" : "Member"}
+                  {ROLE_LABEL[m.role]}
                 </span>
                 {owner && !isDemo() && m.id !== practitioner.userId ? (
                   <>
-                    {m.role === "member" ? (
+                    {m.role === "practitioner" ? (
                       <MemberButton
                         label="Make owner"
                         action="make-owner"
@@ -152,7 +156,7 @@ async function Colleagues() {
                   <span className="min-w-0 break-all text-sm">
                     {i.email}{" "}
                     <span className="text-muted-foreground">
-                      · link works until {dateText(i.expiresAt)}
+                      · {ROLE_LABEL[i.role]} · link works until {dateText(i.expiresAt)}
                     </span>
                   </span>
                   {owner && !isDemo() ? (
@@ -171,8 +175,8 @@ async function Colleagues() {
         ) : null}
         {isDemo() ? (
           <p className="text-sm" data-testid="demo-colleagues-off">
-            Inviting colleagues is turned off in the demo. On your own Talentz
-            install, owners can invite colleagues here.
+            Inviting colleagues and managers is turned off in the demo. On your
+            own Talentz install, owners can invite them here.
           </p>
         ) : owner ? (
           <div className="space-y-2">

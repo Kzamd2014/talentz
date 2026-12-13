@@ -3,7 +3,7 @@
 Updated at the end of every session.
 
 ## Current phase
-Phase 4: Build V2 (change management toolkit, docs/v2-plan.md). V1 1.0.0 released.
+Phase 5: Build V3 (development plans, manager view, privacy groundwork; docs/v3-plan.md, issues #69-#81). V2 2.0.0 built; release not yet published.
 
 ## Done
 - V2 stages 1 and 2 tested with practitioners; Kelly reported it successful (Dec 12, 2026). Usability feedback is handled separately.
@@ -44,9 +44,11 @@ Phase 4: Build V2 (change management toolkit, docs/v2-plan.md). V1 1.0.0 release
 - V2 task 12 (issue #54): release check. Accessibility check of every V2 page, V2 security review (a change report gap fixed), version 2.0.0 (Dec 12, 2026).
 - Decision: AI supports Claude and any OpenAI-compatible provider (e.g. DeepSeek), org's own key (Dec 11, 2026).
 - ChatGPT, Gemini and DeepSeek as named AI choices that need only a key (Dec 12, 2026).
+- V3 task 1 (issue #69): "member" renamed to "practitioner" (existing members keep their access) and a new manager role. Owners invite managers from Settings; managers sign in to their own "Your teams" page (a placeholder until teams arrive) and can't reach the dashboard. Built with unit, database and browser tests (Dec 13, 2026).
 
 ## Next
-- V3 plan drafted (docs/v3-plan.md, Dec 13, 2026): development plans, manager view, privacy groundwork; 13 task issues labelled v3. Build starts with task 1 once Kelly approves.
+- V3 plan (docs/v3-plan.md, Dec 13, 2026): development plans, manager view, privacy groundwork; 13 task issues labelled v3. Task 1 built; next is task 2 (people and teams, issue #70), which gives managers teams to see.
+- V3 task 1: merge its pull request once CI passes.
 - Kelly: the one-time Claude Code steps in docs/claude-code.md (trust the folder, install 3 plugins, sign in to Neon and Vercel, run /install-github-app).
 - Kelly: try the Deploy button on a fresh Vercel account, have a colleague follow the README setup guide, and run a first-time practitioner walkthrough.
 - Kelly: try stage 3 (stakeholder map and adoption), the change plan and the change report on the sample change.
@@ -54,10 +56,6 @@ Phase 4: Build V2 (change management toolkit, docs/v2-plan.md). V1 1.0.0 release
 - Kelly: have someone who has never seen Talentz run a change in the demo (set up a change, run a readiness round, map stakeholders, record adoption, share the report) without help.
 
 ## Where we left off
-V2 task 10 is built and tested (Dec 12, 2026): each change has a Change report for leaders with readiness over time, adoption trends and the change plan, printable as a PDF. The stakeholder map stays out unless the practitioner turns it on, checked on the server, and the AI change-plan draft no longer sees stakeholder groups.
-V2 task 11 (demo and docs) is done: README walkthrough and a demo test for the change report.
-V2 task 12 (release check, #54) is done (Dec 12, 2026): accessibility check of every V2 page, V2 security review in docs/security-review.md (one report gap fixed), version 2.0.0. Waiting on Kelly to publish the release and run a first-time walkthrough.
+V3 task 1 (issue #69) is built, with tests, and in review (Dec 13, 2026): the "member" role is now "practitioner", and owners can invite managers, who sign in to a separate "Your teams" page that is a placeholder until teams exist. Every dashboard and manager page and action checks the role first, and a test keeps it that way. Next: task 2 (people and teams).
 
-AI settings offer ChatGPT, Gemini and DeepSeek by name but are not yet tried against the live OpenAI and Gemini services (tests use stand-ins).
-
-Version 1.0.0 released (Dec 12, 2026). The public demo works (the Vercel setting must be named DEMO_MODE in capitals).
+Still open from V2: Kelly to publish the v2.0.0 release and run a first-time walkthrough; ChatGPT and Gemini are not yet tried against the live services.
