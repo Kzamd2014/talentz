@@ -1,14 +1,20 @@
 import { LockKeyhole } from "lucide-react";
 import type { ReactNode } from "react";
+import { PrivacyNotice } from "@/components/privacy-notice";
+import { type PrivacySettings, surveyNotice } from "@/lib/privacy/notice";
 
 /** The top of the survey, as respondents see it. Also used by the practitioner's preview. */
 export function SurveyHeader({
   orgName,
   assessmentName,
+  privacy,
+  aiOn = false,
   children,
 }: {
   orgName: string;
   assessmentName: string;
+  privacy: PrivacySettings;
+  aiOn?: boolean;
   children?: ReactNode;
 }) {
   return (
@@ -23,6 +29,7 @@ export function SurveyHeader({
           answered, and nobody can see which answers are yours.
         </span>
       </p>
+      <PrivacyNotice sections={surveyNotice(orgName, privacy, { ai: aiOn })} policyUrl={privacy.policyUrl} />
       {children}
     </header>
   );

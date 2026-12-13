@@ -102,7 +102,7 @@ test("AI is optional: off by default, then themes and a plan from the org's own 
   await page.locator("#ai-base-url").fill(baseUrl);
   await page.locator("#ai-model").fill("fake-model");
   await page.locator("#ai-key").fill("sk-fake-key-123456");
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: "won't be shown again" })).toBeVisible();
   await page.reload();
   await expect(page.getByTestId("key-status")).toContainText("A key is saved");
@@ -145,7 +145,7 @@ test("AI is optional: off by default, then themes and a plan from the org's own 
   await expect(page.getByTestId("theme-list")).toBeVisible();
   await page.goto("/dashboard/settings");
   await page.locator("#ai-provider").selectOption("none");
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: "AI is off" })).toBeVisible();
   await page.goto(`/dashboard/assessments/${id}/results`);
   await expect(page.getByTestId("theme-list")).toBeVisible();
@@ -159,7 +159,7 @@ test("a change plan can be drafted with AI, sending no stakeholder names, and fa
   await page.locator("#ai-base-url").fill(baseUrl);
   await page.locator("#ai-model").fill("fake-model");
   await page.locator("#ai-key").fill("sk-fake-key-123456");
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: "won't be shown again" })).toBeVisible();
 
   await page.goto("/dashboard/changes/new");

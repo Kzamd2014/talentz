@@ -46,11 +46,14 @@ Phase 5: Build V3 (development plans, manager view, privacy groundwork; docs/v3-
 - ChatGPT, Gemini and DeepSeek as named AI choices that need only a key (Dec 12, 2026).
 - V3 task 1 (issue #69): "member" renamed to "practitioner" (existing members keep their access) and a new manager role. Owners invite managers from Settings; managers sign in to their own "Your teams" page (a placeholder until teams arrive) and can't reach the dashboard. Built with unit, database and browser tests (Dec 13, 2026).
 - V3 task 2 (issue #70): people and teams. A People page for teams (with their survey group tags and managers) and people (added one by one or pasted from a spreadsheet), kept apart from survey data, with unit, database and browser tests (Dec 13, 2026).
+- V3 task 3 (issue #71), survey part: a privacy notice on every survey and in the preview (AI line only when AI is set up), and a privacy contact and policy link that owners set in Settings, with unit, database and browser tests. The development plan notice and per-plan consent moved to task 6 (issue #74), since plans don't exist yet (Dec 13, 2026).
 
 ## Next
-- V3 plan (docs/v3-plan.md, Dec 13, 2026): development plans, manager view, privacy groundwork; 13 task issues labelled v3. Tasks 1 and 2 built; next is task 3 (privacy notice, issue #71).
+- V3 plan (docs/v3-plan.md, Dec 13, 2026): development plans, manager view, privacy groundwork; 13 task issues labelled v3. Tasks 1 to 3 built; next is task 4 (retention, issue #72), which should also delete unsent saved progress when an assessment closes.
 - V3 task 1: merge PR 83 once CI passes.
 - V3 task 2: open its pull request (on top of task 1) and merge once CI passes.
+- V3 task 3: open its pull request (on top of task 2) and merge once CI passes.
+- V3 task 6 (issue #74): add the development plan privacy notice and per-plan consent moved from task 3.
 - Kelly: the one-time Claude Code steps in docs/claude-code.md (trust the folder, install 3 plugins, sign in to Neon and Vercel, run /install-github-app).
 - Kelly: try the Deploy button on a fresh Vercel account, have a colleague follow the README setup guide, and run a first-time practitioner walkthrough.
 - Kelly: try stage 3 (stakeholder map and adoption), the change plan and the change report on the sample change.
@@ -58,6 +61,6 @@ Phase 5: Build V3 (development plans, manager view, privacy groundwork; docs/v3-
 - Kelly: have someone who has never seen Talentz run a change in the demo (set up a change, run a readiness round, map stakeholders, record adoption, share the report) without help.
 
 ## Where we left off
-V3 task 2 (issue #70) is built, with tests (Dec 13, 2026): a People page where practitioners keep teams and people, and owners choose each team's managers. People data never touches survey links or answers. Task 1 (PR 83) still awaits merge; next is task 3 (privacy notice, issue #71).
+V3 task 3 (issue #71) survey part is built, with tests (Dec 13, 2026): every survey shows a plain privacy notice, and owners set a privacy contact and policy link in Settings. Tasks 1 to 3 still await their pull requests and merge (PR 83 for task 1); next is task 4 (retention, issue #72).
 
 Still open from V2: Kelly to publish the v2.0.0 release and run a first-time walkthrough; ChatGPT and Gemini are not yet tried against the live services.

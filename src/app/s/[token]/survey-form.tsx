@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
+import { PrivacyNoticeLink } from "@/components/privacy-notice";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import type { SurveySection } from "@/lib/data/survey";
@@ -224,6 +225,9 @@ export function SurveyForm({
           {saveStatus.text}
         </p>
       </div>
+      <p className="text-sm text-muted-foreground">
+        <PrivacyNoticeLink />
+      </p>
     </form>
   );
 }

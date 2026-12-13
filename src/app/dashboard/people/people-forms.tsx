@@ -88,7 +88,7 @@ export function TeamForm({
             <FieldError {...tags} />
           </div>
         </div>
-        <Button type="submit" disabled={pending}>
+        <Button type="submit" aria-disabled={pending || undefined}>
           {pending ? "Saving…" : submitLabel}
         </Button>
       </form>
@@ -155,7 +155,7 @@ export function PersonForm({
             <FieldError {...f("jobTitle")} />
           </div>
         </div>
-        <Button type="submit" disabled={pending}>
+        <Button type="submit" aria-disabled={pending || undefined}>
           {pending ? "Saving…" : submitLabel}
         </Button>
       </form>
@@ -191,7 +191,7 @@ export function PastePeopleForm() {
             aria-describedby="paste-people-hint"
           />
         </div>
-        <Button type="submit" variant="outline" disabled={pending}>
+        <Button type="submit" variant="outline" aria-disabled={pending || undefined}>
           {pending ? "Adding…" : "Add these people"}
         </Button>
       </form>
@@ -240,7 +240,7 @@ export function ManagersForm({
           </label>
         ))}
       </fieldset>
-      <Button type="submit" variant="outline" disabled={pending}>
+      <Button type="submit" variant="outline" aria-disabled={pending || undefined}>
         {pending ? "Saving…" : "Save managers"}
       </Button>
       <Status testId="managers-status" error={state.error} message={state.message} />

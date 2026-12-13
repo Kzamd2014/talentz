@@ -2,8 +2,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as activity from "@/lib/data/activity";
 import * as ai from "@/lib/data/ai";
 import * as demo from "@/lib/demo";
+import * as privacy from "@/lib/data/privacy";
 import { DB, expectRedirect, form, PRACTITIONER, sessionMock, signIn, signOut } from "@/test/actions";
-import { saveAiSettingsAction } from "./actions";
+import { saveAiSettingsAction, savePrivacySettingsAction } from "./actions";
 
 vi.mock("next/cache", async () => (await import("@/test/actions")).cacheMock);
 vi.mock("next/navigation", async () => (await import("@/test/actions")).navigationMock);
@@ -12,6 +13,7 @@ vi.mock("@/lib/auth/session", async () => (await import("@/test/actions")).sessi
 vi.mock("@/lib/data/activity", () => ({ recordActivity: vi.fn() }));
 vi.mock("@/lib/data/ai", () => ({ saveAiSettings: vi.fn() }));
 vi.mock("@/lib/demo", () => ({ isDemo: vi.fn(() => false) }));
+vi.mock("@/lib/data/privacy", () => ({ savePrivacySettings: vi.fn() }));
 
 const save = vi.mocked(ai.saveAiSettings);
 const isDemo = vi.mocked(demo.isDemo);
@@ -54,5 +56,35 @@ describe("AI settings action", () => {
     isDemo.mockReturnValue(true);
     expect(await saveAiSettingsAction({}, form(fields))).toEqual({ error: "AI settings are turned off in the demo." });
     expect(save).not.toHaveBeenCalled();
+  });
+});
+
+describe("privacy notice settings action", () => {
+  const savePrivacy = vi.mocked(privacy.savePrivacySettings);
+  const typed = { contact: " Jo in HR ", policyUrl: "https://org-a.test/privacy", orgId: "org-b" };
+
+  it("needs a signed-in practitioner and touches nothing otherwise", async () => {
+    signOut();
+    await expectRedirect(savePrivacySettingsAction({}, form(typed)), "/sign-in");
+    expect(savePrivacy).not.toHaveBeenCalled();
+  });
+
+  it("saves the contact and policy link for the owner's organization, ignoring any org id sent", async () => {
+    savePrivacy.mockResolvedValue(true);
+    expect(await savePrivacySettingsAction({}, form(typed))).toMatchObject({ ok: true });
+    expect(savePrivacy).toHaveBeenCalledWith(DB, "org-a", { contact: "Jo in HR", policyUrl: "https://org-a.test/privacy" });
+  });
+
+  it("refuses a link that isn't https, keeping what was typed", async () => {
+    const result = await savePrivacySettingsAction({}, form({ contact: "", policyUrl: "http://org-a.test" }));
+    expect(result.fieldErrors?.policyUrl).toMatch(/https:\/\//);
+    expect(result.values).toEqual({ contact: "", policyUrl: "http://org-a.test" });
+    expect(savePrivacy).not.toHaveBeenCalled();
+  });
+
+  it("refuses practitioners who aren't owners", async () => {
+    sessionMock.requirePractitioner.mockResolvedValue({ ...PRACTITIONER, role: "practitioner" });
+    expect(await savePrivacySettingsAction({}, form(typed))).toEqual({ error: "Only an owner of your organization can do this." });
+    expect(savePrivacy).not.toHaveBeenCalled();
   });
 });
