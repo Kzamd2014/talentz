@@ -7,9 +7,40 @@ A single Next.js (App Router, TypeScript) app serves:
 - the practitioner dashboard (signed in with Better Auth magic links),
 - the respondent survey pages (public, reached by private token links),
 - the person's own development plan page (public, `/p/[token]`, reached by a private token link),
+- read-only report pages for leaders (public, `/r/[token]`, reached by a private share link),
+- the manager area (`/manager`, signed in like practitioners),
 - server actions / route handlers for the API.
 
 Postgres stores all data, accessed through Drizzle ORM. Email goes out over plain SMTP. AI is an optional module called only when the org has supplied an API key.
+
+```mermaid
+flowchart LR
+    subgraph People["Who uses it"]
+        P["Practitioners and managers<br/>sign in with an emailed link"]
+        R["Survey respondents<br/>private link, no account"]
+        L["Plan owners and leaders<br/>private plan and report share links"]
+    end
+
+    subgraph App["Talentz: one Next.js + TypeScript app<br/>(Vercel, or self-hosted with Docker Compose)"]
+        UI["Pages: Tailwind CSS + shadcn/ui"]
+        Auth["Better Auth (magic links)"]
+        Core["Scoring with the 5-response floor,<br/>reports, plans, roles"]
+        Jobs["Daily jobs: retention cleanup,<br/>check-in reminders"]
+    end
+
+    DB[("Postgres via Drizzle ORM<br/>Neon for the demo, or your own")]
+    Mail["SMTP email<br/>sign-in links, invites, reminders<br/>(Mailpit test inbox locally)"]
+    AI["Optional AI provider<br/>Claude, ChatGPT, Gemini, DeepSeek<br/>or OpenAI-compatible"]
+
+    P --> App
+    R --> App
+    L --> App
+    App --> DB
+    App --> Mail
+    App -.->|"only with the org's own key;<br/>names removed first"| AI
+```
+
+The same diagram is in the README. The dotted line is used only when the organization has saved its own API key (see Optional AI for what is removed before sending).
 
 ## Components
 | Part | Choice | Notes |
