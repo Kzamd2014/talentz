@@ -1,24 +1,16 @@
 import { cn } from "@/lib/utils";
 
 /**
- * The Talentz mark: a ring with a brass segment, like one score on a dial.
- * Decorative; the wordmark next to it carries the name.
+ * The Talentz mark: a score dot reaching up to a brass target ring, the same
+ * idea as the gap chart in every report. Decorative; the wordmark carries the name.
  */
 export function BrandMark({ className, onDark = false }: { className?: string; onDark?: boolean }) {
-  // Circumference of r=8 is about 50.3.
+  const green = onDark ? "#5fa394" : "#1d5e55";
   return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" className={cn("size-6 shrink-0", className)}>
-      <circle cx="12" cy="12" r="8" fill="none" strokeWidth="4.5" stroke={onDark ? "#5fa394" : "#1d5e55"} />
-      <circle
-        cx="12"
-        cy="12"
-        r="8"
-        fill="none"
-        strokeWidth="4.5"
-        stroke="#b57a1e"
-        strokeDasharray="14 50.3"
-        transform="rotate(-90 12 12)"
-      />
+    <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false" className={cn("size-6 shrink-0", className)}>
+      <line x1="8.5" y1="23.5" x2="19.1" y2="12.9" stroke={green} strokeWidth="3" strokeLinecap="round" />
+      <circle cx="8.5" cy="23.5" r="5" fill={green} />
+      <circle cx="23" cy="9" r="5.5" fill="none" stroke="#b57a1e" strokeWidth="3" />
     </svg>
   );
 }

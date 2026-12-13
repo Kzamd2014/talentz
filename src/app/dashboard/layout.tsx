@@ -1,62 +1,57 @@
-import Link from "next/link";
 import { Suspense } from "react";
-import { Wordmark } from "@/components/brand";
+import { LogOut } from "lucide-react";
 import { requirePractitioner } from "@/lib/auth/session";
 import { isDemoEmail } from "@/lib/demo";
 import { signOut } from "../sign-in/actions";
+import { DashboardNav } from "./dashboard-nav";
 
 export default function DashboardLayout({ children }: LayoutProps<"/dashboard">) {
   return (
-    <div className="flex flex-1 flex-col">
-      <header className="bg-ink text-white print:hidden">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-6 py-3.5">
-          <Link
-            href="/dashboard"
-            className="rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
-          >
-            <Wordmark onDark />
-          </Link>
+    <div className="flex flex-1 flex-col lg:flex-row">
+      <DashboardNav
+        account={
           <Suspense fallback={null}>
             <AccountMenu />
           </Suspense>
-        </div>
-      </header>
-      <main className="mx-auto w-full max-w-5xl flex-1 px-6 py-10 print:max-w-none print:p-0">{children}</main>
+        }
+      />
+      <main className="w-full min-w-0 flex-1 px-6 py-10 lg:px-10 print:p-0">
+        <div className="mx-auto max-w-5xl print:max-w-none">{children}</div>
+      </main>
     </div>
   );
 }
 
 async function AccountMenu() {
   const practitioner = await requirePractitioner();
+  const who = isDemoEmail(practitioner.email) ? "Demo visitor" : practitioner.email;
+  const initials =
+    practitioner.orgName
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((w) => w[0]?.toUpperCase())
+      .join("") || "T";
   return (
-    <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
-      <span className="text-[#b9ccc8]">
-        {practitioner.orgName} · {isDemoEmail(practitioner.email) ? "Demo visitor" : practitioner.email}
+    <div className="flex items-center gap-3 px-1.5">
+      <span
+        aria-hidden="true"
+        className="grid size-9 shrink-0 place-items-center rounded-full bg-[#5fa394] text-sm font-bold text-ink"
+      >
+        {initials}
       </span>
-      <Link
-        href="/dashboard/people"
-        className="rounded-sm underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-      >
-        People
-      </Link>
-      <Link
-        href="/dashboard/plans"
-        className="rounded-sm underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-      >
-        Plans
-      </Link>
-      <Link
-        href="/dashboard/settings"
-        className="rounded-sm underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-      >
-        Settings
-      </Link>
+      <div className="min-w-0 flex-1 leading-tight">
+        <p className="truncate text-sm font-semibold text-white">{practitioner.orgName}</p>
+        <p className="truncate text-xs text-[#b9ccc8]">{who}</p>
+      </div>
       <form action={signOut}>
         <button
           type="submit"
-          className="h-8 rounded-md border border-white/30 px-3 font-medium transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+          title="Sign out"
+          className="grid size-9 place-items-center rounded-md text-[#b9ccc8] transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
         >
-          Sign out
+          <LogOut aria-hidden="true" className="size-5" />
+          <span className="sr-only">Sign out</span>
         </button>
       </form>
     </div>

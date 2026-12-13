@@ -5,6 +5,8 @@ All notable changes to Talentz. Updated on every merge.
 ## Unreleased
 
 ### Changed
+- The dashboard has a left sidebar instead of a top header: Home, Assessments, Change projects, People, Plans and Settings, each with an icon, a brass bar on the current section, a "New assessment" button at the top and the organization with sign out at the bottom. On phones it opens as a slide-out menu from a top bar (Escape or following a link closes it). Assessments and Change projects now have their own list pages. Hidden when printing.
+- New Talentz logo: a score dot reaching up to a brass target ring, the same idea as the gap chart. Also the browser tab icon (src/app/icon.svg).
 - Talentz now describes itself as a change tool for talent practitioners generally, not only in-house OD and talent teams: home page, page description, README, spec and AI prompts.
 
 ### Added
