@@ -2,6 +2,11 @@
 
 All notable changes to Talentz. Updated on every merge.
 
+## Unreleased
+
+### Documentation
+- V3 build plan: docs/v3-plan.md (development plans, manager view, privacy groundwork). Spec milestones updated.
+
 ## 2.0.0 (2026-12-12)
 Version 2: a lean change management toolkit (colleagues, change projects, readiness, stakeholder map, adoption, change plan and change report).
 
