@@ -6,6 +6,8 @@ import { ONLY_OWNERS, requirePractitioner } from "@/lib/auth/session";
 import { recordActivity } from "@/lib/data/activity";
 import { saveAiSettings } from "@/lib/data/ai";
 import { savePrivacySettings } from "@/lib/data/privacy";
+import { saveRetentionSettings } from "@/lib/data/retention";
+import { type RetentionField, validateRetention } from "@/lib/privacy/retention";
 import { validatePrivacySettings } from "@/lib/privacy/notice";
 import { isDemo } from "@/lib/demo";
 
@@ -53,4 +55,27 @@ export async function savePrivacySettingsAction(_prev: PrivacySettingsState, for
   }
   // No page refresh: the form already shows what was saved, and a refresh would drop keyboard focus.
   return { ok: true, message: "Saved. Surveys show this in their privacy notice from now on." };
+}
+
+export type RetentionState = {
+  ok?: boolean;
+  error?: string;
+  message?: string;
+  fieldErrors?: Partial<Record<RetentionField, string>>;
+  values?: Record<RetentionField, string>;
+};
+
+/** How long survey emails, comments and closed plans are kept. Owners only. */
+export async function saveRetentionAction(_prev: RetentionState, form: FormData): Promise<RetentionState> {
+  const practitioner = await requirePractitioner();
+  if (isDemo()) return { error: "Retention settings are fixed in the demo, which deletes everything after a day." };
+  if (practitioner.role !== "owner") return { error: ONLY_OWNERS };
+  const values = { inviteDays: field(form, "inviteDays"), commentMonths: field(form, "commentMonths"), planMonths: field(form, "planMonths") };
+  const checked = validateRetention(values);
+  if (!checked.ok) return { fieldErrors: checked.errors, values };
+  if (!(await saveRetentionSettings(getDb(), practitioner.orgId, checked.settings))) {
+    return { error: "Your organization could not be found. Reload the page.", values };
+  }
+  await recordActivity(getDb(), practitioner, "retention_changed");
+  return { ok: true, message: "Saved. The daily cleanup uses these from now on." };
 }

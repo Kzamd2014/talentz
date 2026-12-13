@@ -94,7 +94,7 @@ export function PrivacySettingsForm({
           {pending ? "Saving…" : "Save privacy notice"}
         </Button>
       </form>
-      <p id="privacy-status" role="status" tabIndex={-1} className="text-sm outline-none" data-testid="privacy-status">
+      <p id="privacy-status" role="status" tabIndex={-1} className="text-sm outline-none focus-visible:outline-2 focus-visible:outline-ring" data-testid="privacy-status">
         {state.error ? (
           <span className="text-destructive">{state.error}</span>
         ) : (

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import * as activity from "@/lib/data/activity";
 import * as people from "@/lib/data/people";
 import { DB, expectRedirect, form, ID, mockedFns, OTHER_ID, PRACTITIONER, sessionMock, signIn, signOut } from "@/test/actions";
 import {
@@ -16,6 +17,7 @@ vi.mock("next/cache", async () => (await import("@/test/actions")).cacheMock);
 vi.mock("next/navigation", async () => (await import("@/test/actions")).navigationMock);
 vi.mock("@/db", async () => (await import("@/test/actions")).dbMock);
 vi.mock("@/lib/auth/session", async () => (await import("@/test/actions")).sessionMock);
+vi.mock("@/lib/data/activity", () => ({ recordActivity: vi.fn() }));
 vi.mock("@/lib/data/people", () => ({
   addPerson: vi.fn(),
   createTeam: vi.fn(),
@@ -132,6 +134,8 @@ describe("people and team actions", () => {
     m.removePerson.mockResolvedValue("Kim Lee");
     await expectRedirect(removePersonAction(ID), "/dashboard/people?done=person-removed");
     expect(m.removePerson).toHaveBeenCalledWith(DB, "org-a", ID);
+    // The activity record says a removal happened without naming anyone.
+    expect(activity.recordActivity).toHaveBeenCalledWith(DB, expect.objectContaining({ orgId: "org-a" }), "person_removed");
   });
 
   it("save a pasted list and report skipped lines by number", async () => {

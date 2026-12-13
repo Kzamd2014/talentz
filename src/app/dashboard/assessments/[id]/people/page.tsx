@@ -42,7 +42,7 @@ async function People({ params }: { params: Promise<{ id: string }> }) {
           assessmentId={id}
           accepting={isAcceptingAnswers(a)}
           status={a.status}
-          invited={invites.length}
+          invited={a.invitesDeletedAt ? counts.invited : invites.length}
           unsent={unsent}
           sent={counts.sent}
           responses={counts.responses}
@@ -60,13 +60,19 @@ async function People({ params }: { params: Promise<{ id: string }> }) {
 
       <section aria-labelledby="list-heading" className="space-y-3">
         <h2 id="list-heading" className="text-xl font-semibold">
-          Invited ({invites.length})
+          Invited ({a.invitesDeletedAt ? counts.invited : invites.length})
         </h2>
         <p className="text-sm text-muted-foreground">
           This list never shows who has answered. Groups are used to break down results, and only for groups with at
           least 5 responses.
         </p>
-        {invites.length === 0 ? (
+        {a.invitesDeletedAt ? (
+          <p className="text-sm" data-testid="invites-deleted">
+            Email addresses and private links were deleted on{" "}
+            {a.invitesDeletedAt.toLocaleDateString("en", { dateStyle: "medium", timeZone: "UTC" })}, as set under How
+            long data is kept in Settings. The response count is kept.
+          </p>
+        ) : invites.length === 0 ? (
           <p className="text-sm text-muted-foreground">Nobody yet.{a.name.endsWith("(sample)") && counts.responses > 0 ? " The sample answers were added without links." : ""}</p>
         ) : (
           <div className="overflow-x-auto rounded-lg border">

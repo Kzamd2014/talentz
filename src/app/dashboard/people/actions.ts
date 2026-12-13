@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getDb } from "@/db";
 import { ONLY_OWNERS, requirePractitioner } from "@/lib/auth/session";
+import { recordActivity } from "@/lib/data/activity";
 import {
   addPerson,
   createTeam,
@@ -143,9 +144,11 @@ export async function updatePersonAction(personId: string, _prev: PersonFormStat
   redirect(`${PATH}?done=person-saved`);
 }
 
+/** Remove someone from the people list. The activity record doesn't name them. */
 export async function removePersonAction(personId: string): Promise<{ error?: string }> {
   const practitioner = await requirePractitioner();
   if (!isUuid(String(personId)) || !(await removePerson(getDb(), practitioner.orgId, personId))) return { error: PERSON_GONE };
+  await recordActivity(getDb(), practitioner, "person_removed");
   revalidatePath(PATH);
   redirect(`${PATH}?done=person-removed`);
 }

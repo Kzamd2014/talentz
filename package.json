@@ -15,6 +15,7 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx --env-file-if-exists=.env src/db/migrate.ts",
     "db:seed": "tsx --env-file-if-exists=.env src/db/seed.ts",
+    "retention": "tsx --env-file-if-exists=.env src/db/retention.ts",
     "db:studio": "drizzle-kit studio"
   },
   "dependencies": {

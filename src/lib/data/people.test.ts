@@ -17,6 +17,7 @@ import { createOrganizationForUser } from "./organizations";
 import {
   addPerson,
   createTeam,
+  exportPerson,
   deleteTeam,
   getPerson,
   getTeam,
@@ -136,7 +137,17 @@ describe.skipIf(!hasDb)("people and teams (database)", () => {
       ["Kim Lee", "Sales", "Lead"],
       ["Pat Ng", "Sales", "Analyst"],
     ]);
+    // Before removal, what Talentz holds about them can be downloaded; not from another organization.
+    expect(await exportPerson(db, orgId, pat.id, new Date("2026-12-13T00:00:00Z"))).toMatchObject({
+      organization: "Org p",
+      exportedAt: "2026-12-13T00:00:00.000Z",
+      person: { name: "Pat Ng", email: mail("pat"), team: "Sales", jobTitle: "Analyst" },
+    });
+    const elsewhere = await newOrg("p-other");
+    expect(await exportPerson(db, elsewhere.orgId, pat.id)).toBeNull();
     expect(await removePerson(db, orgId, pat.id)).toBe("Pat Ng");
+    expect(await getPerson(db, orgId, pat.id)).toBeNull();
+    expect(await exportPerson(db, orgId, pat.id)).toBeNull();
     expect(await removePerson(db, orgId, pat.id)).toBeNull();
     expect((await listPeople(db, orgId)).map((p) => p.name)).toEqual(["Kim Lee"]);
   });

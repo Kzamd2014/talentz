@@ -217,6 +217,43 @@ export async function updatePerson(db: Db, orgId: string, personId: string, inpu
   });
 }
 
+export type PersonExport = {
+  about: string;
+  exportedAt: string;
+  organization: string;
+  person: { name: string; email: string; team: string | null; jobTitle: string | null; addedOn: string };
+};
+
+/**
+ * What Talentz holds about one person on the people list, for them to have.
+ * Survey answers are not included: they are anonymous and can't be traced to
+ * anyone. Survey invitations are mentioned in the note, not listed, so the export
+ * never hints at which surveys they were part of.
+ */
+export async function exportPerson(db: Db, orgId: string, personId: string, now = new Date()): Promise<PersonExport | null> {
+  const [row] = await db
+    .select({
+      name: person.name,
+      email: person.email,
+      jobTitle: person.jobTitle,
+      createdAt: person.createdAt,
+      team: team.name,
+      org: organization.name,
+    })
+    .from(person)
+    .innerJoin(organization, eq(organization.id, person.orgId))
+    .leftJoin(team, and(eq(team.id, person.teamId), eq(team.orgId, orgId)))
+    .where(and(eq(person.id, personId), eq(person.orgId, orgId)));
+  if (!row) return null;
+  return {
+    about:
+      "What Talentz holds about you on this organization's people list. Survey answers are not included: they are stored without names or email addresses, so they can't be traced to you. Your email address may also be on survey invitations, which are deleted a set time after each survey closes.",
+    exportedAt: now.toISOString(),
+    organization: row.org,
+    person: { name: row.name, email: row.email, team: row.team, jobTitle: row.jobTitle, addedOn: row.createdAt.toISOString().slice(0, 10) },
+  };
+}
+
 /** Remove someone from the people list. Returns their name, or null. */
 export async function removePerson(db: Db, orgId: string, personId: string): Promise<string | null> {
   const deleted = await db

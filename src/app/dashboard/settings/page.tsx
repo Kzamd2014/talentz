@@ -4,12 +4,14 @@ import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
 import { getAiSettingsView } from "@/lib/data/ai";
 import { getPrivacySettings } from "@/lib/data/privacy";
+import { getRetentionSettings } from "@/lib/data/retention";
 import { ACTIVITY_LIMIT, ACTIVITY_WORDS, listActivity } from "@/lib/data/activity";
 import { COLLEAGUE_INVITE_DAYS, listColleagues } from "@/lib/data/colleagues";
 import { isDemo } from "@/lib/demo";
 import { AiSettingsForm } from "./ai-settings-form";
 import { LocalTime } from "./local-time";
 import { PrivacySettingsForm } from "./privacy-settings-form";
+import { RetentionForm } from "./retention-form";
 import {
   ColleagueChanges,
   COLLEAGUES_HEADING_ID,
@@ -28,6 +30,7 @@ export default function SettingsPage() {
       >
         <Colleagues />
         <Privacy />
+        <Retention />
         <AiSettings />
         <Activity />
       </Suspense>
@@ -63,6 +66,40 @@ async function Privacy() {
               <dd className="inline break-all">{settings.policyUrl ?? "not set"}</dd>
             </div>
           </dl>
+          <p className="text-muted-foreground">Only an owner can change these.</p>
+        </div>
+      )}
+    </section>
+  );
+}
+
+async function Retention() {
+  const practitioner = await requirePractitioner();
+  const settings = (await getRetentionSettings(getDb(), practitioner.orgId))!;
+  return (
+    <section aria-labelledby="retention-heading" className="max-w-2xl space-y-4 rounded-xl border bg-card p-6 shadow-sm">
+      <div className="space-y-2">
+        <h2 id="retention-heading" className="text-xl font-semibold">
+          How long data is kept
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          A daily cleanup deletes personal data once it is no longer needed. Results always stay. Saved answers that were
+          never sent are deleted as soon as a survey closes.
+        </p>
+      </div>
+      {isDemo() ? (
+        <p className="text-sm" data-testid="demo-retention">
+          The demo deletes everything after a day, so these settings are fixed here.
+        </p>
+      ) : practitioner.role === "owner" ? (
+        <RetentionForm settings={settings} />
+      ) : (
+        <div className="space-y-1 text-sm" data-testid="retention-readonly">
+          <ul className="list-disc space-y-1 pl-5">
+            <li>Survey email addresses and links: {settings.inviteDays} days after a survey closes</li>
+            <li>Word-for-word comments: {settings.commentMonths} months after a survey closes</li>
+            <li>Closed development plans: {settings.planMonths} months after closing</li>
+          </ul>
           <p className="text-muted-foreground">Only an owner can change these.</p>
         </div>
       )}

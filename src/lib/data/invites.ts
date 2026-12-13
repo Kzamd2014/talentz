@@ -7,7 +7,7 @@
  * - Nothing returned to the practitioner says whether a particular person has
  *   answered: listInvites has no "used" field, and reminders report a count only.
  */
-import { and, asc, count, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, asc, count, eq, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import { assessment, invite, response } from "@/db/schema";
 import type { ParsedPerson } from "@/lib/invites/parse";
@@ -68,7 +68,8 @@ export async function listInvites(db: Db, orgId: string, assessmentId: string) {
   return db
     .select({ id: invite.id, email: invite.email, group: invite.groupTag, sent: isNotNull(invite.sentAt).mapWith(Boolean) })
     .from(invite)
-    .where(eq(invite.assessmentId, assessmentId))
+    // Rows emptied by the retention cleanup have no email left to show.
+    .where(and(eq(invite.assessmentId, assessmentId), ne(invite.email, "")))
     .orderBy(asc(invite.email));
 }
 
@@ -124,7 +125,7 @@ async function issueLinks(
     const targets = await tx
       .select({ id: invite.id, email: invite.email })
       .from(invite)
-      .where(and(eq(invite.assessmentId, assessmentId), which));
+      .where(and(eq(invite.assessmentId, assessmentId), which, ne(invite.email, "")));
 
     const links: IssuedLink[] = [];
     for (const t of targets) {
