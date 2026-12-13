@@ -12,6 +12,8 @@ import { AiSettingsForm } from "./ai-settings-form";
 import { LocalTime } from "./local-time";
 import { PrivacySettingsForm } from "./privacy-settings-form";
 import { RetentionForm } from "./retention-form";
+import { PseudonymousForm } from "./pseudonymous-form";
+import { isPseudonymous } from "@/lib/data/pseudonyms";
 import {
   ColleagueChanges,
   COLLEAGUES_HEADING_ID,
@@ -30,6 +32,7 @@ export default function SettingsPage() {
       >
         <Colleagues />
         <Privacy />
+        <Pseudonymous />
         <Retention />
         <AiSettings />
         <Activity />
@@ -102,6 +105,36 @@ async function Retention() {
           </ul>
           <p className="text-muted-foreground">Only an owner can change these.</p>
         </div>
+      )}
+    </section>
+  );
+}
+
+async function Pseudonymous() {
+  const practitioner = await requirePractitioner();
+  const on = await isPseudonymous(getDb(), practitioner.orgId);
+  return (
+    <section aria-labelledby="pseudonymous-heading" className="max-w-2xl space-y-4 rounded-xl border bg-card p-6 shadow-sm">
+      <div className="space-y-2">
+        <h2 id="pseudonymous-heading" className="text-xl font-semibold">
+          Pseudonymous mode
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          Shows a code such as P-4821 in place of each person&apos;s name and email on the people list, development
+          plans and reminder emails, and S-3307 in place of each name on stakeholder maps and change reports. Everyone
+          signed in sees the codes, owners included. An owner can reveal one name at a time, and each reveal is noted
+          in the activity record by its code. While it is on, only an owner can change a name or email, or make a link
+          to a person&apos;s own plan page. Codes cover the name and email fields only: write notes, plan text and
+          stakeholder roles without names. Survey invitations still list the emails they were sent to. Survey answers
+          are anonymous either way.
+        </p>
+      </div>
+      {practitioner.role === "owner" ? (
+        <PseudonymousForm on={on} />
+      ) : (
+        <p className="text-sm" data-testid="pseudonymous-readonly">
+          Pseudonymous mode is {on ? "on" : "off"}. Only an owner can change it.
+        </p>
       )}
     </section>
   );

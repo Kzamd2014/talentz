@@ -7,6 +7,9 @@ import { PageSkeleton } from "@/components/page-skeleton";
 import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
 import { listManagers, listPeople, listTeams } from "@/lib/data/people";
+import { RevealName } from "@/components/reveal-name";
+import { isPseudonymous } from "@/lib/data/pseudonyms";
+import { revealNameAction } from "../reveal-actions";
 import { addPersonAction, createTeamAction } from "./actions";
 import { PastePeopleForm, PersonForm, TeamForm } from "./people-forms";
 
@@ -45,11 +48,13 @@ async function People({ searchParams }: { searchParams: Promise<Record<string, s
   const doneMessage = typeof done === "string" && done in DONE ? DONE[done as keyof typeof DONE] : "";
   const practitioner = await requirePractitioner();
   const db = getDb();
-  const [teams, people, managers] = await Promise.all([
+  const [teams, people, managers, hidden] = await Promise.all([
     listTeams(db, practitioner.orgId),
     listPeople(db, practitioner.orgId),
     listManagers(db, practitioner.orgId),
+    isPseudonymous(db, practitioner.orgId),
   ]);
+  const owner = practitioner.role === "owner";
   const managerEmail = new Map(managers.map((m) => [m.id, m.email]));
 
   return (
@@ -116,14 +121,24 @@ async function People({ searchParams }: { searchParams: Promise<Record<string, s
         <h2 id="list-heading" className="text-2xl font-semibold">
           People
         </h2>
+        {hidden ? (
+          <p className="max-w-2xl text-sm text-muted-foreground" data-testid="people-pseudonymous">
+            Pseudonymous mode is on: everyone shows as a code, and work emails are hidden.
+            {owner ? " As an owner, you can reveal one name at a time." : " Only an owner can reveal a name."}
+          </p>
+        ) : null}
         {people.length ? (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm" data-testid="people-table">
               <caption className="sr-only">People ({people.length})</caption>
               <thead>
                 <tr className="border-b">
-                  <th scope="col" className="py-2 pr-4 font-medium">Name</th>
-                  <th scope="col" className="py-2 pr-4 font-medium">Work email</th>
+                  <th scope="col" className="py-2 pr-4 font-medium">{hidden ? "Code" : "Name"}</th>
+                  {hidden ? (
+                    owner ? <th scope="col" className="py-2 pr-4 font-medium">Name</th> : null
+                  ) : (
+                    <th scope="col" className="py-2 pr-4 font-medium">Work email</th>
+                  )}
                   <th scope="col" className="py-2 pr-4 font-medium">Team</th>
                   <th scope="col" className="py-2 pr-4 font-medium">Job title</th>
                   <th scope="col" className="py-2 font-medium"><span className="sr-only">Actions</span></th>
@@ -133,7 +148,15 @@ async function People({ searchParams }: { searchParams: Promise<Record<string, s
                 {people.map((p) => (
                   <tr key={p.id} className="border-b align-top">
                     <th scope="row" className="py-2 pr-4 font-medium">{p.name}</th>
-                    <td className="py-2 pr-4 break-all">{p.email}</td>
+                    {hidden ? (
+                      owner ? (
+                        <td className="py-2 pr-4">
+                          <RevealName code={p.code} reveal={revealNameAction.bind(null, "person", p.id)} />
+                        </td>
+                      ) : null
+                    ) : (
+                      <td className="py-2 pr-4 break-all">{p.email}</td>
+                    )}
                     <td className="py-2 pr-4">{p.teamName ?? <span className="text-muted-foreground">No team</span>}</td>
                     <td className="py-2 pr-4">{p.jobTitle ?? ""}</td>
                     <td className="py-2">

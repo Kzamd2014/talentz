@@ -6,6 +6,7 @@ import { createStakeholderAction, deleteStakeholderAction, updateStakeholderActi
 vi.mock("next/cache", async () => (await import("@/test/actions")).cacheMock);
 vi.mock("next/navigation", async () => (await import("@/test/actions")).navigationMock);
 vi.mock("@/db", async () => (await import("@/test/actions")).dbMock);
+vi.mock("@/lib/data/pseudonyms", () => ({ isPseudonymous: vi.fn(async () => false) }));
 vi.mock("@/lib/auth/session", async () => (await import("@/test/actions")).sessionMock);
 vi.mock("@/lib/data/stakeholders", () => ({
   createStakeholder: vi.fn(),

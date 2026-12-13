@@ -132,7 +132,7 @@ describe.skipIf(!hasDb)("people and teams (database)", () => {
     const pat = await addPerson(db, orgId, { name: "Pat", email: mail("pat"), jobTitle: null, teamId: null });
     if (!pat.ok) throw new Error(pat.reason);
     expect(await updatePerson(db, orgId, pat.id, { name: "Pat", email: mail("kim"), jobTitle: null, teamId: null })).toEqual({ ok: false, reason: "email-taken" });
-    expect(await updatePerson(db, orgId, pat.id, { name: "Pat Ng", email: mail("pat"), jobTitle: "Analyst", teamId: t.id })).toEqual({ ok: true, id: pat.id });
+    expect(await updatePerson(db, orgId, pat.id, { name: "Pat Ng", email: mail("pat"), jobTitle: "Analyst", teamId: t.id })).toEqual({ ok: true, id: pat.id, code: expect.stringMatching(/^P-\d{4}$/) });
     expect((await listPeople(db, orgId)).map((p) => [p.name, p.teamName, p.jobTitle])).toEqual([
       ["Kim Lee", "Sales", "Lead"],
       ["Pat Ng", "Sales", "Analyst"],
@@ -159,7 +159,7 @@ describe.skipIf(!hasDb)("people and teams (database)", () => {
       [`Kim Lee, ${mail("kim")}, Sales`, `Pat, ${mail("pat")}, sales, Analyst`, `Jo, ${mail("jo")}`, "bad row"].join("\n"),
     );
     expect(parsed.problems.map((p) => p.line)).toEqual([4]);
-    expect(await pastePeople(db, orgId, parsed.people)).toEqual({ added: 2, updated: 1, teamsCreated: ["Sales"] });
+    expect(await pastePeople(db, orgId, parsed.people)).toEqual({ added: 2, updated: 1, teamsCreated: ["Sales"], leftAlone: 0 });
     expect((await listPeople(db, orgId)).map((p) => [p.name, p.teamName, p.jobTitle])).toEqual([
       ["Jo", null, null],
       ["Kim Lee", "Sales", "Lead"],

@@ -10,6 +10,7 @@ import { createMeasure, recordValues } from "../lib/data/adoption";
 import { getChangePlan, saveChangePlan } from "../lib/data/change-plan";
 import { attachAssessment, createChange } from "../lib/data/changes";
 import { createStakeholder, updateStakeholder } from "../lib/data/stakeholders";
+import { newCodes } from "../lib/data/pseudonyms";
 import { getPlan, savePlan } from "../lib/data/plan";
 import { addDays, isoDay, nextCheckIn } from "../lib/dev-plans/check-ins";
 import type { Db } from "./index";
@@ -234,7 +235,8 @@ export async function loadSampleChange(
 export async function loadSamplePlan(db: Db, orgId: string, now = new Date()): Promise<string> {
   const today = isoDay(now);
   const on = (days: number) => addDays(today, days);
-  const [who] = await db.insert(person).values({ orgId, ...samplePlan.person }).returning({ id: person.id });
+  const [code] = await newCodes(db, orgId, "person", 1);
+  const [who] = await db.insert(person).values({ orgId, code, ...samplePlan.person }).returning({ id: person.id });
   const lastCheckIn = on(-Math.min(...samplePlan.checkIns.map((c) => c.daysAgo)));
   const reviewOn = on(samplePlan.reviewInDays);
   const [plan] = await db

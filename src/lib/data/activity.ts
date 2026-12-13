@@ -2,7 +2,8 @@
  * The organization's activity record: which practitioner created, sent,
  * closed, reran or deleted an assessment, and who changed colleagues or AI
  * settings. It never records respondents, survey invite emails or answers;
- * the subject is only ever an assessment's name or a colleague's email.
+ * the subject is only ever an assessment's name, a colleague's email or a
+ * pseudonymous code (never the name behind it).
  *
  * Recording is best effort: a failure is logged and never stops the action.
  */
@@ -16,7 +17,7 @@ export const ACTIVITY_LIMIT = 100;
 export type Actor = { orgId: string; userId: string; email: string };
 
 /** What the action was about. Assessment names are read in the actor's organization only. */
-export type ActivitySubject = { assessmentId: string } | { colleagueId: string } | { colleagueEmail: string } | null;
+export type ActivitySubject = { assessmentId: string } | { colleagueId: string } | { colleagueEmail: string } | { code: string } | null;
 
 async function subjectText(db: Db, orgId: string, subject: ActivitySubject): Promise<string | null> {
   if (!subject) return null;
@@ -32,6 +33,7 @@ async function subjectText(db: Db, orgId: string, subject: ActivitySubject): Pro
     const [row] = await db.select({ email: user.email }).from(user).where(eq(user.id, subject.colleagueId));
     return row?.email ?? null;
   }
+  if ("code" in subject) return subject.code;
   return subject.colleagueEmail;
 }
 
@@ -82,4 +84,7 @@ export const ACTIVITY_WORDS: Record<ActivityAction, string> = {
   ai_settings_changed: "changed the AI settings",
   report_shared: "made a share link for the report of",
   report_share_turned_off: "turned off a share link for the report of",
+  pseudonymous_turned_on: "turned on pseudonymous mode",
+  pseudonymous_turned_off: "turned off pseudonymous mode",
+  name_revealed: "revealed the name behind",
 };

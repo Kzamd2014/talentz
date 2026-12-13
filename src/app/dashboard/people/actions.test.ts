@@ -1,6 +1,7 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as activity from "@/lib/data/activity";
 import * as people from "@/lib/data/people";
+import * as pseudonyms from "@/lib/data/pseudonyms";
 import { DB, expectRedirect, form, ID, mockedFns, OTHER_ID, PRACTITIONER, sessionMock, signIn, signOut } from "@/test/actions";
 import {
   addPersonAction,
@@ -16,6 +17,7 @@ import {
 vi.mock("next/cache", async () => (await import("@/test/actions")).cacheMock);
 vi.mock("next/navigation", async () => (await import("@/test/actions")).navigationMock);
 vi.mock("@/db", async () => (await import("@/test/actions")).dbMock);
+vi.mock("@/lib/data/pseudonyms", () => ({ isPseudonymous: vi.fn(async () => false) }));
 vi.mock("@/lib/auth/session", async () => (await import("@/test/actions")).sessionMock);
 vi.mock("@/lib/data/activity", () => ({ recordActivity: vi.fn() }));
 vi.mock("@/lib/data/people", () => ({
@@ -112,7 +114,7 @@ describe("people and team actions", () => {
   });
 
   it("add a person with a team, and refuse a team id that isn't one", async () => {
-    m.addPerson.mockResolvedValue({ ok: true, id: OTHER_ID });
+    m.addPerson.mockResolvedValue({ ok: true, id: OTHER_ID, code: "P-1234" });
     const result = await addPersonAction({}, personForm({ team: ID, jobTitle: "Lead" }));
     expect(m.addPerson).toHaveBeenCalledWith(DB, "org-a", { name: "Kim Lee", email: "kim@org-a.test", jobTitle: "Lead", teamId: ID });
     expect(result).toEqual({ saved: 1, message: "Kim Lee was added." });
@@ -126,7 +128,7 @@ describe("people and team actions", () => {
   });
 
   it("save and remove a person, then go back to the list", async () => {
-    m.updatePerson.mockResolvedValue({ ok: true, id: ID });
+    m.updatePerson.mockResolvedValue({ ok: true, id: ID, code: "P-1234" });
     await expectRedirect(updatePersonAction(ID, {}, personForm()), "/dashboard/people?done=person-saved");
     expect(m.updatePerson).toHaveBeenCalledWith(DB, "org-a", ID, expect.objectContaining({ email: "kim@org-a.test", teamId: null }));
     m.updatePerson.mockResolvedValue({ ok: false, reason: "not-found" });
@@ -139,14 +141,46 @@ describe("people and team actions", () => {
   });
 
   it("save a pasted list and report skipped lines by number", async () => {
-    m.pastePeople.mockResolvedValue({ added: 1, updated: 0, teamsCreated: ["Sales"] });
+    m.pastePeople.mockResolvedValue({ added: 1, updated: 0, teamsCreated: ["Sales"], leftAlone: 0 });
     const result = await pastePeopleAction({}, form({ people: "Kim, kim@org-a.test, Sales\nno email" }));
-    expect(m.pastePeople).toHaveBeenCalledWith(DB, "org-a", [expect.objectContaining({ email: "kim@org-a.test", teamName: "Sales" })]);
+    expect(m.pastePeople).toHaveBeenCalledWith(DB, "org-a", [expect.objectContaining({ email: "kim@org-a.test", teamName: "Sales" })], { updateKnown: true });
     expect(result.message).toBe("1 person added, 0 updated, new team: Sales. 1 line was skipped; see below.");
     expect(result.problems).toEqual([{ line: 2, text: "no email", reason: "needs a valid work email address" }]);
 
     m.pastePeople.mockClear();
     expect((await pastePeopleAction({}, form({ people: "" }))).error).toMatch(/No one to add/);
     expect(m.pastePeople).not.toHaveBeenCalled();
+  });
+});
+
+describe("people actions in pseudonymous mode", () => {
+  beforeEach(() => vi.mocked(pseudonyms.isPseudonymous).mockResolvedValue(true));
+  afterEach(() => vi.mocked(pseudonyms.isPseudonymous).mockResolvedValue(false));
+
+  it("names the code, not the person, after an add", async () => {
+    m.addPerson.mockResolvedValue({ ok: true, id: OTHER_ID, code: "P-4821" });
+    expect((await addPersonAction({}, personForm())).message).toBe("P-4821 was added.");
+  });
+
+  it("an edit with a blank name and email keeps them", async () => {
+    m.updatePerson.mockResolvedValue({ ok: true, id: ID, code: "P-4821" });
+    await expectRedirect(updatePersonAction(ID, {}, personForm({ name: "", email: "", jobTitle: "Lead" })), "/dashboard/people?done=person-saved");
+    expect(m.updatePerson).toHaveBeenLastCalledWith(DB, "org-a", ID, { name: null, email: null, jobTitle: "Lead", teamId: null });
+    expect((await updatePersonAction(ID, {}, personForm({ name: "", email: "nope" }))).fieldErrors?.email).toMatch(/valid work email/);
+  });
+
+  it("only an owner changes a name or email, or updates people by paste", async () => {
+    m.updatePerson.mockClear();
+    sessionMock.requirePractitioner.mockResolvedValue({ ...PRACTITIONER, role: "practitioner" });
+    expect((await updatePersonAction(ID, {}, personForm({ name: "", email: "me@org-a.test" }))).error).toMatch(/only an owner/);
+    expect((await updatePersonAction(ID, {}, personForm({ name: "New Name", email: "" }))).error).toMatch(/only an owner/);
+    expect(m.updatePerson).not.toHaveBeenCalled();
+    m.pastePeople.mockResolvedValue({ added: 0, updated: 0, teamsCreated: [], leftAlone: 1 });
+    const pasted = await pastePeopleAction({}, form({ people: "Kim, kim@org-a.test" }));
+    expect(m.pastePeople).toHaveBeenLastCalledWith(DB, "org-a", expect.any(Array), { updateKnown: false });
+    expect(pasted.message).toMatch(/1 person was already on the list and left as they were/);
+    sessionMock.requirePractitioner.mockResolvedValue({ ...PRACTITIONER, role: "owner" });
+    await pastePeopleAction({}, form({ people: "Kim, kim@org-a.test" }));
+    expect(m.pastePeople).toHaveBeenLastCalledWith(DB, "org-a", expect.any(Array), { updateKnown: true });
   });
 });

@@ -32,6 +32,7 @@ export function StakeholderForm({
   values,
   submitLabel,
   idPrefix = "stakeholder",
+  keepBlankName = false,
 }: {
   action: (
     prev: StakeholderFormState,
@@ -40,6 +41,8 @@ export function StakeholderForm({
   values?: Values;
   submitLabel: string;
   idPrefix?: string;
+  /** Pseudonymous mode, editing: the name isn't shown, and blank keeps it. */
+  keepBlankName?: boolean;
 }) {
   const [state, formAction, pending] = useActionState<
     StakeholderFormState,
@@ -85,16 +88,28 @@ export function StakeholderForm({
       >
         <div className="grid gap-5 sm:grid-cols-2">
           <div className="space-y-2">
-            <Label htmlFor={fieldId("name")}>Name or role</Label>
+            <Label htmlFor={fieldId("name")}>{keepBlankName ? "New name or role (optional)" : "Name or role"}</Label>
             <Input
               id={fieldId("name")}
               name="name"
-              required
+              required={!keepBlankName}
               maxLength={STAKEHOLDER_LIMITS.name}
               defaultValue={shown.name}
-              placeholder="For example: Head of Sales"
+              placeholder={keepBlankName ? undefined : "For example: Head of Sales"}
               {...invalid("name")}
+              {...(keepBlankName
+                ? {
+                    "aria-describedby": [`${fieldId("name")}-hint`, state.fieldErrors?.name ? `${fieldId("name")}-error` : ""]
+                      .filter(Boolean)
+                      .join(" "),
+                  }
+                : {})}
             />
+            {keepBlankName ? (
+              <p id={`${fieldId("name")}-hint`} className="text-sm text-muted-foreground">
+                Hidden in pseudonymous mode. Leave blank to keep it, or type a new one to replace it.
+              </p>
+            ) : null}
             {error("name")}
           </div>
           <div className="space-y-2">

@@ -5,7 +5,8 @@ import * as demo from "@/lib/demo";
 import * as privacy from "@/lib/data/privacy";
 import { DB, expectRedirect, form, PRACTITIONER, sessionMock, signIn, signOut } from "@/test/actions";
 import * as retention from "@/lib/data/retention";
-import { saveAiSettingsAction, savePrivacySettingsAction, saveRetentionAction } from "./actions";
+import * as pseudonyms from "@/lib/data/pseudonyms";
+import { saveAiSettingsAction, savePrivacySettingsAction, saveRetentionAction, setPseudonymousAction } from "./actions";
 
 vi.mock("next/cache", async () => (await import("@/test/actions")).cacheMock);
 vi.mock("next/navigation", async () => (await import("@/test/actions")).navigationMock);
@@ -16,6 +17,7 @@ vi.mock("@/lib/data/ai", () => ({ saveAiSettings: vi.fn() }));
 vi.mock("@/lib/demo", () => ({ isDemo: vi.fn(() => false) }));
 vi.mock("@/lib/data/privacy", () => ({ savePrivacySettings: vi.fn() }));
 vi.mock("@/lib/data/retention", () => ({ saveRetentionSettings: vi.fn() }));
+vi.mock("@/lib/data/pseudonyms", () => ({ setPseudonymous: vi.fn() }));
 
 const save = vi.mocked(ai.saveAiSettings);
 const isDemo = vi.mocked(demo.isDemo);
@@ -116,5 +118,30 @@ describe("retention settings action", () => {
     isDemo.mockReturnValue(true);
     expect((await saveRetentionAction({}, form(typed))).error).toMatch(/demo/);
     expect(saveRetention).not.toHaveBeenCalled();
+  });
+});
+
+describe("pseudonymous mode action", () => {
+  const setMode = vi.mocked(pseudonyms.setPseudonymous);
+
+  it("needs a signed-in owner", async () => {
+    signOut();
+    await expectRedirect(setPseudonymousAction({}, form({ pseudonymous: "on" })), "/sign-in");
+    signIn();
+    sessionMock.requirePractitioner.mockResolvedValue({ ...PRACTITIONER, role: "practitioner" });
+    expect(await setPseudonymousAction({}, form({ pseudonymous: "on" }))).toEqual({ error: "Only an owner of your organization can do this." });
+    expect(setMode).not.toHaveBeenCalled();
+  });
+
+  it("turns it on and off in the owner's own organization and records it", async () => {
+    setMode.mockResolvedValue("ok");
+    expect((await setPseudonymousAction({}, form({ pseudonymous: "on", orgId: "org-b" }))).message).toMatch(/is on/);
+    expect(setMode).toHaveBeenCalledWith(DB, "org-a", PRACTITIONER.userId, true);
+    expect(activity.recordActivity).toHaveBeenCalledWith(DB, expect.objectContaining({ orgId: "org-a" }), "pseudonymous_turned_on");
+    expect((await setPseudonymousAction({}, form({ pseudonymous: "off" }))).message).toMatch(/is off/);
+    expect(setMode).toHaveBeenLastCalledWith(DB, "org-a", PRACTITIONER.userId, false);
+    expect(activity.recordActivity).toHaveBeenLastCalledWith(DB, expect.anything(), "pseudonymous_turned_off");
+    setMode.mockResolvedValue("not-owner");
+    expect((await setPseudonymousAction({}, form({ pseudonymous: "on" }))).error).toMatch(/Only an owner/);
   });
 });

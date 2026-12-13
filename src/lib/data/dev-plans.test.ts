@@ -98,7 +98,15 @@ describe.skipIf(!hasDb)("development plans (database)", () => {
     expect(await addGoal(db, orgA, id, goal)).toEqual({ ok: true });
     expect(await addGoal(db, orgA, id, { ...goal, competency: "Negotiation", currentLevel: 3, targetLevel: 3, why: "" })).toEqual({ ok: true });
     let plan = (await getPlan(db, orgA, id))!;
-    expect(plan.person).toEqual({ id: kim, name: "Kim Lee", email: "kim@plans-a.test", jobTitle: "Team lead", team: "Sales" });
+    expect(plan.person).toEqual({
+      id: kim,
+      name: "Kim Lee",
+      email: "kim@plans-a.test",
+      code: expect.stringMatching(/^P-\d{4}$/),
+      pseudonymous: false,
+      jobTitle: "Team lead",
+      team: "Sales",
+    });
     expect(plan.goals.map((g) => g.competency)).toEqual(["Coaching", "Negotiation"]);
     const [g1, g2] = plan.goals;
     expect(await addAction(db, orgA, g1.id, action)).toEqual({ ok: true });
