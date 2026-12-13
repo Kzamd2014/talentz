@@ -129,7 +129,36 @@ docker compose run --rm migrate npm run db:seed     # optional sample data
 
 ## Tech stack
 
-Next.js, TypeScript, Tailwind CSS, shadcn/ui, Postgres with Drizzle ORM, Better Auth (email magic links) and plain SMTP. See [docs/architecture.md](docs/architecture.md).
+Next.js, TypeScript, Tailwind CSS, shadcn/ui, Postgres with Drizzle ORM, Better Auth (email magic links) and plain SMTP.
+
+```mermaid
+flowchart LR
+    subgraph People["Who uses it"]
+        P["Practitioners and managers<br/>sign in with an emailed link"]
+        R["Survey respondents<br/>private link, no account"]
+        L["Plan owners and leaders<br/>private plan and report share links"]
+    end
+
+    subgraph App["Talentz: one Next.js + TypeScript app<br/>(Vercel, or self-hosted with Docker Compose)"]
+        UI["Pages: Tailwind CSS + shadcn/ui"]
+        Auth["Better Auth (magic links)"]
+        Core["Scoring with the 5-response floor,<br/>reports, plans, roles"]
+        Jobs["Daily jobs: retention cleanup,<br/>check-in reminders"]
+    end
+
+    DB[("Postgres via Drizzle ORM<br/>Neon for the demo, or your own")]
+    Mail["SMTP email<br/>sign-in links, invites, reminders<br/>(Mailpit test inbox locally)"]
+    AI["Optional AI provider<br/>Claude, ChatGPT, Gemini, DeepSeek<br/>or OpenAI-compatible"]
+
+    P --> App
+    R --> App
+    L --> App
+    App --> DB
+    App --> Mail
+    App -.->|"only with the org's own key;<br/>names removed first"| AI
+```
+
+The dotted line to AI is used only when an organization adds its own API key, and the app works fully without it. Group results stay hidden below 5 responses, enforced on the server. More detail is in [docs/architecture.md](docs/architecture.md).
 
 ## License
 
