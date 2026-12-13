@@ -139,11 +139,6 @@ function StakeholderTable({ changeId, list, owner }: { changeId: string; list: S
             <tr key={s.id} className="border-b align-top last:border-0">
               <th scope="row" className="px-4 py-2 text-left font-medium">
                 {s.name}
-                {s.pseudonymous && owner ? (
-                  <span className="block font-normal">
-                    <RevealName code={s.code} reveal={revealNameAction.bind(null, "stakeholder", s.id)} />
-                  </span>
-                ) : null}
                 {s.group ? <span className="block text-xs font-normal text-muted-foreground">{s.group}</span> : null}
                 {isFocus(s) ? <span className="mt-1 inline-block rounded-full bg-brass/25 px-2 py-0.5 text-xs font-normal">Focus</span> : null}
               </th>
@@ -158,6 +153,11 @@ function StakeholderTable({ changeId, list, owner }: { changeId: string; list: S
                 <Link href={`/dashboard/changes/${changeId}/stakeholders/${s.id}/edit`} className={linkClass}>
                   Edit<span className="sr-only"> {s.name}</span>
                 </Link>
+                {s.pseudonymous && owner ? (
+                  <span className="mt-1 block">
+                    <RevealName code={s.code} reveal={revealNameAction.bind(null, "stakeholder", s.id)} />
+                  </span>
+                ) : null}
               </td>
             </tr>
           ))}

@@ -196,10 +196,16 @@ export type LinkState = { error?: string; message?: string; url?: string };
  * Give the person a new private link to their plan, by email or to copy and
  * send yourself. Any earlier link stops working. In the demo, emails are off.
  */
+const ONLY_OWNERS_WHILE_PSEUDONYMOUS =
+  "While pseudonymous mode is on, only an owner can make a link to the person's own page, because it shows their name.";
+
 export async function sendPlanLinkAction(planId: string, how: "email" | "copy"): Promise<LinkState> {
   const practitioner = await requirePractitioner();
   if (!isUuid(String(planId)) || (how !== "email" && how !== "copy")) return { error: PLAN_GONE };
   if (how === "email" && isDemo()) return { error: 'Emails are turned off in the demo. Use "Copy a link" instead to open the plan page yourself.' };
+  // The person's own page and the email greet them by name, so in pseudonymous mode only an owner can hand out a link.
+  const hidden = await isPseudonymous(getDb(), practitioner.orgId);
+  if (hidden && practitioner.role !== "owner") return { error: ONLY_OWNERS_WHILE_PSEUDONYMOUS };
   const result = await issuePlanLink(getDb(), practitioner.orgId, planId, new Date(), how);
   if (!result.ok) return refusal(result, PLAN_GONE);
   revalidatePath(planPath(planId));
@@ -212,7 +218,7 @@ export async function sendPlanLinkAction(planId: string, how: "email" | "copy"):
     return { error: "The email couldn't be sent just now. Try again, or copy a link instead." };
   }
   // In pseudonymous mode the page doesn't show their email, so neither does this.
-  const to = (await isPseudonymous(getDb(), practitioner.orgId)) ? "them" : result.email;
+  const to = hidden ? "them" : result.email;
   return { message: `A new link was emailed to ${to}. Any earlier link no longer works.` };
 }
 

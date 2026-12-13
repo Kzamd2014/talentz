@@ -2,7 +2,6 @@
 
 import { getDb } from "@/db";
 import { ONLY_OWNERS, requirePractitioner } from "@/lib/auth/session";
-import { recordActivity } from "@/lib/data/activity";
 import { revealName } from "@/lib/data/pseudonyms";
 import { isUuid } from "@/lib/ids";
 
@@ -16,8 +15,8 @@ export async function revealNameAction(kind: "person" | "stakeholder", id: strin
   const practitioner = await requirePractitioner();
   if (practitioner.role !== "owner") return { error: ONLY_OWNERS };
   if ((kind !== "person" && kind !== "stakeholder") || !isUuid(String(id))) return { error: "Not found. Reload the page." };
-  const found = await revealName(getDb(), practitioner.orgId, practitioner.userId, kind, id);
+  // Records the reveal in the activity record, in the same transaction.
+  const found = await revealName(getDb(), practitioner.orgId, practitioner, kind, id);
   if (!found.ok) return { error: found.reason === "not-owner" ? ONLY_OWNERS : "Not found. Reload the page." };
-  await recordActivity(getDb(), practitioner, "name_revealed", { code: found.code });
   return { name: found.name, email: found.email };
 }

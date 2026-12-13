@@ -123,7 +123,10 @@ async function Pseudonymous() {
           Shows a code such as P-4821 in place of each person&apos;s name and email on the people list, development
           plans and reminder emails, and S-3307 in place of each name on stakeholder maps and change reports. Everyone
           signed in sees the codes, owners included. An owner can reveal one name at a time, and each reveal is noted
-          in the activity record by its code. Survey answers are anonymous either way.
+          in the activity record by its code. While it is on, only an owner can change a name or email, or make a link
+          to a person&apos;s own plan page. Codes cover the name and email fields only: write notes, plan text and
+          stakeholder roles without names. Survey invitations still list the emails they were sent to. Survey answers
+          are anonymous either way.
         </p>
       </div>
       {practitioner.role === "owner" ? (

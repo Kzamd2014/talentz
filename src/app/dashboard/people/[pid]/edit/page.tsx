@@ -63,6 +63,7 @@ async function Edit({ params }: { params: Promise<{ pid: string }> }) {
           jobTitle: p.jobTitle ?? "",
         }}
         keepBlank={p.pseudonymous}
+        hideIdentity={p.pseudonymous && practitioner.role !== "owner"}
         submitLabel="Save changes"
         idPrefix="edit"
       />

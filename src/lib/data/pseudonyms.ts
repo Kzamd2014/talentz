@@ -12,7 +12,7 @@
 import { randomInt } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
 import type { Db } from "@/db";
-import { organization, person, stakeholder, user } from "@/db/schema";
+import { activity, organization, person, stakeholder, user } from "@/db/schema";
 
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 type Kind = "person" | "stakeholder";
@@ -74,24 +74,40 @@ export async function setPseudonymous(db: Db, orgId: string, ownerId: string, on
 export type Revealed = { ok: true; code: string; name: string; email: string | null } | { ok: false; reason: "not-owner" | "not-found" };
 
 /**
- * One real name, for an owner. The caller records the reveal in the activity
- * record under the returned code.
+ * One real name, for an owner. The reveal is written to the activity record
+ * (under the code, never the name) in the same transaction, so a name is never
+ * shown without a record of it.
  */
-export async function revealName(db: Db, orgId: string, ownerId: string, kind: Kind, id: string): Promise<Revealed> {
+export async function revealName(
+  db: Db,
+  orgId: string,
+  owner: { userId: string; email: string },
+  kind: Kind,
+  id: string,
+): Promise<Revealed> {
   return db.transaction(async (tx) => {
-    if (!(await isOwner(tx, orgId, ownerId))) return { ok: false, reason: "not-owner" } as const;
+    if (!(await isOwner(tx, orgId, owner.userId))) return { ok: false, reason: "not-owner" } as const;
+    let found: { code: string; name: string; email: string | null } | undefined;
     if (kind === "person") {
-      const [row] = await tx
+      [found] = await tx
         .select({ code: person.code, name: person.name, email: person.email })
         .from(person)
         .where(and(eq(person.id, id), eq(person.orgId, orgId)));
-      return row ? ({ ok: true, ...row } as const) : ({ ok: false, reason: "not-found" } as const);
+    } else {
+      [found] = await tx
+        .select({ code: stakeholder.code, name: stakeholder.name, email: sql<null>`null` })
+        .from(stakeholder)
+        .where(and(eq(stakeholder.id, id), eq(stakeholder.orgId, orgId)));
     }
-    const [row] = await tx
-      .select({ code: stakeholder.code, name: stakeholder.name })
-      .from(stakeholder)
-      .where(and(eq(stakeholder.id, id), eq(stakeholder.orgId, orgId)));
-    return row ? ({ ok: true, ...row, email: null } as const) : ({ ok: false, reason: "not-found" } as const);
+    if (!found) return { ok: false, reason: "not-found" } as const;
+    await tx.insert(activity).values({
+      organizationId: orgId,
+      userId: owner.userId,
+      actorEmail: owner.email,
+      action: "name_revealed",
+      subject: found.code,
+    });
+    return { ok: true, ...found } as const;
   });
 }
 

@@ -49,9 +49,11 @@ test("an owner turns on pseudonymous mode: codes show everywhere, and one name c
   // The owner reveals the name, then hides it again.
   await table.getByRole("button", { name: `Reveal name behind ${code}` }).click();
   await expect(page.getByTestId("revealed-name")).toContainText("Robin Vale (robin@pseudo.test)");
+  await expect(page.getByRole("button", { name: `Hide the name behind ${code}` })).toBeFocused();
   await expectAccessible(page);
   await page.getByRole("button", { name: `Hide the name behind ${code}` }).click();
-  await expect(table).not.toContainText("Robin");
+  await expect(page.getByTestId("revealed-name")).toHaveCount(0);
+  await expect(table.getByRole("button", { name: `Reveal name behind ${code}` })).toBeFocused();
 
   // The plans list and plan page show the code.
   await page.goto("/dashboard/plans");
@@ -67,6 +69,7 @@ test("an owner turns on pseudonymous mode: codes show everywhere, and one name c
   await page.getByRole("link", { name: `Edit ${code}` }).click();
   await expect(page.getByRole("heading", { name: `Edit ${code}` })).toBeVisible();
   await expect(page.locator("#edit-name")).toHaveValue("");
+  await expectAccessible(page);
   await page.locator("#edit-jobTitle").fill("Senior analyst");
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByTestId("people-done")).toHaveText("Changes saved.");

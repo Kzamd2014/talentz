@@ -112,6 +112,7 @@ export function PersonForm({
   submitLabel,
   idPrefix,
   keepBlank = false,
+  hideIdentity = false,
 }: {
   action: (prev: PersonFormState, form: FormData) => Promise<PersonFormState>;
   teams: { id: string; name: string }[];
@@ -120,6 +121,8 @@ export function PersonForm({
   idPrefix: string;
   /** Pseudonymous mode, editing: the name and email aren't shown, and blank keeps them. */
   keepBlank?: boolean;
+  /** Pseudonymous mode, a non-owner editing: no name or email fields at all. */
+  hideIdentity?: boolean;
 }) {
   const [state, formAction, pending] = useActionState<PersonFormState, FormData>(action, {});
   const shown = { name: "", email: "", team: "", jobTitle: "", ...values, ...state.values };
@@ -134,6 +137,8 @@ export function PersonForm({
     <div className="space-y-3">
       <form action={formAction} className="space-y-4" noValidate key={JSON.stringify(state.values ?? null)}>
         <div className="grid gap-4 sm:grid-cols-2">
+          {hideIdentity ? null : (
+            <>
           <div className="space-y-2">
             <Label htmlFor={f("name").id}>{keepBlank ? "New name (optional)" : "Name"}</Label>
             <Input id={f("name").id} name="name" required={!keepBlank} autoComplete="off" maxLength={PEOPLE_LIMITS.name} defaultValue={shown.name} {...described(f("name"))} />
@@ -155,6 +160,8 @@ export function PersonForm({
             <FieldHint {...f("email")} />
             <FieldError {...f("email")} />
           </div>
+            </>
+          )}
           <div className="space-y-2">
             <Label htmlFor={f("team").id}>Team (optional)</Label>
             <select id={f("team").id} name="team" className={selectClass} defaultValue={shown.team} {...described(f("team"))}>

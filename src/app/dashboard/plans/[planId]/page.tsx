@@ -104,7 +104,7 @@ async function Plan({ params }: { params: Promise<{ planId: string }> }) {
         ) : null}
         <p className="max-w-2xl text-sm text-muted-foreground">
           {plan.person.pseudonymous
-            ? `This plan is about a named person, shown here as ${plan.person.code} because pseudonymous mode is on. It is not anonymous to them or to owners. It is never filled from survey answers.`
+            ? `This plan is about a named person, shown here as ${plan.person.code} because pseudonymous mode is on. The person knows about the plan, and an owner can reveal their name. It is never filled from survey answers.`
             : `This plan is about ${plan.person.name} by name, so it is not anonymous. It is never filled from survey answers.`}
         </p>
         <PrintPageButton />
@@ -387,7 +387,13 @@ async function Plan({ params }: { params: Promise<{ planId: string }> }) {
               On their page they read who can see the plan, then give their own view of each goal, mark actions done
               and add notes. No account is needed. A new link replaces the old one.
             </p>
-            <PlanLinkPanel planId={plan.id} sent={plan.hasLink} />
+            {plan.person.pseudonymous && practitioner.role !== "owner" ? (
+              <p className="text-sm" data-testid="link-owner-only">
+                While pseudonymous mode is on, only an owner can make a link to their page, because it shows their name.
+              </p>
+            ) : (
+              <PlanLinkPanel planId={plan.id} sent={plan.hasLink} />
+            )}
           </>
         ) : (
           <p className="text-sm text-muted-foreground">Their link stopped working when the plan was closed. Reopen the plan to send a new one.</p>

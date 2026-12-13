@@ -147,6 +147,10 @@ export async function updatePersonAction(personId: string, _prev: PersonFormStat
   const keepBlank = await isPseudonymous(getDb(), practitioner.orgId);
   const checked = checkTeamId(values, validatePersonEdit(values, keepBlank));
   if (!checked.ok) return { fieldErrors: checked.errors, values };
+  // A new email would let a non-owner send the person's own page, with their name, to themselves.
+  if (keepBlank && practitioner.role !== "owner" && (checked.person.name || checked.person.email)) {
+    return { error: "While pseudonymous mode is on, only an owner can change a name or email.", values };
+  }
   const result = await updatePerson(getDb(), practitioner.orgId, personId, checked.person);
   if (!result.ok) return { ...personRefusal(result), values };
   revalidatePath(PATH);
@@ -173,10 +177,15 @@ export async function pastePeopleAction(prev: PasteState, form: FormData): Promi
   if (tooMany) return { error: `Paste up to ${MAX_PEOPLE_PER_PASTE.toLocaleString("en")} people at a time.`, text: pasted, saved: prev.saved };
   if (!people.length)
     return { error: "No one to add. Put one person on each line: name, email, then team and job title if you have them.", problems, text: pasted, saved: prev.saved };
-  const summary = await pastePeople(getDb(), practitioner.orgId, people);
+  // In pseudonymous mode only an owner may update people by paste: an update shows up under a code,
+  // which would link that code to the email pasted.
+  const ownerOnly = practitioner.role !== "owner" && (await isPseudonymous(getDb(), practitioner.orgId));
+  const summary = await pastePeople(getDb(), practitioner.orgId, people, { updateKnown: !ownerOnly });
   if (!summary) return { error: "Your organization could not be found. Reload the page.", text: pasted, saved: prev.saved };
   revalidatePath(PATH);
   const parts = [`${plural(summary.added, "person", "people")} added`, `${summary.updated} updated`];
+  if (summary.leftAlone)
+    parts.push(`${plural(summary.leftAlone, "person was", "people were")} already on the list and left as they were (only an owner can update people while pseudonymous mode is on)`);
   if (summary.teamsCreated.length) parts.push(`new ${summary.teamsCreated.length === 1 ? "team" : "teams"}: ${summary.teamsCreated.join(", ")}`);
   const skipped = problems.length ? ` ${plural(problems.length, "line was", "lines were")} skipped; see below.` : "";
   return { message: `${parts.join(", ")}.${skipped}`, problems, saved: (prev.saved ?? 0) + 1 };

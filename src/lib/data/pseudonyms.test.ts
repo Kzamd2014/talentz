@@ -4,10 +4,10 @@
  * the mode on, no reader that feeds a dashboard page, a change report or a
  * practitioner email may return a person's or stakeholder's name or email.
  */
-import { inArray } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createDb } from "@/db";
-import { devPlan, organization, person, user } from "@/db/schema";
+import { activity, devPlan, organization, person, user } from "@/db/schema";
 import type { Email } from "@/lib/email";
 import { getChangePlan, saveChangePlan } from "./change-plan";
 import { getChangeReport, setReportShowsMap } from "./change-report";
@@ -88,17 +88,23 @@ describe.skipIf(!hasDb)("pseudonymous mode (database)", () => {
     expect(await isPseudonymous(db, orgId)).toBe(true);
 
     const [kim] = (await listPeople(db, orgId)).filter((p) => p.code && p.name === p.code).slice(0, 1);
-    expect(await revealName(db, orgId, practitionerId, "person", kim.id)).toEqual({ ok: false, reason: "not-owner" });
-    const revealed = await revealName(db, orgId, owner, "person", kim.id);
+    expect(await revealName(db, orgId, { userId: practitionerId, email: mail("prac") }, "person", kim.id)).toEqual({ ok: false, reason: "not-owner" });
+    const revealed = await revealName(db, orgId, { userId: owner, email: mail("owner") }, "person", kim.id);
     expect(revealed.ok && revealed.code).toBe(kim.code);
     expect(revealed.ok && revealed.email).toMatch(/@pseudo\.test$/);
+    // Recorded by code, never by name.
+    const log = await db.select().from(activity).where(eq(activity.organizationId, orgId));
+    expect(log.filter((a) => a.action === "name_revealed").map((a) => a.subject)).toEqual([kim.code]);
+    expect(JSON.stringify(log)).not.toContain("Kim");
     // Another organization's owner can't reveal anyone here.
     const otherOwner = crypto.randomUUID();
     await db.insert(user).values({ id: otherOwner, name: "", email: mail("other") });
     users.push(otherOwner);
     const otherOrg = await createOrganizationForUser(db, otherOwner, "Other pseudo org");
     try {
-      expect(await revealName(db, otherOrg, otherOwner, "person", kim.id)).toEqual({ ok: false, reason: "not-found" });
+      expect(await revealName(db, otherOrg, { userId: otherOwner, email: mail("other") }, "person", kim.id)).toEqual({ ok: false, reason: "not-found" });
+      // An owner of another organization is not an owner here.
+      expect(await revealName(db, orgId, { userId: otherOwner, email: mail("other") }, "person", kim.id)).toEqual({ ok: false, reason: "not-owner" });
     } finally {
       await db.delete(organization).where(inArray(organization.id, [otherOrg]));
     }
@@ -148,6 +154,23 @@ describe.skipIf(!hasDb)("pseudonymous mode (database)", () => {
     await setPseudonymous(db, orgId, owner, false);
     expect((await getPerson(db, orgId, kim.id))?.name).toBe("Kim Lee");
     expect((await getStakeholder(db, orgId, changeId, sid))?.name).toBe("Morgan Hale");
+  });
+
+  it("a paste without updateKnown leaves people already on the list alone", async () => {
+    const before = (await listPeople(db, orgId)).length;
+    const kim = (await listPeople(db, orgId)).find((p) => p.jobTitle === "Lead")!;
+    const summary = await pastePeople(
+      db,
+      orgId,
+      [
+        { name: "Probe", email: mail("kim"), teamName: null, jobTitle: "PROBE", line: 1 },
+        { name: "Lee Park", email: mail("lee"), teamName: null, jobTitle: null, line: 2 },
+      ],
+      { updateKnown: false },
+    );
+    expect(summary).toEqual({ added: 1, updated: 0, teamsCreated: [], leftAlone: 1 });
+    expect((await getPerson(db, orgId, kim.id))?.jobTitle).toBe("Lead");
+    expect((await listPeople(db, orgId)).length).toBe(before + 1);
   });
 
   it("an edit with a blank name or email keeps them", async () => {

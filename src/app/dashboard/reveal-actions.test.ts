@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import * as activity from "@/lib/data/activity";
 import * as pseudonyms from "@/lib/data/pseudonyms";
 import { DB, expectRedirect, PRACTITIONER, sessionMock, signIn, signOut } from "@/test/actions";
 import { revealNameAction } from "./reveal-actions";
@@ -8,7 +7,6 @@ vi.mock("next/cache", async () => (await import("@/test/actions")).cacheMock);
 vi.mock("next/navigation", async () => (await import("@/test/actions")).navigationMock);
 vi.mock("@/db", async () => (await import("@/test/actions")).dbMock);
 vi.mock("@/lib/auth/session", async () => (await import("@/test/actions")).sessionMock);
-vi.mock("@/lib/data/activity", () => ({ recordActivity: vi.fn() }));
 vi.mock("@/lib/data/pseudonyms", () => ({ revealName: vi.fn() }));
 
 const reveal = vi.mocked(pseudonyms.revealName);
@@ -35,15 +33,12 @@ describe("reveal a name", () => {
     expect(reveal).not.toHaveBeenCalled();
   });
 
-  it("reveals in the owner's own organization and records the code, never the name", async () => {
+  it("reveals in the owner's own organization", async () => {
     reveal.mockResolvedValue({ ok: true, code: "P-4821", name: "Kim Lee", email: "kim@org-a.test" });
     expect(await revealNameAction("person", ID)).toEqual({ name: "Kim Lee", email: "kim@org-a.test" });
-    expect(reveal).toHaveBeenCalledWith(DB, "org-a", PRACTITIONER.userId, "person", ID);
-    expect(activity.recordActivity).toHaveBeenCalledWith(DB, expect.objectContaining({ orgId: "org-a" }), "name_revealed", { code: "P-4821" });
-
-    vi.mocked(activity.recordActivity).mockClear();
+    // The data layer records the reveal (by code) in the same transaction; see pseudonyms.test.ts.
+    expect(reveal).toHaveBeenCalledWith(DB, "org-a", expect.objectContaining({ userId: PRACTITIONER.userId, email: PRACTITIONER.email }), "person", ID);
     reveal.mockResolvedValue({ ok: false, reason: "not-found" });
     expect(await revealNameAction("stakeholder", ID)).toEqual({ error: "Not found. Reload the page." });
-    expect(activity.recordActivity).not.toHaveBeenCalled();
   });
 });

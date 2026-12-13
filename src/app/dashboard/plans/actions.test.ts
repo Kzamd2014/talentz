@@ -4,7 +4,8 @@ import * as plans from "@/lib/data/dev-plans";
 import * as suggestions from "@/lib/data/suggestions";
 import * as demo from "@/lib/demo";
 import * as email from "@/lib/email";
-import { DB, expectRedirect, form, ID, mockedFns, OTHER_ID, sessionMock, signIn, signOut } from "@/test/actions";
+import * as pseudonyms from "@/lib/data/pseudonyms";
+import { DB, expectRedirect, form, ID, mockedFns, OTHER_ID, PRACTITIONER, sessionMock, signIn, signOut } from "@/test/actions";
 import {
   addActionAction,
   addGoalAction,
@@ -149,6 +150,24 @@ describe("development plan actions", () => {
     await expectRedirect(deletePlanAction(ID), "/dashboard/plans?done=plan-deleted");
     m.deletePlan.mockResolvedValue(null);
     expect((await deletePlanAction(ID)).error).toMatch(/no longer exists/);
+  });
+
+  it("in pseudonymous mode, only an owner makes a link, and the message doesn't show the email", async () => {
+    vi.mocked(demo.isDemo).mockReturnValue(false);
+    vi.mocked(pseudonyms.isPseudonymous).mockResolvedValue(true);
+    try {
+      m.issuePlanLink.mockResolvedValue({ ok: true, token: "t".repeat(43), email: "kim@org-a.test", name: "Kim", orgName: "Org A" });
+      sessionMock.requirePractitioner.mockResolvedValue({ ...PRACTITIONER, role: "practitioner" });
+      m.issuePlanLink.mockClear();
+      expect((await sendPlanLinkAction(ID, "copy")).error).toMatch(/only an owner/);
+      expect((await sendPlanLinkAction(ID, "email")).error).toMatch(/only an owner/);
+      expect(m.issuePlanLink).not.toHaveBeenCalled();
+      sessionMock.requirePractitioner.mockResolvedValue({ ...PRACTITIONER, role: "owner" });
+      expect((await sendPlanLinkAction(ID, "email")).message).toBe("A new link was emailed to them. Any earlier link no longer works.");
+    } finally {
+      vi.mocked(pseudonyms.isPseudonymous).mockResolvedValue(false);
+      signIn();
+    }
   });
 
   it("email the person a new link, or make one to copy; never email in the demo", async () => {

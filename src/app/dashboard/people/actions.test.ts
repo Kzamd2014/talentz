@@ -141,9 +141,9 @@ describe("people and team actions", () => {
   });
 
   it("save a pasted list and report skipped lines by number", async () => {
-    m.pastePeople.mockResolvedValue({ added: 1, updated: 0, teamsCreated: ["Sales"] });
+    m.pastePeople.mockResolvedValue({ added: 1, updated: 0, teamsCreated: ["Sales"], leftAlone: 0 });
     const result = await pastePeopleAction({}, form({ people: "Kim, kim@org-a.test, Sales\nno email" }));
-    expect(m.pastePeople).toHaveBeenCalledWith(DB, "org-a", [expect.objectContaining({ email: "kim@org-a.test", teamName: "Sales" })]);
+    expect(m.pastePeople).toHaveBeenCalledWith(DB, "org-a", [expect.objectContaining({ email: "kim@org-a.test", teamName: "Sales" })], { updateKnown: true });
     expect(result.message).toBe("1 person added, 0 updated, new team: Sales. 1 line was skipped; see below.");
     expect(result.problems).toEqual([{ line: 2, text: "no email", reason: "needs a valid work email address" }]);
 
@@ -167,5 +167,20 @@ describe("people actions in pseudonymous mode", () => {
     await expectRedirect(updatePersonAction(ID, {}, personForm({ name: "", email: "", jobTitle: "Lead" })), "/dashboard/people?done=person-saved");
     expect(m.updatePerson).toHaveBeenLastCalledWith(DB, "org-a", ID, { name: null, email: null, jobTitle: "Lead", teamId: null });
     expect((await updatePersonAction(ID, {}, personForm({ name: "", email: "nope" }))).fieldErrors?.email).toMatch(/valid work email/);
+  });
+
+  it("only an owner changes a name or email, or updates people by paste", async () => {
+    m.updatePerson.mockClear();
+    sessionMock.requirePractitioner.mockResolvedValue({ ...PRACTITIONER, role: "practitioner" });
+    expect((await updatePersonAction(ID, {}, personForm({ name: "", email: "me@org-a.test" }))).error).toMatch(/only an owner/);
+    expect((await updatePersonAction(ID, {}, personForm({ name: "New Name", email: "" }))).error).toMatch(/only an owner/);
+    expect(m.updatePerson).not.toHaveBeenCalled();
+    m.pastePeople.mockResolvedValue({ added: 0, updated: 0, teamsCreated: [], leftAlone: 1 });
+    const pasted = await pastePeopleAction({}, form({ people: "Kim, kim@org-a.test" }));
+    expect(m.pastePeople).toHaveBeenLastCalledWith(DB, "org-a", expect.any(Array), { updateKnown: false });
+    expect(pasted.message).toMatch(/1 person was already on the list and left as they were/);
+    sessionMock.requirePractitioner.mockResolvedValue({ ...PRACTITIONER, role: "owner" });
+    await pastePeopleAction({}, form({ people: "Kim, kim@org-a.test" }));
+    expect(m.pastePeople).toHaveBeenLastCalledWith(DB, "org-a", expect.any(Array), { updateKnown: true });
   });
 });

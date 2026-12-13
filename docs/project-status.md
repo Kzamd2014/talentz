@@ -59,6 +59,8 @@ Phase 5: Build V3 (development plans, manager view, privacy groundwork; docs/v3-
 
 - Reports tasks 3 and 4 (issues #90, #91): read-only share links for leaders, with figures that move only in steps of 5 responses, with unit, database and browser tests (Dec 13, 2026).
 
+- V3 addition, pseudonymous mode (issue #98): codes in place of people's and stakeholders' names and emails across the dashboard, change reports and practitioner emails, owner-only reveal logged by code, owner-only identity changes and plan links while on. Built with unit, database and browser tests and a privacy and accessibility review (Dec 13, 2026).
+
 ## Next
 - V3 plan (docs/v3-plan.md, Dec 13, 2026): development plans, manager view, privacy groundwork; 13 task issues labelled v3. Tasks 1 to 8 built, 1 to 7 merged.
 - V3 task 8: Kelly to approve the suggested action list (src/lib/dev-plans/suggested-actions.ts), then merge its pull request.
@@ -73,6 +75,6 @@ Phase 5: Build V3 (development plans, manager view, privacy groundwork; docs/v3-
 - Kelly: have someone who has never seen Talentz run a change in the demo (set up a change, run a readiness round, map stakeholders, record adoption, share the report) without help.
 
 ## Where we left off
-V3 tasks 1 to 7 are merged (PRs 83-87, 93 and 96). Task 8 (issue #76, suggested actions) is built with tests and waits for Kelly to approve the wording of the suggested action list. Stage 2 is then complete: next is the stage 2 practitioner check with Jordan Lee's sample plan in the demo, before stage 3 (task 9, the manager's team view).
+V3 tasks 1 to 7 are merged (PRs 83-87, 93 and 96). Task 8 (issue #76, suggested actions) is built with tests and waits for Kelly to approve the wording of the suggested action list. Stage 2 is then complete: next is the stage 2 practitioner check with Jordan Lee's sample plan in the demo, before stage 3 (task 9, the manager's team view). Pseudonymous mode (issue #98) is built: task 9's manager view must read people through the masked readers in src/lib/data/people.ts and dev-plans.ts.
 
 Still open from V2: Kelly to publish the v2.0.0 release and run a first-time walkthrough; ChatGPT and Gemini are not yet tried against the live services.

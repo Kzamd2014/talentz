@@ -290,16 +290,29 @@ export async function removePerson(db: Db, orgId: string, personId: string): Pro
   return deleted[0]?.name ?? null;
 }
 
-export type PasteSummary = { added: number; updated: number; teamsCreated: string[] };
+export type PasteSummary = { added: number; updated: number; teamsCreated: string[]; leftAlone: number };
 
 /**
  * Save a pasted people list in one go. A known email updates that person
  * (a blank team or job title keeps what was there); a new one adds them. Team names are matched ignoring case, and a team
  * that doesn't exist yet is created (with no survey groups).
  */
-export async function pastePeople(db: Db, orgId: string, people: PastedPerson[]): Promise<PasteSummary | null> {
+export async function pastePeople(
+  db: Db,
+  orgId: string,
+  pasted: PastedPerson[],
+  { updateKnown = true }: { updateKnown?: boolean } = {},
+): Promise<PasteSummary | null> {
   return db.transaction(async (tx) => {
     if (!(await lockOrg(tx, orgId))) return null;
+    const emails = pasted.map((p) => p.email);
+    const existing = emails.length
+      ? await tx.select({ email: person.email }).from(person).where(and(eq(person.orgId, orgId), inArray(person.email, emails)))
+      : [];
+    const known = new Set(existing.map((e) => e.email));
+    // Without updateKnown, people already on the list are left exactly as they were.
+    const people = updateKnown ? pasted : pasted.filter((p) => !known.has(p.email));
+    const leftAlone = pasted.length - people.length;
     const teams = await tx.select({ id: team.id, name: team.name }).from(team).where(eq(team.orgId, orgId));
     const teamIds = new Map(teams.map((t) => [t.name.toLowerCase(), t.id]));
     const teamsCreated: string[] = [];
@@ -309,11 +322,6 @@ export async function pastePeople(db: Db, orgId: string, people: PastedPerson[])
       teamIds.set(p.teamName.toLowerCase(), row.id);
       teamsCreated.push(p.teamName);
     }
-    const emails = people.map((p) => p.email);
-    const existing = emails.length
-      ? await tx.select({ email: person.email }).from(person).where(and(eq(person.orgId, orgId), inArray(person.email, emails)))
-      : [];
-    const known = new Set(existing.map((e) => e.email));
     if (people.length) {
       // A code for every row; rows that update someone keep their old code.
       const codes = await newCodes(tx, orgId, "person", people.length);
@@ -340,6 +348,6 @@ export async function pastePeople(db: Db, orgId: string, people: PastedPerson[])
         });
     }
     const updated = people.filter((p) => known.has(p.email)).length;
-    return { added: people.length - updated, updated, teamsCreated };
+    return { added: people.length - updated, updated, teamsCreated, leftAlone };
   });
 }
