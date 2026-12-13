@@ -95,6 +95,10 @@ Deleting an organization deletes everything under it.
 - Not built yet: the team's anonymous gaps beside a plan (optional in the V3 plan); managers seeing shared plans.
 - Shared form helpers for the plan forms (field errors, focus, status line): `src/components/form-field.tsx`.
 
+## Report share links
+- `report_share` (migration 0020): one row per link, with a token hash (never the token), label, expiry (7, 30 or 90 days), `turned_off_at` and `last_opened_at`. `src/lib/data/shares.ts` makes, lists and turns off links (org-scoped; actions in `results/share-actions.ts` start with `requirePractitioner()`; off in demo mode) and reads `getSharedReport` for `/r/[token]` (no sign-in, noindex, no referrer). Unknown, malformed, expired, turned-off and deleted links all get the same "isn't available" page.
+- `report_share_snapshot`: the figures share links show, one row per assessment for all its links, built field by field from `getResults`/`getComparison` (no comments, quotes, AI summaries or statement text; theme counts under 5 left out). A new version is published only when 5 or more responses have come in since the last, so readings can't be compared to work out one person's answers. Below the floor the page doesn't give the count. The saved action plan is read fresh. The page checks for new figures every minute while visible, with a pause button.
+
 ## Scoring and the anonymity floor
 - `src/lib/scoring/score.ts` holds all the math, with no database or AI: per statement, the mean of 1-5 ratings and the count of each rating; per competency or theme, the mean of its statement scores (each statement counts equally); gap = target minus score. "Don't know" is counted but left out of scores. Means and gaps are rounded to 2 places.
 - `getResults` in `src/lib/data/results.ts` is the only way results are read. Under 5 responses it returns just the count and loads nothing else.
