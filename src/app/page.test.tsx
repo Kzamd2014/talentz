@@ -52,6 +52,13 @@ describe("Home page", () => {
     expect(video.querySelector("source")).toHaveAttribute("src", EXPLAINER_FILES.video);
   });
 
+  it("puts the tour right under the opening, with a link to it", () => {
+    render(<Home />);
+    expect(screen.getByRole("link", { name: "Watch the 90-second tour" })).toHaveAttribute("href", "#tour");
+    const regions = screen.getAllByRole("region").map((r) => r.getAttribute("aria-labelledby"));
+    expect(regions.indexOf("tour-heading")).toBeLessThan(regions.indexOf("how-it-works"));
+  });
+
   it("shows the whole narration as a transcript", () => {
     render(<Home />);
     const transcript = screen.getByTestId("explainer-transcript");
