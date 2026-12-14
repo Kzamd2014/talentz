@@ -1,18 +1,18 @@
 import { EXPLAINER_FILES, EXPLAINER_SCENES } from "@/content/explainer";
 
 /**
- * The home page's tour video: spoken narration, closed captions (on by
+ * The home page's tour video, beside the opening words: spoken narration, closed captions (on by
  * default, can be turned off) and the full transcript below it. Never plays
  * by itself. Made by `npm run video` (docs/explainer-video.md).
  */
 export function ExplainerVideo() {
   return (
-    <section id="tour" aria-labelledby="tour-heading" className="scroll-mt-6 border-t">
-      <div className="mx-auto w-full max-w-4xl px-6 py-12">
-        <h2 id="tour-heading" className="font-serif text-2xl font-semibold">
+    <section id="tour" aria-labelledby="tour-heading" className="min-w-0">
+      <div>
+        <h2 id="tour-heading" className="font-serif text-xl font-semibold">
           Take the tour
         </h2>
-        <p className="mt-1 text-muted-foreground">
+        <p className="mt-1 text-sm text-muted-foreground">
           About a minute and a half, with a spoken guide and captions.
         </p>
         <video
@@ -22,7 +22,7 @@ export function ExplainerVideo() {
           poster={EXPLAINER_FILES.poster}
           aria-labelledby="tour-heading"
           aria-describedby="tour-transcript-intro"
-          className="mt-6 aspect-video w-full rounded-xl border bg-card shadow-[0_12px_30px_-12px_rgb(23_48_45/0.3)]"
+          className="mt-3 aspect-video w-full rounded-xl border bg-card shadow-[0_12px_30px_-12px_rgb(23_48_45/0.3)]"
           data-testid="explainer-video"
         >
           <source src={EXPLAINER_FILES.video} type="video/mp4" />
