@@ -37,4 +37,11 @@ describe("release notes from the changelog", () => {
     const real = readFileSync("docs/changelog.md", "utf8");
     expect(releaseNotes(real, "v2.0.0")).toContain("lean change management toolkit");
   });
+
+  it("finds the 3.0.0 section, matching the package version", () => {
+    const real = readFileSync("docs/changelog.md", "utf8");
+    const { version } = JSON.parse(readFileSync("package.json", "utf8"));
+    expect(version).toBe("3.0.0");
+    expect(releaseNotes(real, `v${version}`)).toContain("Version 3: development plans");
+  });
 });

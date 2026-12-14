@@ -161,7 +161,7 @@ test("a manager sees a plan only while it is shared, adds a note and their view 
     const [{ organization_id: orgId }] = await sql`select organization_id from "user" where email = ${owner}`;
     const [t] = await sql`insert into team (org_id, name, group_tags) values (${orgId}, ${"Wards"}, ${[]}) returning id`;
     const [p] = await sql`insert into person (org_id, name, email, code, team_id) values (${orgId}, ${"Kim Lee"}, ${uniqueEmail("kim")}, ${`P-${Date.now() % 100000}`}, ${t.id}) returning id`;
-    const [plan] = await sql`insert into dev_plan (org_id, person_id, title, notice_accepted_at, notice_accepted_via, shared_with_manager) values (${orgId}, ${p.id}, ${"Grow as a lead"}, now(), 'copy', true) returning id`;
+    const [plan] = await sql`insert into dev_plan (org_id, person_id, title, notice_accepted_at, notice_accepted_via, shared_with_manager, shared_team_id) values (${orgId}, ${p.id}, ${"Grow as a lead"}, now(), 'copy', true, ${t.id}) returning id`;
     planId = plan.id;
     await sql`insert into dev_goal (plan_id, competency, current_level, target_level) values (${plan.id}, ${"Coaching"}, 2, 4)`;
     await sql`insert into dev_note (plan_id, author, text) values (${plan.id}, 'person', ${"Keen to practise"})`;

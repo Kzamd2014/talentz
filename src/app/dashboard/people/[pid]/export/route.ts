@@ -1,6 +1,6 @@
 import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
-import { exportPerson } from "@/lib/data/people";
+import { exportPerson, recordPersonExport } from "@/lib/data/people";
 import { isUuid } from "@/lib/ids";
 import { isPseudonymous } from "@/lib/data/pseudonyms";
 
@@ -17,6 +17,7 @@ export async function GET(_request: Request, { params }: RouteContext<"/dashboar
   }
   const data = isUuid(pid) ? await exportPerson(getDb(), practitioner.orgId, pid) : null;
   if (!data) return new Response("Not found", { status: 404 });
+  await recordPersonExport(getDb(), practitioner, pid);
   const file = `talentz-${data.person.name.replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "").toLowerCase() || "person"}.json`;
   return new Response(JSON.stringify(data, null, 2), {
     headers: {

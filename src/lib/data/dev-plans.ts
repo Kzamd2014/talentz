@@ -73,6 +73,12 @@ export async function createPlan(db: Db, orgId: string, personId: string, input:
 
 export type PlanView = NonNullable<Awaited<ReturnType<typeof getPlan>>>;
 
+/**
+ * Whether a plan is shared right now: the person turned sharing on and is
+ * still on the team they were on when they did. Needs person joined.
+ */
+export const sharedNow = sql<boolean>`(${devPlan.sharedWithManager} and ${devPlan.sharedTeamId} is not distinct from ${person.teamId})`;
+
 /** A plan with its person, goals and actions, or null if not in this organization. */
 export async function getPlan(db: Db, orgId: string, planId: string) {
   const [plan] = await db
@@ -88,7 +94,7 @@ export async function getPlan(db: Db, orgId: string, planId: string) {
       linkKind: devPlan.linkKind,
       noticeAcceptedAt: devPlan.noticeAcceptedAt,
       noticeAcceptedVia: devPlan.noticeAcceptedVia,
-      sharedWithManager: devPlan.sharedWithManager,
+      sharedWithManager: sharedNow,
       sharingChangedAt: devPlan.sharingChangedAt,
       checkInRhythm: devPlan.checkInRhythm,
       nextCheckInOn: devPlan.nextCheckInOn,

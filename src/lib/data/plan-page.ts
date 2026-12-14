@@ -34,7 +34,7 @@ export async function lookUpPlanLink(db: Db, token: string): Promise<PlanLink> {
       planId: devPlan.id,
       status: devPlan.status,
       noticeAcceptedAt: devPlan.noticeAcceptedAt,
-      sharedWithManager: devPlan.sharedWithManager,
+      sharedWithManager: sql<boolean>`(${devPlan.sharedWithManager} and ${devPlan.sharedTeamId} is not distinct from ${person.teamId})`,
       orgName: organization.name,
       privacyContact: organization.privacyContact,
       privacyPolicyUrl: organization.privacyPolicyUrl,
@@ -59,7 +59,7 @@ export async function lookUpPlanLink(db: Db, token: string): Promise<PlanLink> {
     privacy: { contact: row.privacyContact, policyUrl: row.privacyPolicyUrl },
     planMonths: row.planMonths,
     noticeAcceptedAt: row.noticeAcceptedAt,
-    sharedWithManager: row.sharedWithManager,
+    sharedWithManager: Boolean(row.sharedWithManager),
     hasManager: Boolean(row.hasManager),
   };
 }
@@ -188,7 +188,16 @@ export async function addPersonNote(db: Db, token: string, text: string): Promis
 /** Turn sharing with the manager on or off. Takes effect on their next request. */
 export async function setSharing(db: Db, token: string, on: boolean, now = new Date()): Promise<PageChange> {
   return withLinkedPlan(db, token, true, async (tx, plan) => {
-    await tx.update(devPlan).set({ sharedWithManager: on, sharingChangedAt: now }).where(eq(devPlan.id, plan.id));
+    // Sharing covers the managers of the team the person is on now.
+    const [who] = await tx
+      .select({ teamId: person.teamId })
+      .from(devPlan)
+      .innerJoin(person, eq(person.id, devPlan.personId))
+      .where(eq(devPlan.id, plan.id));
+    await tx
+      .update(devPlan)
+      .set({ sharedWithManager: on, sharedTeamId: on ? (who?.teamId ?? null) : null, sharingChangedAt: now })
+      .where(eq(devPlan.id, plan.id));
     return "ok";
   });
 }

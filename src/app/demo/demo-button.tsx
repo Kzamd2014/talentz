@@ -27,6 +27,9 @@ export function DemoButton() {
           {pending && which === "manager" ? "Setting up your demo…" : "Try it as a manager"}
         </Button>
       </div>
+      <p role="status" className="sr-only">
+        {pending ? "Setting up your demo…" : ""}
+      </p>
       <p className="text-sm text-muted-foreground">The manager view shows what a team&apos;s manager sees: their team only, never who answered.</p>
       {error ? (
         <p role="alert" className="text-sm text-destructive">

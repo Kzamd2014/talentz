@@ -120,11 +120,15 @@ export async function getResults(db: Db, orgId: string, assessmentId: string): P
   return { ...results, frozenAt: frozenAt.toISOString() };
 }
 
-/** Clear a snapshot, for reopening. Callers have already checked the organization. */
+/**
+ * Clear a snapshot, for reopening. Callers have already checked the
+ * organization. The team snapshot stays: managers may have seen it, and
+ * teamSnapshot compares against it when the survey closes again.
+ */
 export async function unfreezeResults(db: Db, assessmentId: string) {
   await db
     .update(assessment)
-    .set({ frozenResults: null, resultsFrozenAt: null, frozenTeamResults: null })
+    .set({ frozenResults: null, resultsFrozenAt: null })
     .where(eq(assessment.id, assessmentId));
 }
 

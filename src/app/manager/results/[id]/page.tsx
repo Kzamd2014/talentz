@@ -89,7 +89,10 @@ function TeamCard({ team }: { team: TeamResult }) {
               </>
             )}
           </p>
-          <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={`${team.name} scores`}>
+          <div
+            className="overflow-x-auto rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            tabIndex={0}
+            role="region" aria-label={`${team.name} scores`}>
             <table className="w-full text-left text-sm tabular-nums">
               <caption className="sr-only">
                 {team.name}: score, target and how it compares with the target, for each area

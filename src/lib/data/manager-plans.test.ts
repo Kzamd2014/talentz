@@ -12,7 +12,7 @@ import { runCheckInReminders } from "./check-in-reminders";
 import { setCheckInRhythm } from "./check-ins";
 import { addGoal, addPractitionerNote, createPlan, getPlan, issuePlanLink, setPlanStatus } from "./dev-plans";
 import { addManagerNote, getTeamPlan, listTeamPlans, setManagerLevel } from "./manager-plans";
-import { acceptPlanNotice, addPersonNote, getPersonPlan, setSharing } from "./plan-page";
+import { acceptPlanNotice, addPersonNote, getPersonPlan, lookUpPlanLink, setSharing } from "./plan-page";
 import { addPerson, removePerson } from "./people";
 
 const hasDb = Boolean(process.env.DATABASE_URL);
@@ -82,6 +82,25 @@ describe.skipIf(!hasDb)("manager access to shared plans (database)", () => {
     // No email, link or notice details reach the manager.
     const json = JSON.stringify(await getTeamPlan(db, orgA, m, shared.planId));
     for (const leak of ["@mplans.test", "linkKind", "notice", "hasLink", "code"]) expect(json).not.toContain(leak);
+  });
+
+  it("shares only with the team the person was on when they turned sharing on", async () => {
+    const first = await newTeam(orgA, "Pharmacy");
+    const second = await newTeam(orgA, "Imaging");
+    const m1 = await newManager(orgA, [first], "first");
+    const m2 = await newManager(orgA, [second], "second");
+    const plan = await sharedPlan(orgA, first, true);
+    expect(await getTeamPlan(db, orgA, m1, plan.planId)).not.toBeNull();
+
+    // A move to another team doesn't carry the consent to the new manager, and the person sees sharing as off.
+    await db.update(person).set({ teamId: second }).where(eq(person.id, plan.personId));
+    expect(await getTeamPlan(db, orgA, m2, plan.planId)).toBeNull();
+    expect(await getTeamPlan(db, orgA, m1, plan.planId)).toBeNull();
+    expect(await lookUpPlanLink(db, plan.token)).toMatchObject({ sharedWithManager: false });
+    // Turning it on again shares with the new team only.
+    expect(await setSharing(db, plan.token, true)).toBe("ok");
+    expect(await getTeamPlan(db, orgA, m2, plan.planId)).not.toBeNull();
+    expect(await getTeamPlan(db, orgA, m1, plan.planId)).toBeNull();
   });
 
   it("loses access on the next request when sharing is turned off, the person moves or is removed, or the plan closes", async () => {

@@ -176,6 +176,13 @@
       "when": 1797207747301,
       "tag": "0024_manager_level",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797209763427,
+      "tag": "0025_shared_team",
+      "breakpoints": true
     }
   ]
 }

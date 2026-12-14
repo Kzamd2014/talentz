@@ -66,6 +66,19 @@ export function DashboardNav({ account }: { account: ReactNode }) {
   const [open, setOpen] = useState(false);
   const openButton = useRef<HTMLButtonElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLElement>(null);
+
+  // Closing with the button or Escape puts focus back on "Open menu", once the page behind is reachable again.
+  const returnFocus = useRef(false);
+  const closeMenu = () => {
+    returnFocus.current = true;
+    setOpen(false);
+  };
+  useEffect(() => {
+    if (open || !returnFocus.current) return;
+    returnFocus.current = false;
+    openButton.current?.focus();
+  }, [open]);
 
   // Following a link from the phone menu closes it.
   const closeAfterLinkClick = (e: MouseEvent) => {
@@ -75,19 +88,43 @@ export function DashboardNav({ account }: { account: ReactNode }) {
   useEffect(() => {
     if (!open) return;
     closeButton.current?.focus();
+    // On phones the open menu sits over the page: everything else is out of reach until it closes.
+    const behind = [...(panel.current?.parentElement?.children ?? [])].filter(
+      (el): el is HTMLElement => el instanceof HTMLElement && el !== panel.current && !el.hasAttribute("inert"),
+    );
+    for (const el of behind) el.inert = true;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        setOpen(false);
-        openButton.current?.focus();
+        closeMenu();
+        return;
+      }
+      // While the phone menu is open, Tab stays inside it.
+      if (e.key !== "Tab" || !panel.current) return;
+      const items = [...panel.current.querySelectorAll<HTMLElement>("a[href], button:not([disabled])")].filter(
+        (el) => el.offsetParent !== null,
+      );
+      if (!items.length) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      const inside = panel.current.contains(document.activeElement);
+      if (e.shiftKey && (document.activeElement === first || !inside)) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && (document.activeElement === last || !inside)) {
+        e.preventDefault();
+        first.focus();
       }
     };
     document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      for (const el of behind) el.inert = false;
+    };
   }, [open]);
 
   return (
     <>
-      <div className="flex items-center gap-3 bg-ink px-4 py-3 text-white lg:hidden print:hidden">
+      <header className="flex items-center gap-3 bg-ink px-4 py-3 text-white lg:hidden print:hidden">
         <button
           ref={openButton}
           type="button"
@@ -102,7 +139,7 @@ export function DashboardNav({ account }: { account: ReactNode }) {
         <Link href="/dashboard" className={cn("rounded-sm", focusRing)}>
           <Wordmark onDark />
         </Link>
-      </div>
+      </header>
 
       {open ? (
         <div
@@ -113,6 +150,7 @@ export function DashboardNav({ account }: { account: ReactNode }) {
       ) : null}
 
       <aside
+        ref={panel}
         id="dashboard-sidebar"
         onClick={closeAfterLinkClick}
         aria-label="Dashboard"
@@ -129,10 +167,7 @@ export function DashboardNav({ account }: { account: ReactNode }) {
           <button
             ref={closeButton}
             type="button"
-            onClick={() => {
-              setOpen(false);
-              openButton.current?.focus();
-            }}
+            onClick={closeMenu}
             className={cn("grid size-9 place-items-center rounded-md hover:bg-white/10 lg:hidden", focusRing)}
           >
             <X aria-hidden="true" className="size-5" />

@@ -6,10 +6,10 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 import { getSignInLink, requestLink, uniqueEmail } from "./helpers";
 
-async function expectAccessible(page: Page, where: string) {
+async function expectAccessible(page: Page, where: string, skip: string[] = []) {
   await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
   await expect(async () => {
-    const axe = await new AxeBuilder({ page }).analyze();
+    const axe = await new AxeBuilder({ page }).disableRules(skip).analyze();
     expect(axe.violations.map((v) => `${where} ${v.id}: ${v.nodes.map((n) => n.target).join(" ")}`)).toEqual([]);
   }).toPass({ timeout: 5000 });
 }
@@ -36,6 +36,34 @@ test("every page passes the accessibility check", async ({ page }) => {
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
   await expectAccessible(page, "empty dashboard");
+
+  // Version 3 pages as a new practitioner first sees them, and a broken plan link.
+  await page.goto("/dashboard/plans");
+  await expectAccessible(page, "plans (empty)");
+  await page.goto("/p/not-a-real-link");
+  await expectAccessible(page, "plan link (bad)");
+
+  // The phone menu: a modal panel that keeps focus inside and gives it back on Escape.
+  await page.setViewportSize({ width: 375, height: 740 });
+  await page.goto("/dashboard");
+  const openMenu = page.getByRole("button", { name: "Open menu" });
+  await openMenu.click();
+  const menu = page.locator("#dashboard-sidebar");
+  await expect(page.getByRole("button", { name: "Close menu" })).toBeFocused();
+  await expect(page.locator("main")).toHaveAttribute("inert");
+  // The page behind is out of reach while the menu is open, so its main area and heading are too.
+  await expectAccessible(page, "phone menu", ["landmark-one-main", "page-has-heading-one"]);
+  for (let i = 0; i < 15; i++) {
+    await page.keyboard.press("Tab");
+    expect(await menu.evaluate((el) => el.contains(document.activeElement))).toBe(true);
+  }
+  await page.keyboard.press("Shift+Tab");
+  expect(await menu.evaluate((el) => el.contains(document.activeElement))).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+  await expect(page.locator("main")).not.toHaveAttribute("inert");
+  await expect(openMenu).toBeFocused();
+  await page.setViewportSize({ width: 1280, height: 720 });
 
   await page.goto("/dashboard/assessments/new");
   await expectAccessible(page, "new assessment");

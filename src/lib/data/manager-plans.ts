@@ -10,7 +10,7 @@
  * the plan's private link or how it was handed over. Plans are never joined
  * to survey data.
  */
-import { and, asc, eq, inArray, type SQL } from "drizzle-orm";
+import { and, asc, eq, inArray, type SQL, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import { devGoal, devNote, devPlan, managerTeam, organization, person, team } from "@/db/schema";
 import { getPlan, NOTE_MAX } from "./dev-plans";
@@ -25,11 +25,18 @@ function visibleTo(db: Db | Tx, orgId: string, userId: string): SQL {
     .from(managerTeam)
     .innerJoin(team, and(eq(team.id, managerTeam.teamId), eq(team.orgId, orgId)))
     .where(eq(managerTeam.userId, userId));
-  const onMyTeams = db
-    .select({ id: person.id })
-    .from(person)
-    .where(and(eq(person.orgId, orgId), inArray(person.teamId, myTeams)));
-  return and(eq(devPlan.orgId, orgId), eq(devPlan.sharedWithManager, true), eq(devPlan.status, "open"), inArray(devPlan.personId, onMyTeams))!;
+  // Still on the team they shared with: moving team stops sharing.
+  const stillOnSharedTeam = sql`exists (
+    select 1 from "person" p
+    where p.id = "dev_plan"."person_id" and p.org_id = "dev_plan"."org_id" and p.team_id = "dev_plan"."shared_team_id"
+  )`;
+  return and(
+    eq(devPlan.orgId, orgId),
+    eq(devPlan.sharedWithManager, true),
+    eq(devPlan.status, "open"),
+    inArray(devPlan.sharedTeamId, myTeams),
+    stillOnSharedTeam,
+  )!;
 }
 
 /** Shared plans of people on the manager's teams, by person. */
