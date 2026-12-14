@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { getDb } from "@/db";
 import { requireManager } from "@/lib/auth/session";
+import { listTeamChanges } from "@/lib/data/team-changes";
 import { managerTeams, teamAssessments } from "@/lib/data/team-results";
 
 export const metadata: Metadata = { title: "Your teams · Talentz" };
@@ -26,7 +27,11 @@ export default function ManagerHomePage() {
 async function ManagerHome() {
   const manager = await requireManager();
   const db = getDb();
-  const [teams, surveys] = await Promise.all([managerTeams(db, manager.orgId, manager.userId), teamAssessments(db, manager.orgId, manager.userId)]);
+  const [teams, surveys, changes] = await Promise.all([
+    managerTeams(db, manager.orgId, manager.userId),
+    teamAssessments(db, manager.orgId, manager.userId),
+    listTeamChanges(db, manager.orgId, manager.userId),
+  ]);
   return (
     <div className="max-w-3xl space-y-8">
       {teams.length === 0 ? (
@@ -66,6 +71,26 @@ async function ManagerHome() {
               <p className="text-sm text-muted-foreground">No finished survey has results for your teams yet. Results show here once a survey has finished.</p>
             )}
           </section>
+          {changes.length ? (
+            <section aria-labelledby="changes-heading" className="space-y-3">
+              <h2 id="changes-heading" className="text-2xl font-semibold">
+                Changes affecting your teams
+              </h2>
+              <ul className="divide-y rounded-xl border bg-card shadow-sm" data-testid="manager-changes">
+                {changes.map((c) => (
+                  <li key={c.id} className="flex flex-wrap items-baseline justify-between gap-2 p-4">
+                    <Link href={`/manager/changes/${c.id}`} className={linkClass}>
+                      {c.name}
+                    </Link>
+                    <span className="text-sm text-muted-foreground">
+                      Starts {when(new Date(`${c.startDate}T00:00:00Z`))}
+                      {c.goLiveDate ? ` · goes live ${when(new Date(`${c.goLiveDate}T00:00:00Z`))}` : ""}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
         </>
       )}
       <section aria-labelledby="privacy-heading" className="space-y-2">
