@@ -13,6 +13,7 @@ Talentz helps talent practitioners diagnose their teams and show the impact of t
 The last 10 pull requests merged into `main`, added automatically when each one merges. The full list is in [docs/changelog.md](docs/changelog.md).
 
 <!-- recent-changes:start -->
+- 2026-12-14: Add a home page tour video with voice and captions ([#117](https://github.com/Kzamd2014/talentz/pull/117))
 - 2026-12-14: V3 release check: privacy and accessibility fixes, version 3.0.0 ([#116](https://github.com/Kzamd2014/talentz/pull/116))
 - 2026-12-14: Demo and docs for V3: manager demo, sample teams, README (V3 task 12) ([#115](https://github.com/Kzamd2014/talentz/pull/115))
 - 2026-12-14: Shared development plans for managers (V3 task 11) ([#114](https://github.com/Kzamd2014/talentz/pull/114))
@@ -22,7 +23,6 @@ The last 10 pull requests merged into `main`, added automatically when each one 
 - 2026-12-13: Dashboard sidebar navigation and new logo ([#106](https://github.com/Kzamd2014/talentz/pull/106))
 - 2026-12-13: Fix the README update workflow so it starts ([#103](https://github.com/Kzamd2014/talentz/pull/103))
 - 2026-12-13: Retarget to talent practitioners and add a data-responsibility footer ([#102](https://github.com/Kzamd2014/talentz/pull/102))
-- 2026-12-13: Update the README's recent changes automatically from merged PRs ([#101](https://github.com/Kzamd2014/talentz/pull/101))
 <!-- recent-changes:end -->
 
 ## What it does
