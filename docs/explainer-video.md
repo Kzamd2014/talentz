@@ -1,8 +1,8 @@
 # Explainer video
 
 The home page has a tour of Talentz of about a minute and a half: a screen
-recording of the demo with a synthetic spoken guide, closed captions and a
-transcript. It is made by a script, so it can be made again whenever the app
+recording of the demo with a synthetic spoken guide, quiet background music,
+closed captions and a transcript. It is made by a script, so it can be made again whenever the app
 or the words change.
 
 ## What it covers
@@ -19,6 +19,7 @@ running it again to show change, the manager view, and an end card.
 | `src/content/explainer.ts` | The words the guide says, scene by scene. Also the transcript on the home page and the caption text. |
 | `scripts/explainer/record.ts` | What happens on screen in each scene, and the recording and encoding. |
 | `scripts/explainer/voice.py` | Makes the voice with [Kokoro](https://github.com/thewh1teagle/kokoro-onnx) (model Apache 2.0, library MIT). Runs offline on the CPU. |
+| `scripts/explainer/music.py` | Makes the background music from code: a calm original track, the same every time. It is part of Talentz (MIT), so there is no music licence or credit to track. |
 | `src/lib/explainer/captions.ts` | Turns the narration and its timing into WebVTT captions. |
 | `public/explainer/` | The video (MP4), captions (WebVTT) and poster image the home page uses. |
 | `src/components/explainer-video.tsx` | The player and transcript on the home page. |
@@ -31,7 +32,10 @@ running it again to show change, the manager view, and an end card.
   checks they match the script word for word.
 - A full transcript sits under the video, in a "Read the transcript" panel.
 - The browser's own player controls (keyboard-accessible). The video never
-  plays by itself, and it has no music or sound effects.
+  plays by itself.
+- Soft background music sits about 20 dB under the voice and dips further
+  while the guide speaks (WCAG 1.4.7, low background audio), so it never gets
+  in the way of the words.
 
 ## Make it again
 

@@ -34,7 +34,7 @@ export function ExplainerVideo() {
             Read the transcript
           </summary>
           <p id="tour-transcript-intro" className="mt-3 text-muted-foreground">
-            A screen recording of the Talentz demo with a spoken guide. What is on screen and what the guide says, scene by scene:
+            A screen recording of the Talentz demo with a spoken guide and soft background music. What is on screen and what the guide says, scene by scene:
           </p>
           <ol className="mt-3 space-y-3" data-testid="explainer-transcript">
             {EXPLAINER_SCENES.map((scene) => (

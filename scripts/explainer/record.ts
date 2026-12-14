@@ -5,7 +5,8 @@
  *    (scripts/explainer/voice.py, Kokoro, offline).
  * 2. Drives a demo site (DEMO_MODE=on) in Chromium, holding each scene for as
  *    long as its voice plays, and captures the screen.
- * 3. Joins picture and voice with ffmpeg, and writes WebVTT captions timed to
+ * 3. Makes quiet background music (scripts/explainer/music.py, generated, no
+ *    download), and joins picture, voice and music with ffmpeg, and writes WebVTT captions timed to
  *    the voice and a poster image into public/explainer/.
  *
  * Needs a running demo build, Python 3 with kokoro-onnx and soundfile, and
@@ -383,12 +384,23 @@ function encode({ frames, start, end, timeline }: Awaited<ReturnType<typeof reco
   const list = join(WORK, "frames.txt");
   writeFileSync(list, lines.join("\n"));
 
-  // Each scene's voice starts with its scene.
+  // Each scene's voice starts with its scene. The music sits well under the
+  // voice (about 20 dB, WCAG 1.4.7) and dips further while someone speaks.
+  const duration = end - start;
+  const music = join(WORK, "music.wav");
+  execFileSync(PYTHON, ["-I", join(ROOT, "scripts/explainer/music.py"), duration.toFixed(3), music], { stdio: "inherit" });
   const voiceInputs = timeline.flatMap((t) => ["-i", join(WORK, `${t.id}.wav`)]);
+  const musicInput = timeline.length + 1;
   const delays = timeline
     .map((t, i) => `[${i + 1}:a]adelay=${Math.round(t.start * 1000)}:all=1[a${i}]`)
     .join(";");
-  const mix = `${delays};${timeline.map((_, i) => `[a${i}]`).join("")}amix=inputs=${timeline.length}:normalize=0,loudnorm=I=-16:TP=-1.5:LRA=11,apad[aout]`;
+  const mix = [
+    `${delays};${timeline.map((_, i) => `[a${i}]`).join("")}amix=inputs=${timeline.length}:normalize=0,` +
+      `loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000,aformat=channel_layouts=stereo,apad,asplit[voice][key]`,
+    `[${musicInput}:a]aresample=48000,loudnorm=I=-32:TP=-9,aresample=48000[bed]`,
+    `[bed][key]sidechaincompress=threshold=0.015:ratio=4:attack=80:release=900[ducked]`,
+    `[voice][ducked]amix=inputs=2:normalize=0:duration=first,alimiter=limit=0.9[aout]`,
+  ].join(";");
 
   const mp4 = join(OUT, EXPLAINER_FILES.video);
   console.log("Encoding…");
@@ -398,12 +410,13 @@ function encode({ frames, start, end, timeline }: Awaited<ReturnType<typeof reco
       "-y", "-loglevel", "error",
       "-f", "concat", "-safe", "0", "-i", list,
       ...voiceInputs,
+      "-i", music,
       "-filter_complex", mix,
       "-map", "0:v", "-map", "[aout]",
       "-vf", "fps=30,format=yuv420p",
       "-c:v", "libx264", "-preset", "slow", "-crf", "26", "-tune", "stillimage",
       "-c:a", "aac", "-b:a", "128k", "-ar", "48000",
-      "-t", (end - start).toFixed(3),
+      "-t", duration.toFixed(3),
       "-movflags", "+faststart",
       mp4,
     ],
