@@ -1,0 +1,77 @@
+name: Release
+
+# Push a version tag (for example v3.0.0) and this publishes the GitHub
+# release for it. The notes are the matching "## 3.0.0" section of
+# docs/changelog.md, so write that section (rename "Unreleased") before
+# tagging. With no matching section, GitHub's generated notes (merged pull
+# requests since the last release) are used instead.
+#
+#   git tag v3.0.0 && git push origin v3.0.0
+#
+# Tags with a dash (v3.0.0-rc.1) are marked as pre-releases. If the release
+# already exists, nothing changes.
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Publish GitHub release
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Skip if the release exists
+        id: exists
+        run: |
+          if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+            echo "Release $TAG already exists; nothing to do."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Write the release notes from the changelog
+        if: steps.exists.outputs.skip != 'true'
+        id: notes
+        run: |
+          node scripts/release-notes.mjs "$TAG" docs/changelog.md > notes.md || true
+          if [ -s notes.md ]; then
+            prev=$(git describe --tags --abbrev=0 "$TAG^" 2>/dev/null || true)
+            if [ -n "$prev" ]; then
+              printf '\n**Full changelog:** https://github.com/%s/compare/%s...%s\n' "$REPO" "$prev" "$TAG" >> notes.md
+            fi
+            echo "from=changelog" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::No '## ${TAG#v}' section in docs/changelog.md, so GitHub's generated notes are used."
+            echo "from=generated" >> "$GITHUB_OUTPUT"
+          fi
+          version=$(node -p "require('./package.json').version")
+          if [ "v$version" != "$TAG" ]; then
+            echo "::warning::package.json says $version but the tag is $TAG."
+          fi
+
+      - name: Publish the release
+        if: steps.exists.outputs.skip != 'true'
+        run: |
+          args=(--repo "$REPO" --title "Talentz ${TAG#v}" --verify-tag)
+          case "$TAG" in *-*) args+=(--prerelease) ;; *) args+=(--latest) ;; esac
+          if [ "${{ steps.notes.outputs.from }}" = "changelog" ]; then
+            args+=(--notes-file notes.md)
+          else
+            args+=(--generate-notes)
+          fi
+          gh release create "$TAG" "${args[@]}"
