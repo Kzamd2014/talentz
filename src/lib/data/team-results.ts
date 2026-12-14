@@ -86,8 +86,8 @@ export type TeamResultsView =
   | { state: "not-enough"; name: string }
   | { state: "ready"; name: string; sectionLabel: "competency" | "theme" | "section"; teams: TeamResult[] };
 
-type TeamFigures = { scores: Scores; themes: string[] };
-type Snapshot = { name: string; sectionLabel: "competency" | "theme" | "section"; teams: Record<string, TeamFigures | null> };
+export type TeamFigures = { scores: Scores; themes: string[] };
+export type Snapshot = { name: string; sectionLabel: "competency" | "theme" | "section"; teams: Record<string, TeamFigures | null> };
 const TEAM_RESULTS_VERSION = 1;
 
 /**
@@ -95,7 +95,7 @@ const TEAM_RESULTS_VERSION = 1;
  * or worked out and stored now. Null while the assessment is open, locked
  * overall, or not the organization's.
  */
-async function teamSnapshot(db: Db, orgId: string, assessmentId: string): Promise<Snapshot | null> {
+export async function teamSnapshot(db: Db, orgId: string, assessmentId: string): Promise<Snapshot | null> {
   const overall = await getResults(db, orgId, assessmentId);
   if (overall.state !== "ready" || !overall.frozenAt) return null;
   const base = { name: overall.name, sectionLabel: overall.sectionLabel };

@@ -66,7 +66,8 @@ Phase 5: Build V3 (development plans, manager view, privacy groundwork; docs/v3-
 
 - V3 addition, pseudonymous mode (issue #98): codes in place of people's and stakeholders' names and emails across the dashboard, change reports and practitioner emails, owner-only reveal logged by code, owner-only identity changes and plan links while on. Built with unit, database and browser tests and a privacy and accessibility review (Dec 13, 2026).
 
-- V3 task 9 (issue #77): manager's team view. Managers see their teams and finished surveys, with per-team scores, targets, gaps, change since the last survey and theme names (5+ people), never counts or comments. Teams are checked against all the organization's teams so nothing under 5 can be worked out by subtraction; figures are stored once when results freeze (migration 0023). Built with unit, database and browser tests; anonymity and accessibility reviews applied (Dec 14, 2026).
+- V3 task 9 (issue #77): manager's team view. Managers see their teams and finished surveys, with per-team scores, targets, gaps, change since the last survey and theme names (5+ people), never counts or comments. Teams are checked against all the organization's teams so nothing under 5 can be worked out by subtraction; figures are stored once when results freeze (migration 0023). Merged as PR 107 (Dec 14, 2026).
+- V3 task 10 (issue #78): changes for managers: team readiness per finished round (team-results rules), adoption with tables, and plan actions owned by the manager, with no stakeholder data; unit, database and browser tests, anonymity and accessibility reviews applied (Dec 14, 2026).
 
 ## Next
 - V3 plan (docs/v3-plan.md, Dec 13, 2026): development plans, manager view, privacy groundwork; 13 task issues labelled v3. Tasks 1 to 9 built, 1 to 7 merged.
@@ -74,7 +75,7 @@ Phase 5: Build V3 (development plans, manager view, privacy groundwork; docs/v3-
 - Stage 2 is ready to try: Kelly or a practitioner to check development plans, the person's page and check-ins on Jordan Lee's sample plan in the demo (after task 8).
 - Reports plan (docs/reports-plan.md, issues #88-#91): all four tasks built. Later candidates: trends across many rounds, scheduled digests, exports. Worth a follow-up: the practitioner's own results page also shows live figures while a survey is open (the known limit in docs/architecture.md).
 - Follow-up from the task 9 review: reopening a closed survey and closing it again after 1 to 4 more answers lets a manager compare team figures before and after. Hold back team figures in that case, or warn before reopening.
-- V3 task 10 (issue #78) is next.
+- V3 task 11 (issue #79, team development plans) is next.
 - Later, optional: show the team's anonymous gaps beside a plan (left out of task 5).
 - On Vercel installs, set `CRON_SECRET` so the daily cleanup and check-in reminders run.
 - Kelly: the one-time Claude Code steps in docs/claude-code.md (trust the folder, install 3 plugins, sign in to Neon and Vercel, run /install-github-app).
@@ -84,6 +85,6 @@ Phase 5: Build V3 (development plans, manager view, privacy groundwork; docs/v3-
 - Kelly: have someone who has never seen Talentz run a change in the demo (set up a change, run a readiness round, map stakeholders, record adoption, share the report) without help.
 
 ## Where we left off
-V3 tasks 1 to 8 are merged. Task 9 (issue #77, the manager's team view) is in its pull request. Next is task 10 (issue #78).
+V3 tasks 1 to 9 are merged. Task 10 (issue #78, changes for managers) is in its pull request. Next is task 11 (issue #79).
 
 Still open from V2: Kelly to publish the v2.0.0 release and run a first-time walkthrough; ChatGPT and Gemini are not yet tried against the live services.
