@@ -7,7 +7,7 @@ import { GapChart } from "@/components/report/gap-chart";
 import Image from "next/image";
 import teamWorkshop from "@/assets/photos/team-workshop.webp";
 import { isDemo } from "@/lib/demo";
-import { ClipboardList, Link2, MessagesSquare } from "lucide-react";
+import { ClipboardList, Link2, MessagesSquare, CirclePlay } from "lucide-react";
 import { DemoButton } from "./demo/demo-button";
 import { ExplainerVideo } from "@/components/explainer-video";
 
@@ -62,18 +62,27 @@ export default function Home() {
           <Suspense fallback={null}>
             <DemoOffer />
           </Suspense>
-          <a
-            href="https://github.com/Kzamd2014/talentz"
-            className="inline-flex items-center gap-2 rounded-sm text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
-          >
-            <GitHubMark className="size-4" />
-            Read the project on GitHub
-          </a>
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+            <a
+              href="#tour"
+              className="inline-flex items-center gap-2 rounded-sm text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+            >
+              <CirclePlay aria-hidden="true" className="size-4" />
+              Watch the 90-second tour
+            </a>
+            <a
+              href="https://github.com/Kzamd2014/talentz"
+              className="inline-flex items-center gap-2 rounded-sm text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+            >
+              <GitHubMark className="size-4" />
+              Read the project on GitHub
+            </a>
+          </div>
         </div>
         <HeroPicture />
       </div>
-      <HowItWorks />
       <ExplainerVideo />
+      <HowItWorks />
     </main>
   );
 }

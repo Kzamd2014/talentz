@@ -7,9 +7,9 @@ import { EXPLAINER_FILES, EXPLAINER_SCENES } from "@/content/explainer";
  */
 export function ExplainerVideo() {
   return (
-    <section aria-labelledby="tour" className="border-t">
+    <section id="tour" aria-labelledby="tour-heading" className="scroll-mt-6 border-t">
       <div className="mx-auto w-full max-w-4xl px-6 py-12">
-        <h2 id="tour" className="font-serif text-2xl font-semibold">
+        <h2 id="tour-heading" className="font-serif text-2xl font-semibold">
           Take the tour
         </h2>
         <p className="mt-1 text-muted-foreground">
@@ -20,7 +20,7 @@ export function ExplainerVideo() {
           preload="metadata"
           playsInline
           poster={EXPLAINER_FILES.poster}
-          aria-labelledby="tour"
+          aria-labelledby="tour-heading"
           aria-describedby="tour-transcript-intro"
           className="mt-6 aspect-video w-full rounded-xl border bg-card shadow-[0_12px_30px_-12px_rgb(23_48_45/0.3)]"
           data-testid="explainer-video"
