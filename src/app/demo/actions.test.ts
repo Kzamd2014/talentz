@@ -44,13 +44,26 @@ describe("demo action", () => {
     auth.api.signInAnonymous.mockResolvedValue({ user: { id: "anon-1" } });
     await expectRedirect(startDemo(), "/dashboard");
     expect(demoData.deleteOldDemos).toHaveBeenCalledWith(DB);
-    expect(setUp).toHaveBeenCalledWith(DB, "anon-1");
+    expect(setUp).toHaveBeenCalledWith(DB, "anon-1", "practitioner");
+  });
+
+  it("sets up the manager view when asked, and lands the visitor on it", async () => {
+    auth.api.signInAnonymous.mockResolvedValue({ user: { id: "anon-2" } });
+    await expectRedirect(startDemo("manager"), "/manager");
+    expect(setUp).toHaveBeenCalledWith(DB, "anon-2", "manager");
+    // Anything else counts as the practitioner view.
+    auth.api.signInAnonymous.mockResolvedValue({ user: { id: "anon-3" } });
+    await expectRedirect(startDemo("owner" as never), "/dashboard");
+    expect(setUp).toHaveBeenLastCalledWith(DB, "anon-3", "practitioner");
   });
 
   it("reuses a signed-in visitor, and never gives a demo org to a real account", async () => {
     sessionMock.getSignedInUser.mockResolvedValue({ id: "anon-1", email: `x@${demo.DEMO_EMAIL_DOMAIN}`, orgId: "org-d", orgName: "Demo" });
     await expectRedirect(startDemo(), "/dashboard");
     expect(setUp).not.toHaveBeenCalled();
+    // A visitor already in the manager view goes back to it.
+    sessionMock.getSignedInUser.mockResolvedValue({ id: "anon-1", email: `x@${demo.DEMO_EMAIL_DOMAIN}`, orgId: "org-d", orgName: "Demo", role: "manager" });
+    await expectRedirect(startDemo(), "/manager");
 
     sessionMock.getSignedInUser.mockResolvedValue({ id: "user-a", email: "pat@org-a.test", orgId: null, orgName: null });
     await expectRedirect(startDemo(), "/welcome");

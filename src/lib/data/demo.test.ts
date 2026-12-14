@@ -8,6 +8,9 @@ import { syncBundledTemplates } from "@/templates/sync";
 import { listAssessments } from "./assessments";
 import { actionCounts, goalProgress } from "@/lib/dev-plans/progress";
 import { deleteOldDemos, recentDemoCount, setUpDemoOrg } from "./demo";
+import { listTeamPlans } from "./manager-plans";
+import { getTeamChange, listTeamChanges } from "./team-changes";
+import { getTeamResults, teamAssessments } from "./team-results";
 import { getPlan, listPlans } from "./dev-plans";
 import { getSavedPlan } from "./plan";
 import { getReadinessOverTime, hasReadinessView } from "./readiness";
@@ -56,8 +59,9 @@ describe.skipIf(!hasDb)("demo organizations (database)", () => {
   it("gives a visitor a sample development plan with two check-ins and visible progress", async () => {
     await syncBundledTemplates(db);
     const orgId = await setUpDemoOrg(db, await demoUser());
-    const [only] = await listPlans(db, orgId);
-    const plan = (await getPlan(db, orgId, only.id))!;
+    const plans = await listPlans(db, orgId);
+    expect(plans).toHaveLength(2);
+    const plan = (await getPlan(db, orgId, plans.find((p) => p.title === samplePlan.title)!.id))!;
     expect(plan.person.name).toBe(samplePlan.person.name);
     expect(plan.checkIns).toHaveLength(2);
     expect(plan.checkInRhythm).toBe("monthly");
@@ -65,6 +69,29 @@ describe.skipIf(!hasDb)("demo organizations (database)", () => {
     const progress = goalProgress(plan.goals, plan.checkIns, plan.createdAt.toISOString().slice(0, 10));
     expect(progress[0]).toMatchObject({ start: 2, latest: 3 });
     expect(actionCounts(plan.goals, new Date().toISOString().slice(0, 10))).toMatchObject({ total: 4, done: 2, overdue: 1 });
+  });
+
+  it("can set a visitor up as the sample manager, with team results, a change and one shared plan", async () => {
+    await syncBundledTemplates(db);
+    const me = await demoUser();
+    const orgId = await setUpDemoOrg(db, me, "manager");
+    const [row] = await db.select({ role: user.organizationRole, name: user.name }).from(user).where(eq(user.id, me));
+    expect(row).toEqual({ role: "manager", name: "Sam Rivera" });
+    // One shared plan of the two on their team.
+    expect((await listTeamPlans(db, orgId, me)).map((p) => p.person)).toEqual(["Jordan Lee"]);
+    // Team results from the closed readiness baseline.
+    const surveys = await teamAssessments(db, orgId, me);
+    expect(surveys.length).toBeGreaterThan(0);
+    const results = await getTeamResults(db, orgId, me, surveys[0].id);
+    expect(results).toMatchObject({ state: "ready", teams: [{ name: "Operations", state: "ready" }] });
+    // The change, with one action owned by the manager and no stakeholder data.
+    const [c] = await listTeamChanges(db, orgId, me);
+    const view = (await getTeamChange(db, orgId, me, c.id))!;
+    expect(view.teams[0].rounds[0]).toMatchObject({ label: "Baseline", state: "ready" });
+    expect(view.actions).toHaveLength(1);
+    // Practitioner demos have the same teams and plans, with no manager.
+    const other = await setUpDemoOrg(db, await demoUser());
+    expect(await db.select({ id: user.id }).from(user).where(and(eq(user.organizationId, other), eq(user.organizationRole, "manager")))).toEqual([]);
   });
 
   it("gives a visitor a sample change whose readiness moved between two rounds", async () => {

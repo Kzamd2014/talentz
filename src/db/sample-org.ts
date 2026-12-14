@@ -22,9 +22,15 @@ import {
   devCheckIn,
   devCheckInLevel,
   devGoal,
+  devNote,
   devPlan,
+  changePlan,
+  change,
   invite,
+  managerTeam,
   person,
+  team,
+  user,
   item,
   response,
   stakeholderMove,
@@ -35,7 +41,10 @@ import {
   sampleAssessmentName,
   sampleChange,
   sampleComments,
+  sampleManager,
   samplePlan,
+  samplePrivatePlan,
+  sampleTeams,
   sampleReadinessComments,
   sampleReadinessGroups,
   sampleReadinessRounds,
@@ -228,40 +237,118 @@ export async function loadSampleChange(
   return changeId;
 }
 
+type SamplePlan = typeof samplePlan | typeof samplePrivatePlan;
+
 /**
  * Add the sample person with a development plan, two check-ins and visible
- * progress. Returns the plan id.
+ * progress. Returns the plan id. With `teamId`, the person is on that team;
+ * with `shared`, they have read the notice and share the plan with their manager.
  */
-export async function loadSamplePlan(db: Db, orgId: string, now = new Date()): Promise<string> {
+export async function loadSamplePlan(
+  db: Db,
+  orgId: string,
+  now = new Date(),
+  opts: { teamId?: string | null; shared?: boolean; sample?: SamplePlan } = {},
+): Promise<string> {
+  const sample = opts.sample ?? samplePlan;
   const today = isoDay(now);
   const on = (days: number) => addDays(today, days);
   const [code] = await newCodes(db, orgId, "person", 1);
-  const [who] = await db.insert(person).values({ orgId, code, ...samplePlan.person }).returning({ id: person.id });
-  const lastCheckIn = on(-Math.min(...samplePlan.checkIns.map((c) => c.daysAgo)));
-  const reviewOn = on(samplePlan.reviewInDays);
+  const [who] = await db
+    .insert(person)
+    .values({ orgId, code, ...sample.person, teamId: opts.teamId ?? null })
+    .returning({ id: person.id });
+  const lastCheckIn = on(-Math.min(...sample.checkIns.map((c) => c.daysAgo)));
+  const reviewOn = on(sample.reviewInDays);
   const [plan] = await db
     .insert(devPlan)
     .values({
       orgId,
       personId: who.id,
-      title: samplePlan.title,
+      title: sample.title,
       reviewOn,
       checkInRhythm: "monthly",
       nextCheckInOn: nextCheckIn({ rhythm: "monthly", since: lastCheckIn, reviewOn, lastHeldOn: lastCheckIn }),
-      createdAt: new Date(`${on(-samplePlan.startedDaysAgo)}T09:00:00Z`),
+      createdAt: new Date(`${on(-sample.startedDaysAgo)}T09:00:00Z`),
+      ...(opts.shared
+        ? { noticeAcceptedAt: now, noticeAcceptedVia: "copy", sharedWithManager: true, sharingChangedAt: now }
+        : {}),
     })
     .returning({ id: devPlan.id });
   const goalIds: string[] = [];
-  for (const [position, { actions, ...goal }] of samplePlan.goals.entries()) {
+  for (const [position, { actions, ...goal }] of sample.goals.entries()) {
     const [g] = await db.insert(devGoal).values({ planId: plan.id, ...goal, position }).returning({ id: devGoal.id });
     goalIds.push(g.id);
     await db.insert(devAction).values(
       actions.map(({ dueInDays, ...a }, n) => ({ goalId: g.id, ...a, dueOn: on(dueInDays), position: n })),
     );
   }
-  for (const c of samplePlan.checkIns) {
+  for (const c of sample.checkIns) {
     const [row] = await db.insert(devCheckIn).values({ planId: plan.id, heldOn: on(-c.daysAgo), note: c.note }).returning({ id: devCheckIn.id });
     await db.insert(devCheckInLevel).values(goalIds.map((goalId, n) => ({ checkInId: row.id, goalId, level: c.levels[n] })));
   }
   return plan.id;
+}
+
+/**
+ * Add teams for the survey groups, a manager for Operations and two
+ * development plans on that team: Jordan's, shared with the manager, and
+ * Priya's, not shared. The manager is an existing user (the demo visitor
+ * trying the manager view), or with "sample-account" a sample manager account
+ * made (or reused) with the sample email, so they can sign in locally through
+ * Mailpit; with neither, the team has no manager. Also names the manager as
+ * owner of one action in the change plan. Returns the manager's user id.
+ */
+export async function loadSampleTeams(
+  db: Db,
+  orgId: string,
+  opts: { manager?: { userId: string } | "sample-account"; now?: Date } = {},
+): Promise<string | null> {
+  const now = opts.now ?? new Date();
+  const teamIds = new Map<string, string>();
+  for (const t of sampleTeams) {
+    const [row] = await db.insert(team).values({ orgId, name: t.name, groupTags: [...t.groupTags] }).returning({ id: team.id });
+    teamIds.set(t.name, row.id);
+  }
+  const opsId = teamIds.get(sampleManager.team)!;
+
+  let managerId: string | null = null;
+  if (typeof opts.manager === "object") {
+    managerId = opts.manager.userId;
+    await db
+      .update(user)
+      .set({ name: sampleManager.name, organizationId: orgId, organizationRole: "manager" })
+      .where(eq(user.id, managerId));
+  } else if (opts.manager === "sample-account") {
+    const [row] = await db
+      .insert(user)
+      .values({ id: crypto.randomUUID(), name: sampleManager.name, email: sampleManager.email, emailVerified: true, organizationId: orgId, organizationRole: "manager" })
+      .onConflictDoUpdate({ target: user.email, set: { name: sampleManager.name, organizationId: orgId, organizationRole: "manager" } })
+      .returning({ id: user.id });
+    managerId = row.id;
+  }
+  if (managerId) await db.insert(managerTeam).values({ userId: managerId, teamId: opsId }).onConflictDoNothing();
+
+  const shared = await loadSamplePlan(db, orgId, now, { teamId: opsId, shared: true });
+  await db.insert(devNote).values({
+    planId: shared,
+    author: "person",
+    text: "I've shared this with Sam so we can use it in our one-to-ones.",
+    createdAt: new Date(now.getTime() - 20 * 86_400_000),
+  });
+  await loadSamplePlan(db, orgId, now, { teamId: opsId, sample: samplePrivatePlan });
+
+  // The manager owns one action in each change plan.
+  const plans = await db
+    .select({ id: changePlan.id, content: changePlan.content })
+    .from(changePlan)
+    .innerJoin(change, eq(change.id, changePlan.changeId))
+    .where(eq(change.orgId, orgId));
+  for (const plan of plans) {
+    const n = plan.content.items.findIndex((i) => i.stage === "launch" && !i.stakeholder);
+    if (n < 0) continue;
+    const items = plan.content.items.map((i, k) => (k === n ? { ...i, owner: sampleManager.name } : i));
+    await db.update(changePlan).set({ content: { ...plan.content, items } }).where(eq(changePlan.id, plan.id));
+  }
+  return managerId;
 }

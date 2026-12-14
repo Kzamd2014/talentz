@@ -4,23 +4,30 @@ import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { startDemo } from "./actions";
 
+/** "Try the demo", as a practitioner or as a manager. */
 export function DemoButton() {
   const [pending, start] = useTransition();
+  const [which, setWhich] = useState<"practitioner" | "manager">("practitioner");
   const [error, setError] = useState("");
+  const go = (view: "practitioner" | "manager") => {
+    if (pending) return;
+    setWhich(view);
+    start(async () => {
+      const result = await startDemo(view);
+      if (result?.error) setError(result.error);
+    });
+  };
   return (
     <div className="space-y-2">
-      <Button
-        type="button"
-        disabled={pending}
-        onClick={() =>
-          start(async () => {
-            const result = await startDemo();
-            if (result?.error) setError(result.error);
-          })
-        }
-      >
-        {pending ? "Setting up your demo…" : "Try the demo"}
-      </Button>
+      <div className="flex flex-wrap gap-3">
+        <Button type="button" aria-disabled={pending || undefined} onClick={() => go("practitioner")}>
+          {pending && which === "practitioner" ? "Setting up your demo…" : "Try the demo"}
+        </Button>
+        <Button type="button" variant="outline" aria-disabled={pending || undefined} onClick={() => go("manager")}>
+          {pending && which === "manager" ? "Setting up your demo…" : "Try it as a manager"}
+        </Button>
+      </div>
+      <p className="text-sm text-muted-foreground">The manager view shows what a team&apos;s manager sees: their team only, never who answered.</p>
       {error ? (
         <p role="alert" className="text-sm text-destructive">
           {error}
