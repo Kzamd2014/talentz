@@ -1,0 +1,83 @@
+name: Re-record explainer video
+
+# Run by hand (Actions > Re-record explainer video > Run workflow) after the
+# app or the narration in src/content/explainer.ts changes. It records the
+# tour against a fresh demo build and opens a pull request with the new
+# video, captions and poster. See docs/explainer-video.md.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DATABASE_URL: postgres://talentz:talentz@localhost:5432/talentz
+      APP_URL: http://localhost:3000
+      BETTER_AUTH_URL: http://localhost:3000
+      BETTER_AUTH_SECRET: video-only-secret-not-used-anywhere-else-0123456789
+      DEMO_MODE: "on"
+      RETENTION_SCHEDULE: "off"
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: talentz
+          POSTGRES_PASSWORD: talentz
+          POSTGRES_DB: talentz
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U talentz -d talentz"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
+      - name: Install dependencies
+        run: |
+          npm ci
+          pip install -r scripts/explainer/requirements.txt
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          npx playwright install --with-deps chromium
+
+      - name: Build and start the demo
+        run: |
+          npm run db:migrate
+          npm run build
+          npm run start &
+          for i in $(seq 60); do curl -sf http://localhost:3000 >/dev/null && break; sleep 1; done
+
+      - name: Record
+        run: npm run video
+
+      - name: Open a pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          branch="video/re-record-${{ github.run_id }}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add public/explainer
+          if git diff --cached --quiet; then echo "No changes to the video."; exit 0; fi
+          git commit -m "Re-record the explainer video"
+          git push origin "$branch"
+          gh api repos/${{ github.repository }}/pulls -f title="Re-record the explainer video" \
+            -f head="$branch" -f base=main \
+            -f body="New recording of the home page tour from \`npm run video\` (run ${{ github.run_id }}). Watch \`public/explainer/talentz-explainer.mp4\` before merging." \
+            || echo "Could not open the pull request (Settings > Actions may not allow it). Open one from branch $branch." >> "$GITHUB_STEP_SUMMARY"

@@ -6,6 +6,7 @@ Updated at the end of every session.
 V3 complete: version 3.0.0 (development plans, manager view, privacy groundwork; docs/v3-plan.md, issues #69-#81), pending the GitHub release. V2 2.0.0 released on GitHub (Dec 13, 2026).
 
 ## Done
+- Home page tour video with synthetic voice, captions and transcript, re-recordable with `npm run video` (Dec 14, 2026).
 - Dashboard left-sidebar navigation (desktop and phone) and the new "score to target" logo, approved by Kelly from mockups (Dec 13, 2026).
 - Home page and docs retargeted to talent practitioners generally; site-wide data-responsibility footer added (Dec 13, 2026). Footer wording is not legal advice; a lawyer review is suggested.
 - V2 stages 1 and 2 tested with practitioners; Kelly reported it successful (Dec 12, 2026). Usability feedback is handled separately.

@@ -1,5 +1,8 @@
 import { render, screen, within } from "@testing-library/react";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { EXPLAINER_FILES, EXPLAINER_SCENES } from "@/content/explainer";
 import Home from "./page";
 
 describe("Home page", () => {
@@ -33,5 +36,43 @@ describe("Home page", () => {
     for (const label of ["Team score", "Target", "Points below target"]) {
       expect(screen.getByText(label)).toBeInTheDocument();
     }
+  });
+
+  it("has a tour video with captions on, controls and no autoplay", () => {
+    render(<Home />);
+    const section = screen.getByRole("region", { name: "Take the tour" });
+    const video = within(section).getByTestId("explainer-video") as HTMLVideoElement;
+    expect(video).toHaveAccessibleName("Take the tour");
+    expect(video).toHaveAttribute("controls");
+    expect(video).not.toHaveAttribute("autoplay");
+    const track = video.querySelector("track")!;
+    expect(track).toHaveAttribute("kind", "captions");
+    expect(track).toHaveAttribute("srclang", "en");
+    expect(track).toHaveAttribute("default");
+    expect(video.querySelector("source")).toHaveAttribute("src", EXPLAINER_FILES.video);
+  });
+
+  it("shows the whole narration as a transcript", () => {
+    render(<Home />);
+    const transcript = screen.getByTestId("explainer-transcript");
+    for (const scene of EXPLAINER_SCENES) {
+      expect(transcript).toHaveTextContent(scene.narration);
+      expect(transcript).toHaveTextContent(scene.onScreen);
+    }
+  });
+
+  it("ships the video, poster and captions it points to", () => {
+    const file = (path: string) => join(process.cwd(), "public", path);
+    for (const path of Object.values(EXPLAINER_FILES)) expect(existsSync(file(path))).toBe(true);
+    const vtt = readFileSync(file(EXPLAINER_FILES.captions), "utf8");
+    expect(vtt.startsWith("WEBVTT")).toBe(true);
+    // The captions say exactly what the script says.
+    const spoken = vtt
+      .split("\n\n")
+      .slice(1)
+      .map((cue) => cue.split("\n").slice(2).join(" "))
+      .join(" ")
+      .trim();
+    expect(spoken).toBe(EXPLAINER_SCENES.map((s) => s.narration).join(" "));
   });
 });

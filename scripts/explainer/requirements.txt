@@ -1,0 +1,4 @@
+# Voice for the explainer video (npm run video). Not used by the app.
+# kokoro-onnx is MIT; the Kokoro voice model it downloads is Apache 2.0.
+kokoro-onnx==0.6.1
+soundfile==0.14.0

@@ -17,7 +17,8 @@
     "db:seed": "tsx --env-file-if-exists=.env src/db/seed.ts",
     "retention": "tsx --env-file-if-exists=.env src/db/retention.ts",
     "reminders": "tsx --env-file-if-exists=.env src/db/check-in-reminders.ts",
-    "db:studio": "drizzle-kit studio"
+    "db:studio": "drizzle-kit studio",
+    "video": "tsx scripts/explainer/record.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",
