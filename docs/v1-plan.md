@@ -149,7 +149,7 @@ Done when:
 - The README setup guide has been followed start to finish by someone other than the author.
 
 ### 15. Release 1 release check
-A final pass before calling Release 1 done: accessibility check of all pages, a security review (links, sign-in, the anonymity floor, data separation between organizations), docs up to date, and a v1.0 release on GitHub.
+A final pass before calling Release 1 done: accessibility check of all pages, a security review (links, sign-in, the anonymity floor, data separation between organizations), docs up to date, and Release 1.0 published on GitHub.
 
 Done when:
 - A practitioner who has never seen Talentz can sign in, create an assessment, collect 5 or more responses, and get a report and action plan without help (the spec's definition of Release 1 done).

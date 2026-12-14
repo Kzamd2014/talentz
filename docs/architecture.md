@@ -1,6 +1,6 @@
 # Talentz architecture
 
-Status: Release 1 built (plan tasks 1-15, version 1.0.0). Update this file after each big feature.
+Status: Release 1 built (plan tasks 1-15, released as 1.0.0). Update this file after each big feature.
 
 ## Overview
 A single Next.js (App Router, TypeScript) app serves:

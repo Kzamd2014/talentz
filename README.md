@@ -13,10 +13,10 @@ Talentz helps talent practitioners diagnose their teams and show the impact of t
 The last 10 pull requests merged into `main`, added automatically when each one merges. The full list is in [docs/changelog.md](docs/changelog.md).
 
 <!-- recent-changes:start -->
-- 2026-12-14: Version 3.1.0: tour video in the home page opening ([#119](https://github.com/Kzamd2014/talentz/pull/119))
+- 2026-12-14: Release 3.1.0: tour video in the home page opening ([#119](https://github.com/Kzamd2014/talentz/pull/119))
 - 2026-12-14: Move the tour video up the home page ([#118](https://github.com/Kzamd2014/talentz/pull/118))
 - 2026-12-14: Add a home page tour video with voice and captions ([#117](https://github.com/Kzamd2014/talentz/pull/117))
-- 2026-12-14: Release 3 release check: privacy and accessibility fixes, version 3.0.0 ([#116](https://github.com/Kzamd2014/talentz/pull/116))
+- 2026-12-14: Release 3 release check: privacy and accessibility fixes, Release 3.0.0 ([#116](https://github.com/Kzamd2014/talentz/pull/116))
 - 2026-12-14: Demo and docs for Release 3: manager demo, sample teams, README (Release 3 task 12) ([#115](https://github.com/Kzamd2014/talentz/pull/115))
 - 2026-12-14: Shared development plans for managers (Release 3 task 11) ([#114](https://github.com/Kzamd2014/talentz/pull/114))
 - 2026-12-14: Changes for managers: team readiness, adoption and own actions (Release 3 task 10) ([#113](https://github.com/Kzamd2014/talentz/pull/113))

@@ -1,6 +1,6 @@
 # Security and accessibility review
 
-Done for plan task 15 on December 12, 2026, before the v1.0 release. It covers private links, sign-in, the anonymity floor, separation between organizations, AI and the demo, plus an accessibility check of every page.
+Done for plan task 15 on December 12, 2026, before Release 1.0. It covers private links, sign-in, the anonymity floor, separation between organizations, AI and the demo, plus an accessibility check of every page.
 
 ## What was checked, and the result
 
@@ -42,7 +42,7 @@ Done for plan task 15 on December 12, 2026, before the v1.0 release. It covers p
 
 # Release 2 review
 
-Done for Release 2 task 12 (issue #54) on December 12, 2026, before the v2.0 release. It covers colleague roles, the stakeholder map, the change plan and change report, and an accessibility check of every new page.
+Done for Release 2 task 12 (issue #54) on December 12, 2026, before Release 2.0. It covers colleague roles, the stakeholder map, the change plan and change report, and an accessibility check of every new page.
 
 ## Colleague roles
 - One organization per person, with an owner or member role stored on the user. `requirePractitioner()` reads the role from the database on every request, so a removed colleague loses access on their next request and a role change applies at once.
@@ -70,7 +70,7 @@ Done for Release 2 task 12 (issue #54) on December 12, 2026, before the v2.0 rel
 
 # Release 3 review
 
-Done for Release 3 task 13 (issue #81) on December 14, 2026, before the v3.0 release. An anonymity review covered development plans, the person's page, manager team results, changes for managers, shared plans, retention, pseudonymous mode and report share links; an accessibility pass covered every new page.
+Done for Release 3 task 13 (issue #81) on December 14, 2026, before Release 3.0. An anonymity review covered development plans, the person's page, manager team results, changes for managers, shared plans, retention, pseudonymous mode and report share links; an accessibility pass covered every new page.
 
 ## Fixed during review
 - **Reopening a survey could let a manager compare team figures.** Reopening used to clear the stored team figures, so a manager could compare them before and after 1 to 4 more answers, or after a team's survey groups were narrowed. Now the snapshot is kept, each team reuses the groups it was first worked out with, and its figures change only when its number of people moved by 5 or more (tested).

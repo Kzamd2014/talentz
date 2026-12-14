@@ -4,7 +4,7 @@ All notable changes to Talentz. Updated on every merge.
 
 ## Unreleased
 
-- Docs and GitHub labels now say "Release 1, 2, 3" instead of "V1, V2, V3". Version numbers and tags (such as v3.0.0) are unchanged.
+- Docs and GitHub labels now say "Release 1, 2, 3" instead of "V1, V2, V3". Version numbers in the docs now read "Release 3.0.0"; package.json and git tags (such as v3.0.0) keep their plain form so links and the release workflow keep working.
 
 ## 3.1.0 (2026-12-14)
 A guided tour video on the home page.

@@ -3,7 +3,7 @@
 Updated at the end of every session.
 
 ## Current phase
-Release 3 complete: version 3.0.0 (development plans, manager view, privacy groundwork; docs/v3-plan.md, issues #69-#81), pending the GitHub release. Release 2 (2.0.0) released on GitHub (Dec 13, 2026).
+Release 3 complete as 3.0.0 (development plans, manager view, privacy groundwork; docs/v3-plan.md, issues #69-#81), pending the GitHub release. Release 2 (2.0.0) released on GitHub (Dec 13, 2026).
 
 ## Done
 - Milestones renamed from V1, V2, V3 to Release 1, 2, 3 in the docs and GitHub labels (Dec 14, 2026). Old GitHub release titles keep their names until edited on GitHub.
@@ -48,7 +48,7 @@ Release 3 complete: version 3.0.0 (development plans, manager view, privacy grou
 - Release 2 task 9 (issue #51): change plan for each change (Prepare, Launch, Sustain), drafted without AI or with the org's own AI, with unit, database and browser tests; merged as PR 66 (Dec 12, 2026).
 - Release 2 task 10 (issue #52): change report for each change, printable, with the stakeholder map left out unless turned on (checked on the server), and unit, database and browser tests (Dec 12, 2026).
 - Release 2 task 11 (issue #53): the README has a "Running a change" walkthrough and lists the Release 2 features; the demo's sample change has two readiness rounds, a stakeholder map, two adoption measures and a saved plan, and its change report is tested to leave the map out (Dec 12, 2026).
-- Release 2 task 12 (issue #54): release check. Accessibility check of every Release 2 page, Release 2 security review (a change report gap fixed), version 2.0.0 (Dec 12, 2026).
+- Release 2 task 12 (issue #54): release check. Accessibility check of every Release 2 page, Release 2 security review (a change report gap fixed), Release 2.0.0 (Dec 12, 2026).
 - Decision: AI supports Claude and any OpenAI-compatible provider (e.g. DeepSeek), org's own key (Dec 11, 2026).
 - ChatGPT, Gemini and DeepSeek as named AI choices that need only a key (Dec 12, 2026).
 - Release 3 task 1 (issue #69): "member" renamed to "practitioner" (existing members keep their access) and a new manager role. Owners invite managers from Settings; managers sign in to their own "Your teams" page (a placeholder until teams arrive) and can't reach the dashboard. Built with unit, database and browser tests (Dec 13, 2026).
@@ -71,11 +71,11 @@ Release 3 complete: version 3.0.0 (development plans, manager view, privacy grou
 - Release 3 task 9 (issue #77): manager's team view. Managers see their teams and finished surveys, with per-team scores, targets, gaps, change since the last survey and theme names (5+ people), never counts or comments. Teams are checked against all the organization's teams so nothing under 5 can be worked out by subtraction; figures are stored once when results freeze (migration 0023). Merged as PR 107 (Dec 14, 2026).
 - Release 3 task 10 (issue #78): changes for managers: team readiness per finished round (team-results rules), adoption with tables, and plan actions owned by the manager, with no stakeholder data; unit, database and browser tests, anonymity and accessibility reviews applied (Dec 14, 2026).
 - Release 3 task 11 (issue #79): shared development plans for managers: notes, the manager's view of each goal (dev_goal.manager_level, migration 0024) and check-in reminders while shared; access checked on every request; unit, database and browser tests, reviews applied (Dec 14, 2026).
-- Release 3 task 13 (issue #81): release check. Anonymity review findings fixed (reopened team figures, share-link groups, auth self-update, sharing tied to a team, copied-link warning, export recorded); accessibility fixes (phone menu focus and more); docs/security-review.md Release 3 section; version 3.0.0 (Dec 14, 2026).
+- Release 3 task 13 (issue #81): release check. Anonymity review findings fixed (reopened team figures, share-link groups, auth self-update, sharing tied to a team, copied-link warning, export recorded); accessibility fixes (phone menu focus and more); docs/security-review.md Release 3 section; Release 3.0.0 (Dec 14, 2026).
 - Release 3 task 12 (issue #80): demo and docs: sample teams, manager and an unshared plan; "Try it as a manager" in the demo; README walkthroughs and privacy section (Dec 14, 2026).
 
 ## Next
-- Kelly: publish the v3.0.0 release from the prefilled link once the release check PR merges.
+- Kelly: publish Release 3.0.0 from the prefilled link once the release check PR merges.
 - Kelly or a practitioner: try development plans and the person's page on Jordan Lee's sample plan, and "Try it as a manager", in the demo.
 - Reports plan (docs/reports-plan.md, issues #88-#91): all four tasks built. Later candidates: trends across many rounds, scheduled digests, exports. Worth a follow-up: the practitioner's own results page also shows live figures while a survey is open (the known limit in docs/architecture.md).
 - Later, optional: show the team's anonymous gaps beside a plan (left out of task 5).
@@ -83,10 +83,10 @@ Release 3 complete: version 3.0.0 (development plans, manager view, privacy grou
 - Kelly: the one-time Claude Code steps in docs/claude-code.md (trust the folder, install 3 plugins, sign in to Neon and Vercel, run /install-github-app).
 - Kelly: try the Deploy button on a fresh Vercel account, have a colleague follow the README setup guide, and run a first-time practitioner walkthrough.
 - Kelly: try stage 3 (stakeholder map and adoption), the change plan and the change report on the sample change.
-- Kelly: publish the v2.0.0 release from the prefilled link once the release check PR merges.
+- Kelly: publish Release 2.0.0 from the prefilled link once the release check PR merges.
 - Kelly: have someone who has never seen Talentz run a change in the demo (set up a change, run a readiness round, map stakeholders, record adoption, share the report) without help.
 
 ## Where we left off
-All 13 Release 3 tasks are built; the release check (task 13) is in its pull request with version 3.0.0. Once it merges, Kelly publishes the v3.0.0 GitHub release. Accepted Release 3 limits are listed in docs/security-review.md.
+All 13 Release 3 tasks are built; the release check (task 13) is in its pull request with Release 3.0.0. Once it merges, Kelly publishes Release 3.0.0 on GitHub. Accepted Release 3 limits are listed in docs/security-review.md.
 
 Still open from Release 2: Kelly to run a first-time walkthrough; ChatGPT and Gemini are not yet tried against the live services.

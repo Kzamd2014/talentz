@@ -125,7 +125,7 @@ Done when:
 - Demo mode still turns off emails, colleague invites and AI settings.
 
 ### 12. Release 2 release check
-Accessibility check of every new page, a security review of colleague roles, stakeholder data and the change report, docs up to date, and a v2.0 release on GitHub (Kelly publishes from a prefilled link).
+Accessibility check of every new page, a security review of colleague roles, stakeholder data and the change report, docs up to date, and Release 2.0 published on GitHub (Kelly publishes from a prefilled link).
 
 Done when:
 - A practitioner who has never seen Talentz can set up a change, run a readiness round, map stakeholders, record adoption and share a change report without help.

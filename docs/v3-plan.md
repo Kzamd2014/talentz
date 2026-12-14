@@ -20,7 +20,7 @@ Each task is one branch and one pull request, with tests, and ends with the docs
 
 ## Before coding starts (Kelly)
 
-- **Publish v2.0.0** from the prefilled release link (still open from Release 2).
+- **Publish Release 2.0.0** from the prefilled release link (still open from Release 2).
 - **Development action ideas.** Claude drafts an original list of suggested development actions per competency in the bundled leadership set (task 8) for Kelly to approve, as with the readiness template.
 
 ## Stage 1: Roles and privacy groundwork
@@ -140,7 +140,7 @@ Done when:
 - Demo mode still turns off emails, invites and AI settings.
 
 ### 13. Release 3 release check
-Accessibility check of every new page; a security review of roles, the manager view (including the subtraction case), plan links, consent and retention; docs up to date; and a v3.0 release on GitHub (Kelly publishes from a prefilled link).
+Accessibility check of every new page; a security review of roles, the manager view (including the subtraction case), plan links, consent and retention; docs up to date; and Release 3.0 published on GitHub (Kelly publishes from a prefilled link).
 
 Done when:
 - A practitioner who has never seen Talentz can add people, build a plan, send the plan link and run a check-in without help, and a manager can find their team's results.
