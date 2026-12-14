@@ -66,12 +66,12 @@ jobs:
             echo "TITLE_END_$SHA"
           } >> "$GITHUB_OUTPUT"
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: steps.pr.outputs.number != ''
         with:
           ref: main
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         if: steps.pr.outputs.number != ''
         with:
           node-version: 22
