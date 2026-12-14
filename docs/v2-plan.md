@@ -1,18 +1,18 @@
-# Talentz V2 build plan
+# Talentz Release 2 build plan
 
-Status: approved by Kelly (Dec 12, 2026). Source: docs/spec.md (V2 milestone), docs/architecture.md and the V1 audit notes in docs/project-status.md.
+Status: approved by Kelly (Dec 12, 2026). Source: docs/spec.md (Release 2 milestone), docs/architecture.md and the Release 1 audit notes in docs/project-status.md.
 
-V2 is the spec's **change management toolkit**, kept lean. A practitioner running a change (a new system, a restructure, a new way of working) can measure how ready people are, map the stakeholders who matter, track adoption over time, and get a change plan, all in the same calm, report-ready style as V1. Colleagues can now share an organization.
+Release 2 is the spec's **change management toolkit**, kept lean. A practitioner running a change (a new system, a restructure, a new way of working) can measure how ready people are, map the stakeholders who matter, track adoption over time, and get a change plan, all in the same calm, report-ready style as Release 1. Colleagues can now share an organization.
 
 Each task is one branch and one pull request, with tests, and ends with the docs updates CLAUDE.md asks for. Tasks are grouped into four stages; each stage ends with something Kelly can try. GitHub issues are labelled `v2` and `v2-stage-N`.
 
 ## Decisions this plan relies on (Dec 12, 2026)
 
-- V2 scope is the change toolkit from the spec: readiness assessments, a stakeholder map, adoption tracking and AI-optional drafting of change plans.
-- Individual development plans move to V3 (succession and talent reviews). They are about named people, which V1 and V2 avoid; V3 is where person-level data belongs.
-- Readiness, like every V1 assessment, rates a team or organization as a whole, never a named person. The 5-response floor applies to every figure and group.
+- Release 2 scope is the change toolkit from the spec: readiness assessments, a stakeholder map, adoption tracking and AI-optional drafting of change plans.
+- Individual development plans move to Release 3 (succession and talent reviews). They are about named people, which Release 1 and Release 2 avoid; Release 3 is where person-level data belongs.
+- Readiness, like every Release 1 assessment, rates a team or organization as a whole, never a named person. The 5-response floor applies to every figure and group.
 - The stakeholder map is the practitioner's private working tool. It is never built from survey answers, and it stays out of the shared report unless the practitioner turns it on for that report.
-- Adoption numbers are entered by the practitioner (typed or pasted from a CSV). No integrations with other systems in V2.
+- Adoption numbers are entered by the practitioner (typed or pasted from a CSV). No integrations with other systems in Release 2.
 - Colleagues share one organization with two roles: owner and member. Everyone sees the same assessments; only owners manage colleagues and AI settings.
 - Everything still works with no AI key and from `docker compose up` with no third-party accounts.
 
@@ -21,10 +21,10 @@ Each task is one branch and one pull request, with tests, and ends with the docs
 - **Real email on the live site (no code).** In the Vercel project, add `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD` and `EMAIL_FROM`, then redeploy. Quickest free option: a Gmail account with 2-step verification and an [app password](https://support.google.com/accounts/answer/185833) (`smtp.gmail.com`, port `465`, secure `true`, user = the Gmail address, password = the app password, `EMAIL_FROM` = `Talentz <that address>`). Then sign in with your email on the live site to check it.
 - **Readiness dimensions.** Claude drafts an original change readiness template (task 5) for Kelly to approve, as with the leadership set.
 
-## Stage 1: Team and V1 follow-ups
+## Stage 1: Team and Release 1 follow-ups
 
-### 1. Close the V1 audit leftovers
-The items still open from the V1 code audit: tests for server actions, a test that a rerun with 4 responses against one with 5 withholds the comparison, a test that no AI output is produced below the floor, a CI check that the database floor tests actually ran (not skipped for a missing `DATABASE_URL`), and freezing results when an assessment closes so late edits can't change a report already shown.
+### 1. Close the Release 1 audit leftovers
+The items still open from the Release 1 code audit: tests for server actions, a test that a rerun with 4 responses against one with 5 withholds the comparison, a test that no AI output is produced below the floor, a CI check that the database floor tests actually ran (not skipped for a missing `DATABASE_URL`), and freezing results when an assessment closes so late edits can't change a report already shown.
 
 Done when:
 - Every server action has a test for sign-in, org scoping and its main path.
@@ -37,7 +37,7 @@ An owner can invite colleagues by email. The invite is a single-use, expiring li
 Done when:
 - An invited colleague signs in through the emailed link and sees the organization's assessments.
 - A member cannot invite or remove people or change AI settings (server-side tests).
-- Someone already in another organization can't be added (one organization per person in V2), and the invite says so plainly.
+- Someone already in another organization can't be added (one organization per person in Release 2), and the invite says so plainly.
 - A removed member loses access on their next request (test).
 - Demo mode hides colleague invites.
 
@@ -53,7 +53,7 @@ Stage 1 is ready to try when: Kelly can invite a second email address as a colle
 ## Stage 2: Change readiness
 
 ### 4. Change projects
-A "change" groups the work for one initiative: a name, a short description, a start date and optional go-live date, and the assessments that belong to it (baseline, mid-point, after go-live). V1 assessments can be attached to a change or stay on their own. The dashboard gets a Changes section.
+A "change" groups the work for one initiative: a name, a short description, a start date and optional go-live date, and the assessments that belong to it (baseline, mid-point, after go-live). Release 1 assessments can be attached to a change or stay on their own. The dashboard gets a Changes section.
 
 Done when:
 - A practitioner can create a change, attach new or existing assessments, and see them on one timeline page.
@@ -68,16 +68,16 @@ Done when:
 - Statements read plainly for respondents (no HR jargon).
 
 ### 6. Readiness view
-For an assessment built from the readiness template (or any assessment attached to a change), a readiness view: an overall readiness score, a score per dimension, the lowest dimensions first, and a group heatmap where every cell under 5 responses is withheld. Across the change's assessments, show how readiness moved between rounds, reusing V1's comparison rules.
+For an assessment built from the readiness template (or any assessment attached to a change), a readiness view: an overall readiness score, a score per dimension, the lowest dimensions first, and a group heatmap where every cell under 5 responses is withheld. Across the change's assessments, show how readiness moved between rounds, reusing Release 1's comparison rules.
 
 Done when:
 - The view uses `getResults` only, so the floor and subtraction rules carry over (test).
 - Charts have table alternatives and pass the axe check.
-- The view prints cleanly with the V1 print layout.
+- The view prints cleanly with the Release 1 print layout.
 
 Stage 2 is ready to try when: the demo's sample change shows a baseline and a mid-point readiness round with movement per dimension.
 
-**Practitioner check (Kelly, after stage 2):** show stages 1 and 2 to two or three OD practitioners and note what they'd change before stage 3. The spec asks to validate with real practitioners; this keeps V2 honest. Claude turns the notes into issues.
+**Practitioner check (Kelly, after stage 2):** show stages 1 and 2 to two or three OD practitioners and note what they'd change before stage 3. The spec asks to validate with real practitioners; this keeps Release 2 honest. Claude turns the notes into issues.
 
 ## Stage 3: Stakeholders and adoption
 
@@ -103,7 +103,7 @@ Stage 3 is ready to try when: the sample change in the demo shows a stakeholder 
 ## Stage 4: Change plan and release
 
 ### 9. Change plan
-A draft change plan for each change, built from the lowest readiness dimensions, comment themes, stakeholders who are high influence and low support, and adoption measures behind target: actions grouped by stage (prepare, launch, sustain), each with an owner and a date. With no AI key, it comes from template suggestions per dimension; with a key, the org's AI provider drafts it. The practitioner edits it like the V1 action plan.
+A draft change plan for each change, built from the lowest readiness dimensions, comment themes, stakeholders who are high influence and low support, and adoption measures behind target: actions grouped by stage (prepare, launch, sustain), each with an owner and a date. With no AI key, it comes from template suggestions per dimension; with a key, the org's AI provider drafts it. The practitioner edits it like the Release 1 action plan.
 
 Done when:
 - With no key the plan is drafted from templates (test).
@@ -111,20 +111,20 @@ Done when:
 - A failed or slow AI call falls back to the template plan.
 
 ### 10. Change report
-One report per change for leaders: readiness over time, adoption against targets, the change plan, and (only if turned on) the stakeholder grid. Prints with the V1 print layout.
+One report per change for leaders: readiness over time, adoption against targets, the change plan, and (only if turned on) the stakeholder grid. Prints with the Release 1 print layout.
 
 Done when:
 - The report respects the floor everywhere and leaves the stakeholder map out by default (test).
 - Save as PDF gives a clean report in Chrome and Edge.
 
-### 11. Demo and docs for V2
+### 11. Demo and docs for Release 2
 Extend the sample data with a change (two readiness rounds, a stakeholder map, adoption measures and a plan), so the public demo shows the toolkit. Update the README with a short "Running a change" walkthrough.
 
 Done when:
 - "Try the demo" opens an organization with the sample change.
 - Demo mode still turns off emails, colleague invites and AI settings.
 
-### 12. V2 release check
+### 12. Release 2 release check
 Accessibility check of every new page, a security review of colleague roles, stakeholder data and the change report, docs up to date, and a v2.0 release on GitHub (Kelly publishes from a prefilled link).
 
 Done when:
@@ -143,6 +143,6 @@ Done when:
 
 None of these tables reference invites, responses or answers.
 
-## Out of scope for V2
+## Out of scope for Release 2
 
-Individual development plans and anything else about named people (V3); 360 assessments; more than one organization per person; integrations that pull adoption data from other systems; custom rating scales; server-side PDF; paid email or analytics services.
+Individual development plans and anything else about named people (Release 3); 360 assessments; more than one organization per person; integrations that pull adoption data from other systems; custom rating scales; server-side PDF; paid email or analytics services.

@@ -1,26 +1,26 @@
-# Talentz V3 build plan
+# Talentz Release 3 build plan
 
-Status: draft for Kelly (Dec 13, 2026). Source: docs/spec.md, docs/architecture.md, docs/v2-plan.md and what shipped in V2 (docs/project-status.md).
+Status: draft for Kelly (Dec 13, 2026). Source: docs/spec.md, docs/architecture.md, docs/v2-plan.md and what shipped in Release 2 (docs/project-status.md).
 
-V3 brings people into Talentz, carefully. A practitioner can build a **development plan** with a named person (gaps to goals, actions and check-ins), **managers** get a view of their own team's results, readiness and plans without ever seeing who said what, and the app gains the **privacy groundwork** that person-level data needs: a clear notice and consent, retention and deletion, and finer roles.
+Release 3 brings people into Talentz, carefully. A practitioner can build a **development plan** with a named person (gaps to goals, actions and check-ins), **managers** get a view of their own team's results, readiness and plans without ever seeing who said what, and the app gains the **privacy groundwork** that person-level data needs: a clear notice and consent, retention and deletion, and finer roles.
 
 Each task is one branch and one pull request, with tests, and ends with the docs updates CLAUDE.md asks for. Tasks are grouped into four stages; each stage ends with something Kelly can try. GitHub issues #69 to #81 (tasks 1 to 13, in order) are labelled `v3` and `v3-stage-N`.
 
 ## Decisions this plan relies on (Dec 13, 2026)
 
-- V3 scope is lean: development plans, a manager view and privacy groundwork. 360 feedback follows as V3.1. Trends and benchmarks across organizations, and HRIS, Slack or Teams integrations, are later candidates. The spec's old V3 line (9-box, bench strength, career paths) moves to "later".
-- **Two kinds of data, kept apart.** Survey answers stay anonymous exactly as in V1 and V2: no identity next to answers, the 5-response floor on every figure and group, enforced on the server. Development plans are *named on purpose*: the person knows who can see their plan, and nothing in a plan is ever built from, joined to or compared with an individual's survey answers.
+- Release 3 scope is lean: development plans, a manager view and privacy groundwork. 360 feedback follows as Release 3.1. Trends and benchmarks across organizations, and HRIS, Slack or Teams integrations, are later candidates. The spec's old Release 3 line (9-box, bench strength, career paths) moves to "later".
+- **Two kinds of data, kept apart.** Survey answers stay anonymous exactly as in Release 1 and Release 2: no identity next to answers, the 5-response floor on every figure and group, enforced on the server. Development plans are *named on purpose*: the person knows who can see their plan, and nothing in a plan is ever built from, joined to or compared with an individual's survey answers.
 - **Privacy work comes first.** Roles, the people list, consent and retention land in stage 1, before any plan holds a person's data.
 - **The person in a plan needs no account.** Like respondents, they get a private, unguessable link to their own plan. They can rate themselves, update actions and add check-in notes there.
 - **Who sees a plan:** the person, the organization's practitioners, and the person's manager only if the person agrees on their plan page. The person can withdraw that at any time.
 - **Managers sign in like practitioners** (email link) with a new `manager` role, and see only the teams they are assigned to. A manager sees team figures only where that team has 5 or more responses, comment themes rather than verbatim comments, and never who was invited or who responded.
-- **Roles:** owner, practitioner (V2's "member", renamed) and manager. Still one organization per person.
+- **Roles:** owner, practitioner (Release 2's "member", renamed) and manager. Still one organization per person.
 - AI stays optional, uses the organization's own key (Claude, ChatGPT, Gemini or DeepSeek), and never receives a person's name, email or free-text notes.
 - Everything still works with no AI key, from `docker compose up` with no third-party accounts, and under the MIT license. New templates are original and CC BY 4.0.
 
 ## Before coding starts (Kelly)
 
-- **Publish v2.0.0** from the prefilled release link (still open from V2).
+- **Publish v2.0.0** from the prefilled release link (still open from Release 2).
 - **Development action ideas.** Claude drafts an original list of suggested development actions per competency in the bundled leadership set (task 8) for Kelly to approve, as with the readiness template.
 
 ## Stage 1: Roles and privacy groundwork
@@ -69,7 +69,7 @@ Stage 1 is ready to try when: Kelly can add people and teams, invite a second em
 For a person on the people list, a practitioner creates a development plan: pick competencies from a bundled or custom competency set, record a current and target level on the same 1 to 5 scale, write why each goal matters, and add actions (a type: on the job, with other people, or learning; a due date; a status). The plan has a review date and an open or closed state.
 
 Done when:
-- A plan can be created, edited, closed and reopened; the gap shows as target minus current with V2's gap formatter.
+- A plan can be created, edited, closed and reopened; the gap shows as target minus current with Release 2's gap formatter.
 - A plan's goals and levels are never filled from survey results for that person (there are none by design); the builder may show the *team's* anonymous gaps only where the team has 5 or more responses, as context.
 - Every query is org-scoped and every action checks the role (tests).
 
@@ -87,7 +87,7 @@ Check-ins at a chosen rhythm (monthly, quarterly or on the review date): an emai
 
 Done when:
 - Reminders send on time and never after a plan is closed (test).
-- The progress chart has a table alternative and prints with the V1 print layout.
+- The progress chart has a table alternative and prints with the Release 1 print layout.
 - A plan summary prints as a clean one-page PDF for the person's own use.
 
 ### 8. Suggested actions (AI optional)
@@ -116,7 +116,7 @@ Done when:
 For changes that cover a manager's teams, a read-only view of their team's readiness rounds, adoption against targets and the change plan actions owned by the manager. The stakeholder map stays practitioner-only.
 
 Done when:
-- The readiness view uses the same floor rules as V2's readiness view (test).
+- The readiness view uses the same floor rules as Release 2's readiness view (test).
 - No stakeholder data reaches a manager page (test).
 - Charts have table alternatives and pass the axe check.
 
@@ -132,14 +132,14 @@ Stage 3 is ready to try when: Kelly can sign in to the demo as the sample manage
 
 ## Stage 4: Release
 
-### 12. Demo and docs for V3
+### 12. Demo and docs for Release 3
 Extend the sample data with teams, a sample manager, people and plans (with check-ins, one shared with the manager and one not). Add a "Sign in as the sample manager" option to the demo. Update the README with short "Development plans" and "Manager view" walkthroughs and a privacy section for organizations (what is anonymous, what is named, retention).
 
 Done when:
 - "Try the demo" offers both the practitioner and the manager view.
 - Demo mode still turns off emails, invites and AI settings.
 
-### 13. V3 release check
+### 13. Release 3 release check
 Accessibility check of every new page; a security review of roles, the manager view (including the subtraction case), plan links, consent and retention; docs up to date; and a v3.0 release on GitHub (Kelly publishes from a prefilled link).
 
 Done when:
@@ -159,6 +159,6 @@ Done when:
 
 None of these tables reference invites, responses or answers, and no survey table references them.
 
-## Out of scope for V3
+## Out of scope for Release 3
 
-360 feedback on a named person (V3.1); 9-box, bench strength, succession and career paths; trends and benchmarks across organizations; HRIS, Slack or Teams integrations; more than one organization per person; read-only "viewer" accounts for leaders; custom rating scales; server-side PDF; paid email or analytics services.
+360 feedback on a named person (Release 3.1); 9-box, bench strength, succession and career paths; trends and benchmarks across organizations; HRIS, Slack or Teams integrations; more than one organization per person; read-only "viewer" accounts for leaders; custom rating scales; server-side PDF; paid email or analytics services.
