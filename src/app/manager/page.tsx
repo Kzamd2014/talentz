@@ -1,11 +1,17 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { PageSkeleton } from "@/components/page-skeleton";
+import { getDb } from "@/db";
 import { requireManager } from "@/lib/auth/session";
+import { managerTeams, teamAssessments } from "@/lib/data/team-results";
 
 export const metadata: Metadata = { title: "Your teams · Talentz" };
 
-/** Manager home. Team results, readiness and shared plans arrive in later V3 tasks. */
+const linkClass = "font-medium underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+const when = (d: Date) => d.toLocaleDateString("en-GB", { dateStyle: "medium", timeZone: "UTC" });
+
+/** Manager home: their teams and the surveys their teams took part in. */
 export default function ManagerHomePage() {
   return (
     <div className="space-y-6">
@@ -19,24 +25,57 @@ export default function ManagerHomePage() {
 
 async function ManagerHome() {
   const manager = await requireManager();
+  const db = getDb();
+  const [teams, surveys] = await Promise.all([managerTeams(db, manager.orgId, manager.userId), teamAssessments(db, manager.orgId, manager.userId)]);
   return (
-    <div className="max-w-2xl space-y-6">
-      <section aria-labelledby="no-teams-heading" className="space-y-2 rounded-xl border bg-card p-6 shadow-sm" data-testid="manager-no-teams">
-        <h2 id="no-teams-heading" className="text-xl font-semibold">
-          No teams yet
-        </h2>
-        <p className="text-sm">
-          {manager.orgName} hasn&apos;t added you to a team yet. Once it does, your team&apos;s survey results will
-          appear here.
-        </p>
-      </section>
+    <div className="max-w-3xl space-y-8">
+      {teams.length === 0 ? (
+        <section aria-labelledby="no-teams-heading" className="space-y-2 rounded-xl border bg-card p-6 shadow-sm" data-testid="manager-no-teams">
+          <h2 id="no-teams-heading" className="text-xl font-semibold">
+            No teams yet
+          </h2>
+          <p className="text-sm">
+            {manager.orgName} hasn&apos;t added you to a team yet. Once it does, your team&apos;s survey results will
+            appear here.
+          </p>
+        </section>
+      ) : (
+        <>
+          <p className="text-sm" data-testid="manager-teams">
+            You manage {teams.map((t) => t.name).join(", ")}.
+          </p>
+          <section aria-labelledby="surveys-heading" className="space-y-3">
+            <h2 id="surveys-heading" className="text-2xl font-semibold">
+              Survey results
+            </h2>
+            {surveys.length ? (
+              <ul className="divide-y rounded-xl border bg-card shadow-sm" data-testid="manager-surveys">
+                {surveys.map((s) => (
+                  <li key={s.id} className="flex flex-wrap items-baseline justify-between gap-2 p-4">
+                    <Link href={`/manager/results/${s.id}`} className={linkClass}>
+                      {s.name}
+                      {s.round > 1 ? ` (survey ${s.round})` : ""}
+                    </Link>
+                    <span className="text-sm text-muted-foreground">
+                      Finished · started {when(s.createdAt)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-muted-foreground">No finished survey has results for your teams yet. Results show here once a survey has finished.</p>
+            )}
+          </section>
+        </>
+      )}
       <section aria-labelledby="privacy-heading" className="space-y-2">
         <h2 id="privacy-heading" className="text-lg font-semibold">
           What you can see here
         </h2>
         <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
-          <li>Results only for your own teams, and only once at least 5 people on a team have answered.</li>
-          <li>The main themes in comments, never the comments themselves.</li>
+          <li>Results only for your own teams, only once a survey has finished, and only when at least 5 people on a team have answered.</li>
+          <li>A team&apos;s results stay hidden if they could be worked out by comparing it with your other teams or the whole organization.</li>
+          <li>The main themes in comments that at least 5 people raised, never the comments themselves.</li>
           <li>Never who was asked to answer or who did.</li>
         </ul>
       </section>

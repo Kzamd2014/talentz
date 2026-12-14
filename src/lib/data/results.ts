@@ -124,7 +124,7 @@ export async function getResults(db: Db, orgId: string, assessmentId: string): P
 export async function unfreezeResults(db: Db, assessmentId: string) {
   await db
     .update(assessment)
-    .set({ frozenResults: null, resultsFrozenAt: null })
+    .set({ frozenResults: null, resultsFrozenAt: null, frozenTeamResults: null })
     .where(eq(assessment.id, assessmentId));
 }
 
