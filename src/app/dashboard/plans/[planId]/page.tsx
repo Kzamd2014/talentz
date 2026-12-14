@@ -136,6 +136,11 @@ async function Plan({ params }: { params: Promise<{ planId: string }> }) {
                   <p className="text-sm text-muted-foreground" data-testid="goal-self">
                     {g.selfLevel ? `Their own view: ${g.selfLevel}` : "They haven't given their own view yet."}
                   </p>
+                  {g.managerLevel ? (
+                    <p className="text-sm text-muted-foreground" data-testid="goal-manager">
+                      Their manager&apos;s view: {g.managerLevel} of 5
+                    </p>
+                  ) : null}
                   {g.why ? <p className="text-sm text-muted-foreground whitespace-pre-line">{g.why}</p> : null}
                 </div>
 

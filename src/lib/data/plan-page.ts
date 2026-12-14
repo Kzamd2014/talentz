@@ -107,6 +107,7 @@ export async function getPersonPlan(db: Db, token: string) {
       currentLevel: g.currentLevel,
       targetLevel: g.targetLevel,
       selfLevel: g.selfLevel,
+      managerLevel: g.managerLevel,
       why: g.why,
       actions: actions.filter((a) => a.goalId === g.id).map((a) => ({ id: a.id, text: a.text, kind: a.kind, dueOn: a.dueOn, status: a.status })),
     })),

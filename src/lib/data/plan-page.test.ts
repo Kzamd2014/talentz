@@ -79,7 +79,7 @@ describe.skipIf(!hasDb)("the person's plan page (database)", () => {
     expect((await getPlan(db, orgA, id))!).toMatchObject({ noticeAcceptedAt: at, noticeAcceptedVia: "email" });
     const plan = await getPersonPlan(db, token);
     expect(plan?.goals).toEqual([
-      { id: goalId, competency: "Coaching", currentLevel: 2, targetLevel: 4, selfLevel: null, why: "", actions: [{ id: actionId, text: "Shadow a lead", kind: "with_others", dueOn: null, status: "not_started" }] },
+      { id: goalId, competency: "Coaching", currentLevel: 2, targetLevel: 4, selfLevel: null, managerLevel: null, why: "", actions: [{ id: actionId, text: "Shadow a lead", kind: "with_others", dueOn: null, status: "not_started" }] },
     ]);
   });
 

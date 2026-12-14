@@ -142,6 +142,7 @@ export async function getPlan(db: Db, orgId: string, planId: string) {
       currentLevel: g.currentLevel,
       targetLevel: g.targetLevel,
       selfLevel: g.selfLevel,
+      managerLevel: g.managerLevel,
       why: g.why,
       actions: actions
         .filter((a) => a.goalId === g.id)

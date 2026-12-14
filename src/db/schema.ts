@@ -709,6 +709,8 @@ export const devGoal = pgTable(
     why: text("why").notNull().default(""),
     // The person's own view of where they are now, from their plan page.
     selfLevel: integer("self_level"),
+    // The manager's view of where the person is now (V3 task 11), only while the plan is shared with them.
+    managerLevel: integer("manager_level"),
     position: integer("position").notNull().default(0),
     createdAt: createdAt(),
   },
@@ -716,6 +718,7 @@ export const devGoal = pgTable(
     index("dev_goal_plan").on(t.planId),
     check("dev_goal_levels", sql`${t.currentLevel} BETWEEN 1 AND 5 AND ${t.targetLevel} BETWEEN 1 AND 5`),
     check("dev_goal_self_level", sql`${t.selfLevel} IS NULL OR ${t.selfLevel} BETWEEN 1 AND 5`),
+    check("dev_goal_manager_level", sql`${t.managerLevel} IS NULL OR ${t.managerLevel} BETWEEN 1 AND 5`),
   ],
 );
 
