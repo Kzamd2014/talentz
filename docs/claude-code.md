@@ -14,6 +14,9 @@ What this repository adds around Claude Code, what each piece does, and the few 
 | Subagents | `.claude/agents/` | **anonymity-reviewer** (checks a change against the 5-response floor and identity rules), **accessibility-tester** (keyboard, contrast, screen readers, charts), **docs-updater** (changelog, project status, architecture). Claude uses them on its own when they fit; you can also ask, e.g. "use the anonymity reviewer on this branch". |
 | GitHub Action | `.github/workflows/claude.yml` | Mention `@claude` in an issue or pull request comment and Claude answers, or makes the change on a branch. |
 | PR review | `.github/workflows/claude-code-review.yml` | Claude reviews every pull request and leaves comments. It never approves or merges. Until a key is added (step 3 below) it skips and passes, so it never holds up a merge. |
+| Releases | `.github/workflows/release.yml` | Push a version tag (`git tag v3.0.0 && git push origin v3.0.0`) and the GitHub release is published with that version's section of `docs/changelog.md` as its notes (GitHub's generated notes if there is no section). Rename "Unreleased" to the version and bump `package.json` first. |
+| Dependency updates | `.github/dependabot.yml` | Every Monday, Dependabot opens update pull requests for npm packages and GitHub Actions: minor and patch updates grouped into one pull request each, major updates one at a time. Labelled `dependencies` and `skip-readme`. |
+| Code scanning | `.github/workflows/codeql.yml` | CodeQL checks the TypeScript and the workflows for security problems on each pull request, on main and weekly. Findings are under the repository's Security tab. |
 | Routines (drafts) | `docs/claude-routines.md` | A weekly dependency and security check and a nightly bug triage, ready to switch on. |
 
 The hooks are small Node scripts, so they work the same on Windows, macOS and Linux (Node 22 is already required).

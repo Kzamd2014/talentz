@@ -1,0 +1,36 @@
+# Dependabot opens update pull requests once a week (Monday morning, UK time).
+# Minor and patch updates come grouped in one pull request per ecosystem, so
+# there are few to review; major updates come one per pull request because
+# they can break things. CI runs on each one like any other pull request.
+# Labelled skip-readme so they stay out of the README's "Recent changes".
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/London
+    open-pull-requests-limit: 5
+    labels: [dependencies, skip-readme]
+    commit-message:
+      prefix: deps
+    groups:
+      npm-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/London
+    open-pull-requests-limit: 3
+    labels: [dependencies, skip-readme]
+    commit-message:
+      prefix: ci
+    groups:
+      github-actions:
+        patterns: ["*"]

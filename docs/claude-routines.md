@@ -6,6 +6,8 @@ To switch them on, ask Claude in the Talentz project to create them, or create t
 
 ## Weekly dependency and security check
 
+Dependabot (`.github/dependabot.yml`) now opens the weekly update pull requests itself, so this routine is optional: use it for the audit, the major-version notes and the security-review re-read.
+
 - **Schedule:** Mondays, 8:00 AM (your time)
 - **Repository:** Kzamd2014/talentz
 - **Prompt:**

@@ -38,6 +38,7 @@ All notable changes to Talentz. Updated on every merge.
 - Buttons on the People and privacy settings forms stay reachable while saving (marked busy instead of switched off), so keyboard users don't lose their place.
 
 ### Documentation
+- Releases publish themselves: pushing a version tag such as `v3.0.0` runs `.github/workflows/release.yml`, which publishes the GitHub release with that version's changelog section as its notes. Dependabot opens weekly, grouped update pull requests for npm packages and GitHub Actions (`.github/dependabot.yml`), and CodeQL code scanning runs on pull requests, main and weekly (`.github/workflows/codeql.yml`). See docs/claude-code.md.
 - The README now has a "Recent changes" list that updates itself: when a pull request merges into main, a workflow (`.github/workflows/readme.yml`) adds its title and link and keeps the last 10. Bots, pull requests labelled `skip-readme` and pull requests that change only Markdown or docs/ are left out. Feature sections of the README are still written by hand.
 - Interactive reports and live share links plan: docs/reports-plan.md (issues #88-#91).
 - V3 build plan: docs/v3-plan.md (development plans, manager view, privacy groundwork). Spec milestones updated.
