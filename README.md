@@ -13,6 +13,7 @@ Talentz helps talent practitioners diagnose their teams and show the impact of t
 The last 10 pull requests merged into `main`, added automatically when each one merges. The full list is in [docs/changelog.md](docs/changelog.md).
 
 <!-- recent-changes:start -->
+- 2026-12-14: Publish releases from tags, weekly Dependabot updates, CodeQL ([#108](https://github.com/Kzamd2014/talentz/pull/108))
 - 2026-12-14: Manager's view of their own teams' results (V3 task 9) ([#107](https://github.com/Kzamd2014/talentz/pull/107))
 - 2026-12-13: Dashboard sidebar navigation and new logo ([#106](https://github.com/Kzamd2014/talentz/pull/106))
 - 2026-12-13: Fix the README update workflow so it starts ([#103](https://github.com/Kzamd2014/talentz/pull/103))
@@ -22,7 +23,6 @@ The last 10 pull requests merged into `main`, added automatically when each one 
 - 2026-12-13: Suggested actions for development goals (V3 task 8) ([#97](https://github.com/Kzamd2014/talentz/pull/97))
 - 2026-12-13: Development plan check-ins, progress and reminders (V3 task 7) ([#96](https://github.com/Kzamd2014/talentz/pull/96))
 - 2026-12-13: Share live read-only reports with leaders ([#95](https://github.com/Kzamd2014/talentz/pull/95))
-- 2026-12-13: Explore results: groups, rounds and statements ([#94](https://github.com/Kzamd2014/talentz/pull/94))
 <!-- recent-changes:end -->
 
 ## What it does
