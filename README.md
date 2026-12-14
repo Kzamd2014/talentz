@@ -6,22 +6,22 @@ Talentz helps talent practitioners diagnose their teams and show the impact of t
 
 **Try it:** a live demo is at <https://talentz-orcin.vercel.app>. Click **Try the demo** to get your own sample organization, no email needed.
 
-> **Status:** Version 2.0 adds a lean change management toolkit. Version 3 (development plans, manager accounts and privacy tools) is being built and its finished parts are already in `main` (see below). See [docs/project-status.md](docs/project-status.md).
+> **Status:** Release 2 adds a lean change management toolkit. Release 3 (development plans, manager accounts and privacy tools) is being built and its finished parts are already in `main` (see below). See [docs/project-status.md](docs/project-status.md).
 
 ## Recent changes
 
 The last 10 pull requests merged into `main`, added automatically when each one merges. The full list is in [docs/changelog.md](docs/changelog.md).
 
 <!-- recent-changes:start -->
-- 2026-12-14: Version 3.1.0: tour video in the home page opening ([#119](https://github.com/Kzamd2014/talentz/pull/119))
+- 2026-12-14: Release 3.1.0: tour video in the home page opening ([#119](https://github.com/Kzamd2014/talentz/pull/119))
 - 2026-12-14: Move the tour video up the home page ([#118](https://github.com/Kzamd2014/talentz/pull/118))
 - 2026-12-14: Add a home page tour video with voice and captions ([#117](https://github.com/Kzamd2014/talentz/pull/117))
-- 2026-12-14: V3 release check: privacy and accessibility fixes, version 3.0.0 ([#116](https://github.com/Kzamd2014/talentz/pull/116))
-- 2026-12-14: Demo and docs for V3: manager demo, sample teams, README (V3 task 12) ([#115](https://github.com/Kzamd2014/talentz/pull/115))
-- 2026-12-14: Shared development plans for managers (V3 task 11) ([#114](https://github.com/Kzamd2014/talentz/pull/114))
-- 2026-12-14: Changes for managers: team readiness, adoption and own actions (V3 task 10) ([#113](https://github.com/Kzamd2014/talentz/pull/113))
+- 2026-12-14: Release 3 release check: privacy and accessibility fixes, Release 3.0.0 ([#116](https://github.com/Kzamd2014/talentz/pull/116))
+- 2026-12-14: Demo and docs for Release 3: manager demo, sample teams, README (Release 3 task 12) ([#115](https://github.com/Kzamd2014/talentz/pull/115))
+- 2026-12-14: Shared development plans for managers (Release 3 task 11) ([#114](https://github.com/Kzamd2014/talentz/pull/114))
+- 2026-12-14: Changes for managers: team readiness, adoption and own actions (Release 3 task 10) ([#113](https://github.com/Kzamd2014/talentz/pull/113))
 - 2026-12-14: Publish releases from tags, weekly Dependabot updates, CodeQL ([#108](https://github.com/Kzamd2014/talentz/pull/108))
-- 2026-12-14: Manager's view of their own teams' results (V3 task 9) ([#107](https://github.com/Kzamd2014/talentz/pull/107))
+- 2026-12-14: Manager's view of their own teams' results (Release 3 task 9) ([#107](https://github.com/Kzamd2014/talentz/pull/107))
 - 2026-12-13: Dashboard sidebar navigation and new logo ([#106](https://github.com/Kzamd2014/talentz/pull/106))
 <!-- recent-changes:end -->
 
@@ -36,7 +36,7 @@ The last 10 pull requests merged into `main`, added automatically when each one 
 - Rerun an assessment later and compare results over time.
 - Results are frozen when an assessment closes, so a report you have already shown can't change. Reopening it is the only way to change them.
 
-### New in version 2
+### New in Release 2
 
 - **Work with colleagues.** Owners invite colleagues by email from **Settings**. Colleagues see the same assessments; only owners can invite or remove people or change AI settings.
 - **Activity record.** **Settings** lists who created, sent, closed or reran assessments and who changed colleagues or AI settings. It never records anything about respondents.
@@ -49,9 +49,9 @@ The last 10 pull requests merged into `main`, added automatically when each one 
 - **Change report.** One printable report for leaders: readiness over time, adoption against targets and the plan. The stakeholder map stays out unless you include it.
 - **Sample change.** Sample data and the demo include a sample change, "New scheduling system", with two readiness rounds, a stakeholder map, two adoption measures and a saved plan.
 
-### New in version 3
+### New in Release 3
 
-Version 3 adds development plans, a view for managers and privacy groundwork (plan: [docs/v3-plan.md](docs/v3-plan.md)):
+Release 3 adds development plans, a view for managers and privacy groundwork (plan: [docs/v3-plan.md](docs/v3-plan.md)):
 
 - **Roles, including managers.** Organizations now have owners, practitioners and managers. Owners invite managers from **Settings**; managers sign in to their own page and can't reach the practitioner dashboard.
 - **Teams and people.** A **People** page lists teams (with their survey group tags and managers) and people, added one by one or pasted from a spreadsheet. It is kept apart from survey answers.

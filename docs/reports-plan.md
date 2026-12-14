@@ -1,6 +1,6 @@
 # Interactive reports and live share links: build plan
 
-Status: approved by Kelly ("Commence recommendations", Dec 13, 2026). Builds alongside V3 (docs/v3-plan.md). GitHub issues #88 to #91 (tasks 1 to 4), labelled `reports`.
+Status: approved by Kelly ("Commence recommendations", Dec 13, 2026). Builds alongside Release 3 (docs/v3-plan.md). GitHub issues #88 to #91 (tasks 1 to 4), labelled `reports`.
 
 Today's results page is a fixed report a practitioner prints. This adds two things leaders get the most from:
 

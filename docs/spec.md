@@ -1,7 +1,7 @@
 # Talentz spec
 
 ## Goal
-Validate the idea with real OD practitioners before building beyond V1.
+Validate the idea with real OD practitioners before building beyond Release 1.
 
 ## Who it's for
 Talent practitioners generally: in-house OD, talent and L&D people, HR business partners and independent consultants, often on lean teams, in any industry. They run assessments, change work and development programs without an enterprise HR software budget.
@@ -10,17 +10,17 @@ Talent practitioners generally: in-house OD, talent and L&D people, HR business 
 Diagnosis and impact measurement are mostly manual. A task analysis of 20 OD and talent roles found diagnosis work in 14 of them and impact measurement in 19, done mostly in survey tools, Excel and PowerPoint. Enterprise suites (Workday, SuccessFactors, Gloat) focus on HR administration and take months to implement.
 
 ## Milestones
-- **V1 (MVP): diagnose and measure.** Assessments, responses, scoring, gap analysis, comment themes, reports, action plans, reruns.
-- **V2: change management toolkit.** Readiness assessments, stakeholder map, adoption tracking; AI drafting of programs and development plans.
-- **V3: people development, carefully.** Individual development plans (gaps to goals, actions, check-ins), a manager view of their own team's results without exposing who said what, and privacy groundwork (notice and consent, retention and deletion, finer roles). See docs/v3-plan.md.
-- **V3.1: 360 feedback.** Later candidates: succession and talent reviews (9-box, bench strength, career paths), trends and benchmarks, HRIS, Slack or Teams integrations.
+- **Release 1 (MVP): diagnose and measure.** Assessments, responses, scoring, gap analysis, comment themes, reports, action plans, reruns.
+- **Release 2: change management toolkit.** Readiness assessments, stakeholder map, adoption tracking; AI drafting of programs and development plans.
+- **Release 3: people development, carefully.** Individual development plans (gaps to goals, actions, check-ins), a manager view of their own team's results without exposing who said what, and privacy groundwork (notice and consent, retention and deletion, finer roles). See docs/v3-plan.md.
+- **Release 3.1: 360 feedback.** Later candidates: succession and talent reviews (9-box, bench strength, career paths), trends and benchmarks, HRIS, Slack or Teams integrations.
 
 Out of scope: performance management, learning management (LMS) and content authoring. Integrate with those tools rather than compete.
 
-## V1 done means
+## Release 1 done means
 A practitioner can set up an assessment, collect responses from a team and get a report and action plan without help.
 
-## V1 user flows
+## Release 1 user flows
 
 ### 1. Sign in
 - A practitioner enters their email and gets a magic link. No passwords.
@@ -64,15 +64,15 @@ A practitioner can set up an assessment, collect responses from a team and get a
 - Hosting: self-host with Docker Compose, plus a one-click deploy button. Public demo on Vercel with free hosted Postgres and sample data.
 - AI is optional and uses the organization's own API key, stored encrypted.
 - Licensing: code MIT; templates CC BY 4.0; ATD's capability model is not bundled (copyright).
-- Pricing: none in V1.
+- Pricing: none in Release 1.
 
 ## Decisions (Dec 11, 2026)
 - One-click deploy: a "Deploy to Vercel" button that also creates a free Neon Postgres database. Docker Compose for self-hosting.
 - PDF export: browser print styles and "Save as PDF". No server-side rendering.
-- AI providers: Anthropic (Claude) and any OpenAI-compatible provider (for example DeepSeek, OpenAI or a local model) in V1, behind a provider interface. Each organization picks one and brings its own key (decided Dec 11, 2026). ChatGPT (OpenAI), Gemini (Google) and DeepSeek became named choices that need only a key (Dec 12, 2026).
-- V1 assessments rate a team or organization as a whole; no 360s on a named person.
-- One practitioner per organization in V1; colleague invites in V2.
+- AI providers: Anthropic (Claude) and any OpenAI-compatible provider (for example DeepSeek, OpenAI or a local model) in Release 1, behind a provider interface. Each organization picks one and brings its own key (decided Dec 11, 2026). ChatGPT (OpenAI), Gemini (Google) and DeepSeek became named choices that need only a key (Dec 12, 2026).
+- Release 1 assessments rate a team or organization as a whole; no 360s on a named person.
+- One practitioner per organization in Release 1; colleague invites in Release 2.
 - Rating items use a fixed 1 to 5 scale plus an optional "Don't know" answer, left out of scores.
 - Respondents are added by pasting emails or uploading a CSV (email, optional group).
 
-Build plans: docs/v1-plan.md (V1), docs/v2-plan.md (V2), docs/v3-plan.md (V3)
+Build plans: docs/v1-plan.md (Release 1), docs/v2-plan.md (Release 2), docs/v3-plan.md (Release 3)

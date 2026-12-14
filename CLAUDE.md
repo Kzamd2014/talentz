@@ -1,7 +1,7 @@
 # Talentz
 
 ## Goal
-Open-source change tool for talent practitioners (OD, talent, L&D, HR business partners, consultants), often on lean teams. Diagnosis and impact measurement are mostly manual today (survey tools, Excel, PowerPoint). V1 (MVP): a practitioner sets up an assessment from a template or from scratch, collects responses from a team through private links, and gets scoring, gap analysis, comment themes, a report and an action plan without help, then reruns it later to show change.
+Open-source change tool for talent practitioners (OD, talent, L&D, HR business partners, consultants), often on lean teams. Diagnosis and impact measurement are mostly manual today (survey tools, Excel, PowerPoint). Release 1 (MVP): a practitioner sets up an assessment from a template or from scratch, collects responses from a team through private links, and gets scoring, gap analysis, comment themes, a report and an action plan without help, then reruns it later to show change.
 Full spec: docs/spec.md
 
 ## Stack

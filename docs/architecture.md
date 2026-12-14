@@ -1,6 +1,6 @@
 # Talentz architecture
 
-Status: V1 built (plan tasks 1-15, version 1.0.0). Update this file after each big feature.
+Status: Release 1 built (plan tasks 1-15, released as 1.0.0). Update this file after each big feature.
 
 ## Overview
 A single Next.js (App Router, TypeScript) app serves:
@@ -127,7 +127,7 @@ Deleting an organization deletes everything under it.
 - Check-ins and progress: `src/lib/data/check-ins.ts` (org-checked, open plans only) sets the rhythm, records and deletes check-ins, and keeps `next_check_in_on` current; `followReviewDate` moves it when the review date changes. Date math is in `src/lib/dev-plans/check-ins.ts` (UTC yyyy-mm-dd; monthly and every three months count from the latest check-in or the day the rhythm was set; on the review date there is no next one once a check-in is held on or after it). `src/lib/dev-plans/progress.ts` turns goals and check-ins into points per goal (start level, then each check-in) and counts actions done and overdue. The dashboard plan page has Progress (a `TrendChart` per goal on a fixed 1-5 scale, with a table alternative, in `src/components/plans/goal-progress.tsx`) and Check-ins sections, and prints with the report print layout. The person's page (`/p/[token]`) shows a "How it's going" table, check-ins, the next date and "Print a summary" (one A4 page, tested). Check-ins are in the person's download.
 - Check-in reminders (`runCheckInReminders`, `src/lib/data/check-in-reminders.ts`): for open plans whose next check-in is 0-7 days away and not yet reminded, each plan is locked and rechecked, then emails go to the org's owners and practitioners (not anonymous demo users), the managers of the person's team while the person shares the plan, and, only if they already have a link, the person. An emailed link is replaced by a new one in the reminder; a copied link is left alone. Emails are sent inside the transaction, the person's last, so any failure rolls back and the next day's run tries again. Off in demo mode. Runs on the daily in-app timer with the retention cleanup (`RETENTION_SCHEDULE=off` stops both), `GET /api/check-in-reminders` (same `CRON_SECRET` rule as `/api/retention`, Vercel cron daily at 13:23 UTC), or `npm run reminders` (`src/db/check-in-reminders.ts`).
 - Suggested actions (`suggestActions`, `src/lib/data/suggestions.ts`): for a goal on an open plan in the organization. With the organization's AI provider, the AI is sent only the competency, the two levels and the job title (`suggestActionsPrompt` in `src/lib/ai/write.ts`), with the person's name and any email address taken out of the typed competency and job title first; never the plan title, why, notes, the person's own view or anything from surveys. Answers are checked (known kinds, at most 5, 300 characters). With no provider, or when the AI fails or takes too long, the bundled list in `src/lib/dev-plans/suggested-actions.ts` is used (five original actions for each competency in the bundled leadership set, general ones for any other). Nothing is saved until the practitioner adds a suggestion, which then goes through the same checks as a typed action.
-- Not built yet: the team's anonymous gaps beside a plan (optional in the V3 plan); managers seeing shared plans.
+- Not built yet: the team's anonymous gaps beside a plan (optional in the Release 3 plan); managers seeing shared plans.
 - Shared form helpers for the plan forms (field errors, focus, status line): `src/components/form-field.tsx`.
 
 ## Pseudonymous mode
@@ -229,7 +229,7 @@ Deleting an organization deletes everything under it.
 - **Anonymity:** responses do not reference the invite or email. The invite only records that it was used. Any aggregate (overall or per group) with fewer than 5 responses is withheld on the server.
 - **Scoring:** plain deterministic math (means, distributions, gap = target - score). No AI in scoring.
 - **No timing link:** invites never store a submit time and responses store only the date, so the two can't be matched by time.
-- **AI:** optional; V1 supports Anthropic (Claude) and any OpenAI-compatible provider (e.g. DeepSeek), chosen per organization behind a provider interface; never required for any flow. Comments sent to AI are stripped of names where possible.
+- **AI:** optional; Release 1 supports Anthropic (Claude) and any OpenAI-compatible provider (e.g. DeepSeek), chosen per organization behind a provider interface; never required for any flow. Comments sent to AI are stripped of names where possible.
 
 ## Deployment
 - `docker compose up` runs the app, Postgres and Mailpit with no third-party accounts.
