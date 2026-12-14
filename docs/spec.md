@@ -13,7 +13,8 @@ Diagnosis and impact measurement are mostly manual. A task analysis of 20 OD and
 - **V1 (MVP): diagnose and measure.** Assessments, responses, scoring, gap analysis, comment themes, reports, action plans, reruns.
 - **V2: change management toolkit.** Readiness assessments, stakeholder map, adoption tracking; AI drafting of programs and development plans.
 - **V3: people development, carefully.** Individual development plans (gaps to goals, actions, check-ins), a manager view of their own team's results without exposing who said what, and privacy groundwork (notice and consent, retention and deletion, finer roles). See docs/v3-plan.md.
-- **V3.1: 360 feedback.** Later candidates: succession and talent reviews (9-box, bench strength, career paths), trends and benchmarks, HRIS, Slack or Teams integrations.
+- **Release 4: talent reviews.** 360 feedback on a named person (anonymous raters, 5-response floor per rater group), 9-box talent reviews and succession plans for key roles, feeding development plans. See docs/release-4-plan.md.
+- Later candidates: trends and benchmarks across surveys, HRIS, Slack or Teams integrations, career paths.
 
 Out of scope: performance management, learning management (LMS) and content authoring. Integrate with those tools rather than compete.
 
@@ -75,4 +76,4 @@ A practitioner can set up an assessment, collect responses from a team and get a
 - Rating items use a fixed 1 to 5 scale plus an optional "Don't know" answer, left out of scores.
 - Respondents are added by pasting emails or uploading a CSV (email, optional group).
 
-Build plans: docs/v1-plan.md (V1), docs/v2-plan.md (V2), docs/v3-plan.md (V3)
+Build plans: docs/v1-plan.md (V1), docs/v2-plan.md (V2), docs/v3-plan.md (V3), docs/release-4-plan.md (Release 4)

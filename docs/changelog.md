@@ -2,6 +2,11 @@
 
 All notable changes to Talentz. Updated on every merge.
 
+## Unreleased
+
+### Added
+- Release 4 build plan (docs/release-4-plan.md): 360 feedback, 9-box talent reviews and succession, plus upkeep (TypeScript 7). 13 tasks in 4 stages, issues #122-#134.
+
 ## 3.1.0 (2026-12-14)
 A guided tour video on the home page.
 
