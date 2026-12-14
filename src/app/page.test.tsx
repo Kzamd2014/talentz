@@ -23,7 +23,7 @@ describe("Home page", () => {
   it("shows the three steps of how it works, in order", () => {
     render(<Home />);
     const section = screen.getByRole("region", { name: "How it works" });
-    const steps = within(section).getAllByRole("listitem");
+    const steps = within(within(section).getAllByRole("list")[0]).getAllByRole("listitem");
     expect(steps.map((s) => s.querySelector("h3")?.textContent)).toEqual([
       "1. Private survey links",
       "2. Gaps and comment themes",
@@ -52,11 +52,12 @@ describe("Home page", () => {
     expect(video.querySelector("source")).toHaveAttribute("src", EXPLAINER_FILES.video);
   });
 
-  it("puts the tour right under the opening, with a link to it", () => {
+  it("puts the tour in the opening, beside the headline", () => {
     render(<Home />);
-    expect(screen.getByRole("link", { name: "Watch the 90-second tour" })).toHaveAttribute("href", "#tour");
-    const regions = screen.getAllByRole("region").map((r) => r.getAttribute("aria-labelledby"));
-    expect(regions.indexOf("tour-heading")).toBeLessThan(regions.indexOf("how-it-works"));
+    const headline = screen.getByText("Find out how your team is really doing, then show what changed.");
+    const tour = screen.getByRole("region", { name: "Take the tour" });
+    expect(headline.parentElement!.parentElement).toContainElement(tour);
+    expect(screen.getByRole("region", { name: "How it works" })).not.toContainElement(tour);
   });
 
   it("shows the whole narration as a transcript", () => {

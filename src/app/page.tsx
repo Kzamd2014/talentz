@@ -7,7 +7,7 @@ import { GapChart } from "@/components/report/gap-chart";
 import Image from "next/image";
 import teamWorkshop from "@/assets/photos/team-workshop.webp";
 import { isDemo } from "@/lib/demo";
-import { ClipboardList, Link2, MessagesSquare, CirclePlay } from "lucide-react";
+import { ClipboardList, Link2, MessagesSquare } from "lucide-react";
 import { DemoButton } from "./demo/demo-button";
 import { ExplainerVideo } from "@/components/explainer-video";
 
@@ -62,26 +62,16 @@ export default function Home() {
           <Suspense fallback={null}>
             <DemoOffer />
           </Suspense>
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-            <a
-              href="#tour"
-              className="inline-flex items-center gap-2 rounded-sm text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
-            >
-              <CirclePlay aria-hidden="true" className="size-4" />
-              Watch the 90-second tour
-            </a>
-            <a
-              href="https://github.com/Kzamd2014/talentz"
-              className="inline-flex items-center gap-2 rounded-sm text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
-            >
-              <GitHubMark className="size-4" />
-              Read the project on GitHub
-            </a>
-          </div>
+          <a
+            href="https://github.com/Kzamd2014/talentz"
+            className="inline-flex items-center gap-2 rounded-sm text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+          >
+            <GitHubMark className="size-4" />
+            Read the project on GitHub
+          </a>
         </div>
-        <HeroPicture />
+        <ExplainerVideo />
       </div>
-      <ExplainerVideo />
       <HowItWorks />
     </main>
   );
@@ -90,16 +80,15 @@ export default function Home() {
 /** A team photo with a piece of a real report over it. */
 function HeroPicture() {
   return (
-    <div className="relative pb-10 lg:pb-0">
+    <div className="relative pb-10 lg:pb-8">
       <Image
         src={teamWorkshop}
         alt="Five colleagues around a meeting table, one pointing at a printed chart while the others listen."
-        priority
         placeholder="blur"
         sizes="(min-width: 1024px) 560px, 100vw"
         className="aspect-[5/4] w-full rounded-2xl object-cover"
       />
-      <div className="absolute bottom-0 left-4 w-[min(22rem,calc(100%-2rem))] rounded-xl border bg-card p-5 shadow-[0_12px_30px_-12px_rgb(23_48_45/0.3)] lg:-bottom-8 lg:-left-6">
+      <div className="absolute bottom-0 left-4 w-[min(22rem,calc(100%-2rem))] rounded-xl border bg-card p-5 shadow-[0_12px_30px_-12px_rgb(23_48_45/0.3)] lg:bottom-0 lg:-left-6">
         <p className="mb-2 font-serif font-semibold">Gap to target</p>
         <p className="sr-only">
           Example report.{" "}
@@ -130,21 +119,24 @@ function HowItWorks() {
         <h2 id="how-it-works" className="font-serif text-2xl font-semibold">
           How it works
         </h2>
-        <ol className="mt-6 grid gap-6 sm:grid-cols-3">
-          {STEPS.map((step, i) => (
-            <li key={step.title} className="flex gap-4">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-secondary text-primary">
-                <step.icon aria-hidden="true" className="size-5" />
-              </span>
-              <div>
-                <h3 className="font-semibold">
-                  <span className="text-brass-foreground">{i + 1}.</span> {step.title}
-                </h3>
-                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{step.text}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
+        <div className="mt-6 grid items-center gap-12 lg:grid-cols-[1fr_1.05fr]">
+          <ol className="grid gap-6">
+            {STEPS.map((step, i) => (
+              <li key={step.title} className="flex gap-4">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-secondary text-primary">
+                  <step.icon aria-hidden="true" className="size-5" />
+                </span>
+                <div>
+                  <h3 className="font-semibold">
+                    <span className="text-brass-foreground">{i + 1}.</span> {step.title}
+                  </h3>
+                  <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{step.text}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+          <HeroPicture />
+        </div>
       </div>
     </section>
   );
