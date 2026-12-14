@@ -6,7 +6,7 @@ import { GET } from "./route";
 vi.mock("next/navigation", async () => (await import("@/test/actions")).navigationMock);
 vi.mock("@/db", async () => (await import("@/test/actions")).dbMock);
 vi.mock("@/lib/auth/session", async () => (await import("@/test/actions")).sessionMock);
-vi.mock("@/lib/data/people", () => ({ exportPerson: vi.fn() }));
+vi.mock("@/lib/data/people", () => ({ exportPerson: vi.fn(), recordPersonExport: vi.fn() }));
 
 const exportPerson = vi.mocked(people.exportPerson);
 const get = (pid: string) => GET(new Request("https://talentz.test/x"), { params: Promise.resolve({ pid }) });
@@ -36,6 +36,7 @@ describe("downloading what Talentz holds about a person", () => {
     expect(response.headers.get("content-disposition")).toBe('attachment; filename="talentz-kim-lee.json"');
     expect(response.headers.get("cache-control")).toBe("no-store");
     expect((await response.json()).person.email).toBe("kim@org-a.test");
+    expect(people.recordPersonExport).toHaveBeenCalledWith(DB, expect.objectContaining({ orgId: "org-a" }), ID);
   });
 
   it("is not found for anyone else, or a bad id", async () => {

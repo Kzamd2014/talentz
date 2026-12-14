@@ -15,7 +15,7 @@ import { createChange } from "./changes";
 import { runCheckInReminders } from "./check-in-reminders";
 import { createPlan, getPlan, listPlans } from "./dev-plans";
 import { createOrganizationForUser } from "./organizations";
-import { addPerson, exportPerson, getPerson, listPeople, pastePeople, updatePerson } from "./people";
+import { addPerson, exportPerson, getPerson, listPeople, pastePeople, recordPersonExport, updatePerson } from "./people";
 import { isPseudonymous, newCodes, revealName, setPseudonymous, swapNames } from "./pseudonyms";
 import { createStakeholder, getStakeholder, listStakeholders, updateStakeholder } from "./stakeholders";
 
@@ -96,6 +96,10 @@ describe.skipIf(!hasDb)("pseudonymous mode (database)", () => {
     const log = await db.select().from(activity).where(eq(activity.organizationId, orgId));
     expect(log.filter((a) => a.action === "name_revealed").map((a) => a.subject)).toEqual([kim.code]);
     expect(JSON.stringify(log)).not.toContain("Kim");
+    // Downloading their data is recorded the same way.
+    await recordPersonExport(db, { orgId, userId: owner, email: mail("owner") }, kim.id);
+    const after = await db.select().from(activity).where(eq(activity.organizationId, orgId));
+    expect(after.filter((a) => a.action === "person_exported").map((a) => a.subject)).toEqual([kim.code]);
     // Another organization's owner can't reveal anyone here.
     const otherOwner = crypto.randomUUID();
     await db.insert(user).values({ id: otherOwner, name: "", email: mail("other") });

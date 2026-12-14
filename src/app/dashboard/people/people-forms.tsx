@@ -308,8 +308,9 @@ export function ConfirmRemove({
             variant="destructive"
             aria-describedby="remove-question"
             className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-            disabled={pending}
+            aria-disabled={pending || undefined}
             onClick={() =>
+              !pending &&
               start(async () => {
                 const result = await run();
                 if (result?.error) setError(result.error);

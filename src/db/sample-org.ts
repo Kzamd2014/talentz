@@ -271,7 +271,7 @@ export async function loadSamplePlan(
       nextCheckInOn: nextCheckIn({ rhythm: "monthly", since: lastCheckIn, reviewOn, lastHeldOn: lastCheckIn }),
       createdAt: new Date(`${on(-sample.startedDaysAgo)}T09:00:00Z`),
       ...(opts.shared
-        ? { noticeAcceptedAt: now, noticeAcceptedVia: "copy", sharedWithManager: true, sharingChangedAt: now }
+        ? { noticeAcceptedAt: now, noticeAcceptedVia: "copy", sharedWithManager: true, sharedTeamId: opts.teamId ?? null, sharingChangedAt: now }
         : {}),
     })
     .returning({ id: devPlan.id });

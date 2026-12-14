@@ -67,3 +67,28 @@ Done for V2 task 12 (issue #54) on December 12, 2026, before the v2.0 release. I
 ## Accessibility
 - `e2e/accessibility.spec.ts` now also runs axe on the new change project page, the change page, editing a change, the stakeholder map, adoption, the change plan, the change report and a broken colleague invite link. The stakeholder, adoption, change plan and change report browser tests run axe with data on the page, the map included and the save-error and confirm states showing.
 - Charts and the stakeholder grid are hidden from screen readers and paired with tables. Focus is kept after every add, move, remove and redirect, and status messages are announced.
+
+# V3 review
+
+Done for V3 task 13 (issue #81) on December 14, 2026, before the v3.0 release. An anonymity review covered development plans, the person's page, manager team results, changes for managers, shared plans, retention, pseudonymous mode and report share links; an accessibility pass covered every new page.
+
+## Fixed during review
+- **Reopening a survey could let a manager compare team figures.** Reopening used to clear the stored team figures, so a manager could compare them before and after 1 to 4 more answers, or after a team's survey groups were narrowed. Now the snapshot is kept, each team reuses the groups it was first worked out with, and its figures change only when its number of people moved by 5 or more (tested).
+- **A group in a leader share link could move by 1 to 4.** The total moves in steps of 5, but one group within it could move by fewer. Such a group now keeps the figures it was last published with (tested).
+- **A manager could rename themself to match plan action owners.** The auth API's own "update user" and "change email" endpoints are switched off; no page used them (tested).
+- **Sharing a plan wasn't tied to a team.** If a person moved team, the new team's managers could see a plan shared with the old one. Sharing now records the person's team and stops when they move; their page shows it as off until they turn it on again (tested).
+- **A copied plan link lets whoever opens it read the notice and turn sharing on.** The copy panel now says to send the link privately and not to open it, the plan page already shows when the notice was read from a copied link, and each sharing change is dated.
+- An owner downloading a person's data in pseudonymous mode is now recorded in the activity record by code, like a reveal.
+
+## Known limits (accepted for V3)
+- Manager notes say "manager", not which manager, when a team has more than one.
+- Owner-only checks for pseudonymous mode are made in the actions and pages, not again inside every data function.
+- Plan links don't expire by time; they end when the plan closes, a new link is made or the person is removed.
+- Without `CRON_SECRET` on Vercel, the daily cleanup and reminders don't run, and nothing on screen warns about it. The README says to set it.
+- AI suggestions take out the person's own name only. Other names typed into a goal's competency could reach the AI provider.
+- A new team created after a survey finished is worked out with its own groups at the next freeze; the floor and subtraction checks still apply across all teams.
+
+## Accessibility
+- **Fixed:** the phone menu let keyboard focus leave it. While open, the rest of the page is made inert, Tab stays inside, and Escape or "Close menu" returns focus to "Open menu" (tested at 375px with axe).
+- **Fixed:** buttons that were `disabled` while saving (colleague invites and actions, removing a person) now use `aria-disabled`, so focus isn't lost; the demo buttons announce "Setting up your demo…"; the plan page's status line is cleared first so a repeated message is read again; the manager's score tables show a focus outline when scrolled by keyboard.
+- `e2e/accessibility.spec.ts` now also covers the empty plans list, a broken plan link and the phone menu. The plan, person page, manager and people browser tests run axe with data on the page.

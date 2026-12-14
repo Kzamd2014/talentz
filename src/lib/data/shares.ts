@@ -197,11 +197,12 @@ export async function getSharedReport(db: Db, token: string, now = new Date()): 
 
   // Publish new figures only once 5 or more responses have come in since the last ones.
   const [published] = await db
-    .select({ responses: reportShareSnapshot.responses })
+    .select({ responses: reportShareSnapshot.responses, content: reportShareSnapshot.content })
     .from(reportShareSnapshot)
     .where(eq(reportShareSnapshot.assessmentId, assessmentId));
   if (!published || results.responses - published.responses >= ANONYMITY_FLOOR) {
-    const figures = await sharedFigures(db, orgId, assessmentId, share.round, results);
+    const fresh = await sharedFigures(db, orgId, assessmentId, share.round, results);
+    const figures = published ? steadyGroups(fresh, published.content as unknown as SharedFigures) : fresh;
     await db
       .insert(reportShareSnapshot)
       .values({ assessmentId, responses: results.responses, content: figures })
@@ -234,6 +235,23 @@ export async function getSharedReport(db: Db, token: string, now = new Date()): 
     expiresAt,
     closed,
     behind: results.responses > snapshot.responses,
+  };
+}
+
+/**
+ * The total moves in steps of 5 or more, but one group within it may have
+ * moved by only 1 to 4. Such a group keeps the figures it was last published
+ * with, so a leader can't compare two versions to read a few people's answers.
+ */
+export function steadyGroups(fresh: SharedFigures, before: SharedFigures): SharedFigures {
+  const earlier = new Map(before.groups.map((g) => [g.name, g]));
+  return {
+    ...fresh,
+    groups: fresh.groups.map((g) => {
+      const old = earlier.get(g.name);
+      const moved = old ? Math.abs(g.responses - old.responses) : 0;
+      return old && moved > 0 && moved < ANONYMITY_FLOOR ? old : g;
+    }),
   };
 }
 

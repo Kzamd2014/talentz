@@ -54,6 +54,7 @@ export async function runCheckInReminders(
             hasLink: sql<boolean>`${devPlan.linkTokenHash} is not null`,
             linkKind: devPlan.linkKind,
             shared: devPlan.sharedWithManager,
+            sharedTeamId: devPlan.sharedTeamId,
           })
           .from(devPlan)
           .where(and(eq(devPlan.id, id), dueNow(today)))
@@ -78,7 +79,7 @@ export async function runCheckInReminders(
           );
 
         const managers =
-          plan.shared && who.teamId
+          plan.shared && who.teamId && who.teamId === plan.sharedTeamId
             ? await tx
                 .select({ email: user.email })
                 .from(managerTeam)

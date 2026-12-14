@@ -271,13 +271,55 @@ describe.skipIf(!hasDb)("manager team results (database)", () => {
     expect(await getTeamResults(db, orgA, m.id, id)).toMatchObject({ state: "ready", teams: [{ state: "ready", overall: 4 }] });
     expect((await teamAssessments(db, orgA, m.id)).map((a) => a.id)).toContain(id);
 
-    // Reopening clears the stored figures; closing again works them out from the new answers.
+    // Reopening keeps the stored figures; closing again with 5 more answers works them out afresh.
     await db.update(assessment).set({ closeAt: null }).where(eq(assessment.id, id));
     await unfreezeResults(db, id);
-    const [cleared] = await db.select({ t: assessment.frozenTeamResults }).from(assessment).where(eq(assessment.id, id));
-    expect(cleared.t).toBeNull();
+    const [kept] = await db.select({ t: assessment.frozenTeamResults }).from(assessment).where(eq(assessment.id, id));
+    expect(kept.t).not.toBeNull();
     await addResponses(id, items, 5, 2, "Yard");
     await close(id);
     expect(await getTeamResults(db, orgA, m.id, id)).toMatchObject({ state: "ready", teams: [{ state: "ready", overall: 3 }] });
+  });
+
+  it("keeps a team's old figures when a reopened survey closes with only 1 to 4 more of its answers", async () => {
+    const { id, items } = await newAssessment();
+    await addResponses(id, items, 6, 4, "Dock");
+    await addResponses(id, items, 10, 3, null);
+    await close(id);
+    const m = await newManager(orgA, [{ name: "Dock", tags: ["dock"] }]);
+    expect(await getTeamResults(db, orgA, m.id, id)).toMatchObject({ teams: [{ state: "ready", overall: 4 }] });
+
+    await db.update(assessment).set({ status: "open" }).where(eq(assessment.id, id));
+    await unfreezeResults(db, id);
+    await addResponses(id, items, 1, 1, "Dock");
+    await close(id);
+    expect(await getTeamResults(db, orgA, m.id, id)).toMatchObject({ teams: [{ state: "ready", overall: 4 }] });
+
+    // Four more after that makes 5 since the figures were last worked out, so they move.
+    await db.update(assessment).set({ status: "open" }).where(eq(assessment.id, id));
+    await unfreezeResults(db, id);
+    await addResponses(id, items, 4, 1, "Dock");
+    await close(id);
+    const view = await getTeamResults(db, orgA, m.id, id);
+    if (view.state !== "ready" || view.teams[0].state !== "ready") throw new Error("not ready");
+    expect(view.teams[0].overall).toBeLessThan(4);
+  });
+
+  it("keeps a team's groups and figures when its groups are narrowed between a reopen and a close", async () => {
+    const { id, items } = await newAssessment();
+    await addResponses(id, items, 5, 4, "north");
+    await addResponses(id, items, 5, 2, "south");
+    await addResponses(id, items, 10, 3, null);
+    await close(id);
+    const m = await newManager(orgA, [{ name: "Field", tags: ["north", "south"] }]);
+    expect(await getTeamResults(db, orgA, m.id, id)).toMatchObject({ teams: [{ state: "ready", overall: 3 }] });
+
+    await db.update(assessment).set({ status: "open" }).where(eq(assessment.id, id));
+    await unfreezeResults(db, id);
+    const [field] = await db.select({ id: managerTeam.teamId }).from(managerTeam).where(eq(managerTeam.userId, m.id));
+    await db.update(team).set({ groupTags: ["north"] }).where(eq(team.id, field.id));
+    await addResponses(id, items, 1, 4, "north");
+    await close(id);
+    expect(await getTeamResults(db, orgA, m.id, id)).toMatchObject({ teams: [{ state: "ready", overall: 3 }] });
   });
 });

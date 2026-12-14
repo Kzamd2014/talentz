@@ -87,4 +87,5 @@ export const ACTIVITY_WORDS: Record<ActivityAction, string> = {
   pseudonymous_turned_on: "turned on pseudonymous mode",
   pseudonymous_turned_off: "turned off pseudonymous mode",
   name_revealed: "revealed the name behind",
+  person_exported: "downloaded the data held about",
 };

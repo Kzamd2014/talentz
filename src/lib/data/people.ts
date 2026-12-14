@@ -8,6 +8,7 @@ import { and, asc, count, eq, inArray, ne, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import { managerTeam, organization, person, team, user } from "@/db/schema";
 import type { PastedPerson } from "@/lib/people/validate";
+import { type Actor, recordActivity } from "./activity";
 import { plansForExport } from "./dev-plans";
 import { newCodes, personEmail, personLabel } from "./pseudonyms";
 
@@ -279,6 +280,19 @@ export async function exportPerson(db: Db, orgId: string, personId: string, now 
     person: { name: row.name, email: row.email, team: row.team, jobTitle: row.jobTitle, addedOn: row.createdAt.toISOString().slice(0, 10) },
     developmentPlans: await plansForExport(db, orgId, personId),
   };
+}
+
+/**
+ * In pseudonymous mode a download shows the name behind a code, so, like a
+ * reveal, it goes in the activity record under the code only.
+ */
+export async function recordPersonExport(db: Db, actor: Actor, personId: string) {
+  const [row] = await db
+    .select({ code: person.code, pseudonymous: organization.pseudonymous })
+    .from(person)
+    .innerJoin(organization, eq(organization.id, person.orgId))
+    .where(and(eq(person.id, personId), eq(person.orgId, actor.orgId)));
+  if (row?.pseudonymous) await recordActivity(db, actor, "person_exported", { code: row.code });
 }
 
 /** Remove someone from the people list. Returns their name, or null. */

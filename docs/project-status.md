@@ -3,7 +3,7 @@
 Updated at the end of every session.
 
 ## Current phase
-Phase 5: Build V3 (development plans, manager view, privacy groundwork; docs/v3-plan.md, issues #69-#81). V2 2.0.0 released on GitHub (Dec 13, 2026).
+V3 complete: version 3.0.0 (development plans, manager view, privacy groundwork; docs/v3-plan.md, issues #69-#81), pending the GitHub release. V2 2.0.0 released on GitHub (Dec 13, 2026).
 
 ## Done
 - Dashboard left-sidebar navigation (desktop and phone) and the new "score to target" logo, approved by Kelly from mockups (Dec 13, 2026).
@@ -69,15 +69,13 @@ Phase 5: Build V3 (development plans, manager view, privacy groundwork; docs/v3-
 - V3 task 9 (issue #77): manager's team view. Managers see their teams and finished surveys, with per-team scores, targets, gaps, change since the last survey and theme names (5+ people), never counts or comments. Teams are checked against all the organization's teams so nothing under 5 can be worked out by subtraction; figures are stored once when results freeze (migration 0023). Merged as PR 107 (Dec 14, 2026).
 - V3 task 10 (issue #78): changes for managers: team readiness per finished round (team-results rules), adoption with tables, and plan actions owned by the manager, with no stakeholder data; unit, database and browser tests, anonymity and accessibility reviews applied (Dec 14, 2026).
 - V3 task 11 (issue #79): shared development plans for managers: notes, the manager's view of each goal (dev_goal.manager_level, migration 0024) and check-in reminders while shared; access checked on every request; unit, database and browser tests, reviews applied (Dec 14, 2026).
+- V3 task 13 (issue #81): release check. Anonymity review findings fixed (reopened team figures, share-link groups, auth self-update, sharing tied to a team, copied-link warning, export recorded); accessibility fixes (phone menu focus and more); docs/security-review.md V3 section; version 3.0.0 (Dec 14, 2026).
 - V3 task 12 (issue #80): demo and docs: sample teams, manager and an unshared plan; "Try it as a manager" in the demo; README walkthroughs and privacy section (Dec 14, 2026).
 
 ## Next
-- V3 plan (docs/v3-plan.md, Dec 13, 2026): development plans, manager view, privacy groundwork; 13 task issues labelled v3. Tasks 1 to 9 built, 1 to 7 merged.
-- V3 task 8: Kelly to approve the suggested action list (src/lib/dev-plans/suggested-actions.ts), then merge its pull request.
-- Stage 2 is ready to try: Kelly or a practitioner to check development plans, the person's page and check-ins on Jordan Lee's sample plan in the demo (after task 8).
+- Kelly: publish the v3.0.0 release from the prefilled link once the release check PR merges.
+- Kelly or a practitioner: try development plans and the person's page on Jordan Lee's sample plan, and "Try it as a manager", in the demo.
 - Reports plan (docs/reports-plan.md, issues #88-#91): all four tasks built. Later candidates: trends across many rounds, scheduled digests, exports. Worth a follow-up: the practitioner's own results page also shows live figures while a survey is open (the known limit in docs/architecture.md).
-- Follow-up from the task 9 review: reopening a closed survey and closing it again after 1 to 4 more answers lets a manager compare team figures before and after. Hold back team figures in that case, or warn before reopening.
-- V3 task 13 (issue #81, release check) is next, after Kelly's stage 3 check in the demo (Try it as a manager).
 - Later, optional: show the team's anonymous gaps beside a plan (left out of task 5).
 - On Vercel installs, set `CRON_SECRET` so the daily cleanup and check-in reminders run.
 - Kelly: the one-time Claude Code steps in docs/claude-code.md (trust the folder, install 3 plugins, sign in to Neon and Vercel, run /install-github-app).
@@ -87,6 +85,6 @@ Phase 5: Build V3 (development plans, manager view, privacy groundwork; docs/v3-
 - Kelly: have someone who has never seen Talentz run a change in the demo (set up a change, run a readiness round, map stakeholders, record adoption, share the report) without help.
 
 ## Where we left off
-V3 tasks 1 to 9 are merged. Tasks 1 to 10 are merged; tasks 11 and 12 (issues #79 and #80) are in pull requests. Next is task 13 (issue #81, release check).
+All 13 V3 tasks are built; the release check (task 13) is in its pull request with version 3.0.0. Once it merges, Kelly publishes the v3.0.0 GitHub release. Accepted V3 limits are listed in docs/security-review.md.
 
-Still open from V2: Kelly to publish the v2.0.0 release and run a first-time walkthrough; ChatGPT and Gemini are not yet tried against the live services.
+Still open from V2: Kelly to run a first-time walkthrough; ChatGPT and Gemini are not yet tried against the live services.

@@ -216,6 +216,8 @@ export const activityAction = pgEnum("activity_action", [
   "pseudonymous_turned_on",
   "pseudonymous_turned_off",
   "name_revealed",
+  // An owner downloaded one person's data while pseudonymous mode was on. The subject is the code.
+  "person_exported",
 ]);
 
 export const activity = pgTable("activity", {
@@ -684,6 +686,9 @@ export const devPlan = pgTable(
     noticeAcceptedAt: timestamp("notice_accepted_at", { withTimezone: true }),
     // Off until the person turns it on, on their own page.
     sharedWithManager: boolean("shared_with_manager").notNull().default(false),
+    // The person's team when they turned sharing on. Consent covers that
+    // team's managers only: if the person moves team, sharing stops.
+    sharedTeamId: uuid("shared_team_id").references(() => team.id, { onDelete: "set null" }),
     sharingChangedAt: timestamp("sharing_changed_at", { withTimezone: true }),
     // Check-ins (V3 task 7): how often, the next one, and which date a reminder was last sent for.
     checkInRhythm: devCheckInRhythm("check_in_rhythm").notNull().default("none"),

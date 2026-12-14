@@ -299,7 +299,12 @@ export function PlanStatusButton({ planId, status }: { planId: string; status: "
 /** Say something in the page's status line (see PlanLive), e.g. after the part of the page that did it is gone. */
 function announce(text: string) {
   const live = document.getElementById("plan-live");
-  if (live) live.textContent = text;
+  if (!live) return;
+  // Clear first, so the same message said twice is read twice.
+  live.textContent = "";
+  setTimeout(() => {
+    live.textContent = text;
+  }, 50);
 }
 
 /** A status line for the whole plan page, for messages from parts that disappear. */
@@ -428,7 +433,8 @@ export function PlanLinkPanel({ planId, sent }: { planId: string; sent: boolean 
         </Button>
       </div>
       <p className="max-w-2xl text-xs text-muted-foreground">
-        A copied link is for you to send them. Don&apos;t open it yourself: opening it records that they read the notice.
+        A copied link is for you to send them, privately. Whoever opens it can read the plan and choose whether
+        their manager sees it, so don&apos;t open it yourself or post it anywhere others can see it.
       </p>
       {state.url ? (
         <div className="space-y-2">

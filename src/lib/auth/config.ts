@@ -12,7 +12,10 @@ function createAuth() {
   return betterAuth({
     baseURL: appUrl(),
     secret: process.env.BETTER_AUTH_SECRET,
-    disabledPaths: ["/sign-in/anonymous"],
+    // People can't change their own name or email through the auth API: a
+    // manager could otherwise rename themself to match a change plan's owners
+    // (team-changes.ts). The app changes names itself, with its own checks.
+    disabledPaths: ["/sign-in/anonymous", "/update-user", "/change-email"],
     database: drizzleAdapter(getDb(), {
       provider: "pg",
       schema: {

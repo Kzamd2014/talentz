@@ -88,12 +88,21 @@ export type TeamResultsView =
 
 export type TeamFigures = { scores: Scores; themes: string[] };
 export type Snapshot = { name: string; sectionLabel: "competency" | "theme" | "section"; teams: Record<string, TeamFigures | null> };
-const TEAM_RESULTS_VERSION = 1;
+/** One team as stored: the survey groups it was worked out with, how many people that was, and the figures (null when withheld). */
+type StoredTeam = { tags: string[]; count: number; figures: TeamFigures | null };
+const TEAM_RESULTS_VERSION = 2;
 
 /**
  * Every team's figures for one finished assessment, from the stored snapshot
  * or worked out and stored now. Null while the assessment is open, locked
  * overall, or not the organization's.
+ *
+ * A snapshot managers may have seen is never thrown away. When a reopened
+ * survey closes again, each team keeps the survey groups it had before, and
+ * its new figures replace the old ones only if its number of people changed
+ * by 0 or by at least ANONYMITY_FLOOR. Otherwise the old figures stay, so a
+ * manager can't compare readings either side of 1 to 4 new answers or of a
+ * team's groups being narrowed.
  */
 export async function teamSnapshot(db: Db, orgId: string, assessmentId: string): Promise<Snapshot | null> {
   const overall = await getResults(db, orgId, assessmentId);
@@ -105,12 +114,22 @@ export async function teamSnapshot(db: Db, orgId: string, assessmentId: string):
     .where(and(eq(assessment.orgId, orgId), eq(assessment.id, assessmentId), isNotNull(assessment.resultsFrozenAt)));
   if (!row?.frozenAt) return null;
   const frozenAt = row.frozenAt.toISOString();
-  if (row.stored?.version === TEAM_RESULTS_VERSION && row.stored.frozenAt === frozenAt) {
-    return { ...base, teams: row.stored.teams as Snapshot["teams"] };
-  }
+  const previous = row.stored?.version === TEAM_RESULTS_VERSION ? (row.stored.teams as Record<string, StoredTeam>) : null;
+  if (previous && row.stored!.frozenAt === frozenAt) return { ...base, teams: figuresOf(previous) };
 
   const allTeams = await db.select({ id: team.id, tags: team.groupTags }).from(team).where(eq(team.orgId, orgId));
-  const teams = await computeTeams(db, assessmentId, allTeams);
+  // Teams already in the snapshot keep the groups they were worked out with.
+  const fresh = await computeTeams(
+    db,
+    assessmentId,
+    allTeams.map((t) => ({ id: t.id, tags: previous?.[t.id]?.tags ?? t.tags })),
+  );
+  const teams: Record<string, StoredTeam> = {};
+  for (const [id, now] of Object.entries(fresh)) {
+    const before = previous?.[id];
+    const moved = before ? Math.abs(now.count - before.count) : 0;
+    teams[id] = before?.figures && moved > 0 && moved < ANONYMITY_FLOOR ? before : now;
+  }
   const stored: FrozenTeamResults = { version: TEAM_RESULTS_VERSION, frozenAt, teams };
   // Only the first reader stores it, so two at once can't disagree.
   const [saved] = await db
@@ -125,11 +144,15 @@ export async function teamSnapshot(db: Db, orgId: string, assessmentId: string):
     )
     .returning({ id: assessment.id });
   if (!saved) return teamSnapshot(db, orgId, assessmentId);
-  return { ...base, teams };
+  return { ...base, teams: figuresOf(teams) };
+}
+
+function figuresOf(teams: Record<string, StoredTeam>): Snapshot["teams"] {
+  return Object.fromEntries(Object.entries(teams).map(([id, t]) => [id, t.figures]));
 }
 
 /** Each team's figures from the responses as they are now. */
-async function computeTeams(db: Db, assessmentId: string, teams: { id: string; tags: string[] }[]): Promise<Snapshot["teams"]> {
+async function computeTeams(db: Db, assessmentId: string, teams: { id: string; tags: string[] }[]): Promise<Record<string, StoredTeam>> {
   const comps = await db
     .select({ id: competency.id, name: competency.name, targetLevel: competency.targetLevel })
     .from(competency)
@@ -159,10 +182,12 @@ async function computeTeams(db: Db, assessmentId: string, teams: { id: string; t
   const ratingIds = items.filter((i) => i.type === "rating").map((i) => i.id);
   const visible = teamsToShow(scoring, teams, ratingIds);
   const competencies = comps.map((c) => ({ ...c, targetLevel: c.targetLevel === null ? null : Number(c.targetLevel) }));
-  const result: Snapshot["teams"] = {};
+  const result: Record<string, StoredTeam> = {};
   for (const t of teams) {
+    const tags = new Set(t.tags.map((tag) => tag.trim().toLowerCase()));
+    const count = scoring.filter((r) => r.groupTag !== null && tags.has(r.groupTag.trim().toLowerCase())).length;
     if (!visible.shown.has(t.id)) {
-      result[t.id] = null;
+      result[t.id] = { tags: t.tags, count, figures: null };
       continue;
     }
     const leaveOut = visible.withheld.get(t.id)!;
@@ -176,7 +201,7 @@ async function computeTeams(db: Db, assessmentId: string, teams: { id: string; t
     const themes = themeComments(perPerson)
       .filter((th) => th.count >= ANONYMITY_FLOOR)
       .map((th) => th.name);
-    result[t.id] = { scores: score(competencies, items, trimmed, ANONYMITY_FLOOR), themes };
+    result[t.id] = { tags: t.tags, count, figures: { scores: score(competencies, items, trimmed, ANONYMITY_FLOOR), themes } };
   }
   return result;
 }

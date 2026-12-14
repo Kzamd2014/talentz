@@ -77,7 +77,7 @@ export function InviteColleagueForm() {
           defaultChecked={state.role === "manager"}
         />
       </fieldset>
-      <Button type="submit" disabled={pending}>
+      <Button type="submit" aria-disabled={pending || undefined}>
         {pending ? "Sending…" : "Send invite"}
       </Button>
       <p id="colleague-email-status" role="status" className="text-sm" data-testid="colleague-status">
@@ -142,8 +142,9 @@ export function MemberButton({
       <Button
         size="sm"
         variant={variant}
-        disabled={pending}
+        aria-disabled={pending || undefined}
         onClick={() =>
+          !pending &&
           start(async () => {
             const result = await RUN[action](id);
             setError(result.error);
