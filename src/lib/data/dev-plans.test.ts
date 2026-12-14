@@ -30,7 +30,7 @@ import { cleanUpOrganization, saveRetentionSettings } from "./retention";
 
 describe("development plans never read survey data", () => {
   it("imports no survey tables", () => {
-    for (const file of ["src/lib/data/dev-plans.ts", "src/lib/data/plan-page.ts", "src/lib/data/check-ins.ts", "src/lib/data/check-in-reminders.ts", "src/lib/data/suggestions.ts"]) {
+    for (const file of ["src/lib/data/dev-plans.ts", "src/lib/data/plan-page.ts", "src/lib/data/check-ins.ts", "src/lib/data/check-in-reminders.ts", "src/lib/data/suggestions.ts", "src/lib/data/manager-plans.ts"]) {
       const src = readFileSync(file, "utf8");
       const m = /import \{([^}]*)\} from "@\/db\/schema"/.exec(src);
       const tables = (m?.[1] ?? "").split(",").map((s) => s.replace(/^type\s+/, "").trim());
@@ -50,6 +50,9 @@ describe("development plans never read survey data", () => {
       "src/app/p/[token]/actions.ts",
       "src/app/p/[token]/plan-page-forms.tsx",
       "src/components/plans/goal-progress.tsx",
+      "src/app/manager/plans/actions.ts",
+      "src/app/manager/plans/[planId]/page.tsx",
+      "src/app/manager/plans/[planId]/manager-plan-forms.tsx",
     ];
     for (const file of pages) {
       expect(readFileSync(file, "utf8"), file).not.toMatch(/@\/lib\/data\/(results|survey|invites|readiness|reruns|ai|assessments)"|@\/db\/schema"/);

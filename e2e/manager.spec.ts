@@ -150,3 +150,63 @@ test("a manager sees a change affecting their team: readiness, adoption and thei
   await expectAccessible(them);
   await theirs.close();
 });
+
+test("a manager sees a plan only while it is shared, adds a note and their view of a goal", async ({ page, browser }) => {
+  const owner = uniqueEmail("owner");
+  const manager = uniqueEmail("manager");
+  await signUp(page, owner, "Plans Co");
+  const sql = db();
+  let planId = "";
+  try {
+    const [{ organization_id: orgId }] = await sql`select organization_id from "user" where email = ${owner}`;
+    const [t] = await sql`insert into team (org_id, name, group_tags) values (${orgId}, ${"Wards"}, ${[]}) returning id`;
+    const [p] = await sql`insert into person (org_id, name, email, code, team_id) values (${orgId}, ${"Kim Lee"}, ${uniqueEmail("kim")}, ${`P-${Date.now() % 100000}`}, ${t.id}) returning id`;
+    const [plan] = await sql`insert into dev_plan (org_id, person_id, title, notice_accepted_at, notice_accepted_via, shared_with_manager) values (${orgId}, ${p.id}, ${"Grow as a lead"}, now(), 'copy', true) returning id`;
+    planId = plan.id;
+    await sql`insert into dev_goal (plan_id, competency, current_level, target_level) values (${plan.id}, ${"Coaching"}, 2, 4)`;
+    await sql`insert into dev_note (plan_id, author, text) values (${plan.id}, 'person', ${"Keen to practise"})`;
+    const userId = crypto.randomUUID();
+    await sql`insert into "user" (id, name, email, email_verified, organization_id, organization_role) values (${userId}, ${"Riley Park"}, ${manager}, true, ${orgId}, 'manager')`;
+    await sql`insert into manager_team (user_id, team_id) values (${userId}, ${t.id})`;
+  } finally {
+    await sql.end();
+  }
+
+  const theirs = await browser.newContext();
+  const them = await theirs.newPage();
+  await requestLink(them, manager);
+  await them.goto(await getSignInLink(manager));
+  await expect(them).toHaveURL(/\/manager$/);
+  await expectAccessible(them);
+  await them.getByTestId("manager-plans").getByRole("link", { name: "Kim Lee: Grow as a lead" }).click();
+  await expect(them.getByRole("heading", { level: 1, name: "Grow as a lead" })).toBeVisible();
+  await expect(them.getByTestId("manager-notes")).toContainText("They wrote");
+  await expectAccessible(them);
+
+  await them.getByLabel(/Your view of where they are now/).selectOption("3");
+  await them.getByRole("button", { name: "Save my view on Coaching" }).click();
+  await expect(them.locator('[data-testid^="manager-level-"]')).toHaveText("Your view, 3, was saved.");
+  await them.getByLabel("Add a check-in note").fill("Good first month");
+  await them.getByRole("button", { name: "Add note" }).click();
+  await expect(them.getByTestId("manager-note-status")).toHaveText("Your note was added.");
+  await expect(them.getByTestId("manager-notes")).toContainText("Good first month");
+  await expect(them.getByTestId("manager-notes")).toContainText("You wrote");
+
+  // The person stops sharing: the manager loses access on the next request.
+  const sql2 = db();
+  try {
+    await sql2`update dev_plan set shared_with_manager = false where id = ${planId}`;
+  } finally {
+    await sql2.end();
+  }
+  await them.goto(`/manager/plans/${planId}`);
+  await expect(them.getByText("This page could not be found.")).toBeVisible();
+  await them.goto("/manager");
+  await expect(them.getByTestId("manager-plans")).toHaveCount(0);
+  await theirs.close();
+
+  // The practitioner sees the manager's view.
+  await page.goto(`/dashboard/plans/${planId}`);
+  await expect(page.getByTestId("goal-manager")).toHaveText("Their manager's view: 3 of 5");
+  await expectAccessible(page);
+});

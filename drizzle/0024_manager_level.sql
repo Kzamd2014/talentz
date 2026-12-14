@@ -1,0 +1,2 @@
+ALTER TABLE "dev_goal" ADD COLUMN "manager_level" integer;--> statement-breakpoint
+ALTER TABLE "dev_goal" ADD CONSTRAINT "dev_goal_manager_level" CHECK ("dev_goal"."manager_level" IS NULL OR "dev_goal"."manager_level" BETWEEN 1 AND 5);

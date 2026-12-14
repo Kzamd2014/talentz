@@ -137,6 +137,11 @@ async function PersonPlan({ params }: { params: Promise<{ token: string }> }) {
                   Where you are now, as agreed with {plan.orgName}: {latest[g.id]} of 5. Aiming for: {g.targetLevel} of 5.
                 </p>
                 {g.selfLevel ? <p className="hidden text-sm print:block">Your own view: {g.selfLevel} of 5.</p> : null}
+                {g.managerLevel ? (
+                  <p className="text-sm" data-testid="person-goal-manager">
+                    Your manager&apos;s view: {g.managerLevel} of 5.
+                  </p>
+                ) : null}
                 {g.why ? <p className="text-sm whitespace-pre-line text-muted-foreground">{g.why}</p> : null}
               </div>
               <div className="print:hidden">
@@ -260,7 +265,7 @@ async function PersonPlan({ params }: { params: Promise<{ token: string }> }) {
         </h2>
         <p className="max-w-2xl text-sm text-muted-foreground">
           {link.hasManager
-            ? "Your manager sees this plan only if you turn this on. You can turn it off at any time, and they lose access straight away."
+            ? "Your manager sees this plan only if you turn this on, including its earlier notes and check-ins. They can add notes and their own view of each goal. You can turn it off at any time, and they lose access straight away."
             : "Your team has no manager in Talentz yet. If one is added, they see this plan only if you turn this on."}
         </p>
         <SharingToggle token={token} on={plan.sharedWithManager} />

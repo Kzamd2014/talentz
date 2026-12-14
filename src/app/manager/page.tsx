@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { getDb } from "@/db";
 import { requireManager } from "@/lib/auth/session";
+import { listTeamPlans } from "@/lib/data/manager-plans";
 import { listTeamChanges } from "@/lib/data/team-changes";
 import { managerTeams, teamAssessments } from "@/lib/data/team-results";
 
@@ -27,10 +28,11 @@ export default function ManagerHomePage() {
 async function ManagerHome() {
   const manager = await requireManager();
   const db = getDb();
-  const [teams, surveys, changes] = await Promise.all([
+  const [teams, surveys, changes, plans] = await Promise.all([
     managerTeams(db, manager.orgId, manager.userId),
     teamAssessments(db, manager.orgId, manager.userId),
     listTeamChanges(db, manager.orgId, manager.userId),
+    listTeamPlans(db, manager.orgId, manager.userId),
   ]);
   return (
     <div className="max-w-3xl space-y-8">
@@ -71,6 +73,29 @@ async function ManagerHome() {
               <p className="text-sm text-muted-foreground">No finished survey has results for your teams yet. Results show here once a survey has finished.</p>
             )}
           </section>
+          <section aria-labelledby="plans-heading" className="space-y-3">
+            <h2 id="plans-heading" className="text-2xl font-semibold">
+              Development plans shared with you
+            </h2>
+            {plans.length ? (
+              <ul className="divide-y rounded-xl border bg-card shadow-sm" data-testid="manager-plans">
+                {plans.map((p) => (
+                  <li key={p.id} className="flex flex-wrap items-baseline justify-between gap-2 p-4">
+                    <Link href={`/manager/plans/${p.id}`} className={linkClass}>
+                      {p.person}: {p.title}
+                    </Link>
+                    <span className="text-sm text-muted-foreground">
+                      {[p.team, p.nextCheckInOn ? `Next check-in ${when(new Date(`${p.nextCheckInOn}T00:00:00Z`))}` : null].filter(Boolean).join(" · ")}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                No one on your teams has shared a plan with you yet. People choose whether to share their own plan.
+              </p>
+            )}
+          </section>
           {changes.length ? (
             <section aria-labelledby="changes-heading" className="space-y-3">
               <h2 id="changes-heading" className="text-2xl font-semibold">
@@ -102,6 +127,7 @@ async function ManagerHome() {
           <li>A team&apos;s results stay hidden if they could be worked out by comparing it with your other teams or the whole organization.</li>
           <li>The main themes in comments that at least 5 people raised, never the comments themselves.</li>
           <li>Never who was asked to answer or who did.</li>
+          <li>Development plans only when the person shares theirs with you. Survey answers are never linked to a plan.</li>
         </ul>
       </section>
     </div>

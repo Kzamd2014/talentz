@@ -216,6 +216,22 @@ export function personCheckInEmail(opts: { to: string; name: string; orgName: st
   return { to, subject: `Your plan check-in on ${longDay(dueOn)}`, text, html };
 }
 
+/** To a manager whose team member shares their plan: a check-in is coming up. */
+export function managerCheckInEmail(opts: { to: string; personName: string; planTitle: string; dueOn: string; url: string }): Email {
+  const { to, personName, planTitle, dueOn, url } = opts;
+  const intro = `A check-in on ${personName}'s development plan "${planTitle}" is due on ${longDay(dueOn)}. ${personName} shares this plan with you.`;
+  const how = "Before you meet, look at their goals and notes. You can add a note and your own view of each goal's level.";
+  const text = [intro, "", how, "", url].join("\n");
+  const safeUrl = escapeHtml(url);
+  const html = `<!doctype html>
+<html><body style="font-family: system-ui, sans-serif; color: #171717; line-height: 1.5;">
+  <p>${escapeHtml(intro)}</p>
+  <p>${escapeHtml(how)}</p>
+  <p><a href="${safeUrl}">Open the plan</a></p>
+</body></html>`;
+  return { to, subject: `Check-in due: ${personName}, ${longDay(dueOn)}`, text, html };
+}
+
 /** A check-in reminder to a practitioner, with a link to the plan in the dashboard. */
 export function practitionerCheckInEmail(opts: { to: string; personName: string; planTitle: string; dueOn: string; url: string }): Email {
   const { to, personName, planTitle, dueOn, url } = opts;

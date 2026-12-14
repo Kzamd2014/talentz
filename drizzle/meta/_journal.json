@@ -169,6 +169,13 @@
       "when": 1797206560853,
       "tag": "0023_team_results",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797207747301,
+      "tag": "0024_manager_level",
+      "breakpoints": true
     }
   ]
 }
