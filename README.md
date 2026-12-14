@@ -49,9 +49,9 @@ The last 10 pull requests merged into `main`, added automatically when each one 
 - **Change report.** One printable report for leaders: readiness over time, adoption against targets and the plan. The stakeholder map stays out unless you include it.
 - **Sample change.** Sample data and the demo include a sample change, "New scheduling system", with two readiness rounds, a stakeholder map, two adoption measures and a saved plan.
 
-### New in version 3 (in progress)
+### New in version 3
 
-Version 3 is being built in stages (plan: [docs/v3-plan.md](docs/v3-plan.md)). These parts are finished and merged:
+Version 3 adds development plans, a view for managers and privacy groundwork (plan: [docs/v3-plan.md](docs/v3-plan.md)):
 
 - **Roles, including managers.** Organizations now have owners, practitioners and managers. Owners invite managers from **Settings**; managers sign in to their own page and can't reach the practitioner dashboard.
 - **Teams and people.** A **People** page lists teams (with their survey group tags and managers) and people, added one by one or pasted from a spreadsheet. It is kept apart from survey answers.
@@ -64,8 +64,9 @@ Version 3 is being built in stages (plan: [docs/v3-plan.md](docs/v3-plan.md)). T
 - **Pseudonymous mode.** Owners can show everyone on the People list and stakeholder maps as codes such as P-4821 instead of names. Only owners can reveal a name, and each reveal is recorded.
 - **Explore results.** The Results tab has an interactive panel: switch between everyone and each group that can be shown, compare with an earlier round, and open a section to see its statements.
 - **Share with leaders.** Make a read-only link to a live report for someone without an account, for 7, 30 or 90 days, and turn it off at any time. Leaders see scores, gaps, comment theme names and the action plan, never the comments, and nothing below 5 responses.
-
-Still to come: the manager view of their own teams (team results, team readiness and the plans people share with them), then the demo, docs and the 3.0 release.
+- **Team results for managers.** Managers see their own teams' results for finished surveys: scores against targets, change since the last survey and the themes at least 5 people raised. Never comments, counts or who answered, and nothing that could be worked out for fewer than 5 people.
+- **Changes for managers.** For changes that affect their teams: each team's readiness over time, the adoption figures and the plan actions they own. The stakeholder map stays private to practitioners.
+- **Shared plans for managers.** When someone shares their plan, their manager sees it, adds check-in notes and their own view of each goal, and gets the check-in reminder. Turning sharing off ends access straight away.
 
 The full product spec is in [docs/spec.md](docs/spec.md).
 
@@ -80,6 +81,31 @@ A short walkthrough for a change such as a new system or a restructure. In the d
 5. **Draft the plan.** Open **Change plan**. Talentz drafts actions for before, around and after go-live from what you have so far. Edit it and save.
 6. **Measure again.** Run a "Mid-point" or "After go-live" round the same way. The **Readiness** view shows how each area moved between rounds.
 7. **Share the report.** Open **Change report** and choose **Save as PDF**. The stakeholder map, and plan actions about the people on it, stay out unless you include the map.
+
+## Development plans
+
+In the demo, open **Plans** to see Jordan Lee's plan already under way.
+
+1. **Add the person.** On **People**, add them (or paste a list) and put them on a team.
+2. **Build the plan.** Open the person on **People** and start a plan, then add goals (a competency, where they are now, where they aim to be and why) and actions with due dates. **Suggest actions** offers ideas.
+3. **Give them their link.** Email the private link or copy it. The person reads a short notice, then sees their plan without an account. They can give their own view of each goal, tick off actions, add notes and choose whether to share the plan with their manager.
+4. **Check in.** Set a rhythm (monthly, say). After each meeting, record the check-in with the level you agree for each goal. Everyone gets a reminder a week before the next one.
+
+## Manager view
+
+Managers sign in to their own page, not the practitioner dashboard. In the demo, choose **Try it as a manager** to see it as Sam Rivera, who manages Operations.
+
+- **Your teams** lists finished surveys with results for their teams, changes that affect their teams, and development plans people have shared with them.
+- A team shows results only once at least 5 people on it answered, and only if no smaller group could be worked out by comparing it with other teams or the whole organization.
+- Owners make someone a manager from **Settings** and choose a team's managers on **People**.
+
+## Privacy for organizations
+
+- **Anonymous:** survey answers and comments. Talentz never stores who gave which answer, and shows no results, comments or breakdowns for fewer than 5 people, to practitioners, managers or leaders.
+- **Named:** the People list, stakeholder maps and development plans. They are kept apart from survey answers and never joined to them. Pseudonymous mode shows codes instead of names.
+- **Who sees a plan:** the person and your practitioners. Their manager only while the person shares it.
+- **Retention:** owners choose how long survey emails and links, comments and closed plans are kept. A daily cleanup deletes them after that. A person's data can be downloaded before they are removed.
+- Every survey and plan shows a plain-language notice with your privacy contact.
 
 ## Set up your own Talentz
 
@@ -138,7 +164,7 @@ Talentz works fully without AI. To have AI write comment themes and draft action
 
 ### Public demo
 
-Setting `DEMO_MODE=on` turns a site into a public demo: visitors get a **Try the demo** button that gives each of them their own organization with sample data, without an email. Survey emails, colleague invites and AI settings are turned off, and demo data is deleted after a day. Don't turn this on for your real install.
+Setting `DEMO_MODE=on` turns a site into a public demo: visitors get **Try the demo** and **Try it as a manager** buttons that give each of them their own organization with sample data, without an email. Survey emails, colleague invites and AI settings are turned off, and demo data is deleted after a day. Don't turn this on for your real install.
 
 ## Developing
 

@@ -192,3 +192,33 @@ export const samplePlan = {
     },
   ],
 } as const;
+
+/** Teams for the sample organization, matched to the survey groups. */
+export const sampleTeams = [
+  { name: "Operations", groupTags: ["Operations"] },
+  { name: "Sales", groupTags: ["Sales"] },
+] as const;
+
+/** The sample manager, who manages the Operations team. */
+export const sampleManager = { name: "Sam Rivera", email: "sam.rivera@example.com", team: "Operations" } as const;
+
+/** A second plan on the Operations team that is not shared with the manager. */
+export const samplePrivatePlan = {
+  person: { name: "Priya Shah", email: "priya.shah@example.com", jobTitle: "Planner" },
+  title: "Leading the new rota project",
+  startedDaysAgo: 40,
+  reviewInDays: 140,
+  goals: [
+    {
+      competency: "Leading change",
+      currentLevel: 2,
+      targetLevel: 3,
+      selfLevel: 2,
+      why: "Priya leads the move to the new rota and wants to bring the team along.",
+      actions: [
+        { text: "Run a short session with each shift on what changes and why", kind: "on_the_job", dueInDays: 14, status: "in_progress" },
+      ],
+    },
+  ],
+  checkIns: [{ daysAgo: 10, levels: [2], note: "Sessions planned for two of three shifts." }],
+} as const;

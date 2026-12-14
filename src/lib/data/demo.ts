@@ -4,7 +4,7 @@
  */
 import { and, count, eq, gte, inArray, isNotNull, lt } from "drizzle-orm";
 import type { Db } from "@/db";
-import { loadSampleAssessment, loadSampleChange, loadSamplePlan } from "@/db/sample-org";
+import { loadSampleAssessment, loadSampleChange, loadSampleTeams } from "@/db/sample-org";
 import { organization, user } from "@/db/schema";
 import { DEMO_HOURS } from "@/lib/demo";
 import { createOrganizationForUser } from "./organizations";
@@ -15,12 +15,19 @@ export const MAX_DEMOS_PER_DAY = 500;
 
 const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3_600_000);
 
-/** Give a demo visitor an organization with the sample assessment and sample change. */
-export async function setUpDemoOrg(db: Db, userId: string): Promise<string> {
+export type DemoView = "practitioner" | "manager";
+
+/**
+ * Give a demo visitor an organization with the sample assessment, change,
+ * teams and plans. As a practitioner they own it (the teams have no
+ * manager). As a manager they manage Operations instead, and the
+ * organization has no owner.
+ */
+export async function setUpDemoOrg(db: Db, userId: string, view: DemoView = "practitioner"): Promise<string> {
   const orgId = await createOrganizationForUser(db, userId, DEMO_ORG_NAME);
   await loadSampleAssessment(db, orgId);
   await loadSampleChange(db, orgId);
-  await loadSamplePlan(db, orgId);
+  await loadSampleTeams(db, orgId, view === "manager" ? { manager: { userId } } : {});
   return orgId;
 }
 
