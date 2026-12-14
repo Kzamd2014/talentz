@@ -2,6 +2,11 @@
 
 All notable changes to Talentz. Updated on every merge.
 
+## Unreleased
+
+### Added
+- A tour video on the home page ("Take the tour", about 1.5 minutes): a recording of the demo with a synthetic spoken guide covering creating an assessment, inviting people, the survey, results, the action plan, running it again and the manager view. Closed captions (WebVTT, on by default), a transcript with what is on screen and what is said, and no autoplay, for Section 508. Made by `npm run video` (Playwright, the free Kokoro voice and ffmpeg) or the "Re-record explainer video" GitHub workflow; see docs/explainer-video.md.
+
 ## 3.0.0 (2026-12-14)
 Version 3: development plans, a manager view of their own teams, and privacy groundwork (privacy notice, retention and deletion, finer roles, pseudonymous mode), plus interactive results and live share links for leaders.
 

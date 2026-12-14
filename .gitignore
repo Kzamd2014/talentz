@@ -39,3 +39,6 @@ next-env.d.ts
 
 # Claude Code hook state
 .claude/.last-check
+
+# explainer video: voice model and work files (npm run video)
+.cache/

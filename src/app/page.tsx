@@ -9,6 +9,7 @@ import teamWorkshop from "@/assets/photos/team-workshop.webp";
 import { isDemo } from "@/lib/demo";
 import { ClipboardList, Link2, MessagesSquare } from "lucide-react";
 import { DemoButton } from "./demo/demo-button";
+import { ExplainerVideo } from "@/components/explainer-video";
 
 const STEPS = [
   {
@@ -72,6 +73,7 @@ export default function Home() {
         <HeroPicture />
       </div>
       <HowItWorks />
+      <ExplainerVideo />
     </main>
   );
 }
