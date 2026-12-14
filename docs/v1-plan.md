@@ -1,16 +1,16 @@
-# Talentz V1 build plan
+# Talentz Release 1 build plan
 
 Status: draft for review (Dec 11, 2026). Source: docs/spec.md and docs/architecture.md.
 
-This plan breaks V1 (the MVP) into ordered tasks. Each task is one branch and one pull request, with tests, and ends with the docs updates CLAUDE.md asks for. Tasks are grouped into four stages; each stage ends with something Kelly can try.
+This plan breaks Release 1 (the MVP) into ordered tasks. Each task is one branch and one pull request, with tests, and ends with the docs updates CLAUDE.md asks for. Tasks are grouped into four stages; each stage ends with something Kelly can try.
 
 ## Decisions this plan relies on (Dec 11)
 
 - One-click setup: a "Deploy to Vercel" button that also creates a free Neon Postgres database. Docker Compose for self-hosting on your own server.
 - PDF: the browser's own "Save as PDF" from a print-friendly report layout. No server-side PDF rendering.
-- AI: Anthropic (Claude) or any OpenAI-compatible provider (DeepSeek, OpenAI, local models) in V1, behind a small provider interface. Each organization picks one and brings its own key.
-- Assessments are about a team or organization as a whole, rated by its members. No 360s on a named person in V1.
-- One practitioner per organization in V1. Inviting colleagues comes in V2.
+- AI: Anthropic (Claude) or any OpenAI-compatible provider (DeepSeek, OpenAI, local models) in Release 1, behind a small provider interface. Each organization picks one and brings its own key.
+- Assessments are about a team or organization as a whole, rated by its members. No 360s on a named person in Release 1.
+- One practitioner per organization in Release 1. Inviting colleagues comes in Release 2.
 - Every rating question uses a fixed 1 to 5 scale, plus an optional "Don't know" answer that is left out of scores.
 - Respondents are added by pasting emails or uploading a CSV (email, plus an optional group column).
 
@@ -148,11 +148,11 @@ Done when:
 - The demo site shows a sample assessment with results, a report and an action plan.
 - The README setup guide has been followed start to finish by someone other than the author.
 
-### 15. V1 release check
-A final pass before calling V1 done: accessibility check of all pages, a security review (links, sign-in, the anonymity floor, data separation between organizations), docs up to date, and a v1.0 release on GitHub.
+### 15. Release 1 release check
+A final pass before calling Release 1 done: accessibility check of all pages, a security review (links, sign-in, the anonymity floor, data separation between organizations), docs up to date, and Release 1.0 published on GitHub.
 
 Done when:
-- A practitioner who has never seen Talentz can sign in, create an assessment, collect 5 or more responses, and get a report and action plan without help (the spec's definition of V1 done).
+- A practitioner who has never seen Talentz can sign in, create an assessment, collect 5 or more responses, and get a report and action plan without help (the spec's definition of Release 1 done).
 - docs/changelog.md, docs/project-status.md and docs/architecture.md match what shipped.
 
 ## Anonymity details (changes to the draft data model)
@@ -163,6 +163,6 @@ The draft data model in docs/architecture.md is mostly right. Three refinements 
 - **Saved progress:** in-progress answers are kept against the invite until submit. On submit they are copied into a new, unlinked response and the in-progress copy is deleted, in a single step.
 - **Group tags:** the response keeps the group tag for breakdowns, and the floor of 5 applies to every group, so small groups can't single anyone out.
 
-## Out of scope for V1
+## Out of scope for Release 1
 
-360 assessments on named people; colleague accounts and roles; custom rating scales; AI providers that are neither Anthropic nor OpenAI-compatible; server-side PDF; anything in the V2 and V3 milestones.
+360 assessments on named people; colleague accounts and roles; custom rating scales; AI providers that are neither Anthropic nor OpenAI-compatible; server-side PDF; anything in the Release 2 and Release 3 milestones.
