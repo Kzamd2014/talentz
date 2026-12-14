@@ -1,0 +1,1 @@
+ALTER TABLE "assessment" ADD COLUMN "frozen_team_results" jsonb;

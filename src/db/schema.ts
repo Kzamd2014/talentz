@@ -398,6 +398,11 @@ export const assessment = pgTable("assessment", {
   // snapshot is exactly what getResults returned, floor already applied.
   resultsFrozenAt: timestamp("results_frozen_at", { withTimezone: true }),
   frozenResults: jsonb("frozen_results").$type<FrozenResults>(),
+  // Each team's figures for managers (V3), worked out once from all the
+  // organization's teams as they were at the first read after freezing, so
+  // later team edits or reassignments can't be compared against them. Keyed
+  // to resultsFrozenAt; reopening clears it.
+  frozenTeamResults: jsonb("frozen_team_results").$type<FrozenTeamResults>(),
   // Set by the retention cleanup (V3) when respondent emails and links, or
   // word-for-word comments, were deleted. Results stay.
   invitesDeletedAt: timestamp("invites_deleted_at", { withTimezone: true }),
@@ -407,6 +412,7 @@ export const assessment = pgTable("assessment", {
 
 /** A results snapshot. `version` changes when the shape of results changes. */
 export type FrozenResults = { version: number; results: unknown };
+export type FrozenTeamResults = { version: number; frozenAt: string; teams: Record<string, unknown> };
 
 /** A competency (competency templates) or theme (pulse templates). */
 export const competency = pgTable(
