@@ -13,6 +13,7 @@ Talentz helps talent practitioners diagnose their teams and show the impact of t
 The last 10 pull requests merged into `main`, added automatically when each one merges. The full list is in [docs/changelog.md](docs/changelog.md).
 
 <!-- recent-changes:start -->
+- 2026-12-15: Tour card without label; button says Take the tour ([#146](https://github.com/Kzamd2014/talentz/pull/146))
 - 2026-12-15: Remove the separate tour section; transcript in the pop-up ([#145](https://github.com/Kzamd2014/talentz/pull/145))
 - 2026-12-15: Tour pop-up that grows from the card and shrinks back when done ([#144](https://github.com/Kzamd2014/talentz/pull/144))
 - 2026-12-15: Re-record the tour video in the new colors ([#139](https://github.com/Kzamd2014/talentz/pull/139))
@@ -22,7 +23,6 @@ The last 10 pull requests merged into `main`, added automatically when each one 
 - 2026-12-14: Move the tour video up the home page ([#118](https://github.com/Kzamd2014/talentz/pull/118))
 - 2026-12-14: Add a home page tour video with voice and captions ([#117](https://github.com/Kzamd2014/talentz/pull/117))
 - 2026-12-14: Release 3 release check: privacy and accessibility fixes, Release 3.0.0 ([#116](https://github.com/Kzamd2014/talentz/pull/116))
-- 2026-12-14: Demo and docs for Release 3: manager demo, sample teams, README (Release 3 task 12) ([#115](https://github.com/Kzamd2014/talentz/pull/115))
 <!-- recent-changes:end -->
 
 ## What it does
