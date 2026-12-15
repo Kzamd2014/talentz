@@ -1,11 +1,11 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { type ReactNode, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { startDemo } from "./actions";
 
 /** "Try the demo", as a practitioner or as a manager. */
-export function DemoButton() {
+export function DemoButton({ children }: { children?: ReactNode } = {}) {
   const [pending, start] = useTransition();
   const [which, setWhich] = useState<"practitioner" | "manager">("practitioner");
   const [error, setError] = useState("");
@@ -26,6 +26,7 @@ export function DemoButton() {
         <Button type="button" variant="outline" aria-disabled={pending || undefined} onClick={() => go("manager")}>
           {pending && which === "manager" ? "Setting up your demo…" : "Try it as a manager"}
         </Button>
+        {children}
       </div>
       <p role="status" className="sr-only">
         {pending ? "Setting up your demo…" : ""}

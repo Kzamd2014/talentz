@@ -10,6 +10,8 @@ import { isDemo } from "@/lib/demo";
 import { ClipboardList, Link2, MessagesSquare } from "lucide-react";
 import { DemoButton } from "./demo/demo-button";
 import { ExplainerVideo } from "@/components/explainer-video";
+import { HeroReport } from "@/components/home/hero-report";
+import { WatchTourLink } from "@/components/home/tour-button";
 
 const STEPS = [
   {
@@ -39,38 +41,66 @@ const SAMPLE_GAPS = [
 export default function Home() {
   return (
     <main className="flex flex-1 flex-col">
-      <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-6 py-4">
-        <h1 className="flex items-center gap-2.5 text-2xl font-semibold">
-          <BrandMark className="size-7" />
-          Talentz
-        </h1>
-        <Button asChild variant="outline">
-          <Link href="/sign-in">Sign in</Link>
-        </Button>
-      </header>
-      <div className="mx-auto grid w-full max-w-6xl items-center gap-14 px-6 pt-2 pb-16 lg:grid-cols-[1fr_1.05fr] lg:pt-4">
-        <div className="space-y-7">
-          <p className="font-serif text-4xl leading-[1.08] font-medium tracking-tight text-balance sm:text-5xl">
-            Find out how your team is really doing, then show what changed.
-          </p>
-          <p className="max-w-xl text-lg leading-relaxed text-muted-foreground">
-            Talentz is a free, open-source change tool for talent practitioners.
-            Send a short survey through private links, get scores,
-            gaps, comment themes and an action plan your leaders can read in
-            minutes, and run it again later to show what changed.
-          </p>
-          <Suspense fallback={null}>
-            <DemoOffer />
-          </Suspense>
-          <a
-            href="https://github.com/Kzamd2014/talentz"
-            className="inline-flex items-center gap-2 rounded-sm text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
-          >
-            <GitHubMark className="size-4" />
-            Read the project on GitHub
-          </a>
+      <div className="theme-peach overflow-x-clip">
+        <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-6 py-4">
+          <h1 className="flex items-center gap-2.5 text-2xl font-semibold">
+            <BrandMark className="size-7" />
+            Talentz
+          </h1>
+          <Button asChild variant="outline">
+            <Link href="/sign-in">Sign in</Link>
+          </Button>
+        </header>
+        <div className="mx-auto grid w-full max-w-6xl items-center gap-14 px-6 pt-6 pb-16 lg:grid-cols-[1fr_1fr] lg:pt-10 lg:pb-20">
+          <div className="space-y-7">
+            <p className="inline-flex items-center gap-2 rounded-full bg-secondary px-3 py-1 text-sm font-semibold text-primary">
+              <span aria-hidden="true" className="size-1.5 rounded-full bg-brass" />
+              Free change tool for talent practitioners
+            </p>
+            <p
+              className="font-serif text-4xl leading-[1.06] font-semibold tracking-tight text-balance sm:text-5xl lg:text-[3.6rem]"
+              data-testid="headline"
+            >
+              Find out how your team is really doing, then show{" "}
+              <span className="bg-[linear-gradient(90deg,#6f35d6,#b8459e_50%,#c4561a)] bg-clip-text text-transparent">
+                what changed.
+              </span>
+            </p>
+            <p className="max-w-xl text-lg leading-relaxed text-muted-foreground">
+              Talentz is free and open source. Send a short survey through
+              private links, get scores, gaps, comment themes and an action plan
+              your leaders can read in minutes, then run it again to show what
+              changed.
+            </p>
+            <Suspense fallback={<StartButtons />}>
+              <DemoOffer />
+            </Suspense>
+            <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground" aria-label="Why you can trust it">
+              <li className="flex items-center gap-2">
+                <Check /> Open source
+              </li>
+              <li className="flex items-center gap-2">
+                <Check /> MIT license
+              </li>
+              <li className="flex items-center gap-2">
+                <Check /> Your data stays yours
+              </li>
+            </ul>
+            <a
+              href="https://github.com/Kzamd2014/talentz"
+              className="inline-flex items-center gap-2 rounded-sm text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+            >
+              <GitHubMark className="size-4" />
+              Read the project on GitHub
+            </a>
+          </div>
+          <HeroReport />
         </div>
-        <ExplainerVideo />
+      </div>
+      <div className="border-t">
+        <div className="mx-auto w-full max-w-3xl px-6 py-12">
+          <ExplainerVideo />
+        </div>
       </div>
       <HowItWorks />
     </main>
@@ -88,7 +118,7 @@ function HeroPicture() {
         sizes="(min-width: 1024px) 560px, 100vw"
         className="aspect-[5/4] w-full rounded-2xl object-cover"
       />
-      <div className="absolute bottom-0 left-4 w-[min(22rem,calc(100%-2rem))] rounded-xl border bg-card p-5 shadow-[0_12px_30px_-12px_rgb(23_48_45/0.3)] lg:bottom-0 lg:-left-6">
+      <div className="absolute bottom-0 left-4 w-[min(22rem,calc(100%-2rem))] rounded-xl border bg-card p-5 shadow-[0_12px_30px_-12px_rgb(30_22_51/0.3)] lg:bottom-0 lg:-left-6">
         <p className="mb-2 font-serif font-semibold">Gap to target</p>
         <p className="sr-only">
           Example report.{" "}
@@ -151,19 +181,40 @@ function GitHubMark({ className }: { className?: string }) {
   );
 }
 
+/** Without the demo: start for real, or watch the tour. */
+function StartButtons() {
+  return (
+    <div className="flex flex-wrap gap-3">
+      <Button asChild>
+        <Link href="/sign-in">Get started free</Link>
+      </Button>
+      <WatchTourLink />
+    </div>
+  );
+}
+
 /** Read at request time, so DEMO_MODE can change without a new build. */
 async function DemoOffer() {
   await connection();
-  if (!isDemo()) return null;
+  if (!isDemo()) return <StartButtons />;
   return (
-    <div className="space-y-3 rounded-xl border bg-card p-5 shadow-sm" data-testid="demo">
-      <p className="text-sm">
-        Try it with sample data: you get your own demo organization with a team
-        pulse that already has answers, a report and an action plan. No email
-        needed. Demo data is deleted after a day, and no emails are sent from
-        the demo.
+    <div className="space-y-3" data-testid="demo">
+      <DemoButton>
+        <WatchTourLink />
+      </DemoButton>
+      <p className="text-sm text-muted-foreground">
+        The demo is your own sample organization with answers, a report and an
+        action plan. No email needed, and it is deleted after a day.
       </p>
-      <DemoButton />
     </div>
+  );
+}
+
+function Check() {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true" className="size-4 shrink-0">
+      <circle cx="8" cy="8" r="8" className="fill-secondary" />
+      <path d="M4.5 8.2l2.2 2.2 4.8-4.8" className="stroke-primary" strokeWidth="1.8" fill="none" strokeLinecap="round" />
+    </svg>
   );
 }

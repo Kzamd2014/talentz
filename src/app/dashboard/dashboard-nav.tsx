@@ -144,7 +144,7 @@ export function DashboardNav({ account }: { account: ReactNode }) {
       {open ? (
         <div
           aria-hidden="true"
-          className="fixed inset-0 z-40 bg-[#0a1917]/50 lg:hidden"
+          className="fixed inset-0 z-40 bg-[#0d0819]/50 lg:hidden"
           onClick={() => setOpen(false)}
         />
       ) : null}
@@ -155,7 +155,7 @@ export function DashboardNav({ account }: { account: ReactNode }) {
         onClick={closeAfterLinkClick}
         aria-label="Dashboard"
         className={cn(
-          "flex-col bg-ink px-3.5 py-5 text-[#dce7e4] print:hidden",
+          "flex-col bg-ink px-3.5 py-5 text-[#e9e3f5] print:hidden",
           "lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-64 lg:shrink-0",
           open ? "fixed inset-y-0 left-0 z-50 flex w-72 overflow-y-auto shadow-xl" : "hidden",
         )}
@@ -178,7 +178,7 @@ export function DashboardNav({ account }: { account: ReactNode }) {
         <Link
           href="/dashboard/assessments/new"
           className={cn(
-            "mb-3 flex items-center justify-center gap-2 rounded-lg bg-[#d9a24a] px-3 py-2.5 text-[15px] font-semibold text-ink transition-colors hover:bg-[#e2b264]",
+            "mb-3 flex items-center justify-center gap-2 rounded-lg bg-[#f0a05a] px-3 py-2.5 text-[15px] font-semibold text-ink transition-colors hover:bg-[#f5b47a]",
             focusRing,
           )}
         >
@@ -190,7 +190,7 @@ export function DashboardNav({ account }: { account: ReactNode }) {
           <CurrentNavList />
         </Suspense>
 
-        <div className="mt-auto border-t border-[#2e544d] pt-4">{account}</div>
+        <div className="mt-auto border-t border-[#3b2d5e] pt-4">{account}</div>
       </aside>
     </>
   );
@@ -211,9 +211,9 @@ function NavList({ pathname }: { pathname: string }) {
           href={item.href}
           aria-current={current ? "page" : undefined}
           className={cn(
-            "relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-[15px] text-[#dce7e4] transition-colors hover:bg-white/5 hover:text-white",
+            "relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-[15px] text-[#e9e3f5] transition-colors hover:bg-white/5 hover:text-white",
             current &&
-              "bg-[#24453f] font-semibold text-white before:absolute before:inset-y-2 before:-left-3.5 before:w-1 before:rounded-r before:bg-brass",
+              "bg-[#33265a] font-semibold text-white before:absolute before:inset-y-2 before:-left-3.5 before:w-1 before:rounded-r before:bg-brass",
             focusRing,
           )}
         >
@@ -228,7 +228,7 @@ function NavList({ pathname }: { pathname: string }) {
     <nav aria-label="Main" className="space-y-4">
       <ul className="space-y-0.5">{MAIN.map(link)}</ul>
       <div>
-        <p className="px-3 pb-1.5 text-xs font-medium tracking-wider text-[#8fa9a3] uppercase">Organization</p>
+        <p className="px-3 pb-1.5 text-xs font-medium tracking-wider text-[#a99cc6] uppercase">Organization</p>
         <ul className="space-y-0.5">{ORG.map(link)}</ul>
       </div>
     </nav>

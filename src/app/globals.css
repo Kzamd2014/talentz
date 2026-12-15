@@ -3,7 +3,7 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Talentz theme: evergreen and brass on a pale green-grey page.
+/* Talentz theme: purple and orange on a peach page.
    Uses shadcn/ui token names so every component picks it up. */
 @theme inline {
   --font-sans: "Atkinson Hyperlegible Next Variable", ui-sans-serif, system-ui, sans-serif;
@@ -40,71 +40,78 @@
   --radius-xl: calc(var(--radius) + 4px);
 }
 
-/* A softer, green-tinted shadow for panels. */
+/* A softer, purple-tinted shadow for panels. */
 @theme {
-  --shadow-sm: 0 1px 2px 0 rgb(23 48 45 / 0.05);
-  --shadow-xs: 0 1px 1px 0 rgb(23 48 45 / 0.04);
+  --shadow-sm: 0 1px 2px 0 rgb(30 22 51 / 0.05);
+  --shadow-xs: 0 1px 1px 0 rgb(30 22 51 / 0.04);
 }
 
 :root {
   --radius: 0.5rem;
-  --background: #f3f6f5;
-  --foreground: #17302d;
+  --background: #fff4ef;
+  --foreground: #1e1633;
   --card: #ffffff;
-  --card-foreground: #17302d;
+  --card-foreground: #1e1633;
   --popover: #ffffff;
-  --popover-foreground: #17302d;
-  --primary: #1d5e55;
+  --popover-foreground: #1e1633;
+  --primary: #6f35d6;
   --primary-foreground: #ffffff;
-  --secondary: #e3eeeb;
-  --secondary-foreground: #17302d;
-  --muted: #e3eeeb;
-  --muted-foreground: #55676a;
-  --accent: #e3eeeb;
-  --accent-foreground: #17302d;
+  --secondary: #f1e6ff;
+  --secondary-foreground: #1e1633;
+  --muted: #f6ecf3;
+  --muted-foreground: #5f566b;
+  --accent: #f6ecff;
+  --accent-foreground: #1e1633;
   --destructive: #b3261e;
-  --border: #d9e2df;
-  --input: #c3d0cc;
-  --ring: #1d5e55;
-  /* Brass marks targets, gaps and progress. Use brass-foreground for brass text. */
-  --brass: #b57a1e;
-  --brass-foreground: #875912;
-  /* The dark band behind the app header. */
-  --ink: #17302d;
-  --chart-1: #1d5e55;
-  --chart-2: #b57a1e;
-  --chart-3: #7fb8ad;
-  --chart-4: #d8b365;
-  --chart-5: #55676a;
+  --border: #eedcd3;
+  --input: #dcc8bf;
+  --ring: #6f35d6;
+  /* Orange marks targets, gaps and progress (the old "brass" name is kept). Use brass-foreground for orange text. */
+  --brass: #d9681a;
+  --brass-foreground: #a3460c;
+  /* The deep purple band behind the app header and report covers. */
+  --ink: #1e1633;
+  --chart-1: #6f35d6;
+  --chart-2: #d9681a;
+  --chart-3: #b79af0;
+  --chart-4: #f2b27a;
+  --chart-5: #5f566b;
 }
 
 .dark {
-  --background: #0f1f1d;
-  --foreground: #e8f0ee;
-  --card: #17302d;
-  --card-foreground: #e8f0ee;
-  --popover: #17302d;
-  --popover-foreground: #e8f0ee;
-  --primary: #7fc4b6;
-  --primary-foreground: #0f1f1d;
-  --secondary: #234541;
-  --secondary-foreground: #e8f0ee;
-  --muted: #234541;
-  --muted-foreground: #a9bdb8;
-  --accent: #234541;
-  --accent-foreground: #e8f0ee;
+  --background: #140e22;
+  --foreground: #f1ecf8;
+  --card: #1e1633;
+  --card-foreground: #f1ecf8;
+  --popover: #1e1633;
+  --popover-foreground: #f1ecf8;
+  --primary: #b79af0;
+  --primary-foreground: #140e22;
+  --secondary: #2d2249;
+  --secondary-foreground: #f1ecf8;
+  --muted: #2d2249;
+  --muted-foreground: #bdb2d2;
+  --accent: #2d2249;
+  --accent-foreground: #f1ecf8;
   --destructive: #f2867e;
   --border: rgb(255 255 255 / 12%);
   --input: rgb(255 255 255 / 18%);
-  --ring: #7fc4b6;
-  --brass: #d9a54a;
-  --brass-foreground: #e6bc6f;
-  --ink: #0a1715;
-  --chart-1: #7fc4b6;
-  --chart-2: #d9a54a;
-  --chart-3: #3f8a7e;
-  --chart-4: #e6c98f;
-  --chart-5: #a9bdb8;
+  --ring: #b79af0;
+  --brass: #f0a05a;
+  --brass-foreground: #f5b47a;
+  --ink: #0d0819;
+  --chart-1: #b79af0;
+  --chart-2: #f0a05a;
+  --chart-3: #7a52c9;
+  --chart-4: #f5c9a0;
+  --chart-5: #bdb2d2;
+}
+
+/*
+ * The home page opening: a peach wash behind the headline and the picture of a report.
+ */
+.theme-peach {
+  background: linear-gradient(135deg, #fff5f0 0%, #fce9e6 55%, #f9e3ef 100%);
 }
 
 @layer base {
@@ -123,7 +130,7 @@
     text-wrap: balance;
   }
   ::selection {
-    background: #cfe3de;
+    background: #e8dbff;
   }
 }
 

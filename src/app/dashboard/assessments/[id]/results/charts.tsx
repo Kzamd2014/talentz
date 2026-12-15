@@ -76,8 +76,8 @@ export type ScoreRow = {
 };
 
 const scoreConfig = {
-  score: { label: "Score", color: "#1d5e55" },
-  target: { label: "Target", color: "#b57a1e" },
+  score: { label: "Score", color: "#6f35d6" },
+  target: { label: "Target", color: "#d9681a" },
 } satisfies ChartConfig;
 
 function TargetTick(props: { cx?: number; cy?: number; payload?: ScoreRow }) {
@@ -187,11 +187,11 @@ export type DistributionRow = {
 
 // Diverging and colour-blind safe: browns for disagree, gray for neutral, greens for agree.
 const SCALE = [
-  { key: "r1", label: "Strongly disagree", color: "#8c510a" },
-  { key: "r2", label: "Disagree", color: "#d8b365" },
-  { key: "r3", label: "Neither", color: "#cfd8d5" },
-  { key: "r4", label: "Agree", color: "#7fb8ad" },
-  { key: "r5", label: "Strongly agree", color: "#1d5e55" },
+  { key: "r1", label: "Strongly disagree", color: "#a3460c" },
+  { key: "r2", label: "Disagree", color: "#f2b27a" },
+  { key: "r3", label: "Neither", color: "#e6dde3" },
+  { key: "r4", label: "Agree", color: "#b79af0" },
+  { key: "r5", label: "Strongly agree", color: "#6f35d6" },
 ] as const;
 
 const distConfig = Object.fromEntries(

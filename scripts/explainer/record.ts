@@ -73,7 +73,7 @@ function pointerScript() {
     const el = document.createElement("div");
     el.id = "explainer-pointer";
     el.innerHTML =
-      '<svg width="26" height="26" viewBox="0 0 24 24"><path d="M4 2l15 11.5-6.6.9 3.9 7.3-2.7 1.4-3.9-7.4L4 20z" fill="#17302D" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+      '<svg width="26" height="26" viewBox="0 0 24 24"><path d="M4 2l15 11.5-6.6.9 3.9 7.3-2.7 1.4-3.9-7.4L4 20z" fill="#1E1633" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>';
     const saved = JSON.parse(sessionStorage.getItem("explainer-pointer") ?? "[640,360]");
     Object.assign(el.style, {
       position: "fixed",
@@ -107,7 +107,7 @@ function pointerScript() {
 }
 
 const MARK =
-  '<svg viewBox="0 0 32 32" width="64" height="64" aria-hidden="true"><line x1="8.5" y1="23.5" x2="19.1" y2="12.9" stroke="#5fa394" stroke-width="3" stroke-linecap="round"/><circle cx="8.5" cy="23.5" r="5" fill="#5fa394"/><circle cx="23" cy="9" r="5.5" fill="none" stroke="#b57a1e" stroke-width="3"/></svg>';
+  '<svg viewBox="0 0 32 32" width="64" height="64" aria-hidden="true"><line x1="8.5" y1="23.5" x2="19.1" y2="12.9" stroke="#b08cf5" stroke-width="3" stroke-linecap="round"/><circle cx="8.5" cy="23.5" r="5" fill="#b08cf5"/><circle cx="23" cy="9" r="5.5" fill="none" stroke="#f08a3e" stroke-width="3"/></svg>';
 
 /** A full-screen card in the dark evergreen of the report cover. */
 async function showCard(page: Page, html: string) {
@@ -121,7 +121,7 @@ async function showCard(page: Page, html: string) {
         position: "fixed",
         inset: "0",
         zIndex: "2147483646",
-        background: "#17302D",
+        background: "#1E1633",
         color: "#fff",
         display: "flex",
         flexDirection: "column",
@@ -149,7 +149,7 @@ async function hideCard(page: Page) {
 const headline = (text: string) =>
   `<p style="font-family:var(--font-serif);font-size:44px;line-height:1.15;max-width:900px;margin:0">${text}</p>`;
 const subline = (text: string) =>
-  `<p style="font-size:24px;color:#cfe0dc;margin:0;display:flex;align-items:center;gap:14px"><span style="width:44px;height:4px;border-radius:2px;background:#b57a1e"></span>${text}</p>`;
+  `<p style="font-size:24px;color:#ddd3ef;margin:0;display:flex;align-items:center;gap:14px"><span style="width:44px;height:4px;border-radius:2px;background:#f08a3e"></span>${text}</p>`;
 
 // ---------------------------------------------------------------------------
 // Moving around the app like a person would.

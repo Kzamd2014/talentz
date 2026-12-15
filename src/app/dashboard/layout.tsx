@@ -36,19 +36,19 @@ async function AccountMenu() {
     <div className="flex items-center gap-3 px-1.5">
       <span
         aria-hidden="true"
-        className="grid size-9 shrink-0 place-items-center rounded-full bg-[#5fa394] text-sm font-bold text-ink"
+        className="grid size-9 shrink-0 place-items-center rounded-full bg-[#b08cf5] text-sm font-bold text-ink"
       >
         {initials}
       </span>
       <div className="min-w-0 flex-1 leading-tight">
         <p className="truncate text-sm font-semibold text-white">{practitioner.orgName}</p>
-        <p className="truncate text-xs text-[#b9ccc8]">{who}</p>
+        <p className="truncate text-xs text-[#cdc2e3]">{who}</p>
       </div>
       <form action={signOut}>
         <button
           type="submit"
           title="Sign out"
-          className="grid size-9 place-items-center rounded-md text-[#b9ccc8] transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+          className="grid size-9 place-items-center rounded-md text-[#cdc2e3] transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
         >
           <LogOut aria-hidden="true" className="size-5" />
           <span className="sr-only">Sign out</span>
