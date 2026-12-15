@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import { X } from "lucide-react";
 import { EXPLAINER_FILES, EXPLAINER_SCENES } from "@/content/explainer";
 
-/** Fired by the "Play the tour" card and "Watch the tour" button, with the rectangle the player grows from. */
+/** Fired by the tour card and the "Take the tour" button, with the rectangle the player grows from. */
 export const OPEN_TOUR_EVENT = "talentz:open-tour";
 export type OpenTourDetail = { opener?: HTMLElement };
 

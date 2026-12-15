@@ -36,7 +36,7 @@ describe("Tour pop-up", () => {
   it("opens from the play card, plays with captions on, and closes with the X", () => {
     const dialog = setup();
     expect(dialog.open).toBe(false);
-    fireEvent.click(screen.getByRole("link", { name: /play the tour/i }));
+    fireEvent.click(screen.getByTestId("tour-card"));
     expect(dialog.open).toBe(true);
     const video = screen.getByTestId("tour-dialog-video") as HTMLVideoElement;
     expect(video.play).toHaveBeenCalled();
@@ -48,9 +48,9 @@ describe("Tour pop-up", () => {
     expect(video.pause).toHaveBeenCalled();
   });
 
-  it("opens from the Watch the tour button too", () => {
+  it("opens from the Take the tour button too", () => {
     const dialog = setup();
-    fireEvent.click(screen.getByRole("link", { name: /watch the tour/i }));
+    fireEvent.click(screen.getByRole("link", { name: "Take the tour" }));
     expect(dialog.open).toBe(true);
   });
 
@@ -63,10 +63,17 @@ describe("Tour pop-up", () => {
     }
   });
 
+  it("has no Play the tour or 90 seconds label", () => {
+    setup();
+    expect(screen.queryByText(/play the tour/i)).toBeNull();
+    expect(screen.queryByText(/90 seconds/i)).toBeNull();
+  });
+
   it("still opens the video without script", () => {
     setup();
-    for (const name of [/play the tour/i, /watch the tour/i]) {
-      const link = screen.getByRole("link", { name });
+    const links = screen.getAllByRole("link", { name: /^take the tour/i });
+    expect(links).toHaveLength(2);
+    for (const link of links) {
       expect(link).toHaveAttribute("href", EXPLAINER_FILES.video);
       expect(link).toHaveAttribute("aria-haspopup", "dialog");
     }

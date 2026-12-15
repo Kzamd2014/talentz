@@ -18,7 +18,7 @@ test("home page can be reached with the keyboard", async ({ page }) => {
 
 test("the play card opens the tour in a centered pop-up that Escape closes", async ({ page }) => {
   await page.goto("/");
-  const card = page.getByRole("link", { name: /play the tour/i });
+  const card = page.getByTestId("tour-card");
   await card.click();
   const dialog = page.getByRole("dialog", { name: "Take the tour" });
   await expect(dialog).toBeVisible();
@@ -40,7 +40,7 @@ test("the play card opens the tour in a centered pop-up that Escape closes", asy
 
 test("the tour pop-up shrinks back into the card when the video ends", async ({ page }) => {
   await page.goto("/");
-  const card = page.getByRole("link", { name: /play the tour/i });
+  const card = page.getByTestId("tour-card");
   await card.click();
   const dialog = page.getByRole("dialog", { name: "Take the tour" });
   await expect(dialog).toBeVisible();
