@@ -14,7 +14,7 @@ export function ScoreDial({ score, className }: { score: number; className?: str
         strokeWidth="11"
         strokeDasharray={`${filled} ${circumference}`}
         transform="rotate(-90 60 60)"
-        className="stroke-[#5fa394] print:stroke-primary"
+        className="stroke-[#f08a3e] print:stroke-primary"
       />
       <text
         x="60"
@@ -24,7 +24,7 @@ export function ScoreDial({ score, className }: { score: number; className?: str
       >
         {score.toFixed(2)}
       </text>
-      <text x="60" y="81" textAnchor="middle" className="fill-[#9fc2ba] text-[10px] print:fill-muted-foreground">
+      <text x="60" y="81" textAnchor="middle" className="fill-[#c3b6e0] text-[10px] print:fill-muted-foreground">
         out of 5
       </text>
     </svg>

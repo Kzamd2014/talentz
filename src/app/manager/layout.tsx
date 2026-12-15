@@ -30,7 +30,7 @@ async function AccountMenu() {
   const manager = await requireManager();
   return (
     <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
-      <span className="text-[#b9ccc8]">
+      <span className="text-[#cdc2e3]">
         {manager.orgName} · {manager.email} · Manager
       </span>
       <form action={signOut}>

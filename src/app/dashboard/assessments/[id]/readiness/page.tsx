@@ -133,7 +133,7 @@ function ReadyView({
       <header className="print-keep rounded-2xl bg-ink px-6 py-7 text-white sm:px-9 sm:py-9 print:rounded-none print:border-t-4 print:border-brass print:bg-white print:px-0 print:text-foreground">
         <div className="flex flex-wrap items-start justify-between gap-6">
           <div className="max-w-2xl min-w-0 flex-1 space-y-3">
-            <p className="text-sm text-[#9fc2ba] print:text-muted-foreground">
+            <p className="text-sm text-[#c3b6e0] print:text-muted-foreground">
               {orgName}
               {changeName ? ` · ${changeName}` : ""}
             </p>
@@ -141,7 +141,7 @@ function ReadyView({
               Readiness: {name}
             </h1>
             <p
-              className="leading-relaxed text-[#c9dad6] sm:text-lg print:text-foreground"
+              className="leading-relaxed text-[#ddd3ef] sm:text-lg print:text-foreground"
               data-testid="readiness-summary"
             >
               <strong className="font-semibold text-white print:text-foreground">

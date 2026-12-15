@@ -5,12 +5,12 @@ import { cn } from "@/lib/utils";
  * idea as the gap chart in every report. Decorative; the wordmark carries the name.
  */
 export function BrandMark({ className, onDark = false }: { className?: string; onDark?: boolean }) {
-  const green = onDark ? "#5fa394" : "#1d5e55";
+  const green = onDark ? "#b08cf5" : "#6f35d6";
   return (
     <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false" className={cn("size-6 shrink-0", className)}>
       <line x1="8.5" y1="23.5" x2="19.1" y2="12.9" stroke={green} strokeWidth="3" strokeLinecap="round" />
       <circle cx="8.5" cy="23.5" r="5" fill={green} />
-      <circle cx="23" cy="9" r="5.5" fill="none" stroke="#b57a1e" strokeWidth="3" />
+      <circle cx="23" cy="9" r="5.5" fill="none" stroke="#d9681a" strokeWidth="3" />
     </svg>
   );
 }

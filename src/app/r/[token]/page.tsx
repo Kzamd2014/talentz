@@ -99,12 +99,12 @@ function Ready({ report: r }: { report: Extract<SharedReport, { state: "ready" }
       <header className="rounded-2xl bg-ink px-6 py-7 text-white sm:px-9 sm:py-9 print:rounded-none print:border-t-4 print:border-brass print:bg-white print:px-0 print:text-foreground">
         <div className="flex flex-wrap items-start justify-between gap-6">
           <div className="max-w-2xl min-w-0 flex-1 space-y-3">
-            <p className="text-sm text-[#9fc2ba] print:text-muted-foreground">
+            <p className="text-sm text-[#c3b6e0] print:text-muted-foreground">
               {r.orgName}
               {r.round > 1 ? `, round ${r.round}` : null}
             </p>
             <h1 className="text-3xl leading-tight font-medium sm:text-4xl">{r.name}</h1>
-            <p className="leading-relaxed text-[#c9dad6] sm:text-lg print:text-foreground" data-testid="shared-summary">
+            <p className="leading-relaxed text-[#ddd3ef] sm:text-lg print:text-foreground" data-testid="shared-summary">
               {r.summary.map((part, n) =>
                 part.strong ? (
                   <strong key={n} className="font-semibold text-white print:text-foreground">
