@@ -13,6 +13,8 @@ Talentz helps talent practitioners diagnose their teams and show the impact of t
 The last 10 pull requests merged into `main`, added automatically when each one merges. The full list is in [docs/changelog.md](docs/changelog.md).
 
 <!-- recent-changes:start -->
+- 2026-12-15: Tour pop-up that grows from the card and shrinks back when done ([#144](https://github.com/Kzamd2014/talentz/pull/144))
+- 2026-12-15: Re-record the tour video in the new colors ([#139](https://github.com/Kzamd2014/talentz/pull/139))
 - 2026-12-15: Peach, purple and orange look; refreshed home page opening ([#138](https://github.com/Kzamd2014/talentz/pull/138))
 - 2026-12-14: Rename V1, V2, V3 to Release 1, 2, 3 in docs ([#121](https://github.com/Kzamd2014/talentz/pull/121))
 - 2026-12-14: Release 3.1.0: tour video in the home page opening ([#119](https://github.com/Kzamd2014/talentz/pull/119))
@@ -21,8 +23,6 @@ The last 10 pull requests merged into `main`, added automatically when each one 
 - 2026-12-14: Release 3 release check: privacy and accessibility fixes, Release 3.0.0 ([#116](https://github.com/Kzamd2014/talentz/pull/116))
 - 2026-12-14: Demo and docs for Release 3: manager demo, sample teams, README (Release 3 task 12) ([#115](https://github.com/Kzamd2014/talentz/pull/115))
 - 2026-12-14: Shared development plans for managers (Release 3 task 11) ([#114](https://github.com/Kzamd2014/talentz/pull/114))
-- 2026-12-14: Changes for managers: team readiness, adoption and own actions (Release 3 task 10) ([#113](https://github.com/Kzamd2014/talentz/pull/113))
-- 2026-12-14: Publish releases from tags, weekly Dependabot updates, CodeQL ([#108](https://github.com/Kzamd2014/talentz/pull/108))
 <!-- recent-changes:end -->
 
 ## What it does

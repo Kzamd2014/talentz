@@ -12,6 +12,7 @@ import { DemoButton } from "./demo/demo-button";
 import { ExplainerVideo } from "@/components/explainer-video";
 import { HeroReport } from "@/components/home/hero-report";
 import { WatchTourLink } from "@/components/home/tour-button";
+import { TourLightbox } from "@/components/home/tour-lightbox";
 
 const STEPS = [
   {
@@ -103,6 +104,7 @@ export default function Home() {
         </div>
       </div>
       <HowItWorks />
+      <TourLightbox />
     </main>
   );
 }
