@@ -4,6 +4,7 @@ All notable changes to Talentz. Updated on every merge.
 
 ## Unreleased
 
+- The separate "Take the tour" section on the home page is gone. The tour opens only from "Play the tour" and "Watch the tour" in the opening, and its transcript now sits under the video in the pop-up. Without JavaScript, those links open the video file.
 - "Play the tour" and "Watch the tour" on the home page now open the tour in a centered pop-up that grows out of the card and starts playing (captions on). When the video ends, or you close it with the X, Escape or a click outside, it shrinks back into the card and focus returns there. Reduced motion skips the animation. Without JavaScript the links still go to the tour section.
 - Tour video re-recorded in the new purple and orange look.
 - New look across the app: a peach page, purple for buttons, links and scores, orange for targets, gaps and progress, and a deep purple sidebar and report covers (it was evergreen and brass). The logo and browser tab icon use the new colors. Printed reports stay white. Text contrast checked against WCAG AA.

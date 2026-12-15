@@ -9,7 +9,6 @@ import teamWorkshop from "@/assets/photos/team-workshop.webp";
 import { isDemo } from "@/lib/demo";
 import { ClipboardList, Link2, MessagesSquare } from "lucide-react";
 import { DemoButton } from "./demo/demo-button";
-import { ExplainerVideo } from "@/components/explainer-video";
 import { HeroReport } from "@/components/home/hero-report";
 import { WatchTourLink } from "@/components/home/tour-button";
 import { TourLightbox } from "@/components/home/tour-lightbox";
@@ -96,11 +95,6 @@ export default function Home() {
             </a>
           </div>
           <HeroReport />
-        </div>
-      </div>
-      <div className="border-t">
-        <div className="mx-auto w-full max-w-3xl px-6 py-12">
-          <ExplainerVideo />
         </div>
       </div>
       <HowItWorks />

@@ -22,7 +22,7 @@ running it again to show change, the manager view, and an end card.
 | `scripts/explainer/music.py` | Makes the background music from code: a calm original track, the same every time. It is part of Talentz (MIT), so there is no music licence or credit to track. |
 | `src/lib/explainer/captions.ts` | Turns the narration and its timing into WebVTT captions. |
 | `public/explainer/` | The video (MP4), captions (WebVTT) and poster image the home page uses. |
-| `src/components/explainer-video.tsx` | The player and transcript on the home page. |
+| `src/components/home/tour-lightbox.tsx` | The pop-up player and transcript, opened by "Play the tour" on the home page. |
 
 ## Accessibility (Section 508)
 
@@ -30,7 +30,7 @@ running it again to show change, the manager view, and an end card.
   timed to the voice. Each caption is at most two lines of 42 characters.
 - The captions are made from the same text the voice reads, and a unit test
   checks they match the script word for word.
-- A full transcript sits under the video, in a "Read the transcript" panel.
+- A full transcript sits under the video in the pop-up, in a "Read the transcript" panel.
 - The browser's own player controls (keyboard-accessible). The video never
   plays by itself.
 - Soft background music sits about 20 dB under the voice and dips further

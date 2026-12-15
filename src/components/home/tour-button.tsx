@@ -1,10 +1,11 @@
 "use client";
 
 import type { MouseEvent } from "react";
+import { EXPLAINER_FILES } from "@/content/explainer";
 import { cn } from "@/lib/utils";
 import { OPEN_TOUR_EVENT, type OpenTourDetail } from "./tour-lightbox";
 
-/** Open the tour in the centered pop-up, growing from what was clicked. Without script, the link still jumps to the tour section. */
+/** Open the tour in the centered pop-up, growing from what was clicked. Without script, the link opens the video file itself. */
 function playTour(event: MouseEvent<HTMLAnchorElement>) {
   if (!document.querySelector("[data-testid='tour-dialog']")) return;
   event.preventDefault();
@@ -16,7 +17,7 @@ function playTour(event: MouseEvent<HTMLAnchorElement>) {
 export function WatchTourLink({ className }: { className?: string }) {
   return (
     <a
-      href="#tour"
+      href={EXPLAINER_FILES.video}
       onClick={playTour}
       aria-haspopup="dialog"
       className={cn(
@@ -34,7 +35,7 @@ export function WatchTourLink({ className }: { className?: string }) {
 export function TourButton({ className }: { className?: string }) {
   return (
     <a
-      href="#tour"
+      href={EXPLAINER_FILES.video}
       onClick={playTour}
       aria-haspopup="dialog"
       className={cn(

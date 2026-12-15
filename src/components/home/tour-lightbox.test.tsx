@@ -1,5 +1,6 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeAll, describe, expect, it, vi } from "vitest";
+import { EXPLAINER_FILES, EXPLAINER_SCENES } from "@/content/explainer";
 import { TourButton, WatchTourLink } from "./tour-button";
 import { TourLightbox } from "./tour-lightbox";
 
@@ -53,11 +54,20 @@ describe("Tour pop-up", () => {
     expect(dialog.open).toBe(true);
   });
 
-  it("still links to the tour section without script", () => {
+  it("keeps the whole narration as a transcript in the pop-up", () => {
+    setup();
+    const transcript = within(screen.getByTestId("tour-dialog")).getByTestId("explainer-transcript");
+    for (const scene of EXPLAINER_SCENES) {
+      expect(transcript).toHaveTextContent(scene.narration);
+      expect(transcript).toHaveTextContent(scene.onScreen);
+    }
+  });
+
+  it("still opens the video without script", () => {
     setup();
     for (const name of [/play the tour/i, /watch the tour/i]) {
       const link = screen.getByRole("link", { name });
-      expect(link).toHaveAttribute("href", "#tour");
+      expect(link).toHaveAttribute("href", EXPLAINER_FILES.video);
       expect(link).toHaveAttribute("aria-haspopup", "dialog");
     }
   });
