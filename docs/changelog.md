@@ -4,15 +4,16 @@ All notable changes to Talentz. Updated on every merge.
 
 ## Unreleased
 
-### Added
-- Release 4 build plan (docs/release-4-plan.md): 360 feedback, 9-box talent reviews and succession, calibration meetings, 360 reruns, cohort 360 roll-ups, people import with an open API, and upkeep (TypeScript 7). 17 tasks in 4 stages, issues #122-#134 and #140-#143.
-
 ### Changed
+- The separate "Take the tour" section on the home page is gone. The tour opens only from "Play the tour" and "Watch the tour" in the opening, and its transcript now sits under the video in the pop-up. Without JavaScript, those links open the video file.
 - "Play the tour" and "Watch the tour" on the home page now open the tour in a centered pop-up that grows out of the card and starts playing (captions on). When the video ends, or you close it with the X, Escape or a click outside, it shrinks back into the card and focus returns there. Reduced motion skips the animation. Without JavaScript the links still go to the tour section.
 - Tour video re-recorded in the new purple and orange look.
 - New look across the app: a peach page, purple for buttons, links and scores, orange for targets, gaps and progress, and a deep purple sidebar and report covers (it was evergreen and brass). The logo and browser tab icon use the new colors. Printed reports stay white. Text contrast checked against WCAG AA.
 - Refreshed home page opening: a purple-to-orange gradient on "what changed.", a picture of a report with callouts (change since last time, a comment theme shown only with 5+ responses), a "Play the tour" card and a "Watch the tour" button that scroll to the tour video and start it, and a trust row (Open source, MIT license, Your data stays yours). The tour video now sits in its own band below the opening. Without the demo, the opening offers "Get started free".
 - Docs and GitHub labels now say "Release 1, 2, 3" instead of "V1, V2, V3". Version numbers in the docs now read "Release 3.0.0"; package.json and git tags (such as v3.0.0) keep their plain form so links and the release workflow keep working.
+
+### Added
+- Release 4 build plan (docs/release-4-plan.md): 360 feedback, 9-box talent reviews and succession, calibration meetings, 360 reruns, cohort 360 roll-ups, people import with an open API, and upkeep (TypeScript 7). 17 tasks in 4 stages, issues #122-#134 and #140-#143.
 
 ## 3.1.0 (2026-12-14)
 A guided tour video on the home page.

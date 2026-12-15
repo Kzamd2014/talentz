@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { X } from "lucide-react";
-import { EXPLAINER_FILES } from "@/content/explainer";
+import { EXPLAINER_FILES, EXPLAINER_SCENES } from "@/content/explainer";
 
 /** Fired by the "Play the tour" card and "Watch the tour" button, with the rectangle the player grows from. */
 export const OPEN_TOUR_EVENT = "talentz:open-tour";
@@ -109,7 +109,7 @@ export function TourLightbox() {
       className="m-0 h-dvh max-h-none w-dvw max-w-none bg-[rgb(13_8_25/0.75)] p-4 text-foreground backdrop:bg-transparent open:grid open:place-items-center sm:p-8"
       data-testid="tour-dialog"
     >
-      <div ref={panel} className="w-full max-w-5xl overflow-hidden rounded-2xl bg-ink shadow-2xl">
+      <div ref={panel} className="max-h-full w-full max-w-5xl overflow-y-auto rounded-2xl bg-ink shadow-2xl">
         <div className="flex items-center justify-between gap-4 px-5 py-3 text-white">
           <h2 id="tour-dialog-title" className="font-serif text-lg font-semibold">
             Take the tour
@@ -130,20 +130,39 @@ export function TourLightbox() {
           preload="none"
           poster={EXPLAINER_FILES.poster}
           aria-labelledby="tour-dialog-title"
+          aria-describedby="tour-transcript-intro"
           className="aspect-video w-full bg-black"
           data-testid="tour-dialog-video"
           onEnded={close}
         >
           <source src={EXPLAINER_FILES.video} type="video/mp4" />
           <track kind="captions" src={EXPLAINER_FILES.captions} srcLang="en" label="English" default />
+          Your browser can&apos;t play this video. The transcript below has everything it says.
         </video>
-        <p className="px-5 py-3 text-sm text-[#cdc2e3]">
-          Captions are on. The full transcript is in{" "}
-          <a href="#tour" onClick={close} className="underline underline-offset-4 hover:text-white">
-            the tour section below
-          </a>
-          .
-        </p>
+        <details className="px-5 py-3 text-sm text-[#e9e3f5]">
+          <summary className="cursor-pointer rounded-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+            Read the transcript
+          </summary>
+          <p id="tour-transcript-intro" className="mt-3 text-[#cdc2e3]">
+            A screen recording of the Talentz demo with a spoken guide and soft background music. What is on screen and
+            what the guide says, scene by scene:
+          </p>
+          <ol className="mt-3 space-y-3" data-testid="explainer-transcript">
+            {EXPLAINER_SCENES.map((scene) => (
+              <li key={scene.id}>
+                <p className="font-semibold text-white">{scene.title}</p>
+                <p className="leading-relaxed">
+                  <span className="text-[#cdc2e3]">On screen: </span>
+                  {scene.onScreen}
+                </p>
+                <p className="leading-relaxed">
+                  <span className="text-[#cdc2e3]">Guide: </span>
+                  {scene.narration}
+                </p>
+              </li>
+            ))}
+          </ol>
+        </details>
       </div>
     </dialog>
   );

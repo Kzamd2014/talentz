@@ -41,8 +41,7 @@ describe("Home page", () => {
 
   it("has a tour video with captions on, controls and no autoplay", () => {
     render(<Home />);
-    const section = screen.getByRole("region", { name: "Take the tour" });
-    const video = within(section).getByTestId("explainer-video") as HTMLVideoElement;
+    const video = screen.getByTestId("tour-dialog-video") as HTMLVideoElement;
     expect(video).toHaveAccessibleName("Take the tour");
     expect(video).toHaveAttribute("controls");
     expect(video).not.toHaveAttribute("autoplay");
@@ -85,11 +84,11 @@ describe("Home page", () => {
     expect(figure).toHaveTextContent(/shown only when 5 or more people answered/);
   });
 
-  it("links the play card in the opening to the tour video", () => {
+  it("offers the tour only from the opening, with no separate tour section", () => {
     render(<Home />);
     const play = within(screen.getByTestId("hero-report")).getByRole("link", { name: /play the tour/i });
-    expect(play).toHaveAttribute("href", "#tour");
-    expect(document.getElementById("tour")).toBe(screen.getByRole("region", { name: "Take the tour" }));
+    expect(play).toHaveAttribute("href", EXPLAINER_FILES.video);
+    expect(screen.queryByRole("region", { name: "Take the tour" })).toBeNull();
     expect(screen.getByRole("region", { name: "How it works" })).not.toContainElement(play);
   });
 
