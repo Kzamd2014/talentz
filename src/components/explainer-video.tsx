@@ -22,7 +22,7 @@ export function ExplainerVideo() {
           poster={EXPLAINER_FILES.poster}
           aria-labelledby="tour-heading"
           aria-describedby="tour-transcript-intro"
-          className="mt-3 aspect-video w-full rounded-xl border bg-card shadow-[0_12px_30px_-12px_rgb(23_48_45/0.3)]"
+          className="mt-3 aspect-video w-full rounded-xl border bg-card shadow-[0_12px_30px_-12px_rgb(30_22_51/0.3)]"
           data-testid="explainer-video"
         >
           <source src={EXPLAINER_FILES.video} type="video/mp4" />

@@ -33,8 +33,9 @@ describe("Home page", () => {
 
   it("explains the marks on the sample gap chart", () => {
     render(<Home />);
+    const howItWorks = screen.getByRole("region", { name: "How it works" });
     for (const label of ["Team score", "Target", "Points below target"]) {
-      expect(screen.getByText(label)).toBeInTheDocument();
+      expect(within(howItWorks).getByText(label)).toBeInTheDocument();
     }
   });
 
@@ -52,12 +53,44 @@ describe("Home page", () => {
     expect(video.querySelector("source")).toHaveAttribute("src", EXPLAINER_FILES.video);
   });
 
-  it("puts the tour in the opening, beside the headline", () => {
+  it("puts a gradient on the last words of the headline only", () => {
     render(<Home />);
-    const headline = screen.getByText("Find out how your team is really doing, then show what changed.");
-    const tour = screen.getByRole("region", { name: "Take the tour" });
-    expect(headline.parentElement!.parentElement).toContainElement(tour);
-    expect(screen.getByRole("region", { name: "How it works" })).not.toContainElement(tour);
+    const headline = screen.getByTestId("headline");
+    expect(headline).toHaveTextContent("Find out how your team is really doing, then show what changed.");
+    const accent = within(headline).getByText("what changed.");
+    expect(accent.className).toContain("bg-clip-text");
+  });
+
+  it("opens in the peach colors, with the rest of the page unchanged", () => {
+    const { container } = render(<Home />);
+    const opening = container.querySelector(".theme-peach")!;
+    expect(opening).toContainElement(screen.getByTestId("headline"));
+    expect(opening).not.toContainElement(screen.getByRole("region", { name: "How it works" }));
+  });
+
+  it("shows a trust row under the buttons", () => {
+    render(<Home />);
+    const row = screen.getByRole("list", { name: "Why you can trust it" });
+    expect(within(row).getAllByRole("listitem").map((li) => li.textContent?.trim())).toEqual([
+      "Open source",
+      "MIT license",
+      "Your data stays yours",
+    ]);
+  });
+
+  it("describes the picture of a report for screen readers", () => {
+    render(<Home />);
+    const figure = within(screen.getByTestId("hero-report")).getByRole("figure");
+    expect(figure.querySelector("figcaption")).toHaveTextContent(/Example report\..*Workload: 2\.8 against a target of 4\.2\./);
+    expect(figure).toHaveTextContent(/shown only when 5 or more people answered/);
+  });
+
+  it("links the play card in the opening to the tour video", () => {
+    render(<Home />);
+    const play = within(screen.getByTestId("hero-report")).getByRole("link", { name: /play the tour/i });
+    expect(play).toHaveAttribute("href", "#tour");
+    expect(document.getElementById("tour")).toBe(screen.getByRole("region", { name: "Take the tour" }));
+    expect(screen.getByRole("region", { name: "How it works" })).not.toContainElement(play);
   });
 
   it("shows the whole narration as a transcript", () => {
