@@ -13,8 +13,8 @@ Diagnosis and impact measurement are mostly manual. A task analysis of 20 OD and
 - **Release 1 (MVP): diagnose and measure.** Assessments, responses, scoring, gap analysis, comment themes, reports, action plans, reruns.
 - **Release 2: change management toolkit.** Readiness assessments, stakeholder map, adoption tracking; AI drafting of programs and development plans.
 - **Release 3: people development, carefully.** Individual development plans (gaps to goals, actions, check-ins), a manager view of their own team's results without exposing who said what, and privacy groundwork (notice and consent, retention and deletion, finer roles). See docs/v3-plan.md.
-- **Release 4: talent reviews.** 360 feedback on a named person (anonymous raters, 5-response floor per rater group), 9-box talent reviews and succession plans for key roles, feeding development plans. See docs/release-4-plan.md.
-- Later candidates: trends and benchmarks across surveys, HRIS, Slack or Teams integrations, career paths.
+- **Release 4: talent reviews.** 360 feedback on a named person (anonymous raters, 5-response floor per rater group), 9-box talent reviews with calibration meetings, succession plans for key roles, 360 reruns and cohort roll-ups, and people import with an open API, feeding development plans. See docs/release-4-plan.md.
+- Later candidates: trends and benchmarks across surveys, live HRIS sync, Slack or Teams integrations, career paths.
 
 Out of scope: performance management, learning management (LMS) and content authoring. Integrate with those tools rather than compete.
 

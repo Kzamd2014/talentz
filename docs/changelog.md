@@ -5,7 +5,7 @@ All notable changes to Talentz. Updated on every merge.
 ## Unreleased
 
 ### Added
-- Release 4 build plan (docs/release-4-plan.md): 360 feedback, 9-box talent reviews and succession, plus upkeep (TypeScript 7). 13 tasks in 4 stages, issues #122-#134.
+- Release 4 build plan (docs/release-4-plan.md): 360 feedback, 9-box talent reviews and succession, calibration meetings, 360 reruns, cohort 360 roll-ups, people import with an open API, and upkeep (TypeScript 7). 17 tasks in 4 stages, issues #122-#134 and #140-#143.
 
 ### Changed
 - New look across the app: a peach page, purple for buttons, links and scores, orange for targets, gaps and progress, and a deep purple sidebar and report covers (it was evergreen and brass). The logo and browser tab icon use the new colors. Printed reports stay white. Text contrast checked against WCAG AA.
