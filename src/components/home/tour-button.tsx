@@ -13,7 +13,7 @@ function playTour(event: MouseEvent<HTMLAnchorElement>) {
   window.dispatchEvent(new CustomEvent(OPEN_TOUR_EVENT, { detail }));
 }
 
-/** "Watch the tour" as a button next to "Try the demo". */
+/** "Take the tour" as a button next to "Try the demo". */
 export function WatchTourLink({ className }: { className?: string }) {
   return (
     <a
@@ -26,7 +26,7 @@ export function WatchTourLink({ className }: { className?: string }) {
       )}
     >
       <PlayDot className="size-6 bg-brass text-white" />
-      Watch the tour
+      Take the tour
     </a>
   );
 }
@@ -38,18 +38,16 @@ export function TourButton({ className }: { className?: string }) {
       href={EXPLAINER_FILES.video}
       onClick={playTour}
       aria-haspopup="dialog"
+      aria-label="Take the tour, 1 minute 32 seconds, with captions"
+      data-testid="tour-card"
       className={cn(
         "group block overflow-hidden rounded-xl border bg-card shadow-[0_22px_44px_-16px_rgb(30_22_51/0.5)] focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
         className,
       )}
     >
-      <span className="relative grid h-32 place-items-center bg-[linear-gradient(135deg,#2a1b4a,#6f35d6_60%,#c8508f)]">
+      <span aria-hidden="true" className="relative grid h-32 place-items-center bg-[linear-gradient(135deg,#2a1b4a,#6f35d6_60%,#c8508f)]">
         <PlayDot className="size-14 bg-white text-primary shadow-[0_0_0_8px_rgb(255_255_255/0.18)] transition-transform group-hover:scale-105 motion-reduce:transition-none" />
         <span className="absolute right-2.5 bottom-2 rounded bg-black/45 px-1.5 py-0.5 text-xs text-white">1:32 · captions</span>
-      </span>
-      <span className="flex items-center justify-between px-4 py-2.5 text-sm">
-        <span className="font-semibold">Play the tour</span>
-        <span className="text-muted-foreground">90 seconds</span>
       </span>
     </a>
   );

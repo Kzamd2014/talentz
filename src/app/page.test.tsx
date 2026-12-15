@@ -86,7 +86,7 @@ describe("Home page", () => {
 
   it("offers the tour only from the opening, with no separate tour section", () => {
     render(<Home />);
-    const play = within(screen.getByTestId("hero-report")).getByRole("link", { name: /play the tour/i });
+    const play = within(screen.getByTestId("hero-report")).getByTestId("tour-card");
     expect(play).toHaveAttribute("href", EXPLAINER_FILES.video);
     expect(screen.queryByRole("region", { name: "Take the tour" })).toBeNull();
     expect(screen.getByRole("region", { name: "How it works" })).not.toContainElement(play);
