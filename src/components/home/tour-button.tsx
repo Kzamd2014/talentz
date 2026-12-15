@@ -2,16 +2,14 @@
 
 import type { MouseEvent } from "react";
 import { cn } from "@/lib/utils";
+import { OPEN_TOUR_EVENT, type OpenTourDetail } from "./tour-lightbox";
 
-/** Scroll to the tour video and start it, because the person asked to. Without script, the link still jumps there. */
+/** Open the tour in the centered pop-up, growing from what was clicked. Without script, the link still jumps to the tour section. */
 function playTour(event: MouseEvent<HTMLAnchorElement>) {
-  const video = document.querySelector<HTMLVideoElement>("[data-testid='explainer-video']");
-  if (!video) return;
+  if (!document.querySelector("[data-testid='tour-dialog']")) return;
   event.preventDefault();
-  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  video.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
-  video.focus({ preventScroll: true });
-  void video.play().catch(() => {});
+  const detail: OpenTourDetail = { opener: event.currentTarget };
+  window.dispatchEvent(new CustomEvent(OPEN_TOUR_EVENT, { detail }));
 }
 
 /** "Watch the tour" as a button next to "Try the demo". */
@@ -20,6 +18,7 @@ export function WatchTourLink({ className }: { className?: string }) {
     <a
       href="#tour"
       onClick={playTour}
+      aria-haspopup="dialog"
       className={cn(
         "inline-flex h-10 items-center gap-2.5 rounded-md border bg-card px-4 text-sm font-medium shadow-xs hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
         className,
@@ -37,6 +36,7 @@ export function TourButton({ className }: { className?: string }) {
     <a
       href="#tour"
       onClick={playTour}
+      aria-haspopup="dialog"
       className={cn(
         "group block overflow-hidden rounded-xl border bg-card shadow-[0_22px_44px_-16px_rgb(30_22_51/0.5)] focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
         className,
