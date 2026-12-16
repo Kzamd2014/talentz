@@ -45,7 +45,7 @@ The same diagram is in the README. The dotted line is used only when the organiz
 ## Components
 | Part | Choice | Notes |
 |---|---|---|
-| UI | Next.js, Tailwind, shadcn/ui | Charts with a shadcn-compatible chart library |
+| UI | Next.js, Tailwind, shadcn/ui | Charts with Recharts (through shadcn/ui's chart wrapper) and Tremor components |
 | Auth | Better Auth, email magic links | Practitioners only; respondents never sign in |
 | Database | Postgres + Drizzle ORM | Migrations checked into the repo |
 | Email | SMTP (nodemailer) | Mailpit in Docker Compose for local dev |
@@ -164,7 +164,7 @@ Deleting an organization deletes everything under it.
 - `/dashboard/assessments/[id]/results` reads only `getResults`. Under 5 responses it shows the count and that results unlock at 5, and the HTML holds nothing else.
 - Explore results (`explorer.tsx`, data from `getExploreData` in `src/lib/data/explore.ts`, cut down from `getResults`): one view at a time, everyone or one shown group; section score, target, gap and change since a chosen earlier round. Statements open under a section for everyone only; group views carry section averages and nothing else. Earlier rounds are walked through `parent_assessment_id` in the same organization and offered only when their own results are unlocked. The explorer is screen-only; the printed report is unchanged.
 - Shows an overview (overall score, responses, largest gap), a score bar chart with target marks, a diverging stacked bar of how people answered (reds disagree, gray neutral, blues agree), the gap table sorted largest first, per-statement tables, and the group table with hidden groups named.
-- Charts use shadcn/ui charts (Recharts). Each chart is hidden from screen readers and paired with a table of the same numbers, always present for screen readers and shown to everyone with "Show as table". Colors were checked for contrast and color-blind separation; text never relies on color.
+- Charts use Recharts, through shadcn/ui's `ChartContainer`, plus Tremor components copied into `src/components/tremor/` (Apache 2.0; colors swapped to our tokens, `tailwind-variants` swapped for `cva`, so no new packages). The gap chart and trend chart draw only after the page loads in the browser (`useMounted`), because Recharts uses random ids that a prerendered page can't hold; a same-height placeholder keeps the layout still. Each chart is hidden from screen readers and paired with a table of the same numbers, always present for screen readers and shown to everyone with "Show as table". Colors were checked for contrast and color-blind separation; text never relies on color.
 
 ## Comment themes (no AI)
 - `src/lib/themes/keywords.ts` groups comments into a fixed list of workplace themes (workload, communication, managers, growth, recognition and so on) by word stems. A comment joins every theme it matches; the rest go under "Other comments". Themes sort biggest first, with up to 3 example comments chosen by a fixed rule and never repeated, so the same comments always give the same result.

@@ -6,6 +6,7 @@ Updated at the end of every session.
 Release 3 complete as 3.0.0 (development plans, manager view, privacy groundwork; docs/v3-plan.md, issues #69-#81), pending the GitHub release. Release 2 (2.0.0) released on GitHub (Dec 13, 2026).
 
 ## Done
+- Charts moved to Recharts with Tremor, as Kelly asked (Dec 16, 2026): gap chart and trend chart on Recharts with hover details, score dial on Tremor's progress circle. Next candidates: Tremor bar lists for comment theme counts and dashboard figure cards, and the Release 4 9-box and 360 views.
 - Anonymity and Windows test fixes on `fix/anonymity-critical-high`, in a pull request (Dec 15, 2026). Still open: live results while a survey is open can reveal the latest answer; surveys with no new submission keep the old database link; no shared team link yet for people without email.
 - Tour video re-recorded in the new colors and opened from a centered pop-up that expands from the "Play the tour" card and shrinks back when done (Dec 15, 2026).
 - New peach, purple and orange look for the whole app and a refreshed home page opening, chosen by Kelly from mockups (Dec 15, 2026). The tour video itself still shows the old green colors until it is re-recorded with `npm run video`.
