@@ -31,7 +31,7 @@ jobs:
       AI_ALLOW_HTTP_BASE_URL: "on"
     services:
       postgres:
-        image: postgres:17-alpine
+        image: public.ecr.aws/docker/library/postgres:17-alpine
         env:
           POSTGRES_USER: talentz
           POSTGRES_PASSWORD: talentz
@@ -44,7 +44,7 @@ jobs:
           --health-timeout 5s
           --health-retries 30
       mailpit:
-        image: axllent/mailpit:latest
+        image: ghcr.io/axllent/mailpit:latest
         ports:
           - 1025:1025
           - 8025:8025
