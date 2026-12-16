@@ -55,7 +55,7 @@ export function nextStep(s: NextStepInput): NextStep {
     if (unsent > 0) {
       return {
         title: `Send links to ${people(unsent)}`,
-        text: "Email each person their private link, or download the links to send yourself.",
+        text: "Email each person their private link.",
         action: { label: "Send links", tab: "people" },
       };
     }

@@ -9,19 +9,19 @@
  *   it), so the 5-response floor and the group rules hold. They are built
  *   field by field: comments, AI quotes and summaries, statement text, invite
  *   details and the stakeholder map are never in them.
- * - Figures move in steps of 5 or more responses (report_share_snapshot), one
- *   version per assessment for all its links. A leader who keeps the page
+ * - Figures move in steps of 5 or more responses (report_share_snapshot), in
+ *   total and in every group, one version per assessment for all its links. A leader who keeps the page
  *   open, or opens two links, can't compare readings to work out the latest
  *   person's answers. Below the floor only "fewer than 5" is said, not the
  *   count, so readings don't show when each person answered either.
  * - Themes show their count only when it is 5 or more.
  */
-import { and, desc, eq, isNull, lt, lte, or, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, lt, or } from "drizzle-orm";
 import type { Db } from "@/db";
 import { assessment, organization, reportShare, reportShareSnapshot } from "@/db/schema";
 import { hashToken, looksLikeToken, newToken } from "@/lib/invites/token";
 import { reportSummary, type SummaryPart } from "@/lib/report/summary";
-import { ANONYMITY_FLOOR, byLargestGap } from "@/lib/scoring/score";
+import { ANONYMITY_FLOOR, byLargestGap, safeToUpdate } from "@/lib/scoring/score";
 import { getAiThemes } from "./ai";
 import { getSavedPlan } from "./plan";
 import { getComparison } from "./reruns";
@@ -152,7 +152,7 @@ export type SharedReport =
       expiresAt: string;
       /** The survey has stopped taking answers. */
       closed: boolean;
-      /** True when more responses have come in than the figures show (fewer than 5 more). */
+      /** True when more responses have come in than the figures show yet. */
       behind: boolean;
     });
 
@@ -195,23 +195,32 @@ export async function getSharedReport(db: Db, token: string, now = new Date()): 
     return { state: "locked", orgName: share.orgName, name: results.name, needed: results.needed, expiresAt, closed };
   }
 
-  // Publish new figures only once 5 or more responses have come in since the last ones.
+  // Publish new figures only once 5 or more responses have come in since the
+  // last ones, and every group has moved by 0 or by 5 or more (safeToUpdate).
+  // Otherwise the whole of the last version stays.
   const [published] = await db
     .select({ responses: reportShareSnapshot.responses, content: reportShareSnapshot.content })
     .from(reportShareSnapshot)
     .where(eq(reportShareSnapshot.assessmentId, assessmentId));
   if (!published || results.responses - published.responses >= ANONYMITY_FLOOR) {
-    const fresh = await sharedFigures(db, orgId, assessmentId, share.round, results);
-    const figures = published ? steadyGroups(fresh, published.content as unknown as SharedFigures) : fresh;
-    await db
-      .insert(reportShareSnapshot)
-      .values({ assessmentId, responses: results.responses, content: figures })
-      .onConflictDoUpdate({
-        target: reportShareSnapshot.assessmentId,
-        set: { responses: results.responses, content: figures, publishedAt: now },
-        // Two visitors at once: only move forward, and only in steps of 5 or more.
-        setWhere: lte(reportShareSnapshot.responses, sql`${results.responses - ANONYMITY_FLOOR}`),
-      });
+    const figures = await sharedFigures(db, orgId, assessmentId, share.round, results);
+    if (!published) {
+      await db
+        .insert(reportShareSnapshot)
+        .values({ assessmentId, responses: results.responses, content: figures })
+        .onConflictDoNothing();
+    } else if (safeToUpdate(figureCounts(published.content as unknown as SharedFigures), figureCounts(figures))) {
+      await db
+        .update(reportShareSnapshot)
+        .set({ responses: results.responses, content: figures, publishedAt: now })
+        // Two visitors at once: only replace the version that was checked.
+        .where(
+          and(
+            eq(reportShareSnapshot.assessmentId, assessmentId),
+            eq(reportShareSnapshot.responses, published.responses),
+          ),
+        );
+    }
   }
   const [snapshot] = await db
     .select({ responses: reportShareSnapshot.responses, content: reportShareSnapshot.content })
@@ -238,22 +247,10 @@ export async function getSharedReport(db: Db, token: string, now = new Date()): 
   };
 }
 
-/**
- * The total moves in steps of 5 or more, but one group within it may have
- * moved by only 1 to 4. Such a group keeps the figures it was last published
- * with, so a leader can't compare two versions to read a few people's answers.
- */
-export function steadyGroups(fresh: SharedFigures, before: SharedFigures): SharedFigures {
-  const earlier = new Map(before.groups.map((g) => [g.name, g]));
-  return {
-    ...fresh,
-    groups: fresh.groups.map((g) => {
-      const old = earlier.get(g.name);
-      const moved = old ? Math.abs(g.responses - old.responses) : 0;
-      return old && moved > 0 && moved < ANONYMITY_FLOOR ? old : g;
-    }),
-  };
-}
+const figureCounts = (f: SharedFigures) => ({
+  total: f.responses,
+  groups: new Map(f.groups.map((g) => [g.name, g.responses])),
+});
 
 /** The figures to publish, built field by field from guarded results. */
 async function sharedFigures(

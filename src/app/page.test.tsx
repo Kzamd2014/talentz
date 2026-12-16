@@ -104,7 +104,8 @@ describe("Home page", () => {
   it("ships the video, poster and captions it points to", () => {
     const file = (path: string) => join(process.cwd(), "public", path);
     for (const path of Object.values(EXPLAINER_FILES)) expect(existsSync(file(path))).toBe(true);
-    const vtt = readFileSync(file(EXPLAINER_FILES.captions), "utf8");
+    // A Windows checkout may have CRLF line endings.
+    const vtt = readFileSync(file(EXPLAINER_FILES.captions), "utf8").replace(/\r\n/g, "\n");
     expect(vtt.startsWith("WEBVTT")).toBe(true);
     // The captions say exactly what the script says.
     const spoken = vtt

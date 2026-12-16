@@ -11,7 +11,9 @@
  *   and sorted by text so their order says nothing about who wrote them.
  * - Once an assessment stops taking answers (closed, or its close date has
  *   passed), its results are frozen: the first read stores a snapshot and
- *   every later read returns it, with `frozenAt`. Reopening clears it.
+ *   every later read returns it, with `frozenAt`. Reopening keeps the
+ *   snapshot: its figures stay until new answers can replace them without
+ *   singling anyone out (safeToUpdate).
  */
 import { and, asc, count, eq, isNull } from "drizzle-orm";
 import type { Db } from "@/db";
@@ -20,6 +22,7 @@ import {
   ANONYMITY_FLOOR,
   groupsToShow,
   isRating,
+  safeToUpdate,
   type Scores,
   type ScoringAnswer,
   type ScoringResponse,
@@ -90,13 +93,13 @@ export async function getResults(db: Db, orgId: string, assessmentId: string): P
 
   const now = new Date();
   const finished = owned.status === "closed" || (owned.status === "open" && owned.closeAt !== null && owned.closeAt <= now);
-  if (!finished) return computeResults(db, owned);
+  if (!finished) return currentResults(db, owned);
 
   // The name is the practitioner's label and may be changed; the figures may not.
   if (owned.frozen?.version === RESULTS_VERSION && owned.frozenAt) {
     return { ...(owned.frozen.results as Shown), name: owned.name, frozenAt: owned.frozenAt.toISOString() };
   }
-  let results = await computeResults(db, owned);
+  let results = await currentResults(db, owned);
   // Retention may have deleted the comments since an older snapshot was taken:
   // keep that snapshot's comments and themes rather than lose them.
   if (owned.frozen && owned.commentsDeletedAt && results.state === "ready") {
@@ -120,15 +123,32 @@ export async function getResults(db: Db, orgId: string, assessmentId: string): P
   return { ...results, frozenAt: frozenAt.toISOString() };
 }
 
+const figureCounts = (r: Extract<Shown, { state: "ready" }>) => ({
+  total: r.responses,
+  groups: new Map(r.groups.flatMap((g) => (g.shown ? [[g.name, g.scores.responses] as const] : []))),
+});
+
 /**
- * Clear a snapshot, for reopening. Callers have already checked the
- * organization. The team snapshot stays: managers may have seen it, and
+ * Results as they are now, unless this survey was closed before and too few
+ * answers have changed since: then the figures from that close stay.
+ */
+async function currentResults(db: Db, owned: Owned & { frozen: FrozenResults | null }): Promise<Shown> {
+  const results = await computeResults(db, owned);
+  const held = owned.frozen?.version === RESULTS_VERSION ? (owned.frozen.results as Shown) : null;
+  if (held?.state !== "ready" || results.state !== "ready") return results;
+  return safeToUpdate(figureCounts(held), figureCounts(results)) ? results : { ...held, name: owned.name };
+}
+
+/**
+ * Unfreeze, for reopening. Callers have already checked the
+ * organization. Both snapshots stay: people have seen these figures, and
+ * currentResults compares against them. The team snapshot stays too: managers may have seen it, and
  * teamSnapshot compares against it when the survey closes again.
  */
 export async function unfreezeResults(db: Db, assessmentId: string) {
   await db
     .update(assessment)
-    .set({ frozenResults: null, resultsFrozenAt: null })
+    .set({ resultsFrozenAt: null })
     .where(eq(assessment.id, assessmentId));
 }
 

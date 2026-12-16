@@ -52,16 +52,15 @@ test("invite people, send private links, remind and close", async ({ page }) => 
   await expect(page.getByText("Invite Co would like your views.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Send my answers" })).toBeVisible();
 
-  // Copy links: someone added later gets a link shown once.
+  // Someone added later is emailed too; links can't be copied outside the demo.
   await page.goto(`${base}/people`);
   await page.getByLabel("Paste email addresses").fill(person("dee"));
   await page.getByRole("button", { name: "Add people" }).click();
   await expect(page.getByTestId("add-summary")).toHaveText("Added 1 person.");
-  await page.getByRole("button", { name: "Get links to send yourself" }).click();
-  const copied = page.getByTestId("copied-links");
-  await expect(copied).toContainText(person("dee"));
-  const copiedLink = (await copied.textContent())!.match(SURVEY_LINK)![0];
-  await page.goto(copiedLink);
+  await expect(page.getByRole("button", { name: "Get links to send yourself" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Email links to 1 person" }).click();
+  await expect(page.getByTestId("send-summary")).toHaveText("Sent 1 invitation.");
+  await page.goto(await getLinkFromEmail(person("dee"), SURVEY_LINK));
   await expect(page.getByRole("button", { name: "Send my answers" })).toBeVisible();
 
   // Pretend ana has answered, then remind: only the other 3 get a reminder,

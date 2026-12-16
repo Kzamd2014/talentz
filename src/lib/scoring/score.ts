@@ -168,6 +168,29 @@ export function groupsToShow(groupSizes: Map<string | null, number>): Set<string
   return new Set(shown.map(([name]) => name));
 }
 
+/** How many responses a set of figures was built from: in total, and per group shown. */
+export type FigureCounts = { total: number; groups: Map<string, number> };
+
+/**
+ * Whether new figures may replace ones someone has already seen. The total,
+ * each group shown both times, and everyone outside those groups must each
+ * have moved by 0 or by at least ANONYMITY_FLOOR. Otherwise comparing the two,
+ * or subtracting one part from another, could single out a few people.
+ */
+export function safeToUpdate(before: FigureCounts, after: FigureCounts): boolean {
+  const safe = (moved: number) => moved === 0 || Math.abs(moved) >= ANONYMITY_FLOOR;
+  let restBefore = before.total;
+  let restAfter = after.total;
+  for (const [name, now] of after.groups) {
+    const then = before.groups.get(name);
+    if (then === undefined) continue;
+    if (!safe(now - then)) return false;
+    restBefore -= then;
+    restAfter -= now;
+  }
+  return safe(after.total - before.total) && safe(restAfter - restBefore);
+}
+
 /**
  * Which statements to leave out of each shown group's figures. Groups that
  * pass the floor overall can still have few ratings on one statement (others

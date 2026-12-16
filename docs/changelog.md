@@ -4,6 +4,10 @@ All notable changes to Talentz. Updated on every merge.
 
 ## Unreleased
 
+- Anonymity fixes. Survey links can be copied only in the demo; elsewhere they are only emailed.
+- Each submit now rewrites the survey's invites, responses and answers together, so database transaction tags and row order don't match an answer to a person.
+- Share links keep their last figures until the total, each group shown and everyone else have moved by 0 or 5 or more.
+- Reopening a closed survey no longer shows new figures until they can change by 5 or more.
 - The home page tour card no longer has a "Play the tour · 90 seconds" label, and the tour button now says "Take the tour". Either one opens the video in the center of the screen.
 - The separate "Take the tour" section on the home page is gone. The tour opens only from "Play the tour" and "Watch the tour" in the opening, and its transcript now sits under the video in the pop-up. Without JavaScript, those links open the video file.
 - "Play the tour" and "Watch the tour" on the home page now open the tour in a centered pop-up that grows out of the card and starts playing (captions on). When the video ends, or you close it with the X, Escape or a click outside, it shrinks back into the card and focus returns there. Reduced motion skips the animation. Without JavaScript the links still go to the tour section.

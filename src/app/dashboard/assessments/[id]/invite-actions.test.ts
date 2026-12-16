@@ -143,10 +143,20 @@ describe("invite and status actions", () => {
     expect(m.sendEmail).not.toHaveBeenCalled();
   });
 
+  it("never hand a practitioner people's links outside the demo", async () => {
+    m.issueFirstLinks.mockResolvedValue(issued);
+    const result = await copyLinksAction(ID);
+    expect(result.links).toBeUndefined();
+    expect(result.error).toMatch(/only be emailed/);
+    expect(m.issueFirstLinks).not.toHaveBeenCalled();
+  });
+
   it("explain why links can't be issued", async () => {
+    m.isDemo.mockReturnValue(true);
     m.issueFirstLinks.mockResolvedValue({ ok: false, reason: "not-open" });
     expect((await copyLinksAction(ID)).error).toMatch(/Open the assessment first/);
     m.issueFirstLinks.mockResolvedValue({ ok: false, reason: "not-found" });
+    m.isDemo.mockReturnValue(false);
     expect((await sendInvitationsAction(ID, "UTC")).error).toBe("This assessment no longer exists.");
   });
 

@@ -165,7 +165,7 @@ describe.skipIf(!hasDb)("results and the anonymity floor (database)", () => {
     expect(await getResults(db, orgB, id)).toEqual({ state: "not-found" });
     expect((await getResults(db, orgA, id)).state).toBe("ready");
   });
-  it("freezes results when an assessment closes, until it is reopened", async () => {
+  it("freezes results when an assessment closes, and keeps them through a reopen until they can safely change", async () => {
     const { id, items } = await newAssessment();
     expect(await changeAssessmentStatus(db, orgA, id, "open")).toBe("ok");
     for (let n = 0; n < 5; n++) await addResponse(id, items, 4, null);
@@ -189,15 +189,17 @@ describe.skipIf(!hasDb)("results and the anonymity floor (database)", () => {
     // Another organization still sees nothing.
     expect(await getResults(db, orgB, id)).toEqual({ state: "not-found" });
 
-    // Reopening is the only way to change them.
+    // Reopening unfreezes, but one extra answer isn't enough to show new figures.
     expect(await changeAssessmentStatus(db, orgA, id, "reopen")).toBe("ok");
     const reopened = await getResults(db, orgA, id);
     if (reopened.state !== "ready") throw new Error("expected ready");
     expect(reopened.frozenAt).toBeUndefined();
-    expect(reopened.responses).toBe(6);
+    expect(reopened.responses).toBe(5);
     const [row] = await db.select().from(assessment).where(eq(assessment.id, id));
-    expect(row.frozenResults).toBeNull();
+    expect(row.frozenResults).not.toBeNull();
     expect(row.resultsFrozenAt).toBeNull();
+    for (let n = 0; n < 4; n++) await addResponse(id, items, 1, null);
+    expect(await getResults(db, orgA, id)).toMatchObject({ responses: 10 });
   });
 
   it("freezes when the close date passes, from that date, and a new close date unfreezes", async () => {
@@ -249,5 +251,22 @@ describe.skipIf(!hasDb)("results and the anonymity floor (database)", () => {
     expect(again.themes).toEqual(themes);
     expect(again.comments).toEqual([]);
     expect(again.scores).toEqual(first.scores);
+  });
+
+  it("keeps the closed figures after reopening until 5 or more new answers are in", async () => {
+    const { id, items } = await newAssessment();
+    await db.update(assessment).set({ status: "open" }).where(eq(assessment.id, id));
+    for (let n = 0; n < 5; n++) await addResponse(id, items, 4, "Ops");
+    await changeAssessmentStatus(db, orgA, id, "close");
+    await changeAssessmentStatus(db, orgA, id, "reopen");
+    await addResponse(id, items, 1, "Ops");
+
+    for (const change of [null, "close"] as const) {
+      if (change) await changeAssessmentStatus(db, orgA, id, change);
+      expect(await getResults(db, orgA, id)).toMatchObject({ responses: 5, scores: { overall: { mean: 4 } } });
+    }
+    await changeAssessmentStatus(db, orgA, id, "reopen");
+    for (let n = 0; n < 4; n++) await addResponse(id, items, 1, "Ops");
+    expect(await getResults(db, orgA, id)).toMatchObject({ responses: 10 });
   });
 });

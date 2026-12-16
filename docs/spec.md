@@ -38,7 +38,7 @@ A practitioner can set up an assessment, collect responses from a team and get a
 ### 3. Send to a team
 - Add respondents by pasting emails (or upload CSV).
 - Optionally tag respondents with a group (e.g. team, department) for breakdowns.
-- Talentz emails each respondent a unique private link over SMTP; the practitioner can also copy links to send themselves.
+- Talentz emails each respondent a unique private link over SMTP; links can be copied only in the demo, so a practitioner never holds a respondent's link.
 - Set an optional close date. Send reminders to people who haven't responded.
 - The dashboard shows response count, never who has or hasn't answered alongside their answers.
 
