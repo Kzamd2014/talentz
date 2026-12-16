@@ -13,6 +13,7 @@ Talentz helps talent practitioners diagnose their teams and show the impact of t
 The last 10 pull requests merged into `main`, added automatically when each one merges. The full list is in [docs/changelog.md](docs/changelog.md).
 
 <!-- recent-changes:start -->
+- 2026-12-16: Weekly dependency updates (Dec 14) ([#137](https://github.com/Kzamd2014/talentz/pull/137))
 - 2026-12-16: Tighten survey anonymity ([#147](https://github.com/Kzamd2014/talentz/pull/147))
 - 2026-12-15: Tour card without label; button says Take the tour ([#146](https://github.com/Kzamd2014/talentz/pull/146))
 - 2026-12-15: Remove the separate tour section; transcript in the pop-up ([#145](https://github.com/Kzamd2014/talentz/pull/145))
@@ -22,7 +23,6 @@ The last 10 pull requests merged into `main`, added automatically when each one 
 - 2026-12-14: Rename V1, V2, V3 to Release 1, 2, 3 in docs ([#121](https://github.com/Kzamd2014/talentz/pull/121))
 - 2026-12-14: Release 3.1.0: tour video in the home page opening ([#119](https://github.com/Kzamd2014/talentz/pull/119))
 - 2026-12-14: Move the tour video up the home page ([#118](https://github.com/Kzamd2014/talentz/pull/118))
-- 2026-12-14: Add a home page tour video with voice and captions ([#117](https://github.com/Kzamd2014/talentz/pull/117))
 <!-- recent-changes:end -->
 
 ## What it does
