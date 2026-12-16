@@ -145,7 +145,7 @@ describe.skipIf(!hasDb)("report share links (database)", () => {
     expect((await getSharedReport(db, first.token)) as object).toMatchObject({ responses: 15 });
   });
 
-  it("keeps a group's earlier figures when the total moves by 5 but that group moved by only 1 to 4", async () => {
+  it("keeps all the earlier figures when the total moves by 5 but one group moved by only 1 to 4", async () => {
     const a = await openAssessment();
     const link = await createShare(db, orgA, null, a.id, { label: "Board", days: 7 });
     if (!link.ok) throw new Error("expected a link");
@@ -158,9 +158,13 @@ describe.skipIf(!hasDb)("report share links (database)", () => {
     await addResponses(a, 4, "Sales", 1);
     const after = await getSharedReport(db, link.token);
     if (after.state !== "ready") throw new Error("expected ready");
-    expect(after.responses).toBe(15);
-    expect(after.groups.find((g) => g.name === "Ops")).toEqual(before.groups.find((g) => g.name === "Ops"));
-    expect(after.groups.find((g) => g.name === "Sales")).toEqual(before.groups.find((g) => g.name === "Sales"));
+    // A fresh total beside an old group would give away the new answers by subtraction.
+    expect(after).toMatchObject({ responses: 10, overall: before.overall, behind: true });
+    expect(after.groups).toEqual(before.groups);
+    // Once every group has moved by 0 or 5 or more, everything moves on together.
+    await addResponses(a, 4, "Ops", 5);
+    await addResponses(a, 1, "Sales", 1);
+    expect((await getSharedReport(db, link.token)) as object).toMatchObject({ responses: 20, behind: false });
   });
 
   it("is unavailable when unknown, expired, turned off or malformed", async () => {

@@ -78,7 +78,7 @@ export type SendState = {
   error?: string;
   sent?: number;
   failed?: number;
-  /** Only for "copy links": the links, shown once. */
+  /** Only for "copy links" in the demo: the links, shown once. */
   links?: { email: string; url: string }[];
   reminder?: boolean;
 };
@@ -139,10 +139,15 @@ export async function sendInvitationsAction(assessmentId: string, timeZone: stri
   return outcome;
 }
 
-/** Make private links for everyone who hasn't had one yet, to send yourself. Shown once. */
+/**
+ * Make private links to copy, for trying the survey in the demo. Outside the
+ * demo links are only emailed: whoever holds someone's link can see whether
+ * they answered and their unsent answers, and can answer as them.
+ */
 export async function copyLinksAction(assessmentId: string): Promise<SendState> {
   const practitioner = await requirePractitioner();
   if (!isUuid(String(assessmentId))) return { error: "This assessment no longer exists." };
+  if (!isDemo()) return { error: "To keep answers private, links can only be emailed to each person." };
   const result = await issueFirstLinks(getDb(), practitioner.orgId, assessmentId);
   if (!result.ok) return issueError(result);
   if (result.links.length > 0) await recordActivity(getDb(), practitioner, "invitations_sent", { assessmentId });

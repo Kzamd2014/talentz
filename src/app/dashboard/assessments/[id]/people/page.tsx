@@ -5,6 +5,7 @@ import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
 import { getAssessment, isAcceptingAnswers } from "@/lib/data/assessments";
 import { getInviteCounts, listInvites } from "@/lib/data/invites";
+import { isDemo } from "@/lib/demo";
 import { isUuid } from "@/lib/ids";
 import { AddPeopleForm } from "./add-people-form";
 import { RemoveButton } from "./remove-button";
@@ -46,6 +47,7 @@ async function People({ params }: { params: Promise<{ id: string }> }) {
           unsent={unsent}
           sent={counts.sent}
           responses={counts.responses}
+          demo={isDemo()}
         />
       </section>
 

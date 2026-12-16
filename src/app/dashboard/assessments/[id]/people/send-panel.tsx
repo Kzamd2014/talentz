@@ -22,6 +22,7 @@ export function SendPanel({
   unsent,
   sent,
   responses,
+  demo,
 }: {
   assessmentId: string;
   accepting: boolean;
@@ -30,6 +31,7 @@ export function SendPanel({
   unsent: number;
   sent: number;
   responses: number;
+  demo: boolean;
 }) {
   const [pending, start] = useTransition();
   const [result, setResult] = useState<SendState>({});
@@ -93,9 +95,11 @@ export function SendPanel({
         <Button disabled={pending || unsent === 0} onClick={() => run(() => sendInvitationsAction(assessmentId, timeZone()))}>
           Email links to {unsent === 1 ? "1 person" : `${unsent} people`}
         </Button>
-        <Button variant="outline" disabled={pending || unsent === 0} onClick={() => run(() => copyLinksAction(assessmentId))}>
-          Get links to send yourself
-        </Button>
+        {demo ? (
+          <Button variant="outline" disabled={pending || unsent === 0} onClick={() => run(() => copyLinksAction(assessmentId))}>
+            Get links to send yourself
+          </Button>
+        ) : null}
         <Button
           variant="outline"
           disabled={pending || sent === 0 || sent <= responses}

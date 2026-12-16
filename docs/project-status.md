@@ -6,6 +6,7 @@ Updated at the end of every session.
 Release 3 complete as 3.0.0 (development plans, manager view, privacy groundwork; docs/v3-plan.md, issues #69-#81), pending the GitHub release. Release 2 (2.0.0) released on GitHub (Dec 13, 2026).
 
 ## Done
+- Anonymity and Windows test fixes on `fix/anonymity-critical-high`, in a pull request (Dec 15, 2026). Still open: live results while a survey is open can reveal the latest answer; surveys with no new submission keep the old database link; no shared team link yet for people without email.
 - Tour video re-recorded in the new colors and opened from a centered pop-up that expands from the "Play the tour" card and shrinks back when done (Dec 15, 2026).
 - New peach, purple and orange look for the whole app and a refreshed home page opening, chosen by Kelly from mockups (Dec 15, 2026). The tour video itself still shows the old green colors until it is re-recorded with `npm run video`.
 - Milestones renamed from V1, V2, V3 to Release 1, 2, 3 in the docs and GitHub labels (Dec 14, 2026). Old GitHub release titles keep their names until edited on GitHub.

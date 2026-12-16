@@ -123,7 +123,7 @@ function Ready({ report: r }: { report: Extract<SharedReport, { state: "ready" }
         Scores are averages on a 1 to 5 scale, where 5 is &ldquo;Strongly agree&rdquo;. A gap shown with a minus sign
         means the score is below its target; a plus means above it.{" "}
         {r.behind
-          ? `These figures are from the first ${r.responses} responses. They change only after every 5 more, so that no one's answers can be worked out by comparing them.`
+          ? `These figures are from the first ${r.responses} responses. They change only once 5 or more new answers are in, overall and in each group shown, so that no one's answers can be worked out by comparing them.`
           : r.closed
             ? "The survey has closed, so these figures are final."
             : "The survey is still open. These figures change only after every 5 more responses, so that no one's answers can be worked out by comparing them."}

@@ -10,17 +10,19 @@
  * page or route that forgets the check can't land.
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { posix } from "node:path";
 import { describe, expect, it } from "vitest";
 
 function filesUnder(dir: string): string[] {
   if (!existsSync(dir)) return [];
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
-    entry.isDirectory() ? filesUnder(join(dir, entry.name)) : [join(dir, entry.name)],
+    // Forward slashes on every system, so the path patterns below match on Windows too.
+    entry.isDirectory() ? filesUnder(posix.join(dir, entry.name)) : [posix.join(dir, entry.name)],
   );
 }
 
-const source = (f: string) => readFileSync(f, "utf8");
+// A Windows checkout may have CRLF line endings.
+const source = (f: string) => readFileSync(f, "utf8").replace(/\r\n/g, "\n");
 const code = (f: string) => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f);
 
 /** The body of `[export] async function name(...) {...}`, up to the closing brace at the start of a line. */
@@ -85,6 +87,6 @@ describe.each(ROUTES)("$dir", ({ dir, check }) => {
 
 describe("the dashboard and manager layouts check the role too (as a first line, not the only one)", () => {
   it.each(ROUTES)("$dir/layout.tsx", ({ dir, check }) => {
-    expect(source(join(dir, "layout.tsx"))).toContain(`await ${check}()`);
+    expect(source(posix.join(dir, "layout.tsx"))).toContain(`await ${check}()`);
   });
 });

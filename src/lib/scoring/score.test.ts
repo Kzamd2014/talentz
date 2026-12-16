@@ -6,6 +6,7 @@ import {
   gap,
   groupsToShow,
   mean,
+  safeToUpdate,
   type ScoringAnswer,
   type ScoringResponse,
   score,
@@ -231,5 +232,25 @@ describe("statementsToWithhold", () => {
     const some = statementsToWithhold(["S"], new Map([["S", 16]]), groups([["Ops", [["S", 9]]], ["Sales", [["S", 5]]]]));
     expect([...some.get("Ops")!]).toEqual([]);
     expect([...some.get("Sales")!]).toEqual(["S"]);
+  });
+});
+
+describe("safeToUpdate", () => {
+  const counts = (total: number, groups: Record<string, number> = {}) => ({ total, groups: new Map(Object.entries(groups)) });
+
+  it("allows no change, or a change of 5 or more, everywhere", () => {
+    expect(safeToUpdate(counts(10, { A: 5, B: 5 }), counts(10, { A: 5, B: 5 }))).toBe(true);
+    expect(safeToUpdate(counts(10, { A: 5, B: 5 }), counts(15, { A: 10, B: 5 }))).toBe(true);
+  });
+  it("refuses a total that moved by 1 to 4", () => {
+    for (const total of [11, 14]) expect(safeToUpdate(counts(10), counts(total))).toBe(false);
+  });
+  it("refuses when one group moved by 1 to 4, even if the total moved by 5 or more", () => {
+    expect(safeToUpdate(counts(11, { A: 6, B: 5 }), counts(18, { A: 8, B: 10 }))).toBe(false);
+  });
+  it("refuses when everyone outside the groups shown both times moved by 1 to 4", () => {
+    expect(safeToUpdate(counts(10, { A: 5 }), counts(17, { A: 10 }))).toBe(false);
+    // A newly shown group doesn't hide how few came from outside the others.
+    expect(safeToUpdate(counts(10, { A: 10 }), counts(17, { A: 15, B: 5 }))).toBe(false);
   });
 });

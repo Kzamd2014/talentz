@@ -217,7 +217,7 @@ test("run again as a new round and see the change", async ({ page }) => {
   await expect(page.getByText("Round 2")).toBeVisible();
 });
 
-test("closing freezes the report until it is reopened", async ({ page }) => {
+test("closing freezes the report, and a reopen moves it on only after 5 more answers", async ({ page }) => {
   const id = await newPulse(page);
   await page.goto(`/dashboard/assessments/${id}`);
   await page.getByRole("button", { name: "Open for answers" }).click();
@@ -237,6 +237,9 @@ test("closing freezes the report until it is reopened", async ({ page }) => {
   await page.getByRole("button", { name: "Reopen" }).click();
   await expect(page.getByTestId("status-text")).toHaveText("Open. People with a link can answer.");
   await page.goto(`/dashboard/assessments/${id}/results`);
-  await expect(page.getByTestId("report-summary")).toContainText("6 people");
+  await expect(page.getByTestId("report-summary")).toContainText("5 people");
   await expect(page.getByTestId("results-frozen")).toHaveCount(0);
+  await addResponses(id, Array.from({ length: 4 }, () => ({ rating: 1, group: null })));
+  await page.reload();
+  await expect(page.getByTestId("report-summary")).toContainText("10 people");
 });

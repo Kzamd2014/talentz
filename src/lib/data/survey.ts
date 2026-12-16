@@ -3,7 +3,8 @@
  * or checks a practitioner session: the token itself is the permission.
  */
 import type { PrivacySettings } from "@/lib/privacy/notice";
-import { asc, eq } from "drizzle-orm";
+import { randomInt } from "node:crypto";
+import { asc, eq, inArray, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import { answer, assessment, competency, draftAnswer, invite, item, organization, response } from "@/db/schema";
 import { type Answers, cleanAnswers, missingRatings, type SurveyItem } from "@/lib/survey/answers";
@@ -110,6 +111,35 @@ export async function saveProgress(db: Db, token: string, input: unknown): Promi
   return "saved";
 }
 
+/** Rows per insert, to stay under Postgres's limit on query parameters. */
+const BATCH = 1000;
+
+function shuffled<T>(rows: T[]): T[] {
+  for (let i = rows.length - 1; i > 0; i--) {
+    const j = randomInt(i + 1);
+    [rows[i], rows[j]] = [rows[j], rows[i]];
+  }
+  return rows;
+}
+
+/**
+ * Postgres tags each row with the transaction that wrote it (xmin) and keeps
+ * rows roughly in the order written, so a new response could be matched to the
+ * invite marked used with it. Rewrite every invite, response and answer of the
+ * assessment in this same transaction, responses and answers in random order,
+ * so they all carry the same tag and no order. Database history and backups
+ * are not covered (docs/architecture.md). The caller holds the assessment
+ * lock, so two submissions can't rewrite at once.
+ */
+async function hideSubmissionOrder(tx: Db, assessmentId: string) {
+  await tx.update(invite).set({ used: sql`${invite.used}` }).where(eq(invite.assessmentId, assessmentId));
+  const ofAssessment = tx.select({ id: response.id }).from(response).where(eq(response.assessmentId, assessmentId));
+  const answers = shuffled(await tx.delete(answer).where(inArray(answer.responseId, ofAssessment)).returning());
+  const responses = shuffled(await tx.delete(response).where(eq(response.assessmentId, assessmentId)).returning());
+  for (let i = 0; i < responses.length; i += BATCH) await tx.insert(response).values(responses.slice(i, i + BATCH));
+  for (let i = 0; i < answers.length; i += BATCH) await tx.insert(answer).values(answers.slice(i, i + BATCH));
+}
+
 export type SubmitResult =
   | { ok: true }
   | { ok: false; reason: "invalid" | "closed" | "used" }
@@ -119,11 +149,19 @@ export type SubmitResult =
  * Submit a response. In one transaction: check the link can still be used,
  * copy the answers into a new response that has no link to the invite or
  * email (only the group, and the date without a time), delete the saved
- * progress, and mark the invite used. A link can submit only once.
+ * progress, mark the invite used, and hide which response was the new one
+ * (hideSubmissionOrder). A link can submit only once.
  */
 export async function submitResponse(db: Db, token: string, input: unknown, now = new Date()): Promise<SubmitResult> {
   if (!looksLikeToken(token)) return { ok: false, reason: "invalid" };
   return db.transaction(async (tx) => {
+    // One submission per assessment at a time. Same lock order as issuing links.
+    await tx
+      .select({ id: assessment.id })
+      .from(assessment)
+      .innerJoin(invite, eq(invite.assessmentId, assessment.id))
+      .where(eq(invite.tokenHash, hashToken(token)))
+      .for("no key update", { of: assessment });
     const [row] = await tx
       .select({
         inviteId: invite.id,
@@ -156,6 +194,7 @@ export async function submitResponse(db: Db, token: string, input: unknown, now 
     }
     await tx.delete(draftAnswer).where(eq(draftAnswer.inviteId, row.inviteId));
     await tx.update(invite).set({ used: true }).where(eq(invite.id, row.inviteId));
+    await hideSubmissionOrder(tx as unknown as Db, row.assessmentId);
     return { ok: true } as const;
   });
 }
