@@ -58,11 +58,15 @@ test("a practitioner starts a 360, adds raters, and the person suggests one who 
   await person.getByLabel("How they work with you").selectOption({ label: "Reports to me" });
   await person.getByRole("button", { name: "Suggest" }).click();
   await expect(person.getByTestId("suggest-status")).toContainText("sent to your people team");
+  // The form is cleared for the next one, with focus back in the email field.
+  await expect(person.getByLabel("Their work email")).toBeFocused();
   await expect(person.getByTestId("my-suggestions")).toContainText(`lee-${tag}@f360.test`);
   await personContext.close();
 
   await page.reload();
   await expect(page.getByTestId("rater-suggestions")).toContainText(`lee-${tag}@f360.test`);
+  await expect(page.getByTestId("rater-suggestions")).toContainText("Not on your people list");
+  await expectAccessible(page);
   await page.getByRole("button", { name: `Approve lee-${tag}@f360.test` }).click();
   await expect(page.getByTestId("suggestion-status")).toContainText("Added to the raters.");
   await expect(page.getByTestId("suggestion-status")).toBeFocused();

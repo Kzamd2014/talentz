@@ -56,12 +56,20 @@ test("a practitioner opens a talent review, a manager proposes for their own peo
   await page.getByRole("button", { name: "Save for Cy Park" }).click();
   await expect(page.getByRole("form", { name: "Placement for Cy Park" }).getByRole("status")).toHaveText("Saved.");
 
+  // The reviews list with a review on it.
+  await page.goto("/dashboard/reviews");
+  await expect(page.getByRole("link", { name: "Mid-year review" })).toBeVisible();
+  await expectAccessible(page);
+  await page.goBack();
+
   // The Sales manager sees only Ana and Ben, and proposes for Ana.
   const theirs = await browser.newContext();
   const them = await theirs.newPage();
   await requestLink(them, manager);
   await them.goto(await getSignInLink(manager));
   await expect(them).toHaveURL(/\/manager$/);
+  await expect(them.getByTestId("manager-reviews")).toBeVisible();
+  await expectAccessible(them);
   await them.getByTestId("manager-reviews").getByRole("link", { name: "Mid-year review" }).click();
   await expect(them.getByRole("heading", { name: "Mid-year review", level: 1 })).toBeVisible();
   const list = them.getByTestId("manager-placements");

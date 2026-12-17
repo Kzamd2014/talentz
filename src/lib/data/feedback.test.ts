@@ -175,6 +175,8 @@ describe.skipIf(!hasDb)("360 setup (database)", () => {
 
     const pending = await listPendingSuggestions(db, orgId, id);
     expect(pending.map((p) => p.email)).toEqual([mail("sam"), mail("pat")]);
+    // Neither is on the people list, so both are flagged for a closer look.
+    expect(pending.map((p) => p.known)).toEqual([false, false]);
     const other = await setUp("p-other");
     expect(await decideSuggestion(db, other.orgId, id, pending[1].id, true)).toEqual({ ok: false, reason: "not-found" });
     expect(await decideSuggestion(db, orgId, id, pending[1].id, true)).toEqual({ ok: true, added: true });

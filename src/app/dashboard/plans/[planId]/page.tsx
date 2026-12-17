@@ -1,3 +1,4 @@
+import { FocusOnMount } from "@/components/focus-on-mount";
 import type { Metadata } from "next";
 import { RevealName } from "@/components/reveal-name";
 import { revealNameAction } from "../../reveal-actions";
@@ -342,13 +343,14 @@ async function Plan({
 
       {open ? (
         <section aria-labelledby="add-goal-heading" className="space-y-4 print:hidden">
-          <h2 id="add-goal-heading" className="text-2xl font-semibold">
+          <h2 id="add-goal-heading" tabIndex={-1} className="text-2xl font-semibold outline-none focus-visible:outline-2 focus-visible:outline-ring">
             Add a goal
           </h2>
           <p className="max-w-2xl text-sm text-muted-foreground">
             Pick a competency from a set, or type your own. Levels use the same 1 to 5 scale as surveys; set them with
             the person, not from survey results.
           </p>
+          {hint ? <FocusOnMount id="add-goal-heading" /> : null}
           {hint ? (
             <div className="max-w-2xl space-y-1 rounded-lg bg-secondary/60 px-4 py-3 text-sm" data-testid="next-step-hint">
               <p className="font-medium">Suggested starting point from {hint.review}</p>

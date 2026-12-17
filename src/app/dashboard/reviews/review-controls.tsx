@@ -8,6 +8,7 @@ import { acceptProposalAction, addJoinersAction, closeReviewAction } from "./act
 export function AcceptProposal({ reviewId, personId, person }: { reviewId: string; personId: string; person: string }) {
   const [pending, start] = useTransition();
   const [error, setError] = useState("");
+  const [done, setDone] = useState("");
   return (
     <div className="space-y-1">
       <Button
@@ -19,6 +20,7 @@ export function AcceptProposal({ reviewId, personId, person }: { reviewId: strin
           start(async () => {
             const result = await acceptProposalAction(reviewId, personId);
             setError(result?.error ?? "");
+            setDone(result?.error ? "" : `Placement for ${person} set from the proposal.`);
           })
         }
       >
@@ -30,6 +32,9 @@ export function AcceptProposal({ reviewId, personId, person }: { reviewId: strin
           {error}
         </p>
       ) : null}
+      <p role="status" className="sr-only">
+        {done}
+      </p>
     </div>
   );
 }
@@ -60,6 +65,7 @@ export function CloseReview({ reviewId }: { reviewId: string }) {
       question="Close this review? Placements are locked as a record, and the next review can start from them."
       label="Close the review"
       confirmLabel="Close it"
+      pendingLabel="Closing…"
       run={() => closeReviewAction(reviewId)}
       doneFocusId="review-status"
     />

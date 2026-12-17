@@ -129,14 +129,15 @@ export async function getSharedReport(db: Db, orgId: string, userId: string, ass
  * The manager may have been one of the raters, so they could take their own
  * answers out of a figure. They see All raters only (no group columns), and a
  * competency only where every statement had 6 or more ratings, so what is
- * left after their own is still 5 or more.
+ * left after their own is still 5 or more. No comment themes.
  */
 export function forManager(results: Exclude<FeedbackResults, { state: "not-found" }>): Exclude<FeedbackResults, { state: "not-found" }> {
   if (results.state !== "ready") return results;
   const competencies = results.all.competencies.map((c) =>
     c.items.some((i) => !i.suppressed && i.rated < ANONYMITY_FLOOR + 1) ? { ...c, mean: null, gap: null } : c,
   );
-  return { ...results, groups: [], all: { ...results.all, competencies } };
+  // No comment themes either: a manager who commented knows whether their own comment is in a theme, so a count tells them about the other few.
+  return { ...results, groups: [], themes: [], all: { ...results.all, competencies } };
 }
 
 async function openPlanOf(db: Db, orgId: string, personId: string) {

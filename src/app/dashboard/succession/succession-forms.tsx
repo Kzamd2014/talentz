@@ -96,6 +96,7 @@ export function DeleteRole({ roleId, title }: { roleId: string; title: string })
       question={`Delete ${title} and its successors? This can't be undone.`}
       label="Delete this role"
       confirmLabel="Delete it"
+      pendingLabel="Deleting…"
       run={() => deleteRoleAction(roleId)}
     />
   );

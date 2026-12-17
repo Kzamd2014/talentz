@@ -68,6 +68,7 @@ export function DeleteCohort({ cohortId, name }: { cohortId: string; name: strin
       question={`Delete ${name}? The people and their 360s stay; only the cohort goes.`}
       label="Delete the cohort"
       confirmLabel="Delete"
+      pendingLabel="Deleting…"
       run={() => deleteCohortAction(cohortId)}
     />
   );

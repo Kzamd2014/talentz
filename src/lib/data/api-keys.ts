@@ -11,7 +11,8 @@ import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import { activity, apiKey, organization, user } from "@/db/schema";
 import { isDemo } from "@/lib/demo";
-import { scryptSync } from "node:crypto";
+import { scrypt } from "node:crypto";
+import { promisify } from "node:util";
 import { newToken } from "@/lib/invites/token";
 import { type Actor, recordActivity } from "./activity";
 
@@ -23,12 +24,16 @@ export const MAX_KEY_NAME = 60;
 export type ApiScope = "read" | "read_write";
 export type ApiKeySummary = { id: string; name: string; prefix: string; scope: ApiScope; createdAt: Date; lastUsedAt: Date | null; revokedAt: Date | null };
 
+const scryptAsync = promisify(scrypt) as (password: string, salt: string, keylen: number, options: { N: number }) => Promise<Buffer>;
+
 /**
  * What the database keeps instead of a key. Keys are 256 random bits, so a
  * fixed salt is safe and lets a key be looked up by its hash; scrypt makes
- * guessing from a leaked hash slow all the same.
+ * guessing from a leaked hash slow all the same. It runs off the main thread
+ * (async), so calls with made-up keys can't stall the server for everyone
+ * before any rate limit applies (security review, Release 4).
  */
-export const hashApiKey = (key: string) => scryptSync(key, "talentz-api-key-v1", 32, { N: 4096 }).toString("hex");
+export const hashApiKey = async (key: string) => (await scryptAsync(key, "talentz-api-key-v1", 32, { N: 4096 })).toString("hex");
 
 export const looksLikeApiKey = (value: string) => /^tz_[A-Za-z0-9_-]{43}$/.test(value);
 
@@ -53,7 +58,7 @@ export async function createApiKey(db: Db, actor: Actor, input: { name: string; 
   const key = API_KEY_PREFIX + newToken();
   const [row] = await db
     .insert(apiKey)
-    .values({ orgId: actor.orgId, name: input.name, scope: input.scope, keyHash: hashApiKey(key), prefix: key.slice(0, 10), createdBy: actor.userId })
+    .values({ orgId: actor.orgId, name: input.name, scope: input.scope, keyHash: await hashApiKey(key), prefix: key.slice(0, 10), createdBy: actor.userId })
     .returning({ id: apiKey.id });
   await recordActivity(db, actor, "api_key_created", { text: input.name });
   return { ok: true, key, id: row.id };
@@ -107,7 +112,7 @@ export async function authenticateApiKey(db: Db, header: string | null, now = ne
       windowStartedAt: sql`case when ${fresh} then ${now.toISOString()}::timestamptz else ${apiKey.windowStartedAt} end`,
       windowCount: sql`case when ${fresh} then 1 else ${apiKey.windowCount} + 1 end`,
     })
-    .where(and(eq(apiKey.keyHash, hashApiKey(key)), isNull(apiKey.revokedAt)))
+    .where(and(eq(apiKey.keyHash, await hashApiKey(key)), isNull(apiKey.revokedAt)))
     .returning({ id: apiKey.id, orgId: apiKey.orgId, name: apiKey.name, scope: apiKey.scope, count: apiKey.windowCount });
   if (!row) return { ok: false, status: 401, error: "This API key is not valid or was revoked." };
   if (row.count > API_RATE_LIMIT) return { ok: false, status: 429, error: `Too many calls. Each key may make ${API_RATE_LIMIT} calls a minute.` };

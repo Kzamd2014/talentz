@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState, useTransition } from "react";
+import { useActionState, useEffect, useRef } from "react";
+import { ConfirmButton } from "@/app/dashboard/plans/plan-forms";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -62,43 +63,19 @@ export function CreateApiKeyForm() {
   );
 }
 
+/** Revoke a key after a second press; focus and an announcement follow, as for other removals. */
 export function RevokeApiKeyButton({ id, name }: { id: string; name: string }) {
-  const [pending, start] = useTransition();
-  const [error, setError] = useState("");
-  const [confirming, setConfirming] = useState(false);
-  if (!confirming) {
-    return (
-      <Button type="button" variant="ghost" size="sm" onClick={() => setConfirming(true)}>
-        Revoke<span className="sr-only"> {name}</span>
-      </Button>
-    );
-  }
   return (
-    <span className="flex flex-wrap items-center gap-2">
-      <span className="text-sm">Revoke {name}? Systems using it stop working.</span>
-      <Button
-        type="button"
-        size="sm"
-        variant="destructive"
-        aria-disabled={pending || undefined}
-        onClick={() =>
-          !pending &&
-          start(async () => {
-            const result = await revokeApiKeyAction(id);
-            if (result.error) setError(result.error);
-          })
-        }
-      >
-        Yes, revoke
-      </Button>
-      <Button type="button" size="sm" variant="ghost" onClick={() => setConfirming(false)}>
-        Keep it
-      </Button>
-      {error ? (
-        <span role="status" className="text-sm text-destructive">
-          {error}
-        </span>
-      ) : null}
-    </span>
+    <ConfirmButton
+      id={`revoke-${id}`}
+      question={`Revoke ${name}? Systems using it stop working.`}
+      label="Revoke"
+      labelContext={name}
+      confirmLabel="Yes, revoke"
+      pendingLabel="Revoking…"
+      run={() => revokeApiKeyAction(id)}
+      doneFocusId="api-heading"
+      doneMessage={`${name} revoked.`}
+    />
   );
 }

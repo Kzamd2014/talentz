@@ -231,19 +231,30 @@ export async function suggestRater(db: Db, token: string, input: { email: string
   return "ok";
 }
 
-export type PendingSuggestion = { id: string; email: string; group: RaterGroup };
+/** `known` is true when the address belongs to someone on the organization's people list. */
+export type PendingSuggestion = { id: string; email: string; group: RaterGroup; known: boolean };
 
-/** Suggestions waiting for a practitioner's decision. */
+/**
+ * Suggestions waiting for a practitioner's decision, each marked by whether
+ * the address is on the people list: the person could suggest addresses they
+ * control, answer as those raters and subtract their own answers from a
+ * group's figures, so unknown addresses need a closer look before approval.
+ */
 export async function listPendingSuggestions(db: Db, orgId: string, assessmentId: string): Promise<PendingSuggestion[]> {
   const rows = await db
-    .select({ id: raterSuggestion.id, email: raterSuggestion.email, group: raterSuggestion.groupTag })
+    .select({
+      id: raterSuggestion.id,
+      email: raterSuggestion.email,
+      group: raterSuggestion.groupTag,
+      known: sql<boolean>`exists (select 1 from "person" p where p."org_id" = ${orgId} and lower(p."email") = lower(${raterSuggestion.email}))`,
+    })
     .from(raterSuggestion)
     .innerJoin(assessment, eq(assessment.id, raterSuggestion.assessmentId))
     .where(and(eq(assessment.orgId, orgId), eq(raterSuggestion.assessmentId, assessmentId), eq(raterSuggestion.status, "pending")))
     .orderBy(asc(raterSuggestion.createdAt), asc(raterSuggestion.email));
   return rows.flatMap((r) => {
     const group = readRaterGroup(r.group);
-    return group ? [{ id: r.id, email: r.email, group }] : [];
+    return group ? [{ id: r.id, email: r.email, group, known: Boolean(r.known) }] : [];
   });
 }
 

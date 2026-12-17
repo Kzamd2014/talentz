@@ -9,10 +9,10 @@ import {
   sendRemindersAction,
   type SendState,
 } from "../invite-actions";
+import { csvCell } from "@/lib/export/csv";
 
 const timeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
-const csvCell = (value: string) => `"${value.replace(/"/g, '""')}"`;
 
 export function SendPanel({
   assessmentId,

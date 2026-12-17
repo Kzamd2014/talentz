@@ -325,6 +325,7 @@ export function ConfirmButton({
   run,
   doneFocusId,
   doneMessage,
+  pendingLabel = "Removing…",
 }: {
   id: string;
   question: string;
@@ -334,6 +335,8 @@ export function ConfirmButton({
   run: () => Promise<{ error?: string } | undefined>;
   doneFocusId?: string;
   doneMessage?: string;
+  /** Shown while it runs, such as "Closing…". */
+  pendingLabel?: string;
 }) {
   const [confirming, setConfirming] = useState(false);
   const [pending, start] = useTransition();
@@ -376,7 +379,7 @@ export function ConfirmButton({
               });
             }}
           >
-            {pending ? "Removing…" : confirmLabel}
+            {pending ? pendingLabel : confirmLabel}
           </Button>
           <Button ref={keepRef} size="sm" variant="outline" aria-describedby={questionId} onClick={() => setConfirming(false)}>
             Cancel

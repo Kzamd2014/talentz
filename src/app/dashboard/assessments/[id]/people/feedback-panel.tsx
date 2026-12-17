@@ -46,7 +46,7 @@ export function SuggestionList({
 }: {
   assessmentId: string;
   label: string;
-  suggestions: { id: string; email: string; group: RaterGroup }[];
+  suggestions: { id: string; email: string; group: RaterGroup; known: boolean }[];
 }) {
   const [status, setStatus] = useState<{ text: string; error: boolean; n: number }>({ text: "", error: false, n: 0 });
   const statusRef = useRef<HTMLParagraphElement>(null);
@@ -69,11 +69,18 @@ export function SuggestionList({
       {suggestions.length ? (
         <>
           <h3 className="text-sm font-semibold">Suggested by {label}</h3>
+          {suggestions.some((s) => !s.known) ? (
+            <p className="text-sm text-muted-foreground">
+              Check any address that isn&apos;t on your people list before you approve it. Someone who could answer as
+              several raters could work out the others&apos; answers.
+            </p>
+          ) : null}
           <ul className="divide-y rounded-lg border" data-testid="rater-suggestions">
-            {suggestions.map(({ id, email, group }) => (
+            {suggestions.map(({ id, email, group, known }) => (
               <li key={id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm">
                 <span>
                   {email} <span className="text-muted-foreground">· {RATER_GROUP_LABELS[group]}</span>
+                  {known ? null : <span className="font-medium"> · Not on your people list</span>}
                 </span>
                 <span className="flex flex-wrap items-center gap-2">
                   <Button type="button" size="sm" onClick={() => decide(id, email, true)} aria-disabled={pending || undefined}>
@@ -93,7 +100,7 @@ export function SuggestionList({
         tabIndex={-1}
         role="status"
         data-testid="suggestion-status"
-        className={status.error ? "text-sm text-destructive outline-none" : "text-sm outline-none"}
+        className={status.error ? "text-sm text-destructive outline-none focus-visible:outline-2 focus-visible:outline-ring" : "text-sm outline-none focus-visible:outline-2 focus-visible:outline-ring"}
       >
         {status.text}
       </p>

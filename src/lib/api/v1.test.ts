@@ -80,7 +80,7 @@ describe.skipIf(!hasDb)("open API (database)", () => {
 
   it("stores only a hash of each key, shown once; only owners create or revoke", async () => {
     const rows = await db.select().from(apiKey).where(eq(apiKey.orgId, owner.orgId));
-    expect(rows.map((k) => k.keyHash).sort()).toEqual([hashApiKey(readKey), hashApiKey(writeKey)].sort());
+    expect(rows.map((k) => k.keyHash).sort()).toEqual([await hashApiKey(readKey), await hashApiKey(writeKey)].sort());
     expect(JSON.stringify(rows)).not.toContain(readKey.slice(3));
     expect(JSON.stringify(await listApiKeys(db, owner.orgId))).not.toContain("keyHash");
     const practitioner = { ...owner, userId: crypto.randomUUID() };
