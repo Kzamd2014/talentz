@@ -6,6 +6,7 @@ import { getDb } from "@/db";
 import { requireManager } from "@/lib/auth/session";
 import { listSharedReports } from "@/lib/data/feedback-report";
 import { listManagerCohorts } from "@/lib/data/cohorts";
+import { listManagerReviews } from "@/lib/data/talent-reviews";
 import { listTeamPlans } from "@/lib/data/manager-plans";
 import { listTeamChanges } from "@/lib/data/team-changes";
 import { managerTeams, teamAssessments } from "@/lib/data/team-results";
@@ -30,13 +31,14 @@ export default function ManagerHomePage() {
 async function ManagerHome() {
   const manager = await requireManager();
   const db = getDb();
-  const [teams, surveys, changes, plans, reports, cohorts] = await Promise.all([
+  const [teams, surveys, changes, plans, reports, cohorts, reviews] = await Promise.all([
     managerTeams(db, manager.orgId, manager.userId),
     teamAssessments(db, manager.orgId, manager.userId),
     listTeamChanges(db, manager.orgId, manager.userId),
     listTeamPlans(db, manager.orgId, manager.userId),
     listSharedReports(db, manager.orgId, manager.userId),
     listManagerCohorts(db, manager.orgId, manager.userId),
+    listManagerReviews(db, manager.orgId, manager.userId),
   ]);
   return (
     <div className="max-w-3xl space-y-8">
@@ -111,6 +113,25 @@ async function ManagerHome() {
                     <Link href={`/manager/feedback/${r.id}`} className={linkClass}>
                       {r.person}
                     </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+          {reviews.length ? (
+            <section aria-labelledby="reviews-heading" className="space-y-3">
+              <h2 id="reviews-heading" className="text-2xl font-semibold">
+                Talent reviews
+              </h2>
+              <ul className="divide-y rounded-xl border bg-card shadow-sm" data-testid="manager-reviews">
+                {reviews.map((r) => (
+                  <li key={r.id} className="flex flex-wrap items-baseline justify-between gap-2 p-4">
+                    <Link href={`/manager/reviews/${r.id}`} className={linkClass}>
+                      {r.name}
+                    </Link>
+                    <span className="text-sm text-muted-foreground">
+                      {r.status === "open" ? "Open for your proposals" : "Closed"} · {r.people === 1 ? "1 of your people" : `${r.people} of your people`}
+                    </span>
                   </li>
                 ))}
               </ul>

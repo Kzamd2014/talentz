@@ -95,7 +95,7 @@ describe("privacy notice settings action", () => {
 
 describe("retention settings action", () => {
   const saveRetention = vi.mocked(retention.saveRetentionSettings);
-  const typed = { inviteDays: "14", commentMonths: "12", planMonths: "6", orgId: "org-b" };
+  const typed = { inviteDays: "14", commentMonths: "12", planMonths: "6", reviewMonths: "18", orgId: "org-b" };
 
   it("needs a signed-in practitioner and touches nothing otherwise", async () => {
     signOut();
@@ -106,7 +106,7 @@ describe("retention settings action", () => {
   it("saves for the owner's organization and records that it changed", async () => {
     saveRetention.mockResolvedValue(true);
     expect(await saveRetentionAction({}, form(typed))).toMatchObject({ ok: true });
-    expect(saveRetention).toHaveBeenCalledWith(DB, "org-a", { inviteDays: 14, commentMonths: 12, planMonths: 6 });
+    expect(saveRetention).toHaveBeenCalledWith(DB, "org-a", { inviteDays: 14, commentMonths: 12, planMonths: 6, reviewMonths: 18 });
     expect(activity.recordActivity).toHaveBeenCalledWith(DB, expect.objectContaining({ orgId: "org-a" }), "retention_changed");
   });
 

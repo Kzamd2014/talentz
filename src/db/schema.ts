@@ -76,6 +76,8 @@ export const organization = pgTable("organization", {
   retentionCommentMonths: integer("retention_comment_months").notNull().default(24),
   /** Months after a development plan is closed before it is deleted. */
   retentionPlanMonths: integer("retention_plan_months").notNull().default(12),
+  /** Months after a talent review is closed before it and its placements are deleted (Release 4). */
+  retentionReviewMonths: integer("retention_review_months").notNull().default(24),
   /**
    * Pseudonymous mode (V3): people and stakeholders show as codes (P-0142,
    * S-0317) everywhere on the dashboard and in practitioner emails. Only an
@@ -225,6 +227,11 @@ export const activityAction = pgEnum("activity_action", [
   "api_key_created",
   "api_key_revoked",
   "api_called",
+  // Talent reviews. The subject is the review's name, never a person.
+  "talent_review_opened",
+  "talent_review_closed",
+  "talent_placement_changed",
+  "talent_proposal_sent",
 ]);
 
 export const activity = pgTable("activity", {
@@ -989,4 +996,71 @@ export const cohortView = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index("cohort_view_org").on(t.orgId)],
+);
+
+// --- Talent reviews (Release 4) ---------------------------------------------
+// Named on purpose: placements are about people on the people list. Nothing
+// here reads survey or 360 answers.
+
+export const talentReviewStatus = pgEnum("talent_review_status", ["open", "closed"]);
+export const talentLevel = pgEnum("talent_level", ["low", "medium", "high"]);
+
+export const talentReview = pgTable(
+  "talent_review",
+  {
+    id: id(),
+    orgId: uuid("org_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    reviewOn: date("review_on").notNull(),
+    status: talentReviewStatus("status").notNull().default("open"),
+    /** The closed review this one started from, for movement between reviews. */
+    previousReviewId: uuid("previous_review_id").references((): AnyPgColumn => talentReview.id, { onDelete: "set null" }),
+    closedAt: timestamp("closed_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("talent_review_org").on(t.orgId)],
+);
+
+export const talentReviewTeam = pgTable(
+  "talent_review_team",
+  {
+    reviewId: uuid("review_id")
+      .notNull()
+      .references(() => talentReview.id, { onDelete: "cascade" }),
+    teamId: uuid("team_id")
+      .notNull()
+      .references(() => team.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.reviewId, t.teamId] })],
+);
+
+/**
+ * One person in one review: the agreed placement (set by practitioners) and,
+ * separately, their manager's proposal. Deleted with the person.
+ */
+export const talentPlacement = pgTable(
+  "talent_placement",
+  {
+    id: id(),
+    reviewId: uuid("review_id")
+      .notNull()
+      .references(() => talentReview.id, { onDelete: "cascade" }),
+    personId: uuid("person_id")
+      .notNull()
+      .references(() => person.id, { onDelete: "cascade" }),
+    /** The team they were on when added, so a closed review keeps its shape. */
+    teamId: uuid("team_id").references(() => team.id, { onDelete: "set null" }),
+    performance: talentLevel("performance"),
+    potential: talentLevel("potential"),
+    note: text("note").notNull().default(""),
+    proposedPerformance: talentLevel("proposed_performance"),
+    proposedPotential: talentLevel("proposed_potential"),
+    proposedNote: text("proposed_note").notNull().default(""),
+    proposedBy: text("proposed_by").references(() => user.id, { onDelete: "set null" }),
+    proposedAt: timestamp("proposed_at", { withTimezone: true }),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [unique("talent_placement_person").on(t.reviewId, t.personId), index("talent_placement_person_id").on(t.personId)],
 );

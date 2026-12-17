@@ -93,4 +93,8 @@ export const ACTIVITY_WORDS: Record<ActivityAction, string> = {
   api_key_created: "created the API key",
   api_key_revoked: "revoked the API key",
   api_called: "used the API:",
+  talent_review_opened: "opened the talent review",
+  talent_review_closed: "closed the talent review",
+  talent_placement_changed: "changed a placement in the talent review",
+  talent_proposal_sent: "proposed a placement in the talent review",
 };
