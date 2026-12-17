@@ -116,7 +116,8 @@ export async function apiAssessments(orgId: string) {
   const rows = await getDb()
     .select({ id: assessment.id, name: assessment.name, status: assessment.status, round: assessment.round, closeAt: assessment.closeAt, createdAt: assessment.createdAt })
     .from(assessment)
-    .where(eq(assessment.orgId, orgId))
+    // 360s are left out: they have their own rules and are never read through the survey endpoints.
+    .where(and(eq(assessment.orgId, orgId), eq(assessment.kind, "survey")))
     .orderBy(desc(assessment.createdAt), asc(assessment.name));
   return rows.map((a) => ({ ...a, finished: finished(a) }));
 }

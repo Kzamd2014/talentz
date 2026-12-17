@@ -8,6 +8,8 @@ import { getAiSettingsView, getAiThemes } from "@/lib/data/ai";
 import { getSavedPlan } from "@/lib/data/plan";
 import { getAssessment } from "@/lib/data/assessments";
 import { getResults } from "@/lib/data/results";
+import { get360Results } from "@/lib/data/feedback-results";
+import { FeedbackResultsView } from "./feedback-results-view";
 import { getExploreData } from "@/lib/data/explore";
 import { hasReadinessView } from "@/lib/data/readiness";
 import { type Comparison, getComparison } from "@/lib/data/reruns";
@@ -53,7 +55,12 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
     getResults(getDb(), practitioner.orgId, id),
     getAssessment(getDb(), practitioner.orgId, id),
   ]);
-  if (results.state === "not-found") notFound();
+  if (results.state === "not-found") {
+    // 360s have their own reader with rater-group rules; getResults never returns them.
+    const feedback = await get360Results(getDb(), practitioner.orgId, id);
+    if (feedback.state === "not-found") notFound();
+    return <FeedbackResultsView results={feedback} />;
+  }
   const sharing =
     kept && kept.status !== "draft" && !isDemo() ? (
       <Shares assessmentId={id} orgId={practitioner.orgId} />

@@ -53,6 +53,8 @@ export async function teamAssessments(db: Db, orgId: string, userId: string) {
     .where(
       and(
         eq(assessment.orgId, orgId),
+        // A 360 is about one person, never a team result.
+        eq(assessment.kind, "survey"),
         ne(assessment.status, "draft"),
         sql`(${assessment.status} = 'closed' or (${assessment.closeAt} is not null and ${assessment.closeAt} <= now()))`,
       ),
