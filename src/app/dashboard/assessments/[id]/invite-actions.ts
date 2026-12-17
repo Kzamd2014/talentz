@@ -5,7 +5,9 @@ import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
 import { isUuid } from "@/lib/ids";
 import { recordActivity } from "@/lib/data/activity";
-import { changeAssessmentStatus, setCloseDate, type StatusChange } from "@/lib/data/assessments";
+import { changeAssessmentStatus, getAssessment, setCloseDate, type StatusChange } from "@/lib/data/assessments";
+import { addRaters } from "@/lib/data/feedback";
+import { RATER_GROUP_LABELS } from "@/lib/feedback/groups";
 import {
   addInvites,
   issueFirstLinks,
@@ -32,7 +34,14 @@ export type AddPeopleState = {
   duplicates?: RowProblem[];
   alreadyInvited?: string[];
   tooMany?: boolean;
+  /** 360 raters that weren't added, with why. */
+  refused?: { email: string; reason: string }[];
 };
+
+const REFUSED = {
+  subject: "this is the person the 360 is about; they rate themselves on their own page",
+  group: `needs a group: ${Object.values(RATER_GROUP_LABELS).join(", ")}`,
+} as const;
 
 /** Add people from the paste box and/or an uploaded CSV file. */
 export async function addPeopleAction(
@@ -52,7 +61,12 @@ export async function addPeopleAction(
   if (!text.trim()) return { error: "Paste some email addresses or choose a CSV file." };
 
   const parsed = parsePeople(text);
-  const result = await addInvites(getDb(), practitioner.orgId, assessmentId, parsed.people);
+  // A 360's raters need a group, and the person can't rate themselves here.
+  const a = await getAssessment(getDb(), practitioner.orgId, assessmentId);
+  const result =
+    a?.kind === "feedback_360"
+      ? await addRaters(getDb(), practitioner.orgId, assessmentId, parsed.people)
+      : await addInvites(getDb(), practitioner.orgId, assessmentId, parsed.people);
   if (!result.ok) {
     return { error: result.reason === "closed" ? "This assessment is closed. Reopen it to add people." : "This assessment no longer exists." };
   }
@@ -64,6 +78,7 @@ export async function addPeopleAction(
     duplicates: parsed.duplicates,
     alreadyInvited: result.alreadyInvited,
     tooMany: parsed.tooMany,
+    ...(result.refused?.length ? { refused: result.refused.map((r) => ({ email: r.email, reason: REFUSED[r.reason] })) } : {}),
   };
 }
 

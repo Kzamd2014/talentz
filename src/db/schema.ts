@@ -44,6 +44,8 @@ export const assessmentStatus = pgEnum("assessment_status", [
   "closed",
 ]);
 export const itemType = pgEnum("item_type", ["rating", "comment"]);
+/** A team survey, or 360 feedback about one named person (Release 4). */
+export const assessmentKind = pgEnum("assessment_kind", ["survey", "feedback_360"]);
 export const planSource = pgEnum("plan_source", ["template", "ai"]);
 /**
  * Owners manage colleagues and AI settings; practitioners do everything else
@@ -246,6 +248,8 @@ export const activity = pgTable("activity", {
  * Rating items use the fixed 1-5 scale; "Don't know" is allowed unless turned off.
  */
 export type TemplateContent = {
+  /** "360": statements about one person, with {name} for their first name (Release 4). Default: a team survey. */
+  audience?: "team" | "360";
   competencies: {
     name: string;
     description?: string;
@@ -389,6 +393,14 @@ export const assessment = pgTable("assessment", {
   }),
   name: text("name").notNull(),
   status: assessmentStatus("status").notNull().default("draft"),
+  // Release 4: 360 feedback is an assessment about one person on the people
+  // list, with raters in fixed groups (src/lib/feedback/groups.ts). Deleted
+  // with the person. Nothing links the person to a rater's invite or answers.
+  kind: assessmentKind("kind").notNull().default("survey"),
+  subjectPersonId: uuid("subject_person_id").references((): AnyPgColumn => person.id, { onDelete: "cascade" }),
+  // The person's own private 360 page (/f/[token]): only a hash, as for survey links.
+  subjectLinkHash: text("subject_link_hash").unique(),
+  subjectLinkSentAt: timestamp("subject_link_sent_at", { withTimezone: true }),
   round: integer("round").notNull().default(1),
   // Earlier round this one reruns, for comparisons over time.
   parentAssessmentId: uuid("parent_assessment_id").references(
@@ -874,4 +886,27 @@ export const apiKey = pgTable(
     windowCount: integer("window_count").notNull().default(0),
   },
   (t) => [index("api_key_org").on(t.orgId)],
+);
+
+// --- 360 feedback (Release 4) ---------------------------------------------------
+
+export const raterSuggestionStatus = pgEnum("rater_suggestion_status", ["pending", "approved", "declined"]);
+
+/**
+ * A rater the person suggested on their own 360 page. A practitioner approves
+ * (which adds a rater invite) or declines it. Deleted when the 360 closes.
+ */
+export const raterSuggestion = pgTable(
+  "rater_suggestion",
+  {
+    id: id(),
+    assessmentId: uuid("assessment_id")
+      .notNull()
+      .references(() => assessment.id, { onDelete: "cascade" }),
+    email: text("email").notNull(),
+    groupTag: text("group_tag").notNull(),
+    status: raterSuggestionStatus("status").notNull().default("pending"),
+    createdAt: createdAt(),
+  },
+  (t) => [unique("rater_suggestion_email").on(t.assessmentId, t.email)],
 );

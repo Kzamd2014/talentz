@@ -34,3 +34,8 @@ export function planUrl(token: string): string {
 export function reportShareUrl(token: string): string {
   return `${appUrl()}/r/${token}`;
 }
+
+/** The person's own 360 feedback page. */
+export function feedbackUrl(token: string): string {
+  return `${appUrl()}/f/${token}`;
+}

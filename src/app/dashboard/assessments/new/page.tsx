@@ -35,5 +35,5 @@ async function TemplateChooser({ searchParams }: { searchParams: Promise<Record<
     listTemplates(getDb(), practitioner.orgId),
     changeId ? getChange(getDb(), practitioner.orgId, changeId) : null,
   ]);
-  return <NewAssessmentForm templates={templates} change={change ? { id: change.id, name: change.name } : null} />;
+  return <NewAssessmentForm templates={templates.filter((t) => t.audience !== "360")} change={change ? { id: change.id, name: change.name } : null} />;
 }

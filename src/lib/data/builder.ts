@@ -3,7 +3,7 @@
  * the practitioner's organization id and only touches that organization's rows.
  */
 import { randomUUID } from "node:crypto";
-import { and, asc, eq, isNull, or } from "drizzle-orm";
+import { and, asc, eq, isNull, or, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import { assessment, competency, item, template } from "@/db/schema";
 import type { AssessmentDraft } from "@/lib/builder/draft";
@@ -17,6 +17,8 @@ export async function listTemplates(db: Db, orgId: string) {
       description: template.description,
       kind: template.kind,
       license: template.license,
+      /** "360" for 360 feedback sets; team surveys don't offer them. */
+      audience: sql<"team" | "360">`coalesce(${template.content}->>'audience', 'team')`,
     })
     .from(template)
     .where(or(isNull(template.orgId), eq(template.orgId, orgId)))
@@ -33,6 +35,8 @@ export async function createAssessment(
   orgId: string,
   templateId: string | null,
   name: string,
+  /** For 360 feedback (Release 4): the person it is about, already checked to be in this organization. */
+  feedback?: { subjectPersonId: string },
 ): Promise<string | null> {
   return db.transaction(async (tx) => {
     let content = null;
@@ -47,12 +51,21 @@ export async function createAssessment(
           ),
         );
       if (!t) return null;
+      // A bundled 360 set names one person; a bundled team survey doesn't. An organization's own sets fit either.
+      const is360 = t.content.audience === "360";
+      if (t.orgId === null && is360 !== Boolean(feedback)) return null;
       content = t.content;
     }
 
     const [created] = await tx
       .insert(assessment)
-      .values({ orgId, templateId, name, status: "draft" })
+      .values({
+        orgId,
+        templateId,
+        name,
+        status: "draft",
+        ...(feedback ? { kind: "feedback_360" as const, subjectPersonId: feedback.subjectPersonId } : {}),
+      })
       .returning({ id: assessment.id });
 
     if (content) {

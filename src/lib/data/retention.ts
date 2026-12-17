@@ -28,6 +28,7 @@ import {
   type FrozenResults,
   invite,
   organization,
+  raterSuggestion,
   response,
 } from "@/db/schema";
 import type { RetentionSettings } from "@/lib/privacy/retention";
@@ -114,6 +115,8 @@ export async function cleanUpOrganization(db: Db, orgId: string, now = new Date(
     const invitesHere = db.select({ id: invite.id }).from(invite).where(eq(invite.assessmentId, a.id));
     const drafts = await db.delete(draftAnswer).where(inArray(draftAnswer.inviteId, invitesHere)).returning({ id: draftAnswer.id });
     summary.drafts += drafts.length;
+    // A 360's rater suggestions are only needed until it closes.
+    await db.delete(raterSuggestion).where(eq(raterSuggestion.assessmentId, a.id));
 
     if (!a.invitesDeletedAt && addDays(closed, settings.inviteDays) <= now) {
       // Empty the rows rather than delete them, so response rates still add up.

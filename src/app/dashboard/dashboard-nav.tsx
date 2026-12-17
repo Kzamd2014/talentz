@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
-import { ClipboardList, House, ListChecks, Menu, Plus, Route, Settings, Users, X, type LucideIcon } from "lucide-react";
+import { ClipboardList, House, ListChecks, Menu, MessagesSquare, Plus, Route, Settings, Users, X, type LucideIcon } from "lucide-react";
 import { Wordmark } from "@/components/brand";
 import { cn } from "@/lib/utils";
 
@@ -32,6 +32,12 @@ const MAIN: NavItem[] = [
     label: "Change projects",
     icon: Route,
     current: (p) => p.startsWith("/dashboard/changes"),
+  },
+  {
+    href: "/dashboard/feedback",
+    label: "360 feedback",
+    icon: MessagesSquare,
+    current: (p) => p.startsWith("/dashboard/feedback"),
   },
   {
     href: "/dashboard/people",

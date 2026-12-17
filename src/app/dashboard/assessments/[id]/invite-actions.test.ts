@@ -20,7 +20,8 @@ vi.mock("next/navigation", async () => (await import("@/test/actions")).navigati
 vi.mock("@/db", async () => (await import("@/test/actions")).dbMock);
 vi.mock("@/lib/auth/session", async () => (await import("@/test/actions")).sessionMock);
 vi.mock("@/lib/data/activity", () => ({ recordActivity: vi.fn() }));
-vi.mock("@/lib/data/assessments", () => ({ changeAssessmentStatus: vi.fn(), setCloseDate: vi.fn() }));
+vi.mock("@/lib/data/assessments", () => ({ changeAssessmentStatus: vi.fn(), setCloseDate: vi.fn(), getAssessment: vi.fn(async () => ({ kind: "survey" })) }));
+vi.mock("@/lib/data/feedback", () => ({ addRaters: vi.fn() }));
 vi.mock("@/lib/data/invites", () => ({
   addInvites: vi.fn(),
   issueFirstLinks: vi.fn(),
@@ -67,6 +68,26 @@ const allCalls = () => [
   changeStatusAction(ID, "close"),
   setCloseDateAction(ID, ""),
 ];
+
+describe("adding 360 raters", () => {
+  it("uses addRaters for a 360, in the practitioner's organization, and explains who wasn't added", async () => {
+    const feedback = await import("@/lib/data/feedback");
+    vi.mocked(assessments.getAssessment).mockResolvedValueOnce({ kind: "feedback_360" } as never);
+    vi.mocked(feedback.addRaters).mockResolvedValue({
+      ok: true,
+      added: 1,
+      alreadyInvited: [],
+      refused: [{ email: "kim@acme.test", reason: "subject" }, { email: "x@acme.test", reason: "group" }],
+    });
+    const result = await addPeopleAction(ID, {}, form({ pasted: "sam@acme.test, Manager\nkim@acme.test, Peer\nx@acme.test" }));
+    expect(feedback.addRaters).toHaveBeenCalledWith(DB, "org-a", ID, expect.any(Array));
+    expect(m.addInvites).not.toHaveBeenCalled();
+    expect(result.refused).toEqual([
+      { email: "kim@acme.test", reason: expect.stringMatching(/the person the 360 is about/) },
+      { email: "x@acme.test", reason: expect.stringMatching(/needs a group/) },
+    ]);
+  });
+});
 
 describe("invite and status actions", () => {
   it("need a signed-in practitioner and touch nothing otherwise", async () => {

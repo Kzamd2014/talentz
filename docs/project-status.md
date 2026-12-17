@@ -7,6 +7,7 @@ Release 4 build started Dec 17, 2026 (docs/release-4-plan.md).
 Release 3 complete as 3.0.0 (development plans, manager view, privacy groundwork; docs/v3-plan.md, issues #69-#81), pending the GitHub release. Release 2 (2.0.0) released on GitHub (Dec 13, 2026).
 
 ## Done
+- Release 4 task 3 (#123): 360 setup, raters in groups, the person's page with rater suggestions (Dec 17, 2026). Kelly approved the Leadership 360 statements as drafted.
 - Release 4 task 2 (#140): people CSV import with preview and the open API with organization keys (Dec 17, 2026). Known limit: comparing a survey's results before and after a reopen, as in the app (figures move only in steps of 5).
 - Release 4 task 1 (#122): TypeScript 7 for `tsc` with the TypeScript 6 API kept for ESLint and Next.js (side by side, as the TypeScript 7 announcement recommends), Next.js 16.5.2 and minor updates (Dec 17, 2026). `@types/node` major updates (#111) held back so types match Node 22. Issue #71 closed.
 - Charts moved to Recharts with Tremor, as Kelly asked (Dec 16, 2026): gap chart and trend chart on Recharts with hover details, score dial on Tremor's progress circle. Next candidates: Tremor bar lists for comment theme counts and dashboard figure cards, and the Release 4 9-box and 360 views.

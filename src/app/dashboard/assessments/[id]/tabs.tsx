@@ -1,5 +1,6 @@
 import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
+import { getAssessment } from "@/lib/data/assessments";
 import { hasReadinessView } from "@/lib/data/readiness";
 import { isUuid } from "@/lib/ids";
 import { TabLinks } from "./tab-links";
@@ -9,12 +10,13 @@ export async function AssessmentTabs({ params }: { params: Promise<{ id: string 
   const base = `/dashboard/assessments/${id}`;
   const practitioner = await requirePractitioner();
   const readiness = isUuid(id) && (await hasReadinessView(getDb(), practitioner.orgId, id));
+  const is360 = isUuid(id) && (await getAssessment(getDb(), practitioner.orgId, id))?.kind === "feedback_360";
   return (
     <TabLinks
       links={[
         { href: base, label: "Overview" },
         { href: `${base}/questions`, label: "Questions" },
-        { href: `${base}/people`, label: "People and links" },
+        { href: `${base}/people`, label: is360 ? "Raters and links" : "People and links" },
         { href: `${base}/results`, label: "Results" },
         ...(readiness ? [{ href: `${base}/readiness`, label: "Readiness" }] : []),
         { href: `${base}/plan`, label: "Action plan" },
