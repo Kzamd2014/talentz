@@ -13,6 +13,7 @@ Talentz helps talent practitioners diagnose their teams and show the impact of t
 The last 10 pull requests merged into `main`, added automatically when each one merges. The full list is in [docs/changelog.md](docs/changelog.md).
 
 <!-- recent-changes:start -->
+- 2026-12-17: AI drafting for 360 summaries and 9-box next steps (#131) ([#162](https://github.com/Kzamd2014/talentz/pull/162))
 - 2026-12-17: Talent data settings and sharing with the person (#130) ([#161](https://github.com/Kzamd2014/talentz/pull/161))
 - 2026-12-17: Key roles and succession (#129) ([#160](https://github.com/Kzamd2014/talentz/pull/160))
 - 2026-12-17: 9-box grid and review report (#128) ([#159](https://github.com/Kzamd2014/talentz/pull/159))
@@ -22,7 +23,6 @@ The last 10 pull requests merged into `main`, added automatically when each one 
 - 2026-12-17: 360 reruns with change since last round (#141) ([#155](https://github.com/Kzamd2014/talentz/pull/155))
 - 2026-12-17: The person's 360 report, sharing with their manager, and goals from 360 ([#154](https://github.com/Kzamd2014/talentz/pull/154))
 - 2026-12-17: 360 results with rater-group floors ([#153](https://github.com/Kzamd2014/talentz/pull/153))
-- 2026-12-17: 360 feedback answers: rater survey names the person, self-rating on their page ([#152](https://github.com/Kzamd2014/talentz/pull/152))
 <!-- recent-changes:end -->
 
 ## What it does
