@@ -7,6 +7,7 @@ Release 4 build started Dec 17, 2026 (docs/release-4-plan.md).
 Release 3 complete as 3.0.0 (development plans, manager view, privacy groundwork; docs/v3-plan.md, issues #69-#81), pending the GitHub release. Release 2 (2.0.0) released on GitHub (Dec 13, 2026).
 
 ## Done
+- Release 4 task 5 (#125): 360 results with rater-group floors (Dec 17, 2026). 360 AI themes wait for task 14.
 - Release 4 task 4 (#124): rater survey with the person's first name, self-rating on the person's page (Dec 17, 2026). 360s can open now; their results reader is task 5, so nothing shows 360 answers until then.
 - Release 4 task 3 (#123): 360 setup, raters in groups, the person's page with rater suggestions (Dec 17, 2026). Kelly approved the Leadership 360 statements as drafted.
 - Release 4 task 2 (#140): people CSV import with preview and the open API with organization keys (Dec 17, 2026). Known limit: comparing a survey's results before and after a reopen, as in the app (figures move only in steps of 5).

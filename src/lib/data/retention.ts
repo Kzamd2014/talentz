@@ -32,6 +32,7 @@ import {
   response,
 } from "@/db/schema";
 import type { RetentionSettings } from "@/lib/privacy/retention";
+import { get360Results } from "./feedback-results";
 import { getResults } from "./results";
 
 export { RETENTION_LIMITS, type RetentionField, type RetentionSettings, validateRetention } from "@/lib/privacy/retention";
@@ -70,6 +71,8 @@ const addMonths = (d: Date, months: number) => {
 
 /** Frozen results without word-for-word comments: themes keep names, counts and keywords. */
 function withoutComments(frozen: FrozenResults): FrozenResults {
+  // A 360 snapshot never holds comments, only theme names and counts.
+  if ((frozen as { kind?: string }).kind === "feedback_360") return frozen;
   const results = frozen.results as { comments?: unknown[]; themes?: { examples?: unknown[] }[] };
   return {
     ...frozen,
@@ -135,7 +138,8 @@ export async function cleanUpOrganization(db: Db, orgId: string, now = new Date(
 
     if (!a.commentsDeletedAt && addMonths(closed, settings.commentMonths) <= now) {
       // Freeze first, so scores and theme counts stay as they were.
-      await getResults(db, orgId, a.id);
+      // (360s have their own reader, which freezes them the same way.)
+      if ((await getResults(db, orgId, a.id)).state === "not-found") await get360Results(db, orgId, a.id);
       // One transaction, so a failed run can't mark comments deleted while AI quotes remain.
       const cleared = await db.transaction(async (tx) => {
         const [row] = await tx.select({ frozen: assessment.frozenResults }).from(assessment).where(eq(assessment.id, a.id));

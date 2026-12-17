@@ -146,4 +146,10 @@ test("a rater answers about the person on a phone, and the person rates themselv
   await person.reload();
   await expect(person.getByTestId("self-rated")).toBeVisible();
   await personContext.close();
+
+  // Results wait for 5 raters, and the person's own ratings wait with them.
+  await page.goto(`${base}/results`);
+  await expect(page.getByTestId("results-locked")).toContainText("Not enough responses yet");
+  await expect(page.getByTestId("locked-count")).toHaveText("1 rater has");
+  await expectAccessible(page);
 });

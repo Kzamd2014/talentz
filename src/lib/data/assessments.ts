@@ -21,7 +21,8 @@ export async function listAssessments(db: Db, orgId: string) {
       responses: sql<number>`(select count(*) from "response" r where r."assessment_id" = "assessment"."id")`.mapWith(Number),
     })
     .from(assessment)
-    .where(eq(assessment.orgId, orgId))
+    // 360s are listed in the 360 feedback area, by rater groups, not here with live response counts.
+    .where(and(eq(assessment.orgId, orgId), eq(assessment.kind, "survey")))
     .orderBy(desc(assessment.createdAt), asc(assessment.name));
 }
 
