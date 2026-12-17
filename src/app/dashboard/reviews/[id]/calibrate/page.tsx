@@ -63,11 +63,11 @@ async function Calibrate({
 
       {review.teams.length > 1 ? (
         <nav aria-label="Teams" className="flex flex-wrap gap-3 text-sm">
-          <Link href={base} className={linkClass} aria-current={chosen ? undefined : "page"}>
+          <Link href={base} className={`${linkClass} aria-[current=page]:font-semibold aria-[current=page]:no-underline`} aria-current={chosen ? undefined : "page"}>
             All teams
           </Link>
           {review.teams.map((t) => (
-            <Link key={t.id} href={`${base}?team=${t.id}`} className={linkClass} aria-current={chosen?.id === t.id ? "page" : undefined}>
+            <Link key={t.id} href={`${base}?team=${t.id}`} className={`${linkClass} aria-[current=page]:font-semibold aria-[current=page]:no-underline`} aria-current={chosen?.id === t.id ? "page" : undefined}>
               {t.name}
             </Link>
           ))}

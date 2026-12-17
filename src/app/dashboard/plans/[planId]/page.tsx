@@ -14,6 +14,7 @@ import { isoDay, isOverdue, RHYTHM_LABELS } from "@/lib/dev-plans/check-ins";
 import { actionCounts, goalProgress } from "@/lib/dev-plans/progress";
 import { ACTION_KIND_LABELS, ACTION_STATUS_LABELS } from "@/lib/dev-plans/validate";
 import { isUuid } from "@/lib/ids";
+import { nextStepHint } from "@/lib/data/talent-grid";
 import { formatGap } from "@/lib/report/gap";
 import {
   addActionAction,
@@ -54,7 +55,7 @@ const day = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en
 const when = (d: Date) => d.toLocaleDateString("en-GB", { dateStyle: "medium", timeZone: "UTC" });
 const AUTHOR = { person: "They wrote", practitioner: "A practitioner wrote", manager: "Their manager wrote" } as const;
 
-export default function PlanPage({ params }: PageProps<"/dashboard/plans/[planId]">) {
+export default function PlanPage({ params, searchParams }: PageProps<"/dashboard/plans/[planId]">) {
   return (
     <div className="max-w-4xl space-y-8">
       <p className="text-sm text-muted-foreground">
@@ -63,20 +64,29 @@ export default function PlanPage({ params }: PageProps<"/dashboard/plans/[planId
         </Link>
       </p>
       <Suspense fallback={<PageSkeleton />}>
-        <Plan params={params} />
+        <Plan params={params} searchParams={searchParams} />
       </Suspense>
     </div>
   );
 }
 
-async function Plan({ params }: { params: Promise<{ planId: string }> }) {
+async function Plan({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ planId: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const { planId } = await params;
+  const fromReview = (await searchParams).review;
   const practitioner = await requirePractitioner();
   if (!isUuid(planId)) notFound();
   const db = getDb();
   const [plan, sets] = await Promise.all([getPlan(db, practitioner.orgId, planId), listCompetencySets(db, practitioner.orgId)]);
   if (!plan) notFound();
   const open = plan.status === "open";
+  // From a talent review: the box's suggested step, looked up on the server and shown as a hint only.
+  const hint = open && typeof fromReview === "string" && isUuid(fromReview) ? await nextStepHint(db, practitioner.orgId, fromReview, plan.person.id) : null;
   const about = [plan.person.jobTitle, plan.person.team].filter(Boolean).join(", ");
   const today = isoDay(new Date());
   const progress = goalProgress(plan.goals, plan.checkIns, isoDay(plan.createdAt));
@@ -338,6 +348,15 @@ async function Plan({ params }: { params: Promise<{ planId: string }> }) {
             Pick a competency from a set, or type your own. Levels use the same 1 to 5 scale as surveys; set them with
             the person, not from survey results.
           </p>
+          {hint ? (
+            <div className="max-w-2xl space-y-1 rounded-lg bg-secondary/60 px-4 py-3 text-sm" data-testid="next-step-hint">
+              <p className="font-medium">Suggested starting point from {hint.review}</p>
+              <p>{hint.box.nextStep}</p>
+              <p className="text-muted-foreground">
+                Agree the goal with them and write it in your own words: they, and their manager if they share the plan, can read it.
+              </p>
+            </div>
+          ) : null}
           <GoalForm action={addGoalAction.bind(null, plan.id)} sets={sets} submitLabel="Add goal" idPrefix="new-goal" />
         </section>
       ) : null}

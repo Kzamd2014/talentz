@@ -59,6 +59,8 @@ test("a practitioner runs a calibration meeting: moves need a reason, are logged
   await page.getByRole("button", { name: "Move Ana Diaz" }).click();
   await expect(ana.getByLabel("Reason for the move")).toBeFocused();
   await expect(ana).toContainText("Give a one-line reason for the move.");
+  await expectAccessible(page);
+  await ana.getByLabel("Reason for the move").focus();
   await page.keyboard.type("Led the spring launch");
   await page.keyboard.press("Tab");
   await page.keyboard.press("Enter");
@@ -71,6 +73,8 @@ test("a practitioner runs a calibration meeting: moves need a reason, are logged
   await page.locator("#guide-low").fill("30");
   await page.getByRole("button", { name: "Save the guide" }).click();
   await expect(page.getByTestId("guide-status")).toHaveText("Enter three whole percentages that add up to 100.");
+  await expect(page.locator("#guide-low")).toHaveAttribute("aria-invalid", "true");
+  await expect(page.locator("#guide-low")).toHaveValue("30");
   await page.locator("#guide-medium").fill("50");
   await page.getByRole("button", { name: "Save the guide" }).click();
   await expect(page.getByTestId("guide-status")).toContainText("Guide saved.");

@@ -57,11 +57,16 @@ async function Review({ params }: { params: Promise<{ id: string }> }) {
         <p id="review-status" tabIndex={-1} className="text-sm font-medium outline-none" data-testid="review-status">
           {open ? "Open: managers of these teams can propose placements for their own people." : `Closed on ${review.closedAt?.toLocaleDateString("en", { dateStyle: "medium", timeZone: "UTC" })}. Placements are locked.`}
         </p>
-        {open && review.placements.length ? (
-          <p>
-            <Link href={`/dashboard/reviews/${review.id}/calibrate`} className={`text-sm font-medium ${linkClass}`}>
-              Run a calibration meeting
+        {review.placements.length ? (
+          <p className="flex flex-wrap gap-4">
+            <Link href={`/dashboard/reviews/${review.id}/grid`} className={`text-sm font-medium ${linkClass}`}>
+              See the 9-box grid and report
             </Link>
+            {open ? (
+              <Link href={`/dashboard/reviews/${review.id}/calibrate`} className={`text-sm font-medium ${linkClass}`}>
+                Run a calibration meeting
+              </Link>
+            ) : null}
           </p>
         ) : null}
       </div>

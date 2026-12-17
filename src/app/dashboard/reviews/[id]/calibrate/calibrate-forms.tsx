@@ -47,13 +47,16 @@ export function MoveForm({
   return (
     <form action={formAction} className="grid gap-3 sm:grid-cols-[8rem_8rem_1fr_auto] sm:items-end" aria-label={`Move ${person}`} noValidate>
       <div className="space-y-1">
-        <Label htmlFor={`${id}-performance`}>Performance</Label>
+        <Label htmlFor={`${id}-performance`}>
+          Performance<span className="sr-only"> for {person}</span>
+        </Label>
         <select
           id={`${id}-performance`}
           name="performance"
           value={values.performance}
           onChange={(e) => setValues({ ...values, performance: e.target.value })}
           className={selectClass}
+          aria-required="true"
           aria-invalid={state.fieldErrors?.level ? true : undefined}
           aria-describedby={state.fieldErrors?.level ? `${id}-level-error` : undefined}
         >
@@ -66,13 +69,18 @@ export function MoveForm({
         </select>
       </div>
       <div className="space-y-1">
-        <Label htmlFor={`${id}-potential`}>Potential</Label>
+        <Label htmlFor={`${id}-potential`}>
+          Potential<span className="sr-only"> for {person}</span>
+        </Label>
         <select
           id={`${id}-potential`}
           name="potential"
           value={values.potential}
           onChange={(e) => setValues({ ...values, potential: e.target.value })}
           className={selectClass}
+          aria-required="true"
+          aria-invalid={state.fieldErrors?.level ? true : undefined}
+          aria-describedby={state.fieldErrors?.level ? `${id}-level-error` : undefined}
         >
           <option value="">Not placed</option>
           {LEVELS.map((l) => (
@@ -83,13 +91,16 @@ export function MoveForm({
         </select>
       </div>
       <div className="space-y-1">
-        <Label htmlFor={`${id}-reason`}>Reason for the move</Label>
+        <Label htmlFor={`${id}-reason`}>
+          Reason for the move<span className="sr-only"> for {person}</span>
+        </Label>
         <Input
           id={`${id}-reason`}
           name="reason"
           value={values.reason}
           onChange={(e) => setValues({ ...values, reason: e.target.value })}
           maxLength={200}
+          aria-required="true"
           aria-invalid={reasonError ? true : undefined}
           aria-describedby={reasonError ? `${id}-reason-hint ${id}-reason-error` : `${id}-reason-hint`}
         />
@@ -97,7 +108,7 @@ export function MoveForm({
           One line about the work. Don&apos;t name other people.
         </p>
       </div>
-      <Button type="submit" variant="outline" aria-disabled={pending || undefined}>
+      <Button type="submit" variant="outline" aria-disabled={pending || undefined} onClick={(e) => pending && e.preventDefault()}>
         {pending ? "Moving…" : "Move"}
         <span className="sr-only"> {person}</span>
       </Button>
@@ -111,7 +122,7 @@ export function MoveForm({
           {reasonError}
         </p>
       ) : null}
-      <p id={`${id}-status`} role="status" tabIndex={-1} className="text-sm outline-none sm:col-span-4" data-testid={`${id}-status`}>
+      <p id={`${id}-status`} role="status" tabIndex={-1} className="text-sm focus-visible:outline-2 focus-visible:outline-ring sm:col-span-4" data-testid={`${id}-status`}>
         {state.error ? <span className="text-destructive">{state.error}</span> : (state.message ?? "")}
       </p>
     </form>
@@ -123,7 +134,7 @@ export function SharedViewToggle({ reviewId, on }: { reviewId: string; on: boole
   const [error, setError] = useState("");
   return (
     <div className="space-y-1">
-      <p className="text-sm" data-testid="shared-view-status">
+      <p role="status" className="text-sm" data-testid="shared-view-status">
         {on
           ? "Shared view is on: managers of these teams see everyone in the review, with agreed placements only (no notes or proposals from other teams)."
           : "Managers see only their own teams."}
@@ -140,7 +151,7 @@ export function SharedViewToggle({ reviewId, on }: { reviewId: string; on: boole
           })
         }
       >
-        {on ? "Turn off the shared view" : "Turn on the shared view"}
+        {pending ? "Saving…" : on ? "Turn off the shared view" : "Turn on the shared view"}
       </Button>
       {error ? (
         <p role="alert" className="text-sm text-destructive">
@@ -156,33 +167,48 @@ export function GuideForm({ reviewId, guide }: { reviewId: string; guide: { low:
   const start = guide ?? { low: 20, medium: 60, high: 20 };
   // Controlled, so a refused guide keeps what was typed (forms reset after each submit).
   const [values, setValues] = useState({ low: String(start.low), medium: String(start.medium), high: String(start.high) });
+  // After "Clear the guide", show the default numbers again.
+  const [seen, setSeen] = useState(state);
+  if (seen !== state) {
+    setSeen(state);
+    if (state.message === "Guide cleared.") setValues({ low: "20", medium: "60", high: "20" });
+  }
+  const error = state.error;
   return (
-    <form action={formAction} className="space-y-3" aria-label="Spread guide">
-      <div className="flex flex-wrap items-end gap-3">
-        {(["low", "medium", "high"] as const).map((l) => (
-          <div key={l} className="space-y-1">
-            <Label htmlFor={`guide-${l}`}>{l[0].toUpperCase() + l.slice(1)} (%)</Label>
-            <Input
-              id={`guide-${l}`}
-              name={l}
-              inputMode="numeric"
-              value={values[l]}
-              onChange={(e) => setValues({ ...values, [l]: e.target.value })}
-              className="w-20"
-            />
-          </div>
-        ))}
-        <Button type="submit" variant="outline" aria-disabled={pending || undefined}>
-          Save the guide
-        </Button>
-        {guide ? (
-          <Button type="submit" name="clear" value="1" variant="ghost">
-            Clear the guide
+    <form action={formAction} className="space-y-3" onSubmit={(e) => pending && e.preventDefault()}>
+      <fieldset className="space-y-2">
+        <legend className="text-sm font-medium">Spread guide: percent of people at each level</legend>
+        <p id="guide-hint" className="text-xs text-muted-foreground">
+          Three whole numbers that add up to 100.
+        </p>
+        <div className="flex flex-wrap items-end gap-3">
+          {(["low", "medium", "high"] as const).map((l) => (
+            <div key={l} className="space-y-1">
+              <Label htmlFor={`guide-${l}`}>{l[0].toUpperCase() + l.slice(1)} (%)</Label>
+              <Input
+                id={`guide-${l}`}
+                name={l}
+                inputMode="numeric"
+                value={values[l]}
+                onChange={(e) => setValues({ ...values, [l]: e.target.value })}
+                className="w-20"
+                aria-invalid={error ? true : undefined}
+                aria-describedby={error ? "guide-hint guide-status" : "guide-hint"}
+              />
+            </div>
+          ))}
+          <Button type="submit" variant="outline" aria-disabled={pending || undefined}>
+            Save the guide
           </Button>
-        ) : null}
-      </div>
-      <p role="status" className="text-sm" data-testid="guide-status">
-        {state.error ? <span className="text-destructive">{state.error}</span> : (state.message ?? "")}
+          {guide ? (
+            <Button type="submit" name="clear" value="1" variant="ghost" className="focus-visible:ring-ring">
+              Clear the guide
+            </Button>
+          ) : null}
+        </div>
+      </fieldset>
+      <p id="guide-status" role="status" className="text-sm" data-testid="guide-status">
+        {error ? <span className="text-destructive">{error}</span> : (state.message ?? "")}
       </p>
     </form>
   );

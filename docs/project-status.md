@@ -7,6 +7,7 @@ Release 4 build started Dec 17, 2026 (docs/release-4-plan.md).
 Release 3 complete as 3.0.0 (development plans, manager view, privacy groundwork; docs/v3-plan.md, issues #69-#81), pending the GitHub release. Release 2 (2.0.0) released on GitHub (Dec 13, 2026).
 
 ## Done
+- Release 4 task 11 (#128): 9-box grid and printable review report with Kelly's approved wording, movement since the last closed review, notes off by default, next-step hints on development plans (Dec 17, 2026). Also accessibility fixes on the calibration page.
 - Release 4 task 10 (#143): calibration meetings with logged moves (reason required), a spread check against an optional guide, and a shared view for managers (Dec 17, 2026). Kelly approved the 9-box wording as drafted (Dec 17) for task 11.
 - Release 4 task 9 (#127): talent review rounds with manager proposals, copy forward, retention setting (default 24 months) and activity entries (Dec 17, 2026). 9-box wording awaits Kelly's approval for task 11.
 - Release 4 task 8 (#142): cohort 360 roll-ups with a view log so no mix of shown roll-ups isolates fewer than 5 people (Dec 17, 2026). Known limit: a report shared with a manager after they saw a roll-up can be subtracted from it, leaving 4+ people's combined figures. Stage 2 is built; Kelly's practitioner check comes next (needs the demo sample data from task 15).
