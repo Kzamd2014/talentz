@@ -7,6 +7,7 @@ Release 4 build started Dec 17, 2026 (docs/release-4-plan.md).
 Release 3 complete as 3.0.0 (development plans, manager view, privacy groundwork; docs/v3-plan.md, issues #69-#81), pending the GitHub release. Release 2 (2.0.0) released on GitHub (Dec 13, 2026).
 
 ## Done
+- Release 4 task 8 (#142): cohort 360 roll-ups with a view log so no mix of shown roll-ups isolates fewer than 5 people (Dec 17, 2026). Known limit: a report shared with a manager after they saw a roll-up can be subtracted from it, leaving 4+ people's combined figures. Stage 2 is built; Kelly's practitioner check comes next (needs the demo sample data from task 15).
 - Release 4 task 7 (#141): 360 reruns with raters carried over and change for all raters, groups shown in both rounds and the person's own view (Dec 17, 2026). Managers see no change view.
 - Release 4 task 6 (#126): the person's 360 report, sharing with the manager, goals from 360 (Dec 17, 2026). Like plan sharing, moving back to the old team shows a still-shared report again.
 - Release 4 task 5 (#125): 360 results with rater-group floors (Dec 17, 2026). 360 AI themes wait for task 14.

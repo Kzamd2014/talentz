@@ -941,3 +941,52 @@ export const selfRating = pgTable(
     check("self_rating_range", sql`${t.rating} IS NULL OR (${t.rating} >= 1 AND ${t.rating} <= 5)`),
   ],
 );
+
+// --- 360 cohorts (Release 4) ----------------------------------------------
+// A named group of people, such as everyone in a leadership program, whose
+// 360s are rolled up. Only cohort-level figures are ever shown.
+
+export const cohort = pgTable("cohort", {
+  id: id(),
+  orgId: uuid("org_id")
+    .notNull()
+    .references(() => organization.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  createdAt: createdAt(),
+});
+
+export const cohortMember = pgTable(
+  "cohort_member",
+  {
+    cohortId: uuid("cohort_id")
+      .notNull()
+      .references(() => cohort.id, { onDelete: "cascade" }),
+    personId: uuid("person_id")
+      .notNull()
+      .references(() => person.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.cohortId, t.personId] }), index("cohort_member_person").on(t.personId)],
+);
+
+/**
+ * Every set of 360s whose combined figures have been shown in the
+ * organization, kept even after the cohort changes or is deleted, so no mix
+ * of shown roll-ups can be added and subtracted down to fewer than 5
+ * people's 360s.
+ */
+export const cohortView = pgTable(
+  "cohort_view",
+  {
+    id: id(),
+    orgId: uuid("org_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    /**
+     * The 360s behind the figures, sorted, each as "<id>@<when its figures
+     * were frozen>", so a 360 whose figures moved after a reopen counts as new.
+     */
+    keys: text("keys").array().notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("cohort_view_org").on(t.orgId)],
+);

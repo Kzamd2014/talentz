@@ -6,7 +6,7 @@
  */
 import { and, asc, count, eq, inArray, ne, sql } from "drizzle-orm";
 import type { Db } from "@/db";
-import { managerTeam, organization, person, team, user } from "@/db/schema";
+import { cohort, cohortMember, managerTeam, organization, person, team, user } from "@/db/schema";
 import type { PastedPerson } from "@/lib/people/validate";
 import { type Actor, recordActivity } from "./activity";
 import { plansForExport } from "./dev-plans";
@@ -249,6 +249,8 @@ export type PersonExport = {
   organization: string;
   person: { name: string; email: string; team: string | null; jobTitle: string | null; addedOn: string };
   developmentPlans: Awaited<ReturnType<typeof plansForExport>>;
+  /** 360 cohorts they are in, such as a leadership program, by name. */
+  cohorts: string[];
 };
 
 /**
@@ -279,6 +281,14 @@ export async function exportPerson(db: Db, orgId: string, personId: string, now 
     organization: row.org,
     person: { name: row.name, email: row.email, team: row.team, jobTitle: row.jobTitle, addedOn: row.createdAt.toISOString().slice(0, 10) },
     developmentPlans: await plansForExport(db, orgId, personId),
+    cohorts: (
+      await db
+        .select({ name: cohort.name })
+        .from(cohortMember)
+        .innerJoin(cohort, and(eq(cohort.id, cohortMember.cohortId), eq(cohort.orgId, orgId)))
+        .where(eq(cohortMember.personId, personId))
+        .orderBy(cohort.name)
+    ).map((c) => c.name),
   };
 }
 
