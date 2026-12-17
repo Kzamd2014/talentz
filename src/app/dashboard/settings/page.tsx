@@ -105,6 +105,7 @@ async function Retention() {
             <li>Survey email addresses and links: {settings.inviteDays} days after a survey closes</li>
             <li>Word-for-word comments: {settings.commentMonths} months after a survey closes</li>
             <li>Closed development plans: {settings.planMonths} months after closing</li>
+            <li>Closed talent reviews: {settings.reviewMonths} months after closing</li>
           </ul>
           <p className="text-muted-foreground">Only an owner can change these.</p>
         </div>

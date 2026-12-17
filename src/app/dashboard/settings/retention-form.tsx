@@ -26,11 +26,17 @@ const FIELDS: { key: RetentionField; label: string; unit: string; hint: string }
     unit: "months after a plan is closed",
     hint: "Each plan is deleted with its goals and actions.",
   },
+  {
+    key: "reviewMonths",
+    label: "Closed talent reviews",
+    unit: "months after a review is closed",
+    hint: "Each review is deleted with its placements and notes.",
+  },
 ];
 
 export function RetentionForm({ settings }: { settings: RetentionSettings }) {
   const [state, formAction, pending] = useActionState<RetentionState, FormData>(saveRetentionAction, {});
-  const shown = state.values ?? { inviteDays: String(settings.inviteDays), commentMonths: String(settings.commentMonths), planMonths: String(settings.planMonths) };
+  const shown = state.values ?? { inviteDays: String(settings.inviteDays), commentMonths: String(settings.commentMonths), planMonths: String(settings.planMonths), reviewMonths: String(settings.reviewMonths) };
   const handled = useRef<object | null>(null);
   useEffect(() => {
     if (handled.current === state) return;

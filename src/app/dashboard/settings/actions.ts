@@ -71,7 +71,7 @@ export async function saveRetentionAction(_prev: RetentionState, form: FormData)
   const practitioner = await requirePractitioner();
   if (isDemo()) return { error: "Retention settings are fixed in the demo, which deletes everything after a day." };
   if (practitioner.role !== "owner") return { error: ONLY_OWNERS };
-  const values = { inviteDays: field(form, "inviteDays"), commentMonths: field(form, "commentMonths"), planMonths: field(form, "planMonths") };
+  const values = { inviteDays: field(form, "inviteDays"), commentMonths: field(form, "commentMonths"), planMonths: field(form, "planMonths"), reviewMonths: field(form, "reviewMonths") };
   const checked = validateRetention(values);
   if (!checked.ok) return { fieldErrors: checked.errors, values };
   if (!(await saveRetentionSettings(getDb(), practitioner.orgId, checked.settings))) {

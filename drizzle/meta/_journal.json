@@ -218,6 +218,20 @@
       "when": 1797479960787,
       "tag": "0030_cohorts",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1797480729268,
+      "tag": "0031_talent_reviews",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1797481365679,
+      "tag": "0032_talent_activity",
+      "breakpoints": true
     }
   ]
 }

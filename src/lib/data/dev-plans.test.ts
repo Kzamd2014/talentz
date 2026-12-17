@@ -200,7 +200,7 @@ describe.skipIf(!hasDb)("development plans (database)", () => {
   });
 
   it("deletes closed plans the set number of months after closing, and leaves open ones", async () => {
-    expect(await saveRetentionSettings(db, orgA, { inviteDays: 30, commentMonths: 24, planMonths: 6 })).toBe(true);
+    expect(await saveRetentionSettings(db, orgA, { inviteDays: 30, commentMonths: 24, planMonths: 6, reviewMonths: 24 })).toBe(true);
     const closedAt = new Date("2026-01-15T00:00:00Z");
     const old = (await createPlan(db, orgA, kim, { title: "Old", reviewOn: null }))!;
     const open = (await createPlan(db, orgA, kim, { title: "Still open", reviewOn: null }))!;

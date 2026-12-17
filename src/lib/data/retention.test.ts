@@ -20,16 +20,17 @@ import { getSurveySections, lookUpLink, saveProgress, submitResponse } from "./s
 
 describe("validateRetention", () => {
   it("accepts whole numbers within the limits and explains anything else", () => {
-    expect(validateRetention({ inviteDays: " 30 ", commentMonths: "24", planMonths: "12" })).toEqual({
+    expect(validateRetention({ inviteDays: " 30 ", commentMonths: "24", planMonths: "12", reviewMonths: "24" })).toEqual({
       ok: true,
-      settings: { inviteDays: 30, commentMonths: 24, planMonths: 12 },
+      settings: { inviteDays: 30, commentMonths: 24, planMonths: 12, reviewMonths: 24 },
     });
-    expect(validateRetention({ inviteDays: "0", commentMonths: "1.5", planMonths: "999" })).toEqual({
+    expect(validateRetention({ inviteDays: "0", commentMonths: "1.5", planMonths: "999", reviewMonths: "" })).toEqual({
       ok: false,
       errors: {
         inviteDays: "Enter a whole number of days from 1 to 3650.",
         commentMonths: "Enter a whole number of months from 1 to 120.",
         planMonths: "Enter a whole number of months from 1 to 120.",
+        reviewMonths: "Enter a whole number of months from 1 to 120.",
       },
     });
   });
@@ -84,12 +85,12 @@ describe.skipIf(!hasDb)("retention cleanup (database)", () => {
   });
 
   it("has safe defaults and saves an organization's own settings", async () => {
-    expect(await getRetentionSettings(db, orgId)).toEqual({ inviteDays: 30, commentMonths: 24, planMonths: 12 });
+    expect(await getRetentionSettings(db, orgId)).toEqual({ inviteDays: 30, commentMonths: 24, planMonths: 12, reviewMonths: 24 });
     const [other] = await db.insert(organization).values({ name: "Other Co" }).returning();
     orgIds.push(other.id);
-    expect(await saveRetentionSettings(db, other.id, { inviteDays: 7, commentMonths: 3, planMonths: 6 })).toBe(true);
-    expect(await getRetentionSettings(db, other.id)).toEqual({ inviteDays: 7, commentMonths: 3, planMonths: 6 });
-    expect(await getRetentionSettings(db, orgId)).toEqual({ inviteDays: 30, commentMonths: 24, planMonths: 12 });
+    expect(await saveRetentionSettings(db, other.id, { inviteDays: 7, commentMonths: 3, planMonths: 6, reviewMonths: 24 })).toBe(true);
+    expect(await getRetentionSettings(db, other.id)).toEqual({ inviteDays: 7, commentMonths: 3, planMonths: 6, reviewMonths: 24 });
+    expect(await getRetentionSettings(db, orgId)).toEqual({ inviteDays: 30, commentMonths: 24, planMonths: 12, reviewMonths: 24 });
   });
 
   it("deletes saved progress at close, emails and links after the set days, and comments after the set months; results and the floor stay", async () => {
@@ -108,7 +109,7 @@ describe.skipIf(!hasDb)("retention cleanup (database)", () => {
 
     // The day after closing: only unsent saved progress goes.
     const day1 = await cleanUpOrganization(db, orgId, new Date(closed.getTime() + DAY));
-    expect(day1).toEqual({ drafts: expect.any(Number), invites: 0, comments: 0, plans: 0 });
+    expect(day1).toEqual({ drafts: expect.any(Number), invites: 0, comments: 0, plans: 0, reviews: 0 });
     expect(day1.drafts).toBeGreaterThan(0);
     const bigInvites = db.select({ id: invite.id }).from(invite).where(eq(invite.assessmentId, big.id));
     expect(await db.select().from(draftAnswer).where(inArray(draftAnswer.inviteId, bigInvites))).toEqual([]);
@@ -151,7 +152,7 @@ describe.skipIf(!hasDb)("retention cleanup (database)", () => {
     expect(smallAnswers.every((a) => a.comment === null)).toBe(true);
 
     // Running again changes nothing.
-    expect(await cleanUpOrganization(db, orgId, new Date(closed.getTime() + 26 * 31 * DAY))).toEqual({ drafts: 0, invites: 0, comments: 0, plans: 0 });
+    expect(await cleanUpOrganization(db, orgId, new Date(closed.getTime() + 26 * 31 * DAY))).toEqual({ drafts: 0, invites: 0, comments: 0, plans: 0, reviews: 0 });
 
     // The activity record says a cleanup happened, naming nobody.
     const logged = await db

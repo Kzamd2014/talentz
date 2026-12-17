@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
-import { ClipboardList, House, ListChecks, Menu, MessagesSquare, Plus, Route, Settings, Users, X, type LucideIcon } from "lucide-react";
+import { ClipboardList, House, ListChecks, Menu, Grid3x3,
+  MessagesSquare, Plus, Route, Settings, Users, X, type LucideIcon } from "lucide-react";
 import { Wordmark } from "@/components/brand";
 import { cn } from "@/lib/utils";
 
@@ -38,6 +39,12 @@ const MAIN: NavItem[] = [
     label: "360 feedback",
     icon: MessagesSquare,
     current: (p) => p.startsWith("/dashboard/feedback"),
+  },
+  {
+    href: "/dashboard/reviews",
+    label: "Talent reviews",
+    icon: Grid3x3,
+    current: (p) => p.startsWith("/dashboard/reviews"),
   },
   {
     href: "/dashboard/people",
