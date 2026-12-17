@@ -3,9 +3,11 @@
 Updated at the end of every session.
 
 ## Current phase
+Release 4 build started Dec 17, 2026 (docs/release-4-plan.md).
 Release 3 complete as 3.0.0 (development plans, manager view, privacy groundwork; docs/v3-plan.md, issues #69-#81), pending the GitHub release. Release 2 (2.0.0) released on GitHub (Dec 13, 2026).
 
 ## Done
+- Release 4 task 1 (#122): TypeScript 7 for `tsc` with the TypeScript 6 API kept for ESLint and Next.js (side by side, as the TypeScript 7 announcement recommends), Next.js 16.5.2 and minor updates (Dec 17, 2026). `@types/node` major updates (#111) held back so types match Node 22. Issue #71 closed.
 - Charts moved to Recharts with Tremor, as Kelly asked (Dec 16, 2026): gap chart and trend chart on Recharts with hover details, score dial on Tremor's progress circle. Next candidates: Tremor bar lists for comment theme counts and dashboard figure cards, and the Release 4 9-box and 360 views.
 - Anonymity and Windows test fixes on `fix/anonymity-critical-high`, in a pull request (Dec 15, 2026). Still open: live results while a survey is open can reveal the latest answer; surveys with no new submission keep the old database link; no shared team link yet for people without email.
 - Tour video re-recorded in the new colors and opened from a centered pop-up that expands from the "Play the tour" card and shrinks back when done (Dec 15, 2026).
