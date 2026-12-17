@@ -33,6 +33,12 @@ curl -H "Authorization: Bearer tz_..." https://talentz.example.org/api/v1/people
 | `GET`, `POST /api/v1/teams` | Read teams, or add one |
 | `GET /api/v1/assessments` | Surveys and whether they have finished |
 | `GET /api/v1/assessments/{id}/results` | A finished survey's results |
+| `GET /api/v1/feedback-360s` | 360s, the person each is about, and whether it has finished |
+| `GET /api/v1/feedback-360s/{id}/results` | A finished 360's results, as the practitioner's report shows them |
+| `GET /api/v1/talent-reviews` | Talent reviews and how many people each places |
+| `GET /api/v1/talent-reviews/{id}` | A review's placements on the 9-box grid |
+| `GET /api/v1/key-roles` | Key roles with their holder and bench strength |
+| `GET /api/v1/key-roles/{id}` | A key role's successors and how ready each is |
 
 To bring in a whole HR export instead, use **People and teams > Import a CSV file** in the app.
 
@@ -48,4 +54,8 @@ The API follows the same privacy rules as the app:
 - **Pseudonymous mode**: people come back as codes (`P-4821`) with no name or email, and names and emails can't be changed through the API.
 - A survey that is reopened and closed again keeps its earlier figures until they can change by 5 or more responses, in total and in every group shown, as in the app.
 
-360 feedback, talent reviews and succession are added to the API as Release 4 builds them; they follow the same rules.
+360s, talent reviews and succession follow the same rules:
+
+- **360 results only once the 360 has closed with 5 or more raters**, as averages only (no spread of answers or rating counts). Peers, Direct reports and Other raters show only where each has 5 or more and none can be worked out by subtraction; the manager's rating never shows on its own. Comment themes appear only for questions with 5 or more comments, by name (with a count when it is 5 or more), never the comments or their words. The list of 360s has no rater or response counts.
+- **Talent reviews give each person's performance, potential and box**, never placement notes, managers' proposals or who made them.
+- **Succession gives each successor's readiness**, never notes or links to development plans.

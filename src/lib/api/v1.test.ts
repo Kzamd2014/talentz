@@ -2,15 +2,26 @@
  * The open API against a real Postgres (skipped without DATABASE_URL; always
  * runs in CI). Calls the route handlers directly.
  */
-import { eq, inArray } from "drizzle-orm";
+import { asc, eq, inArray } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { createDb } from "@/db";
-import { activity, answer, apiKey, assessment, invite, item, organization, response, user } from "@/db/schema";
+import { activity, answer, apiKey, assessment, invite, item, organization, response, team, user } from "@/db/schema";
 import { GET as getAssessments } from "@/app/api/v1/assessments/route";
 import { GET as getResultsRoute } from "@/app/api/v1/assessments/[id]/results/route";
 import { DELETE as deletePerson, GET as getPersonRoute, PATCH as patchPerson } from "@/app/api/v1/people/[id]/route";
 import { GET as getPeople, POST as postPerson } from "@/app/api/v1/people/route";
 import { GET as getTeams, POST as postTeam } from "@/app/api/v1/teams/route";
+import { GET as get360s } from "@/app/api/v1/feedback-360s/route";
+import { GET as get360Results } from "@/app/api/v1/feedback-360s/[id]/results/route";
+import { GET as getReviews } from "@/app/api/v1/talent-reviews/route";
+import { GET as getReviewRoute } from "@/app/api/v1/talent-reviews/[id]/route";
+import { GET as getRoles } from "@/app/api/v1/key-roles/route";
+import { GET as getRoleRoute } from "@/app/api/v1/key-roles/[id]/route";
+import { changeAssessmentStatus } from "@/lib/data/assessments";
+import { list360Templates, start360 } from "@/lib/data/feedback";
+import { addPerson } from "@/lib/data/people";
+import { addSuccessor, createRole } from "@/lib/data/succession";
+import { createReview, savePlacement } from "@/lib/data/talent-reviews";
 import { API_RATE_LIMIT, createApiKey, hashApiKey, listApiKeys, revokeApiKey } from "@/lib/data/api-keys";
 import { createAssessment, listTemplates } from "@/lib/data/builder";
 import { createOrganizationForUser } from "@/lib/data/organizations";
@@ -213,5 +224,84 @@ describe.skipIf(!hasDb)("open API (database)", () => {
     const otherKey = await createApiKey(db, other, { name: "Other 2", scope: "read" });
     if (!otherKey.ok) throw new Error();
     expect((await call(getResultsRoute, `/assessments/${id}/results`, otherKey.key, {}, id)).status).toBe(404);
+  });
+  it("reads 360s, talent reviews and succession without raters, comments, notes or proposals", async () => {
+    const org = await newOrg("talent");
+    const key = await createApiKey(db, org, { name: "Talent", scope: "read" });
+    if (!key.ok) throw new Error();
+    const [t] = await db.insert(team).values({ orgId: org.orgId, name: "Ops" }).returning();
+    const kim = await addPerson(db, org.orgId, { name: "Kim Halvorsen", email: mail("kim"), jobTitle: "Lead", teamId: t.id });
+    const ben = await addPerson(db, org.orgId, { name: "Ben Okafor", email: mail("ben"), jobTitle: "Analyst", teamId: t.id });
+    if (!kim.ok || !ben.ok) throw new Error();
+
+    // A 360 open with 6 raters: listed, no counts, no results until it closes.
+    const set = (await list360Templates(db, org.orgId)).find((x) => x.name === "Leadership 360")!;
+    const started = await start360(db, org.orgId, { personId: kim.id, templateId: set.id });
+    if (!started.ok) throw new Error();
+    const id = started.id;
+    await changeAssessmentStatus(db, org.orgId, id, "open");
+    const items = await db.select({ id: item.id, type: item.type }).from(item).where(eq(item.assessmentId, id)).orderBy(asc(item.position));
+    const rate = async (group: string, rating: number) => {
+      const [r] = await db.insert(response).values({ assessmentId: id, groupTag: group, submittedOn: "2026-12-17" }).returning();
+      await db.insert(answer).values(
+        items.map((i): typeof answer.$inferInsert => (i.type === "rating" ? { responseId: r.id, itemId: i.id, rating } : { responseId: r.id, itemId: i.id, comment: "Secret comment about listening" })),
+      );
+    };
+    for (let n = 0; n < 6; n++) await rate("peer", 4);
+    await rate("manager", 1);
+    const list = await (await call(get360s, "/feedback-360s", key.key)).json();
+    expect(list.feedback360s).toEqual([expect.objectContaining({ id, person: "Kim Halvorsen", finished: false })]);
+    expect(JSON.stringify(list)).not.toMatch(/responses|raters|@/);
+    expect((await call(get360Results, `/feedback-360s/${id}/results`, key.key, {}, id)).status).toBe(409);
+    await changeAssessmentStatus(db, org.orgId, id, "close");
+    const ready = await (await call(get360Results, `/feedback-360s/${id}/results`, key.key, {}, id)).json();
+    expect(ready).toMatchObject({ state: "ready", responses: 7 });
+    // The manager's one rating never shows on its own: Peers can't show either, or All raters minus Peers would give it.
+    expect(ready.groups).toEqual([]);
+    const json = JSON.stringify(ready);
+    for (const leak of ["Secret", "keywords", mail("kim"), "Manager", "distribution", "dontKnow", "rated"]) expect(json).not.toContain(leak);
+    expect(ready.all.overall).toBeCloseTo(3.57, 1);
+    // Reopened, it is open again: 409, no live figures.
+    expect(await changeAssessmentStatus(db, org.orgId, id, "reopen")).toBe("ok");
+    expect((await call(get360Results, `/feedback-360s/${id}/results`, key.key, {}, id)).status).toBe(409);
+    await changeAssessmentStatus(db, org.orgId, id, "close");
+    // A survey id isn't a 360, and a 360 isn't in another organization.
+    const otherKey = await createApiKey(db, other, { name: "Other talent", scope: "read" });
+    if (!otherKey.ok) throw new Error();
+    expect((await call(get360Results, `/feedback-360s/${id}/results`, otherKey.key, {}, id)).status).toBe(404);
+
+    // A talent review: placements and boxes, never notes.
+    const review = await createReview(db, org.orgId, { name: "H2 review", reviewOn: "2026-12-01", teamIds: [t.id], fromReviewId: null });
+    if (!review.ok) throw new Error();
+    await savePlacement(db, org.orgId, review.id, ben.id, { performance: "medium", potential: "high", note: "Secret placement note" });
+    const reviews = await (await call(getReviews, "/talent-reviews", key.key)).json();
+    expect(reviews.talentReviews).toEqual([expect.objectContaining({ id: review.id, name: "H2 review", status: "open" })]);
+    const one = await (await call(getReviewRoute, `/talent-reviews/${review.id}`, key.key, {}, review.id)).json();
+    expect(one.talentReview.placements).toContainEqual(
+      expect.objectContaining({ personId: ben.id, person: "Ben Okafor", performance: "medium", potential: "high", box: { number: 2, name: "Growing fast" } }),
+    );
+    expect(JSON.stringify(one)).not.toMatch(/Secret|note|proposal/i);
+    expect((await call(getReviewRoute, `/talent-reviews/${review.id}`, otherKey.key, {}, review.id)).status).toBe(404);
+
+    // Succession: holder, bench and successors' readiness, never notes.
+    const role = await createRole(db, org.orgId, { title: "Head of Ops", teamId: t.id, holderPersonId: kim.id });
+    if (!role.ok) throw new Error();
+    expect(await addSuccessor(db, org.orgId, role.id, ben.id, { readiness: "ready_now", note: "Secret successor note" })).toBe("ok");
+    const roles = await (await call(getRoles, "/key-roles", key.key)).json();
+    expect(roles.keyRoles).toEqual([expect.objectContaining({ title: "Head of Ops", holder: "Kim Halvorsen", bench: { readyNow: 1, readyLater: 0 } })]);
+    const detail = await (await call(getRoleRoute, `/key-roles/${role.id}`, key.key, {}, role.id)).json();
+    expect(detail.keyRole.successors).toEqual([{ personId: ben.id, person: "Ben Okafor", team: "Ops", readiness: "ready_now" }]);
+    expect(JSON.stringify(detail)).not.toMatch(/Secret|note|planId/i);
+    expect((await call(getRoleRoute, `/key-roles/${role.id}`, otherKey.key, {}, role.id)).status).toBe(404);
+
+    // Pseudonymous mode: codes everywhere a person is named.
+    await setPseudonymous(db, org.orgId, org.userId, true);
+    const coded = JSON.stringify([
+      await (await call(get360s, "/feedback-360s", key.key)).json(),
+      await (await call(getReviewRoute, `/talent-reviews/${review.id}`, key.key, {}, review.id)).json(),
+      await (await call(getRoleRoute, `/key-roles/${role.id}`, key.key, {}, role.id)).json(),
+    ]);
+    expect(coded).not.toMatch(/Kim|Ben|Halvorsen|Okafor/);
+    expect(coded).toMatch(/P-\d{4}/);
   });
 });

@@ -18,7 +18,12 @@ import { connection } from "next/server";
 import { getDb } from "@/db";
 import { assessment, organization, person, team } from "@/db/schema";
 import { type ApiCaller, authenticateApiKey, recordApiCall } from "@/lib/data/api-keys";
+import { get360Results } from "@/lib/data/feedback-results";
 import { getResults } from "@/lib/data/results";
+import { getRole, listRoles } from "@/lib/data/succession";
+import { getReview, listReviews } from "@/lib/data/talent-reviews";
+import { boxOf } from "@/lib/reviews/boxes";
+import { ANONYMITY_FLOOR, type Scores } from "@/lib/scoring/score";
 import { sharedFigures } from "@/lib/data/shares";
 import { personEmail, personLabel } from "@/lib/data/pseudonyms";
 
@@ -141,4 +146,118 @@ export async function apiResults(orgId: string, assessmentId: string) {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { summary: _summary, ...figures } = await sharedFigures(db, orgId, assessmentId, row.round, results);
   return { state: "ready" as const, frozenAt: results.frozenAt ?? null, ...figures };
+}
+
+// --- 360 feedback ---------------------------------------------------------------
+
+/** 360s with the person they are about. No rater or response counts. */
+export async function apiFeedback360s(orgId: string) {
+  const rows = await getDb()
+    .select({
+      id: assessment.id,
+      name: assessment.name,
+      status: assessment.status,
+      round: assessment.round,
+      closeAt: assessment.closeAt,
+      createdAt: assessment.createdAt,
+      personId: person.id,
+      person: personLabel,
+    })
+    .from(assessment)
+    .innerJoin(person, and(eq(person.id, assessment.subjectPersonId), eq(person.orgId, orgId)))
+    .innerJoin(organization, eq(organization.id, person.orgId))
+    .where(and(eq(assessment.orgId, orgId), eq(assessment.kind, "feedback_360")))
+    .orderBy(desc(assessment.createdAt), asc(assessment.name));
+  return rows.map((a) => ({ ...a, finished: finished(a) }));
+}
+
+/** Averages only, as the 360 report shows them: no distributions or rating counts, which could describe fewer than 5 people. */
+function averagesOnly(scores: Scores) {
+  return {
+    responses: scores.responses,
+    overall: scores.overall.mean,
+    competencies: scores.competencies.map((c) => ({
+      competencyId: c.competencyId,
+      name: c.name,
+      target: c.target,
+      mean: c.mean,
+      gap: c.gap,
+      items: c.items.map((i) => ({ itemId: i.itemId, mean: i.suppressed ? null : i.mean })),
+    })),
+  };
+}
+
+/**
+ * A finished 360's results as the practitioner's report shows them, through
+ * get360Results: the 5-response floor, rater sets only where they can't be
+ * worked out by subtraction, and theme names and counts instead of comments.
+ */
+export async function apiFeedback360Results(orgId: string, assessmentId: string) {
+  const db = getDb();
+  const [row] = await db
+    .select({ status: assessment.status, closeAt: assessment.closeAt })
+    .from(assessment)
+    .where(and(eq(assessment.orgId, orgId), eq(assessment.id, assessmentId), eq(assessment.kind, "feedback_360")));
+  if (!row) return { state: "not-found" as const };
+  if (!finished(row)) return { state: "open" as const };
+  const results = await get360Results(db, orgId, assessmentId);
+  if (results.state === "not-found") return { state: "not-found" as const };
+  if (results.state === "locked") return results.open ? { state: "open" as const } : { state: "locked" as const, needed: results.needed };
+  return {
+    state: "ready" as const,
+    frozenAt: results.frozenAt ?? null,
+    responses: results.responses,
+    all: averagesOnly(results.all),
+    groups: results.groups.map((g) => ({ key: g.key, label: g.label, scores: averagesOnly(g.scores) })),
+    self: results.self ? averagesOnly(results.self) : null,
+    // Theme names only, with a count when it is 5 or more as for surveys: no keywords, which come from the comments' words.
+    themes: results.themes.map((q) => ({ question: q.question, themes: q.themes.map((t) => ({ name: t.name, count: t.count >= ANONYMITY_FLOOR ? t.count : null })) })),
+    items: results.items,
+  };
+}
+
+// --- Talent reviews ---------------------------------------------------------------
+
+export async function apiTalentReviews(orgId: string) {
+  return listReviews(getDb(), orgId);
+}
+
+/** A talent review's placements. Never notes, managers' proposals or who proposed them. */
+export async function apiTalentReview(orgId: string, reviewId: string) {
+  const review = await getReview(getDb(), orgId, reviewId);
+  if (!review) return null;
+  return {
+    id: review.id,
+    name: review.name,
+    reviewOn: review.reviewOn,
+    status: review.status,
+    closedAt: review.closedAt,
+    previousReviewId: review.previous?.id ?? null,
+    teams: review.teams,
+    placements: review.placements.map((p) => {
+      const box = boxOf(p);
+      return { personId: p.personId, person: p.person, team: p.team, performance: p.performance, potential: p.potential, box: box ? { number: box.box, name: box.name } : null };
+    }),
+  };
+}
+
+// --- Succession ---------------------------------------------------------------------
+
+/** Key roles with their holder and bench strength. */
+export async function apiKeyRoles(orgId: string) {
+  return listRoles(getDb(), orgId);
+}
+
+/** A key role and its successors with readiness. Never notes or plan links. */
+export async function apiKeyRole(orgId: string, roleId: string) {
+  const role = await getRole(getDb(), orgId, roleId);
+  if (!role) return null;
+  return {
+    id: role.id,
+    title: role.title,
+    team: role.team,
+    holder: role.holder,
+    bench: role.bench,
+    successors: role.successors.map((s) => ({ personId: s.personId, person: s.person, team: s.team, readiness: s.readiness })),
+  };
 }
