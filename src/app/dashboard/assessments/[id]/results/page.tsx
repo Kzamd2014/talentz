@@ -9,6 +9,7 @@ import { getSavedPlan } from "@/lib/data/plan";
 import { getAssessment } from "@/lib/data/assessments";
 import { getResults } from "@/lib/data/results";
 import { get360Results } from "@/lib/data/feedback-results";
+import { get360 } from "@/lib/data/feedback";
 import { FeedbackResultsView } from "./feedback-results-view";
 import { getExploreData } from "@/lib/data/explore";
 import { hasReadinessView } from "@/lib/data/readiness";
@@ -59,7 +60,8 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
     // 360s have their own reader with rater-group rules; getResults never returns them.
     const feedback = await get360Results(getDb(), practitioner.orgId, id);
     if (feedback.state === "not-found") notFound();
-    return <FeedbackResultsView results={feedback} />;
+    const about = await get360(getDb(), practitioner.orgId, id);
+    return <FeedbackResultsView results={feedback} assessmentId={id} person={{ label: about?.person.label ?? "" }} />;
   }
   const sharing =
     kept && kept.status !== "draft" && !isDemo() ? (

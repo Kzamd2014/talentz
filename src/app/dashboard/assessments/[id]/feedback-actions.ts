@@ -5,6 +5,7 @@ import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
 import { recordActivity } from "@/lib/data/activity";
 import { decideSuggestion, issueSubjectLink } from "@/lib/data/feedback";
+import { addGoalFrom360 } from "@/lib/data/feedback-report";
 import { isPseudonymous } from "@/lib/data/pseudonyms";
 import { isDemo } from "@/lib/demo";
 import { feedbackLinkEmail, sendEmail } from "@/lib/email";
@@ -51,4 +52,22 @@ export async function decideSuggestionAction(assessmentId: string, suggestionId:
   if (!result.ok) return { error: result.reason === "closed" ? "This 360 is closed." : "That suggestion was already handled. Reload the page." };
   revalidatePath(`/dashboard/assessments/${assessmentId}/people`);
   return { message: approve === true ? (result.added ? "Added to the raters. Send links when you're ready." : "Already a rater.") : "Declined." };
+}
+
+const GOAL_WORDS = {
+  added: "Added to their development plan.",
+  already: "Already in their development plan.",
+  "not-ready": "The report isn't ready yet.",
+  "not-found": GONE,
+  "no-plan": "They have no open development plan.",
+} as const;
+
+/** Turn a 360 competency into a goal on the person's open plan, starting one if needed. */
+export async function addGoalFrom360Action(assessmentId: string, competencyId: string): Promise<{ message?: string; error?: string }> {
+  const practitioner = await requirePractitioner();
+  if (!isUuid(String(assessmentId)) || !isUuid(String(competencyId))) return { error: GONE };
+  const result = await addGoalFrom360(getDb(), practitioner.orgId, assessmentId, competencyId, { createPlan: true });
+  if (!result.ok) return { error: GOAL_WORDS[result.reason] };
+  revalidatePath("/dashboard/plans");
+  return { message: result.added ? GOAL_WORDS.added : GOAL_WORDS.already };
 }

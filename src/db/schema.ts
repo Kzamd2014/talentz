@@ -403,6 +403,12 @@ export const assessment = pgTable("assessment", {
   subjectLinkSentAt: timestamp("subject_link_sent_at", { withTimezone: true }),
   // When the person last sent their own ratings (selfRating). Null until then.
   selfRatedAt: timestamp("self_rated_at", { withTimezone: true }),
+  // The person's choice to share their 360 report with the managers of the
+  // team they were on when they shared it (like dev_plan sharing): moving team
+  // stops it. Off by default.
+  reportSharedWithManager: boolean("report_shared_with_manager").notNull().default(false),
+  reportSharedTeamId: uuid("report_shared_team_id").references((): AnyPgColumn => team.id, { onDelete: "set null" }),
+  reportSharingChangedAt: timestamp("report_sharing_changed_at", { withTimezone: true }),
   round: integer("round").notNull().default(1),
   // Earlier round this one reruns, for comparisons over time.
   parentAssessmentId: uuid("parent_assessment_id").references(

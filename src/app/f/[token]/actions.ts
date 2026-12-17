@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { getDb } from "@/db";
 import { saveSelfRating, suggestRater } from "@/lib/data/feedback";
+import { addGoalFromSubjectLink, setReportSharing } from "@/lib/data/feedback-report";
 import { readRaterGroup } from "@/lib/feedback/groups";
 import { validatePerson } from "@/lib/people/validate";
 import type { SaveState, SubmitState } from "@/app/s/[token]/actions";
@@ -58,4 +59,23 @@ export async function submitSelfRatingAction(token: string, answers: unknown): P
     };
   }
   return { ok: false, done: true, message: SELF_STOPPED[result.reason] };
+}
+
+/** The person shares their 360 report with their manager, or stops. */
+export async function setReportSharingAction(token: string, on: boolean): Promise<{ message?: string; error?: string; shared?: boolean }> {
+  const result = await setReportSharing(getDb(), String(token), on === true);
+  if (result !== "ok") return { error: "This link no longer works. Ask the person who sent it for a new one." };
+  revalidatePath(`/f/${token}`);
+  return on === true
+    ? { shared: true, message: "Shared. Your manager can see this report until you stop sharing or change team." }
+    : { shared: false, message: "Not shared. Your manager can't see this report." };
+}
+
+/** The person adds a competency from their report to their open development plan. */
+export async function addGoalFromLinkAction(token: string, competencyId: string): Promise<{ message?: string; error?: string }> {
+  const result = await addGoalFromSubjectLink(getDb(), String(token), String(competencyId));
+  if (result.ok) return { message: result.added ? "Added to your development plan." : "Already in your development plan." };
+  if (result.reason === "no-plan") return { error: "You have no open development plan. Ask your people team to start one." };
+  if (result.reason === "not-ready") return { error: "Your report isn't ready yet." };
+  return { error: "This link no longer works. Ask the person who sent it for a new one." };
 }

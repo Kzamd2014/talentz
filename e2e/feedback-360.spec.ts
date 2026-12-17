@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
-import { getLinkFromEmail, signUp, uniqueEmail } from "./helpers";
+import { db, getLinkFromEmail, signUp, uniqueEmail } from "./helpers";
 
 async function expectAccessible(page: Page) {
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
@@ -152,4 +152,61 @@ test("a rater answers about the person on a phone, and the person rates themselv
   await expect(page.getByTestId("results-locked")).toContainText("Not enough responses yet");
   await expect(page.getByTestId("locked-count")).toHaveText("1 rater has");
   await expectAccessible(page);
+});
+
+test("once closed with 5 raters, the person reads their report, shares it, and the practitioner prints it", async ({ page, browser }) => {
+  await signUp(page, uniqueEmail("rep360"), "Report Co");
+  const tag = Date.now().toString(36);
+  await page.goto("/dashboard/people");
+  await page.locator("#person-name").fill("Kim Lee");
+  await page.locator("#person-email").fill(`kim-${tag}@rep360.test`);
+  await page.getByRole("button", { name: "Add person" }).click();
+  await expect(page.getByTestId("person-status")).toHaveText("Kim Lee was added.");
+  await page.goto("/dashboard/feedback/new");
+  await page.locator("#start360-person").selectOption({ label: "Kim Lee" });
+  await page.getByRole("button", { name: "Start the 360" }).click();
+  await expect(page.getByRole("heading", { name: "Raters and links", level: 1 })).toBeVisible();
+  const base = page.url().replace(/\/people$/, "");
+  const id = base.split("/").pop()!;
+  await page.getByRole("button", { name: "Copy a link" }).click();
+  const personUrl = (await page.getByTestId("subject-link-url").textContent())!.trim();
+
+  // Ten raters' answers, as submitted surveys leave them, and the 360 closed.
+  const sql = db();
+  try {
+    await sql`update assessment set status = 'open' where id = ${id}`;
+    const items = await sql`select id, type from item where assessment_id = ${id}`;
+    for (const [group, rating] of [["peer", 4], ["other", 2]] as const) {
+      for (let k = 0; k < 5; k++) {
+        const [r] = await sql`insert into response (assessment_id, group_tag, submitted_on) values (${id}, ${group}, current_date) returning id`;
+        for (const i of items) if (i.type === "rating") await sql`insert into answer (response_id, item_id, rating) values (${r.id}, ${i.id}, ${rating})`;
+      }
+    }
+    await sql`update assessment set status = 'closed' where id = ${id}`;
+  } finally {
+    await sql.end();
+  }
+
+  await page.goto(`${base}/results`);
+  await expect(page.getByRole("heading", { name: "360 feedback for Kim Lee", level: 1 })).toBeVisible();
+  await expect(page.getByTestId("feedback-table")).toContainText("Peers");
+  await expect(page.getByTestId("feedback-table")).toContainText("Other raters");
+  await expect(page.getByRole("button", { name: "Save as PDF" })).toBeVisible();
+  await expectAccessible(page);
+  await page.getByRole("button", { name: /^Add to plan/ }).first().click();
+  await expect(page.getByText("Added to their development plan.")).toBeVisible();
+
+  const personContext = await browser.newContext();
+  const person = await personContext.newPage();
+  await person.goto(new URL(personUrl).pathname);
+  const report = person.getByTestId("your-report");
+  await expect(report.getByRole("heading", { name: "Your report" })).toBeVisible();
+  await expect(report.getByTestId("feedback-gaps")).toBeVisible();
+  await expect(person.getByTestId("report-sharing")).toHaveText("Only you and your people team can see this report.");
+  await expectAccessible(person);
+  await person.getByRole("button", { name: "Share with my manager" }).click();
+  await expect(person.getByTestId("report-sharing")).toHaveText("Your manager can see this report.");
+  await person.getByRole("button", { name: /^Add to plan/ }).nth(1).click();
+  await expect(person.getByText("Added to your development plan.")).toBeVisible();
+  await personContext.close();
 });
