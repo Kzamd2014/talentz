@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { CenteredCard } from "@/components/centered-card";
 import { getDb } from "@/db";
+import { personalizeSections, raterView } from "@/lib/data/feedback";
 import { getDraftAnswers, getSurveySections, lookUpLink } from "@/lib/data/survey";
 import { SurveyForm } from "./survey-form";
 import { SurveyHeader } from "./survey-header";
@@ -45,12 +46,24 @@ async function Survey({ params }: { params: Promise<{ token: string }> }) {
   }
 
   const db = getDb();
-  const [sections, initial] = await Promise.all([getSurveySections(db, link.assessmentId), getDraftAnswers(db, link.inviteId)]);
+  const [rawSections, initial, feedback] = await Promise.all([
+    getSurveySections(db, link.assessmentId),
+    getDraftAnswers(db, link.inviteId),
+    link.kind === "feedback_360" ? raterView(db, link.assessmentId) : null,
+  ]);
+  // 360 statements name the person: "{name} listens to concerns" becomes "Kim listens to concerns".
+  const sections = feedback ? personalizeSections(rawSections, feedback.firstName) : rawSections;
   const hasProgress = Object.keys(initial).length > 0;
 
   return (
     <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:py-12">
-      <SurveyHeader orgName={link.orgName} assessmentName={link.assessmentName} privacy={link.privacy} aiOn={link.aiOn}>
+      <SurveyHeader
+        orgName={link.orgName}
+        assessmentName={link.assessmentName}
+        privacy={link.privacy}
+        aiOn={link.aiOn}
+        feedbackFor={feedback?.firstName}
+      >
         {hasProgress ? (
           <p className="rounded-lg border border-brass/40 bg-card px-4 py-2.5 text-sm" data-testid="welcome-back">
             Welcome back. Your earlier answers are filled in below.

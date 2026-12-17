@@ -4,9 +4,19 @@ import { Suspense } from "react";
 import { Wordmark } from "@/components/brand";
 import { CenteredCard } from "@/components/centered-card";
 import { getDb } from "@/db";
-import { getSubjectPage } from "@/lib/data/feedback";
+import { getSelfRating, getSubjectPage, selfSections } from "@/lib/data/feedback";
 import { firstName, RATER_GROUP_LABELS } from "@/lib/feedback/groups";
+import { SurveyForm, type SurveyCopy } from "@/app/s/[token]/survey-form";
+import { saveSelfRatingAction, submitSelfRatingAction } from "./actions";
 import { SuggestRaterForm } from "./suggest-form";
+
+const SELF_COPY: SurveyCopy = {
+  submit: "Send my ratings",
+  thanksTitle: "Thank you, your ratings have been sent",
+  thanksText:
+    "Your report shows them next to everyone else's answers. You can change them until the 360 closes by opening this link again.",
+  savedManual: "Saved. Open this link again any time to carry on.",
+};
 
 export const metadata: Metadata = {
   title: "Your 360 feedback · Talentz",
@@ -36,6 +46,10 @@ async function Subject({ params }: { params: Promise<{ token: string }> }) {
     );
   }
   const finished = page.status === "closed" || (page.closeAt !== null && page.closeAt <= new Date());
+  const rating = page.status === "open" && !finished;
+  const [sections, initial] = rating
+    ? await Promise.all([selfSections(getDb(), page.assessmentId, page.personName), getSelfRating(getDb(), page.assessmentId)])
+    : [[], {}];
   return (
     <main className="mx-auto w-full max-w-2xl flex-1 space-y-8 px-4 py-8 sm:py-12">
       <Wordmark />
@@ -87,6 +101,37 @@ async function Subject({ params }: { params: Promise<{ token: string }> }) {
           ) : null}
         </section>
       )}
+
+      {rating && sections.length ? (
+        <section aria-labelledby="self-heading" className="space-y-4" data-testid="self-rating">
+          <div className="space-y-2">
+            <h2 id="self-heading" className="text-xl font-semibold">
+              Rate yourself
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              Rate yourself on the same statements as everyone else. Your ratings are kept apart from theirs, never
+              counted in their results, and shown next to them in your report.
+            </p>
+            {page.selfRatedAt ? (
+              <p className="rounded-lg border border-brass/40 bg-card px-4 py-2.5 text-sm" data-testid="self-rated">
+                You&apos;ve sent your ratings. You can change them and send them again until the 360 closes.
+              </p>
+            ) : null}
+          </div>
+          <SurveyForm
+            token=""
+            sections={sections}
+            initial={initial}
+            copy={SELF_COPY}
+            actions={{ save: saveSelfRatingAction.bind(null, token), submit: submitSelfRatingAction.bind(null, token) }}
+          />
+        </section>
+      ) : null}
+      {page.status === "draft" && !finished ? (
+        <p className="text-sm text-muted-foreground" data-testid="self-rating-later">
+          Once the 360 starts, you can rate yourself here on the same statements as everyone else.
+        </p>
+      ) : null}
     </main>
   );
 }

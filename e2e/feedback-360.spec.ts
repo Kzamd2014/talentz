@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
-import { signUp, uniqueEmail } from "./helpers";
+import { getLinkFromEmail, signUp, uniqueEmail } from "./helpers";
 
 async function expectAccessible(page: Page) {
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
@@ -71,4 +71,79 @@ test("a practitioner starts a 360, adds raters, and the person suggests one who 
 
   await page.goto("/dashboard/feedback");
   await expect(page.getByTestId("feedback-table")).toContainText("Kim Lee");
+});
+
+test("a rater answers about the person on a phone, and the person rates themselves", async ({ page, browser }) => {
+  await signUp(page, uniqueEmail("r360"), "Rater Co");
+  const tag = Date.now().toString(36);
+  const sam = `sam-${tag}@r360.test`;
+  await page.goto("/dashboard/people");
+  await page.locator("#person-name").fill("Kim Lee");
+  await page.locator("#person-email").fill(`kim-${tag}@r360.test`);
+  await page.getByRole("button", { name: "Add person" }).click();
+  await expect(page.getByTestId("person-status")).toHaveText("Kim Lee was added.");
+  await page.goto("/dashboard/feedback/new");
+  await page.locator("#start360-person").selectOption({ label: "Kim Lee" });
+  await page.getByRole("button", { name: "Start the 360" }).click();
+  await expect(page.getByRole("heading", { name: "Raters and links", level: 1 })).toBeVisible();
+  const base = page.url().replace(/\/people$/, "");
+
+  // The preview shows the statements as raters see them.
+  await page.goto(`${base}/preview`);
+  await expect(page.getByRole("heading", { name: "Feedback for Kim", level: 1 })).toBeVisible();
+  await expect(page.getByText("{name}")).toHaveCount(0);
+
+  await page.goto(`${base}/people`);
+  await page.locator("#pasted").fill(`${sam}, Manager`);
+  await page.getByRole("button", { name: "Add people" }).click();
+  await expect(page.getByTestId("rater-group-counts")).toContainText("Manager: 1");
+  await page.goto(base);
+  await expect(page.getByTestId("next-step")).toBeVisible();
+  await page.getByRole("button", { name: "Open for answers" }).click();
+  await expect(page.getByTestId("status-text")).toHaveText("Open. People with a link can answer.");
+  await page.goto(`${base}/people`);
+  await page.getByRole("button", { name: /Email links to/ }).click();
+  await expect(page.getByTestId("send-summary")).toBeVisible();
+  const raterLink = await getLinkFromEmail(sam, /https?:\/\/\S+\/s\/[A-Za-z0-9_-]{43}/);
+  await page.getByRole("button", { name: "Copy a link" }).click();
+  const personUrl = (await page.getByTestId("subject-link-url").textContent())!.trim();
+
+  // The rater, on a phone, with no sign-in.
+  const raterContext = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const rater = await raterContext.newPage();
+  await rater.goto(raterLink);
+  await expect(rater.getByRole("heading", { name: "Feedback for Kim", level: 1 })).toBeVisible();
+  await expect(rater.getByTestId("anonymity-promise")).toContainText("at least 4 other people");
+  await expect(rater.getByText("{name}")).toHaveCount(0);
+  await expect(rater.getByText(/Kim /).first()).toBeVisible();
+  await expectAccessible(rater);
+  const statements = rater.locator("form fieldset");
+  await statements.first().getByRole("radio").first().focus();
+  await rater.keyboard.press("ArrowRight");
+  await expect(statements.first().getByRole("radio", { name: "Disagree", exact: true })).toBeChecked();
+  const total = await statements.count();
+  for (let i = 1; i < total; i++) await statements.nth(i).getByText("Agree", { exact: true }).click();
+  await rater.getByRole("button", { name: "Send my answers" }).click();
+  await expect(rater.getByTestId("survey-thanks")).toBeVisible();
+  await raterContext.close();
+
+  // The person rates themselves on their own page.
+  const personContext = await browser.newContext();
+  const person = await personContext.newPage();
+  await person.goto(new URL(personUrl).pathname);
+  const self = person.getByTestId("self-rating");
+  await expect(self.getByRole("heading", { name: "Rate yourself" })).toBeVisible();
+  await expect(self.locator("textarea")).toHaveCount(0);
+  await expectAccessible(person);
+  const mine = self.locator("form fieldset");
+  await mine.first().getByText("Agree", { exact: true }).click();
+  await person.getByRole("button", { name: "Send my ratings" }).click();
+  await expect(person.locator("#survey-error")).toContainText("Please rate");
+  const count = await mine.count();
+  for (let i = 1; i < count; i++) await mine.nth(i).getByText("Agree", { exact: true }).click();
+  await person.getByRole("button", { name: "Send my ratings" }).click();
+  await expect(person.getByTestId("survey-thanks")).toContainText("your ratings have been sent");
+  await person.reload();
+  await expect(person.getByTestId("self-rated")).toBeVisible();
+  await personContext.close();
 });

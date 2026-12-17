@@ -7,6 +7,8 @@ import { PageSkeleton } from "@/components/page-skeleton";
 import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
 import { getAssessment } from "@/lib/data/assessments";
+import { get360, personalizeSections } from "@/lib/data/feedback";
+import { firstName } from "@/lib/feedback/groups";
 import { getPrivacySettings } from "@/lib/data/privacy";
 import { getSurveySections } from "@/lib/data/survey";
 import { isUuid } from "@/lib/ids";
@@ -32,7 +34,15 @@ async function Preview({ params }: { params: Promise<{ id: string }> }) {
   // Checks the assessment belongs to this organization before reading its questions.
   const a = await getAssessment(db, practitioner.orgId, id);
   if (!a) notFound();
-  const [sections, privacy] = await Promise.all([getSurveySections(db, a.id), getPrivacySettings(db, practitioner.orgId)]);
+  const [rawSections, privacy, feedback] = await Promise.all([
+    getSurveySections(db, a.id),
+    getPrivacySettings(db, practitioner.orgId),
+    get360(db, practitioner.orgId, a.id),
+  ]);
+  // A 360 previews as its raters see it, with the person's first name in each
+  // statement (their code in pseudonymous mode, as everywhere in the dashboard).
+  const name = feedback ? firstName(feedback.person.label) : undefined;
+  const sections = name ? personalizeSections(rawSections, name) : rawSections;
 
   return (
     <div className="space-y-8">
@@ -52,7 +62,7 @@ async function Preview({ params }: { params: Promise<{ id: string }> }) {
         </Link>
       </div>
       <div className="mx-auto w-full max-w-3xl rounded-2xl border bg-background px-4 py-8 sm:px-8">
-        <SurveyHeader orgName={practitioner.orgName} assessmentName={a.name} privacy={privacy} />
+        <SurveyHeader orgName={practitioner.orgName} assessmentName={a.name} privacy={privacy} feedbackFor={name} />
         <SurveyForm token="" sections={sections} initial={{}} preview />
       </div>
     </div>

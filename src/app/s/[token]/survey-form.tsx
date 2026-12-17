@@ -7,7 +7,16 @@ import { Textarea } from "@/components/ui/textarea";
 import type { SurveySection } from "@/lib/data/survey";
 import { type Answer, type Answers, COMMENT_MAX } from "@/lib/survey/answers";
 import { cn } from "@/lib/utils";
-import { saveProgressAction, submitAction } from "./actions";
+import { saveProgressAction, type SaveState, submitAction, type SubmitState } from "./actions";
+
+/** Words that change for the person rating themselves in a 360. */
+export type SurveyCopy = { submit: string; thanksTitle: string; thanksText: string; savedManual: string };
+const RESPONDENT_COPY: SurveyCopy = {
+  submit: "Send my answers",
+  thanksTitle: "Thank you, your answers have been sent",
+  thanksText: "There's nothing more to do. You can close this page.",
+  savedManual: "Saved. Open the same link from your email any time to carry on.",
+};
 
 const SCALE = [
   { value: 1, label: "Strongly disagree" },
@@ -26,12 +35,17 @@ export function SurveyForm({
   sections,
   initial,
   preview = false,
+  actions,
+  copy = RESPONDENT_COPY,
 }: {
   token: string;
   sections: SurveySection[];
   initial: Answers;
   /** The practitioner's preview: everything works on screen, but nothing is saved or sent. */
   preview?: boolean;
+  /** Other server actions to save and send with (the person's own 360 ratings), already bound to their link. */
+  actions?: { save: (answers: unknown) => Promise<SaveState>; submit: (answers: unknown) => Promise<SubmitState> };
+  copy?: SurveyCopy;
 }) {
   const [answers, setAnswers] = useState<Answers>(initial);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>({ kind: "idle", text: "" });
@@ -64,13 +78,11 @@ export function SurveyForm({
       return;
     }
     setSaveStatus({ kind: "saving", text: "Saving…" });
-    const result = await saveProgressAction(token, latest.current);
+    const result = actions ? await actions.save(latest.current) : await saveProgressAction(token, latest.current);
     if (result.ok) {
       setSaveStatus({
         kind: "saved",
-        text: manual
-          ? "Saved. Open the same link from your email any time to carry on."
-          : "Your answers are saved as you go.",
+        text: manual ? copy.savedManual : "Your answers are saved as you go.",
       });
     } else {
       setSaveStatus({ kind: "error", text: result.message ?? "Your answers couldn't be saved." });
@@ -98,7 +110,7 @@ export function SurveyForm({
         window.scrollTo({ top: 0 });
         return;
       }
-      const result = await submitAction(token, latest.current);
+      const result = actions ? await actions.submit(latest.current) : await submitAction(token, latest.current);
       if (result.ok) {
         setSent(true);
         window.scrollTo({ top: 0 });
@@ -114,12 +126,12 @@ export function SurveyForm({
     return (
       <section aria-labelledby="thanks-heading" className="rounded-xl border bg-card p-6 shadow-sm" data-testid="survey-thanks">
         <h2 id="thanks-heading" className="text-xl font-semibold">
-          Thank you, your answers have been sent
+          {copy.thanksTitle}
         </h2>
         <p className="mt-2 text-sm text-muted-foreground">
           {preview
             ? "This is the thank-you page people see. In this preview, nothing was sent or saved."
-            : "There's nothing more to do. You can close this page."}
+            : copy.thanksText}
         </p>
       </section>
     );
@@ -210,7 +222,7 @@ export function SurveyForm({
         </div>
         <div className="flex flex-col gap-3 sm:flex-row">
           <Button type="submit" disabled={submitting || stopped} className="sm:w-auto">
-            {submitting ? "Sending…" : "Send my answers"}
+            {submitting ? "Sending…" : copy.submit}
           </Button>
           <Button type="button" variant="outline" disabled={submitting || stopped} onClick={() => void save(true)}>
             Save and finish later

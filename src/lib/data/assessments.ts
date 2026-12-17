@@ -84,8 +84,6 @@ export async function changeAssessmentStatus(
   if (!a) return "not-found";
   if (change === "open") {
     if (a.status !== "draft") return "not-allowed";
-    // Until 360 results with rater-group floors exist (Release 4 task 5), a 360 can be set up but not opened.
-    if (a.kind === "feedback_360") return "not-allowed";
     const [{ n }] = await db.select({ n: count() }).from(item).where(eq(item.assessmentId, id));
     if (n === 0) return "no-questions";
     await db.update(assessment).set({ status: "open" }).where(eq(assessment.id, id));

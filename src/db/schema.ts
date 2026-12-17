@@ -401,6 +401,8 @@ export const assessment = pgTable("assessment", {
   // The person's own private 360 page (/f/[token]): only a hash, as for survey links.
   subjectLinkHash: text("subject_link_hash").unique(),
   subjectLinkSentAt: timestamp("subject_link_sent_at", { withTimezone: true }),
+  // When the person last sent their own ratings (selfRating). Null until then.
+  selfRatedAt: timestamp("self_rated_at", { withTimezone: true }),
   round: integer("round").notNull().default(1),
   // Earlier round this one reruns, for comparisons over time.
   parentAssessmentId: uuid("parent_assessment_id").references(
@@ -909,4 +911,27 @@ export const raterSuggestion = pgTable(
     createdAt: createdAt(),
   },
   (t) => [unique("rater_suggestion_email").on(t.assessmentId, t.email)],
+);
+
+/**
+ * The person's own view in their 360: named on purpose, and kept apart from
+ * raters' answers. Never in `response` or `answer`, never counted in rater figures.
+ */
+export const selfRating = pgTable(
+  "self_rating",
+  {
+    id: id(),
+    assessmentId: uuid("assessment_id")
+      .notNull()
+      .references(() => assessment.id, { onDelete: "cascade" }),
+    itemId: uuid("item_id")
+      .notNull()
+      .references(() => item.id, { onDelete: "cascade" }),
+    rating: integer("rating"),
+    dontKnow: boolean("dont_know").notNull().default(false),
+  },
+  (t) => [
+    unique("self_rating_item").on(t.assessmentId, t.itemId),
+    check("self_rating_range", sql`${t.rating} IS NULL OR (${t.rating} >= 1 AND ${t.rating} <= 5)`),
+  ],
 );

@@ -85,11 +85,14 @@ export async function getResults(db: Db, orgId: string, assessmentId: string): P
       frozenAt: assessment.resultsFrozenAt,
       frozen: assessment.frozenResults,
       commentsDeletedAt: assessment.commentsDeletedAt,
+      assessmentKind: assessment.kind,
     })
     .from(assessment)
     .leftJoin(template, eq(template.id, assessment.templateId))
     .where(and(eq(assessment.orgId, orgId), eq(assessment.id, assessmentId)));
-  if (!owned) return { state: "not-found" };
+  // 360 feedback has its own reader with rater-group rules (src/lib/data/feedback-results.ts),
+  // so no survey reader (team views, share links, the API, AI, exploring) ever shows a 360.
+  if (!owned || owned.assessmentKind === "feedback_360") return { state: "not-found" };
 
   const now = new Date();
   const finished = owned.status === "closed" || (owned.status === "open" && owned.closeAt !== null && owned.closeAt <= now);
