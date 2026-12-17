@@ -10,32 +10,68 @@
 import { and, asc, count, eq, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import { assessment, invite, response } from "@/db/schema";
+import { mailbox, readRaterGroup } from "@/lib/feedback/groups";
 import type { ParsedPerson } from "@/lib/invites/parse";
 import { hashToken, newToken } from "@/lib/invites/token";
 
 async function ownedAssessment(db: Db, orgId: string, assessmentId: string) {
   const [row] = await db
-    .select({ id: assessment.id, status: assessment.status, name: assessment.name, closeAt: assessment.closeAt })
+    .select({
+      id: assessment.id,
+      status: assessment.status,
+      name: assessment.name,
+      closeAt: assessment.closeAt,
+      kind: assessment.kind,
+      subjectPersonId: assessment.subjectPersonId,
+    })
     .from(assessment)
     .where(and(eq(assessment.orgId, orgId), eq(assessment.id, assessmentId)));
   return row ?? null;
 }
 
+export type RefusedRater = { email: string; reason: "subject" | "group" };
+
+/**
+ * For 360 feedback: every rater needs one of the four rater groups, and the
+ * person the 360 is about can't rate themselves here (their own view is
+ * separate). The caller (addRaters in feedback.ts) passes the person's email,
+ * so this file never reads the people list.
+ */
+function checkRaters(subjectEmail: string, people: ParsedPerson[]) {
+  const ok: ParsedPerson[] = [];
+  const refused: RefusedRater[] = [];
+  for (const p of people) {
+    const group = readRaterGroup(p.group);
+    if (mailbox(p.email) === mailbox(subjectEmail)) refused.push({ email: p.email, reason: "subject" });
+    else if (!group) refused.push({ email: p.email, reason: "group" });
+    else ok.push({ ...p, group });
+  }
+  return { ok, refused };
+}
+
 export type AddResult =
   | { ok: false; reason: "not-found" | "closed" }
-  | { ok: true; added: number; alreadyInvited: string[] };
+  | { ok: true; added: number; alreadyInvited: string[]; refused?: RefusedRater[] };
 
 /** Add people. Emails already invited to this assessment are skipped and reported. */
 export async function addInvites(
   db: Db,
   orgId: string,
   assessmentId: string,
-  people: ParsedPerson[],
+  pasted: ParsedPerson[],
+  /** Needed for a 360: the email of the person it is about. Without it, a 360 takes no one. */
+  raters?: { subjectEmail: string },
 ): Promise<AddResult> {
   const a = await ownedAssessment(db, orgId, assessmentId);
   if (!a) return { ok: false, reason: "not-found" };
   if (a.status === "closed") return { ok: false, reason: "closed" };
-  if (people.length === 0) return { ok: true, added: 0, alreadyInvited: [] };
+  let people = pasted;
+  let refused: RefusedRater[] | undefined;
+  if (a.kind === "feedback_360") {
+    if (!raters) return { ok: false, reason: "not-found" };
+    ({ ok: people, refused } = checkRaters(raters.subjectEmail, pasted));
+  }
+  if (people.length === 0) return { ok: true, added: 0, alreadyInvited: [], ...(refused ? { refused } : {}) };
 
   const existing = new Set(
     (
@@ -58,7 +94,12 @@ export async function addInvites(
       })),
     );
   }
-  return { ok: true, added: fresh.length, alreadyInvited: people.filter((p) => existing.has(p.email)).map((p) => p.email) };
+  return {
+    ok: true,
+    added: fresh.length,
+    alreadyInvited: people.filter((p) => existing.has(p.email)).map((p) => p.email),
+    ...(refused ? { refused } : {}),
+  };
 }
 
 /** The invite list as the practitioner sees it: no answered/not-answered status. */

@@ -1,0 +1,54 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { getDb } from "@/db";
+import { requirePractitioner } from "@/lib/auth/session";
+import { recordActivity } from "@/lib/data/activity";
+import { decideSuggestion, issueSubjectLink } from "@/lib/data/feedback";
+import { isPseudonymous } from "@/lib/data/pseudonyms";
+import { isDemo } from "@/lib/demo";
+import { feedbackLinkEmail, sendEmail } from "@/lib/email";
+import { isUuid } from "@/lib/ids";
+import { feedbackUrl } from "@/lib/invites/token";
+
+const GONE = "This 360 no longer exists. Reload the page.";
+const ONLY_OWNERS_WHILE_PSEUDONYMOUS =
+  "While pseudonymous mode is on, only an owner can make a link to the person's own page, because it shows their name.";
+
+export type SubjectLinkState = { error?: string; message?: string; url?: string };
+
+/**
+ * Give the person a new link to their own 360 page (to suggest raters and
+ * rate themselves), by email or to copy. Any earlier link stops working.
+ */
+export async function sendSubjectLinkAction(assessmentId: string, how: "email" | "copy"): Promise<SubjectLinkState> {
+  const practitioner = await requirePractitioner();
+  if (!isUuid(String(assessmentId)) || (how !== "email" && how !== "copy")) return { error: GONE };
+  if (how === "email" && isDemo()) return { error: 'Emails are turned off in the demo. Use "Copy a link" to open the page yourself.' };
+  const hidden = await isPseudonymous(getDb(), practitioner.orgId);
+  if (hidden && practitioner.role !== "owner") return { error: ONLY_OWNERS_WHILE_PSEUDONYMOUS };
+  const result = await issueSubjectLink(getDb(), practitioner.orgId, assessmentId);
+  if (!result.ok) return { error: result.reason === "closed" ? "This 360 is closed." : GONE };
+  revalidatePath(`/dashboard/assessments/${assessmentId}/people`);
+  // The page and email show the person's name: in pseudonymous mode that is a reveal, recorded under the code.
+  if (hidden) await recordActivity(getDb(), practitioner, "name_revealed", { code: result.code });
+  const url = feedbackUrl(result.token);
+  if (how === "copy") return { url, message: "Here is a new link to send them. Any earlier link no longer works." };
+  try {
+    await sendEmail(feedbackLinkEmail({ to: result.email, url, orgName: result.orgName, name: result.name }));
+  } catch (error) {
+    console.error("Could not send 360 link email", error instanceof Error ? error.message : error);
+    return { error: "The email couldn't be sent just now. Try again, or copy a link instead." };
+  }
+  return { message: `A new link was emailed to ${hidden ? "them" : result.email}. Any earlier link no longer works.` };
+}
+
+/** Approve a rater the person suggested (they are added, not yet sent a link) or decline them. */
+export async function decideSuggestionAction(assessmentId: string, suggestionId: string, approve: boolean): Promise<{ error?: string; message?: string }> {
+  const practitioner = await requirePractitioner();
+  if (!isUuid(String(assessmentId)) || !isUuid(String(suggestionId))) return { error: GONE };
+  const result = await decideSuggestion(getDb(), practitioner.orgId, assessmentId, suggestionId, approve === true);
+  if (!result.ok) return { error: result.reason === "closed" ? "This 360 is closed." : "That suggestion was already handled. Reload the page." };
+  revalidatePath(`/dashboard/assessments/${assessmentId}/people`);
+  return { message: approve === true ? (result.added ? "Added to the raters. Send links when you're ready." : "Already a rater.") : "Declined." };
+}

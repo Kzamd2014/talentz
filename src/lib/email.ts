@@ -247,3 +247,24 @@ export function practitionerCheckInEmail(opts: { to: string; personName: string;
 </body></html>`;
   return { to, subject: `Check-in due: ${personName}, ${longDay(dueOn)}`, text, html };
 }
+
+/** The person's link to their own 360 page (Release 4). */
+export function feedbackLinkEmail(opts: { to: string; url: string; orgName: string; name: string }): Email {
+  const { to, url, orgName, name } = opts;
+  const intro = `${orgName} is gathering 360 feedback for you in Talentz: colleagues you work with will answer a short survey about how you work.`;
+  const what = "On your page you can suggest people to ask, and rate yourself on the same statements. No account or password is needed.";
+  const privacy = "Your colleagues' answers are anonymous: you'll see them combined, by group, only where at least 5 people answered, and comments as themes, never word for word.";
+  const linkNote = "This link is just for you, so please don't forward it. It replaces any earlier link.";
+  const text = ["Hello " + name + ",", "", intro, "", "Open your 360 page here:", url, "", what, privacy, linkNote].join("\n");
+  const safeUrl = escapeHtml(url);
+  const html = `<!doctype html>
+<html><body style="font-family: system-ui, sans-serif; color: #171717; line-height: 1.5;">
+  <p>Hello ${escapeHtml(name)},</p>
+  <p>${escapeHtml(intro)}</p>
+  <p><a href="${safeUrl}" style="display: inline-block; background: #171717; color: #ffffff; padding: 10px 16px; border-radius: 6px; text-decoration: none;">Open your 360 page</a></p>
+  <p>Or copy this link into your browser:<br><a href="${safeUrl}">${safeUrl}</a></p>
+  <p>${escapeHtml(what)}</p>
+  <p>${escapeHtml(privacy)} ${escapeHtml(linkNote)}</p>
+</body></html>`;
+  return { to, subject: `Your 360 feedback at ${orgName}`, text, html };
+}

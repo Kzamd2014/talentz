@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { addPeopleAction, type AddPeopleState } from "../invite-actions";
 
-export function AddPeopleForm({ assessmentId }: { assessmentId: string }) {
+export function AddPeopleForm({ assessmentId, raters = false }: { assessmentId: string; raters?: boolean }) {
   const [state, formAction, pending] = useActionState<AddPeopleState, FormData>(
     addPeopleAction.bind(null, assessmentId),
     {},
@@ -17,16 +17,22 @@ export function AddPeopleForm({ assessmentId }: { assessmentId: string }) {
   return (
     <form action={formAction} className="space-y-4">
       <div className="space-y-2">
-        <Label htmlFor="pasted">Paste email addresses</Label>
+        <Label htmlFor="pasted">{raters ? "Paste raters' email addresses" : "Paste email addresses"}</Label>
         <Textarea
           id="pasted"
           name="pasted"
           rows={5}
           aria-describedby="pasted-help"
-          placeholder={"kim@example.com, Sales\nlee@example.com, Operations\nsam@example.com"}
+          placeholder={
+            raters
+              ? "sam@example.com, Manager\nkim@example.com, Peer\nlee@example.com, Direct report\nash@example.com, Other"
+              : "kim@example.com, Sales\nlee@example.com, Operations\nsam@example.com"
+          }
         />
         <p id="pasted-help" className="text-sm text-muted-foreground">
-          One person per line. Add a comma and a group name if you want results broken down by group.
+          {raters
+            ? "One person per line, then a comma and how they work with the person: Manager, Peer, Direct report or Other."
+            : "One person per line. Add a comma and a group name if you want results broken down by group."}
         </p>
       </div>
       <div className="space-y-2">
@@ -40,7 +46,7 @@ export function AddPeopleForm({ assessmentId }: { assessmentId: string }) {
           className="block text-sm file:mr-3 file:rounded-md file:border file:border-input file:bg-background file:px-3 file:py-1.5 file:text-sm"
         />
         <p id="csv-help" className="text-sm text-muted-foreground">
-          Columns: email, then an optional group. A header row is fine.
+          {raters ? "Columns: email, then the group. A header row is fine." : "Columns: email, then an optional group. A header row is fine."}
         </p>
       </div>
       <Button type="submit" disabled={pending}>
@@ -56,6 +62,7 @@ export function AddPeopleForm({ assessmentId }: { assessmentId: string }) {
         {state.ok ? (
           <p data-testid="add-summary">
             Added {state.added} {state.added === 1 ? "person" : "people"}.
+            {state.refused?.length ? ` ${state.refused.length} not added; see below.` : ""}
             {state.alreadyInvited?.length ? ` ${state.alreadyInvited.length} already invited, skipped.` : ""}
             {problems.length ? ` ${problems.length} ${problems.length === 1 ? "row" : "rows"} skipped:` : ""}
           </p>
@@ -65,6 +72,15 @@ export function AddPeopleForm({ assessmentId }: { assessmentId: string }) {
             {problems.map((p) => (
               <li key={`${p.line}-${p.text}`}>
                 Line {p.line} ({p.text}): {p.reason}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {state.ok && state.refused?.length ? (
+          <ul className="list-disc space-y-1 pl-5" data-testid="add-refused">
+            {state.refused.map((r) => (
+              <li key={r.email}>
+                Not added: {r.email}: {r.reason}
               </li>
             ))}
           </ul>

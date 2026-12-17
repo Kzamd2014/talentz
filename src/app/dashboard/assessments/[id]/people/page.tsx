@@ -5,6 +5,9 @@ import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
 import { getAssessment, isAcceptingAnswers } from "@/lib/data/assessments";
 import { getInviteCounts, listInvites } from "@/lib/data/invites";
+import { get360, listPendingSuggestions } from "@/lib/data/feedback";
+import { RATER_GROUP_LABELS, RATER_GROUPS, raterGroupLabel } from "@/lib/feedback/groups";
+import { SubjectLinkButtons, SuggestionRow } from "./feedback-panel";
 import { isDemo } from "@/lib/demo";
 import { isUuid } from "@/lib/ids";
 import { AddPeopleForm } from "./add-people-form";
@@ -32,13 +35,32 @@ async function People({ params }: { params: Promise<{ id: string }> }) {
   const invites = (await listInvites(db, practitioner.orgId, id))!;
   const counts = (await getInviteCounts(db, practitioner.orgId, id))!;
   const unsent = invites.filter((i) => !i.sent).length;
+  const feedback = a.kind === "feedback_360" ? await get360(db, practitioner.orgId, id) : null;
+  const suggestions = feedback && a.status !== "closed" ? await listPendingSuggestions(db, practitioner.orgId, id) : [];
 
   return (
     <div className="space-y-10">
       <section aria-labelledby="send-heading" className="space-y-4">
         <h1 id="send-heading" className="text-3xl font-semibold">
-          People and links
+          {feedback ? "Raters and links" : "People and links"}
         </h1>
+        {feedback ? (
+          <div className="max-w-2xl space-y-2 text-sm" data-testid="feedback-intro">
+            <p>
+              360 feedback for <strong>{feedback.person.label}</strong>. Raters answer anonymously on a private link. Each
+              group&apos;s results show only when 5 or more people in it answer; smaller groups are combined into
+              &quot;Other raters&quot;, and the manager&apos;s answers only ever count in the overall view. The report needs 5 or
+              more raters in total.
+            </p>
+            <ul className="flex flex-wrap gap-2" aria-label="Raters by group" data-testid="rater-group-counts">
+              {RATER_GROUPS.map((g) => (
+                <li key={g} className="rounded-full bg-secondary px-2.5 py-0.5 text-xs font-medium">
+                  {RATER_GROUP_LABELS[g]}: {feedback.groups[g]}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
         <SendPanel
           assessmentId={id}
           accepting={isAcceptingAnswers(a)}
@@ -51,12 +73,38 @@ async function People({ params }: { params: Promise<{ id: string }> }) {
         />
       </section>
 
+      {feedback && a.status !== "closed" ? (
+        <section aria-labelledby="subject-heading" className="space-y-4 rounded-xl border bg-card p-5 shadow-sm">
+          <h2 id="subject-heading" className="text-xl font-semibold">
+            {feedback.person.label}&apos;s own page
+          </h2>
+          <p className="max-w-2xl text-sm text-muted-foreground">
+            On their own page, the person can suggest raters for you to approve and rate themselves. They never see who
+            was invited or who answered.{" "}
+            {feedback.linkSentAt
+              ? `A link was last made on ${feedback.linkSentAt.toLocaleDateString("en", { dateStyle: "medium", timeZone: "UTC" })}.`
+              : "No link has been made yet."}
+          </p>
+          <SubjectLinkButtons assessmentId={id} demo={isDemo()} />
+          {suggestions.length ? (
+            <div className="space-y-2">
+              <h3 className="text-sm font-semibold">Suggested by {feedback.person.label}</h3>
+              <ul className="divide-y rounded-lg border" data-testid="rater-suggestions">
+                {suggestions.map((s) => (
+                  <SuggestionRow key={s.id} assessmentId={id} id={s.id} email={s.email} group={s.group} />
+                ))}
+              </ul>
+            </div>
+          ) : null}
+        </section>
+      ) : null}
+
       {a.status !== "closed" ? (
         <section aria-labelledby="add-heading" className="space-y-4">
           <h2 id="add-heading" className="text-xl font-semibold">
-            Add people
+            {feedback ? "Add raters" : "Add people"}
           </h2>
-          <AddPeopleForm assessmentId={id} />
+          <AddPeopleForm assessmentId={id} raters={Boolean(feedback)} />
         </section>
       ) : null}
 
@@ -92,7 +140,9 @@ async function People({ params }: { params: Promise<{ id: string }> }) {
                 {invites.map((i) => (
                   <tr key={i.id}>
                     <td className="px-4 py-2">{i.email}</td>
-                    <td className="px-4 py-2">{i.group ?? <span className="text-muted-foreground">None</span>}</td>
+                    <td className="px-4 py-2">
+                      {i.group ? (feedback ? raterGroupLabel(i.group) : i.group) : <span className="text-muted-foreground">None</span>}
+                    </td>
                     <td className="px-4 py-2">{i.sent ? "Sent" : "Not sent yet"}</td>
                     <td className="px-4 py-2 text-right">
                       {!i.sent ? <RemoveButton assessmentId={id} inviteId={i.id} email={i.email} /> : null}

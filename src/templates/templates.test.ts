@@ -56,3 +56,13 @@ describe("bundled templates", () => {
     ]);
   });
 });
+
+describe("the leadership 360 set", () => {
+  const set = bundledTemplates.find((t) => t.key === "leadership-360")!;
+  it("is for 360 feedback, with the leadership set's six competencies of 4 statements, each naming the person", () => {
+    expect(set.content.audience).toBe("360");
+    expect(set.content.competencies.map((c) => c.items.length)).toEqual([4, 4, 4, 4, 4, 4]);
+    for (const c of set.content.competencies) for (const i of c.items) expect(i.text).toContain("{name}");
+    expect(set.content.commentQuestions.every((q) => q.includes("{name}"))).toBe(true);
+  });
+});

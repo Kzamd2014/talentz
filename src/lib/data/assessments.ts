@@ -5,7 +5,7 @@
  */
 import { and, asc, count, desc, eq, getTableColumns, sql } from "drizzle-orm";
 import type { Db } from "@/db";
-import { assessment, item } from "@/db/schema";
+import { assessment, item, raterSuggestion } from "@/db/schema";
 import { getResults, unfreezeResults } from "./results";
 
 export async function listAssessments(db: Db, orgId: string) {
@@ -84,6 +84,8 @@ export async function changeAssessmentStatus(
   if (!a) return "not-found";
   if (change === "open") {
     if (a.status !== "draft") return "not-allowed";
+    // Until 360 results with rater-group floors exist (Release 4 task 5), a 360 can be set up but not opened.
+    if (a.kind === "feedback_360") return "not-allowed";
     const [{ n }] = await db.select({ n: count() }).from(item).where(eq(item.assessmentId, id));
     if (n === 0) return "no-questions";
     await db.update(assessment).set({ status: "open" }).where(eq(assessment.id, id));
@@ -92,6 +94,8 @@ export async function changeAssessmentStatus(
   if (change === "close") {
     if (a.status !== "open") return "not-allowed";
     await db.update(assessment).set({ status: "closed" }).where(eq(assessment.id, id));
+    // A 360's rater suggestions are only needed while it is open.
+    await db.delete(raterSuggestion).where(eq(raterSuggestion.assessmentId, id));
     // Freeze the results now, so the report can't change until it is reopened.
     await getResults(db, orgId, id);
     return "ok";
