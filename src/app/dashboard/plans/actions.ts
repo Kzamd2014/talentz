@@ -22,6 +22,7 @@ import {
 } from "@/lib/data/dev-plans";
 import { deleteCheckIn, recordCheckIn, setCheckInRhythm } from "@/lib/data/check-ins";
 import { suggestActions } from "@/lib/data/suggestions";
+import { suggestForNextStep } from "@/lib/data/ai-drafts";
 import type { SuggestedAction } from "@/lib/dev-plans/suggested-actions";
 import { isoDay, isRhythm } from "@/lib/dev-plans/check-ins";
 import {
@@ -312,4 +313,15 @@ export async function addSuggestedActionAction(planId: string, goalId: string, a
   if (!result.ok) return refusal(result);
   revalidatePath(planPath(String(planId)));
   return { message: `Added "${checked.action.text}". Use Change on it to set a due date or edit it.` };
+}
+
+export type StepSuggestionsState = { error?: string; actions?: SuggestedAction[]; source?: "ai" | "bundled"; notice?: string };
+
+/** Ideas for carrying out a talent review's next step, to read before writing a goal. Not saved. */
+export async function nextStepSuggestionsAction(planId: string, reviewId: string): Promise<StepSuggestionsState> {
+  const practitioner = await requirePractitioner();
+  if (!isUuid(String(planId)) || !isUuid(String(reviewId))) return { error: PLAN_GONE };
+  const got = await suggestForNextStep(getDb(), practitioner.orgId, planId, reviewId);
+  if (!got.ok) return { error: PLAN_GONE };
+  return { actions: got.actions, source: got.source, notice: got.notice };
 }

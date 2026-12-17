@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as checkIns from "@/lib/data/check-ins";
 import * as plans from "@/lib/data/dev-plans";
 import * as suggestions from "@/lib/data/suggestions";
+import * as drafts from "@/lib/data/ai-drafts";
 import * as demo from "@/lib/demo";
 import * as email from "@/lib/email";
 import * as pseudonyms from "@/lib/data/pseudonyms";
@@ -24,6 +25,7 @@ import {
   updateActionAction,
   updateGoalAction,
   updatePlanAction,
+  nextStepSuggestionsAction,
 } from "./actions";
 
 vi.mock("next/cache", async () => (await import("@/test/actions")).cacheMock);
@@ -54,6 +56,7 @@ vi.mock("@/lib/data/check-ins", () => ({ setCheckInRhythm: vi.fn(), recordCheckI
 const m = vi.mocked(plans);
 const c = vi.mocked(checkIns);
 vi.mock("@/lib/data/suggestions", () => ({ suggestActions: vi.fn() }));
+vi.mock("@/lib/data/ai-drafts", () => ({ suggestForNextStep: vi.fn() }));
 const sg = vi.mocked(suggestions);
 const today = new Date().toISOString().slice(0, 10);
 const planForm = (extra: Record<string, string> = {}) => form({ title: "Growth plan", reviewOn: "2027-03-31", ...extra });
@@ -248,5 +251,25 @@ describe("development plan actions", () => {
     expect((await addSuggestedActionAction(ID, OTHER_ID, { text: "x", kind: "holiday" as never })).error).toMatch(/can't be added/);
     expect((await addSuggestedActionAction(ID, OTHER_ID, { text: "x".repeat(301), kind: "learning" })).error).toMatch(/can't be added/);
     expect(m.addAction).not.toHaveBeenCalled();
+  });
+});
+
+describe("nextStepSuggestionsAction", () => {
+  const sf = vi.mocked(drafts.suggestForNextStep);
+
+  it("needs a signed-in practitioner and real ids", async () => {
+    signOut();
+    await expectRedirect(nextStepSuggestionsAction(ID, OTHER_ID), "/sign-in");
+    signIn();
+    expect((await nextStepSuggestionsAction("nope", OTHER_ID)).error).toBeTruthy();
+    expect(sf).not.toHaveBeenCalled();
+  });
+
+  it("returns ideas for the practitioner's organization, saving nothing", async () => {
+    sf.mockResolvedValueOnce({ ok: true, source: "bundled", step: "Step", actions: [{ text: "Step", kind: "on_the_job" }] });
+    expect(await nextStepSuggestionsAction(ID, OTHER_ID)).toEqual({ actions: [{ text: "Step", kind: "on_the_job" }], source: "bundled", notice: undefined });
+    expect(sf).toHaveBeenCalledWith(DB, PRACTITIONER.orgId, ID, OTHER_ID);
+    sf.mockResolvedValueOnce({ ok: false, reason: "not-found" });
+    expect((await nextStepSuggestionsAction(ID, OTHER_ID)).error).toBeTruthy();
   });
 });

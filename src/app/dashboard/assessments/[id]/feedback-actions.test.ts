@@ -5,7 +5,8 @@ import * as demo from "@/lib/demo";
 import * as email from "@/lib/email";
 import { DB, expectRedirect, ID, OTHER_ID, PRACTITIONER, sessionMock, signIn, signOut } from "@/test/actions";
 import * as report from "@/lib/data/feedback-report";
-import { addGoalFrom360Action, decideSuggestionAction, sendSubjectLinkAction } from "./feedback-actions";
+import * as drafts from "@/lib/data/ai-drafts";
+import { addGoalFrom360Action, decideSuggestionAction, draft360SummaryAction, sendSubjectLinkAction } from "./feedback-actions";
 
 vi.mock("next/cache", async () => (await import("@/test/actions")).cacheMock);
 vi.mock("next/navigation", async () => (await import("@/test/actions")).navigationMock);
@@ -14,6 +15,7 @@ vi.mock("@/lib/auth/session", async () => (await import("@/test/actions")).sessi
 vi.mock("@/lib/data/activity", () => ({ recordActivity: vi.fn() }));
 vi.mock("@/lib/data/feedback", () => ({ issueSubjectLink: vi.fn(), decideSuggestion: vi.fn() }));
 vi.mock("@/lib/data/feedback-report", () => ({ addGoalFrom360: vi.fn() }));
+vi.mock("@/lib/data/ai-drafts", () => ({ draft360Summary: vi.fn() }));
 vi.mock("@/lib/data/pseudonyms", () => ({ isPseudonymous: vi.fn(async () => false) }));
 vi.mock("@/lib/demo", () => ({ isDemo: vi.fn(() => false) }));
 vi.mock("@/lib/email", () => ({ sendEmail: vi.fn(), feedbackLinkEmail: vi.fn((m: object) => m) }));
@@ -89,5 +91,25 @@ describe("addGoalFrom360Action", () => {
     signOut();
     await expectRedirect(addGoalFrom360Action(ID, OTHER_ID), "/sign-in");
     expect(report.addGoalFrom360).not.toHaveBeenCalled();
+  });
+});
+
+describe("draft360SummaryAction", () => {
+  const d = vi.mocked(drafts.draft360Summary);
+
+  it("needs a signed-in practitioner and a real id", async () => {
+    signOut();
+    await expectRedirect(draft360SummaryAction(ID), "/sign-in");
+    signIn();
+    expect((await draft360SummaryAction("nope")).error).toBeTruthy();
+    expect(d).not.toHaveBeenCalled();
+  });
+
+  it("drafts for the practitioner's organization and explains when the report isn't ready", async () => {
+    d.mockResolvedValueOnce({ ok: true, source: "bundled", paragraphs: ["One."] });
+    expect(await draft360SummaryAction(ID)).toEqual({ paragraphs: ["One."], source: "bundled", notice: undefined });
+    expect(d).toHaveBeenCalledWith(DB, PRACTITIONER.orgId, ID);
+    d.mockResolvedValueOnce({ ok: false, reason: "not-ready" });
+    expect(await draft360SummaryAction(ID)).toEqual({ error: "The report isn't ready yet." });
   });
 });

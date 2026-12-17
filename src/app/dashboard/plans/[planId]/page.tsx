@@ -15,6 +15,7 @@ import { actionCounts, goalProgress } from "@/lib/dev-plans/progress";
 import { ACTION_KIND_LABELS, ACTION_STATUS_LABELS } from "@/lib/dev-plans/validate";
 import { isUuid } from "@/lib/ids";
 import { nextStepHint } from "@/lib/data/talent-grid";
+import { NextStepIdeas } from "../next-step-ideas";
 import { formatGap } from "@/lib/report/gap";
 import {
   addActionAction,
@@ -355,6 +356,7 @@ async function Plan({
               <p className="text-muted-foreground">
                 Agree the goal with them and write it in your own words: they, and their manager if they share the plan, can read it.
               </p>
+              <NextStepIdeas planId={plan.id} reviewId={fromReview as string} />
             </div>
           ) : null}
           <GoalForm action={addGoalAction.bind(null, plan.id)} sets={sets} submitLabel="Add goal" idPrefix="new-goal" />

@@ -192,6 +192,9 @@ test("once closed with 5 raters, the person reads their report, shares it, and t
   await expect(page.getByTestId("feedback-table")).toContainText("Peers");
   await expect(page.getByTestId("feedback-table")).toContainText("Other raters");
   await expect(page.getByRole("button", { name: "Save as PDF" })).toBeVisible();
+  // With no AI key, the summary is Talentz's own wording from the figures.
+  await page.getByRole("button", { name: "Draft a summary" }).click();
+  await expect(page.getByTestId("summary-draft")).toContainText("Written by Talentz from the figures.");
   await expectAccessible(page);
   await page.getByRole("button", { name: /^Add to plan/ }).first().click();
   await expect(page.getByText("Added to their development plan.")).toBeVisible();

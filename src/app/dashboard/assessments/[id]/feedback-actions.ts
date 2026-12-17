@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
 import { recordActivity } from "@/lib/data/activity";
+import { draft360Summary } from "@/lib/data/ai-drafts";
 import { decideSuggestion, issueSubjectLink } from "@/lib/data/feedback";
 import { addGoalFrom360 } from "@/lib/data/feedback-report";
 import { isPseudonymous } from "@/lib/data/pseudonyms";
@@ -70,4 +71,15 @@ export async function addGoalFrom360Action(assessmentId: string, competencyId: s
   if (!result.ok) return { error: GOAL_WORDS[result.reason] };
   revalidatePath("/dashboard/plans");
   return { message: result.added ? GOAL_WORDS.added : GOAL_WORDS.already };
+}
+
+export type SummaryDraftState = { error?: string; paragraphs?: string[]; source?: "ai" | "bundled"; notice?: string };
+
+/** A plain-language summary of a 360 report to read and edit: by the org's AI if set up, else Talentz's own wording. Not saved. */
+export async function draft360SummaryAction(assessmentId: string): Promise<SummaryDraftState> {
+  const practitioner = await requirePractitioner();
+  if (!isUuid(String(assessmentId))) return { error: GONE };
+  const draft = await draft360Summary(getDb(), practitioner.orgId, assessmentId);
+  if (!draft.ok) return { error: draft.reason === "not-ready" ? "The report isn't ready yet." : GONE };
+  return { paragraphs: draft.paragraphs, source: draft.source, notice: draft.notice };
 }
