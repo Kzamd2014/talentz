@@ -27,7 +27,7 @@ import { get360Results } from "./feedback-results";
 import { get360Comparison } from "./reruns";
 import { listManagerRoles, listRoles } from "./succession";
 import { getGrid } from "./talent-grid";
-import { getManagerReview, listManagerReviews, listReviews } from "./talent-reviews";
+import { getManagerReview, getReview, listManagerReviews, listReviews } from "./talent-reviews";
 
 const hasDb = Boolean(process.env.DATABASE_URL);
 
@@ -188,6 +188,11 @@ describe.skipIf(!hasDb)("demo organizations (database)", () => {
       [sampleReviews.first.name, "closed"],
     ]);
     expect(await listMoves(db, orgId, reviews[0].id)).toHaveLength(sampleReviews.moves.length);
+    // Calibration shows the sample manager's proposal, though this demo has no manager account.
+    const open = await getReview(db, orgId, reviews[0].id);
+    const proposed = open?.placements.filter((p) => p.proposal);
+    expect(proposed?.map((p) => p.person)).toEqual([sampleReviews.proposal.person]);
+    expect(proposed?.[0].proposal).toMatchObject({ note: sampleReviews.proposal.note });
     const grid = await getGrid(db, orgId, reviews[0].id, { notes: false });
     expect(grid?.comparedWith?.name).toBe(sampleReviews.first.name);
     expect(grid?.placed).toBe(Object.keys(sampleReviews.placements).length);

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Wordmark } from "@/components/brand";
 import { requireManager } from "@/lib/auth/session";
+import { isDemoEmail } from "@/lib/demo";
 import { signOut } from "../sign-in/actions";
 
 /** The manager view: a separate home for managers, who never reach the dashboard. */
@@ -28,10 +29,12 @@ export default function ManagerLayout({ children }: LayoutProps<"/manager">) {
 
 async function AccountMenu() {
   const manager = await requireManager();
+  // Demo visitors have a made-up address; show the sample manager's name instead.
+  const who = isDemoEmail(manager.email) ? manager.name || "Demo visitor" : manager.email;
   return (
     <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
       <span className="text-[#cdc2e3]">
-        {manager.orgName} · {manager.email} · Manager
+        {manager.orgName} · {who} · Manager
       </span>
       <form action={signOut}>
         <button

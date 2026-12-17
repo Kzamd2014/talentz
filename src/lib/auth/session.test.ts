@@ -11,7 +11,7 @@ vi.mock("@/db", () => {
   return { getDb: () => chain };
 });
 
-const row = { id: "user-a", email: "pat@org-a.test", orgId: "org-a", orgName: "Org A", role: "owner" };
+const row = { id: "user-a", email: "pat@org-a.test", name: "Pat", orgId: "org-a", orgName: "Org A", role: "owner" };
 
 beforeEach(() => {
   state.session = { user: { id: "user-a" } };
@@ -44,7 +44,7 @@ describe("requirePractitioner", () => {
 describe("requireManager", () => {
   it("lets managers in", async () => {
     state.row = { ...row, role: "manager" };
-    expect(await requireManager()).toEqual({ userId: "user-a", email: "pat@org-a.test", orgId: "org-a", orgName: "Org A" });
+    expect(await requireManager()).toEqual({ userId: "user-a", email: "pat@org-a.test", name: "Pat", orgId: "org-a", orgName: "Org A" });
   });
 
   it("sends owners and practitioners to the dashboard", async () => {

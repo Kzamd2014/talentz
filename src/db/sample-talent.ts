@@ -30,7 +30,7 @@ import {
   sampleRoles,
   sampleTalentPeople,
 } from "./sample-data";
-import { answer, assessment, competency, invite, item, person, response, selfRating, team } from "./schema";
+import { answer, assessment, competency, invite, item, person, response, selfRating, talentPlacement, team } from "./schema";
 
 const DAY = 86_400_000;
 const isoDay = (d: Date) => d.toISOString().slice(0, 10);
@@ -88,9 +88,16 @@ export async function loadSampleTalent(db: Db, orgId: string, opts: { managerId?
   for (const m of moves) {
     await moveInCalibration(db, orgId, { userId: null, email: movedBy }, yearEnd.id, id(m.person), { performance: m.to[0], potential: m.to[1], reason: m.reason });
   }
+  // The sample manager's proposal. With no manager account (the practitioner
+  // demo) it is stored with no proposer, so calibration still shows it.
+  const [performance, potential] = proposal.placement;
   if (opts.managerId) {
-    const [performance, potential] = proposal.placement;
     await proposePlacement(db, orgId, opts.managerId, yearEnd.id, id(proposal.person), { performance, potential, note: proposal.note });
+  } else {
+    await db
+      .update(talentPlacement)
+      .set({ proposedPerformance: performance, proposedPotential: potential, proposedNote: proposal.note, proposedBy: null, proposedAt: now })
+      .where(and(eq(talentPlacement.reviewId, yearEnd.id), eq(talentPlacement.personId, id(proposal.person))));
   }
 
   // Succession.
