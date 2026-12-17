@@ -4,7 +4,8 @@ import * as pseudonyms from "@/lib/data/pseudonyms";
 import * as demo from "@/lib/demo";
 import * as email from "@/lib/email";
 import { DB, expectRedirect, ID, OTHER_ID, PRACTITIONER, sessionMock, signIn, signOut } from "@/test/actions";
-import { decideSuggestionAction, sendSubjectLinkAction } from "./feedback-actions";
+import * as report from "@/lib/data/feedback-report";
+import { addGoalFrom360Action, decideSuggestionAction, sendSubjectLinkAction } from "./feedback-actions";
 
 vi.mock("next/cache", async () => (await import("@/test/actions")).cacheMock);
 vi.mock("next/navigation", async () => (await import("@/test/actions")).navigationMock);
@@ -12,6 +13,7 @@ vi.mock("@/db", async () => (await import("@/test/actions")).dbMock);
 vi.mock("@/lib/auth/session", async () => (await import("@/test/actions")).sessionMock);
 vi.mock("@/lib/data/activity", () => ({ recordActivity: vi.fn() }));
 vi.mock("@/lib/data/feedback", () => ({ issueSubjectLink: vi.fn(), decideSuggestion: vi.fn() }));
+vi.mock("@/lib/data/feedback-report", () => ({ addGoalFrom360: vi.fn() }));
 vi.mock("@/lib/data/pseudonyms", () => ({ isPseudonymous: vi.fn(async () => false) }));
 vi.mock("@/lib/demo", () => ({ isDemo: vi.fn(() => false) }));
 vi.mock("@/lib/email", () => ({ sendEmail: vi.fn(), feedbackLinkEmail: vi.fn((m: object) => m) }));
@@ -66,5 +68,26 @@ describe("360 actions", () => {
     await decideSuggestionAction(ID, OTHER_ID, "yes" as unknown as boolean);
     expect(m.decideSuggestion).toHaveBeenLastCalledWith(DB, "org-a", ID, OTHER_ID, false);
     expect(await decideSuggestionAction(ID, "nope", true)).toEqual({ error: expect.any(String) });
+  });
+});
+
+describe("addGoalFrom360Action", () => {
+  it("adds to the person's plan for the practitioner's own organization, starting one if needed", async () => {
+    vi.mocked(report.addGoalFrom360).mockResolvedValue({ ok: true, added: true });
+    expect(await addGoalFrom360Action(ID, OTHER_ID)).toEqual({ message: expect.stringContaining("Added") });
+    expect(report.addGoalFrom360).toHaveBeenCalledWith(DB, PRACTITIONER.orgId, ID, OTHER_ID, { createPlan: true });
+  });
+
+  it("refuses bad ids and says when the report isn't ready", async () => {
+    expect(await addGoalFrom360Action("nope", OTHER_ID)).toEqual({ error: expect.any(String) });
+    expect(report.addGoalFrom360).not.toHaveBeenCalled();
+    vi.mocked(report.addGoalFrom360).mockResolvedValue({ ok: false, reason: "not-ready" });
+    expect(await addGoalFrom360Action(ID, OTHER_ID)).toEqual({ error: expect.stringContaining("isn't ready") });
+  });
+
+  it("needs a signed-in practitioner", async () => {
+    signOut();
+    await expectRedirect(addGoalFrom360Action(ID, OTHER_ID), "/sign-in");
+    expect(report.addGoalFrom360).not.toHaveBeenCalled();
   });
 });

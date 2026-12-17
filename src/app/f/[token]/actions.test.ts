@@ -1,10 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as feedback from "@/lib/data/feedback";
 import { DB, form } from "@/test/actions";
-import { saveSelfRatingAction, submitSelfRatingAction, suggestRaterAction } from "./actions";
+import * as report from "@/lib/data/feedback-report";
+import { addGoalFromLinkAction, saveSelfRatingAction, setReportSharingAction, submitSelfRatingAction, suggestRaterAction } from "./actions";
 
 vi.mock("next/cache", async () => (await import("@/test/actions")).cacheMock);
 vi.mock("@/db", async () => (await import("@/test/actions")).dbMock);
+vi.mock("@/lib/data/feedback-report", () => ({ setReportSharing: vi.fn(), addGoalFromSubjectLink: vi.fn() }));
 vi.mock("@/lib/data/feedback", () => ({ suggestRater: vi.fn(), saveSelfRating: vi.fn() }));
 
 const m = vi.mocked(feedback);
@@ -53,5 +55,24 @@ describe("self-rating actions", () => {
     expect(await submitSelfRatingAction(TOKEN, {})).toMatchObject({ ok: false, done: true, message: expect.stringMatching(/closed/) });
     m.saveSelfRating.mockResolvedValue({ ok: false, reason: "invalid" });
     expect(await saveSelfRatingAction(TOKEN, {})).toEqual({ ok: false, message: expect.stringMatching(/no longer works/) });
+  });
+});
+
+describe("report actions on the person's link", () => {
+  it("turns sharing on and off only through the link", async () => {
+    vi.mocked(report.setReportSharing).mockResolvedValue("ok");
+    expect(await setReportSharingAction(TOKEN, true)).toMatchObject({ shared: true });
+    expect(report.setReportSharing).toHaveBeenLastCalledWith(DB, TOKEN, true);
+    expect(await setReportSharingAction(TOKEN, "yes" as unknown as boolean)).toMatchObject({ shared: false });
+    expect(report.setReportSharing).toHaveBeenLastCalledWith(DB, TOKEN, false);
+    vi.mocked(report.setReportSharing).mockResolvedValue("invalid");
+    expect(await setReportSharingAction(TOKEN, true)).toEqual({ error: expect.stringMatching(/no longer works/) });
+  });
+
+  it("adds a goal to an open plan, and explains when there is none", async () => {
+    vi.mocked(report.addGoalFromSubjectLink).mockResolvedValue({ ok: true, added: true });
+    expect(await addGoalFromLinkAction(TOKEN, "c1")).toEqual({ message: expect.stringContaining("Added") });
+    vi.mocked(report.addGoalFromSubjectLink).mockResolvedValue({ ok: false, reason: "no-plan" });
+    expect(await addGoalFromLinkAction(TOKEN, "c1")).toEqual({ error: expect.stringContaining("no open development plan") });
   });
 });

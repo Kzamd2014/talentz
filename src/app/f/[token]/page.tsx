@@ -9,6 +9,9 @@ import { firstName, RATER_GROUP_LABELS } from "@/lib/feedback/groups";
 import { SurveyForm, type SurveyCopy } from "@/app/s/[token]/survey-form";
 import { saveSelfRatingAction, submitSelfRatingAction } from "./actions";
 import { SuggestRaterForm } from "./suggest-form";
+import { AddGoalFromLink, ShareReport } from "./report-controls";
+import { FeedbackReport } from "@/components/report/feedback-report";
+import { getSubjectReport } from "@/lib/data/feedback-report";
 
 const SELF_COPY: SurveyCopy = {
   submit: "Send my ratings",
@@ -51,7 +54,7 @@ async function Subject({ params }: { params: Promise<{ token: string }> }) {
     ? await Promise.all([selfSections(getDb(), page.assessmentId, page.personName), getSelfRating(getDb(), page.assessmentId)])
     : [[], {}];
   return (
-    <main className="mx-auto w-full max-w-2xl flex-1 space-y-8 px-4 py-8 sm:py-12">
+    <main className="mx-auto w-full max-w-3xl flex-1 space-y-8 px-4 py-8 sm:py-12">
       <Wordmark />
       <header className="space-y-2">
         <h1 className="text-3xl font-semibold">Your 360 feedback, {firstName(page.personName)}</h1>
@@ -77,7 +80,7 @@ async function Subject({ params }: { params: Promise<{ token: string }> }) {
       </section>
 
       {finished ? (
-        <p data-testid="feedback-closed">This 360 has closed. Your people team will let you know when your report is ready.</p>
+        <YourReport token={token} />
       ) : (
         <section aria-labelledby="suggest-heading" className="space-y-3">
           <h2 id="suggest-heading" className="text-xl font-semibold">
@@ -133,5 +136,46 @@ async function Subject({ params }: { params: Promise<{ token: string }> }) {
         </p>
       ) : null}
     </main>
+  );
+}
+
+/** The person's report, once the 360 has closed with enough answers. */
+async function YourReport({ token }: { token: string }) {
+  const got = await getSubjectReport(getDb(), token);
+  if (got.state !== "ok" || got.results.state !== "ready" || !got.report) {
+    return (
+      <p data-testid="feedback-closed">
+        This 360 has closed. Fewer than 5 people answered, so there is no report: that keeps everyone&apos;s answers
+        anonymous.
+      </p>
+    );
+  }
+  const results = got.results;
+  return (
+    <section aria-labelledby="your-report" className="space-y-6" data-testid="your-report">
+      <div className="space-y-2">
+        <h2 id="your-report" className="text-2xl font-semibold">
+          Your report
+        </h2>
+        <p className="text-muted-foreground">
+          {results.responses} people gave you feedback. {results.self ? "Your own ratings are shown beside theirs." : ""}
+        </p>
+      </div>
+      <ShareReport token={token} shared={got.shared} />
+      <FeedbackReport
+        results={results}
+        report={got.report}
+        name={got.firstName}
+        you
+        goalAction={
+          got.hasOpenPlan ? (competencyId, name) => <AddGoalFromLink token={token} competencyId={competencyId} name={name} /> : undefined
+        }
+      />
+      {got.hasOpenPlan ? null : (
+        <p className="text-sm text-muted-foreground">
+          To turn a gap into a development goal, ask your people team to start a development plan with you.
+        </p>
+      )}
+    </section>
   );
 }

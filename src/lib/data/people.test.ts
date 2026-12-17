@@ -44,8 +44,9 @@ describe("people tables stay apart from survey data", () => {
   it("no survey table references people or teams", () => {
     for (const table of [invite, response, answer, draftAnswer, aiThemes, assessment]) {
       const targets = getTableConfig(table).foreignKeys
-        // Release 4: a 360 is an assessment about one named person, on purpose. Invites, responses and answers still never are.
-        .filter((fk) => !(table === assessment && fk.reference().columns.map((c) => c.name).join() === "subject_person_id"))
+        // Release 4: a 360 is an assessment about one named person, on purpose, which they may share with their
+        // team's managers. Invites, responses and answers still never reference people or teams.
+        .filter((fk) => !(table === assessment && ["subject_person_id", "report_shared_team_id"].includes(fk.reference().columns.map((c) => c.name).join())))
         .map((fk) => getTableConfig(fk.reference().foreignTable).name);
       expect(targets.filter((t) => ["person", "team", "manager_team"].includes(t))).toEqual([]);
     }
