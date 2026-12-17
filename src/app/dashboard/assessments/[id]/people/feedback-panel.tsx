@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { RATER_GROUP_LABELS, type RaterGroup } from "@/lib/feedback/groups";
 import { decideSuggestionAction, sendSubjectLinkAction, type SubjectLinkState } from "../feedback-actions";
@@ -34,33 +34,69 @@ export function SubjectLinkButtons({ assessmentId, demo }: { assessmentId: strin
   );
 }
 
-/** Approve or decline the raters the person suggested. */
-export function SuggestionRow({ assessmentId, id, email, group }: { assessmentId: string; id: string; email: string; group: RaterGroup }) {
-  const [state, setState] = useState<{ error?: string; message?: string }>({});
+/**
+ * Approve or decline the raters the person suggested. A decided row leaves the
+ * list when the page refreshes, so the outcome is said in a status line that
+ * stays, and focus moves there rather than to the top of the page.
+ */
+export function SuggestionList({
+  assessmentId,
+  label,
+  suggestions,
+}: {
+  assessmentId: string;
+  label: string;
+  suggestions: { id: string; email: string; group: RaterGroup }[];
+}) {
+  const [status, setStatus] = useState<{ text: string; error: boolean; n: number }>({ text: "", error: false, n: 0 });
+  const statusRef = useRef<HTMLParagraphElement>(null);
+  const handled = useRef(0);
+  useEffect(() => {
+    if (status.n && status.n !== handled.current) {
+      handled.current = status.n;
+      statusRef.current?.focus();
+    }
+  }, [status]);
   const [pending, start] = useTransition();
-  const decide = (approve: boolean) => !pending && start(async () => setState(await decideSuggestionAction(assessmentId, id, approve)));
+  const decide = (id: string, email: string, approve: boolean) =>
+    !pending &&
+    start(async () => {
+      const result = await decideSuggestionAction(assessmentId, id, approve);
+      setStatus((s) => ({ text: `${email}: ${result.error ?? result.message ?? ""}`, error: Boolean(result.error), n: s.n + 1 }));
+    });
   return (
-    <li className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm">
-      <span>
-        {email} <span className="text-muted-foreground">· {RATER_GROUP_LABELS[group]}</span>
-      </span>
-      {state.message ? (
-        <span role="status">{state.message}</span>
-      ) : (
-        <span className="flex flex-wrap items-center gap-2">
-          <Button type="button" size="sm" onClick={() => decide(true)} aria-disabled={pending || undefined}>
-            Approve<span className="sr-only"> {email}</span>
-          </Button>
-          <Button type="button" size="sm" variant="ghost" onClick={() => decide(false)} aria-disabled={pending || undefined}>
-            Decline<span className="sr-only"> {email}</span>
-          </Button>
-          {state.error ? (
-            <span role="status" className="text-destructive">
-              {state.error}
-            </span>
-          ) : null}
-        </span>
-      )}
-    </li>
+    <div className="space-y-2">
+      {suggestions.length ? (
+        <>
+          <h3 className="text-sm font-semibold">Suggested by {label}</h3>
+          <ul className="divide-y rounded-lg border" data-testid="rater-suggestions">
+            {suggestions.map(({ id, email, group }) => (
+              <li key={id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm">
+                <span>
+                  {email} <span className="text-muted-foreground">· {RATER_GROUP_LABELS[group]}</span>
+                </span>
+                <span className="flex flex-wrap items-center gap-2">
+                  <Button type="button" size="sm" onClick={() => decide(id, email, true)} aria-disabled={pending || undefined}>
+                    Approve<span className="sr-only"> {email}</span>
+                  </Button>
+                  <Button type="button" size="sm" variant="ghost" onClick={() => decide(id, email, false)} aria-disabled={pending || undefined}>
+                    Decline<span className="sr-only"> {email}</span>
+                  </Button>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
+      <p
+        ref={statusRef}
+        tabIndex={-1}
+        role="status"
+        data-testid="suggestion-status"
+        className={status.error ? "text-sm text-destructive outline-none" : "text-sm outline-none"}
+      >
+        {status.text}
+      </p>
+    </div>
   );
 }

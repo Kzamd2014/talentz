@@ -64,7 +64,8 @@ test("a practitioner starts a 360, adds raters, and the person suggests one who 
   await page.reload();
   await expect(page.getByTestId("rater-suggestions")).toContainText(`lee-${tag}@f360.test`);
   await page.getByRole("button", { name: `Approve lee-${tag}@f360.test` }).click();
-  await expect(page.getByText("Added to the raters.")).toBeVisible();
+  await expect(page.getByTestId("suggestion-status")).toContainText("Added to the raters.");
+  await expect(page.getByTestId("suggestion-status")).toBeFocused();
   await page.reload();
   await expect(page.getByTestId("rater-group-counts")).toContainText("Direct reports: 1");
 

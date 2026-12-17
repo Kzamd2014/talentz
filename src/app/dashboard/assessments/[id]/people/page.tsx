@@ -7,7 +7,7 @@ import { getAssessment, isAcceptingAnswers } from "@/lib/data/assessments";
 import { getInviteCounts, listInvites } from "@/lib/data/invites";
 import { get360, listPendingSuggestions } from "@/lib/data/feedback";
 import { RATER_GROUP_LABELS, RATER_GROUPS, raterGroupLabel } from "@/lib/feedback/groups";
-import { SubjectLinkButtons, SuggestionRow } from "./feedback-panel";
+import { SubjectLinkButtons, SuggestionList } from "./feedback-panel";
 import { isDemo } from "@/lib/demo";
 import { isUuid } from "@/lib/ids";
 import { AddPeopleForm } from "./add-people-form";
@@ -86,16 +86,7 @@ async function People({ params }: { params: Promise<{ id: string }> }) {
               : "No link has been made yet."}
           </p>
           <SubjectLinkButtons assessmentId={id} demo={isDemo()} />
-          {suggestions.length ? (
-            <div className="space-y-2">
-              <h3 className="text-sm font-semibold">Suggested by {feedback.person.label}</h3>
-              <ul className="divide-y rounded-lg border" data-testid="rater-suggestions">
-                {suggestions.map((s) => (
-                  <SuggestionRow key={s.id} assessmentId={id} id={s.id} email={s.email} group={s.group} />
-                ))}
-              </ul>
-            </div>
-          ) : null}
+          <SuggestionList assessmentId={id} label={feedback.person.label} suggestions={suggestions} />
         </section>
       ) : null}
 
