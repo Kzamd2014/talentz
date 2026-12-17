@@ -13,6 +13,7 @@ Talentz helps talent practitioners diagnose their teams and show the impact of t
 The last 10 pull requests merged into `main`, added automatically when each one merges. The full list is in [docs/changelog.md](docs/changelog.md).
 
 <!-- recent-changes:start -->
+- 2026-12-17: Talent review rounds (#127) ([#157](https://github.com/Kzamd2014/talentz/pull/157))
 - 2026-12-17: Cohort 360 roll-ups (#142) ([#156](https://github.com/Kzamd2014/talentz/pull/156))
 - 2026-12-17: 360 reruns with change since last round (#141) ([#155](https://github.com/Kzamd2014/talentz/pull/155))
 - 2026-12-17: The person's 360 report, sharing with their manager, and goals from 360 ([#154](https://github.com/Kzamd2014/talentz/pull/154))
@@ -22,7 +23,6 @@ The last 10 pull requests merged into `main`, added automatically when each one 
 - 2026-12-17: People import from CSV and an open API ([#150](https://github.com/Kzamd2014/talentz/pull/150))
 - 2026-12-17: Upkeep: TypeScript 7 and dependency updates ([#149](https://github.com/Kzamd2014/talentz/pull/149))
 - 2026-12-16: Draw charts with Recharts and Tremor ([#148](https://github.com/Kzamd2014/talentz/pull/148))
-- 2026-12-16: Weekly dependency updates (Dec 14) ([#137](https://github.com/Kzamd2014/talentz/pull/137))
 <!-- recent-changes:end -->
 
 ## What it does
