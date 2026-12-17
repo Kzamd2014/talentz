@@ -14,6 +14,8 @@ import { PrivacySettingsForm } from "./privacy-settings-form";
 import { RetentionForm } from "./retention-form";
 import { PseudonymousForm } from "./pseudonymous-form";
 import { isPseudonymous } from "@/lib/data/pseudonyms";
+import { API_RATE_LIMIT, listApiKeys } from "@/lib/data/api-keys";
+import { CreateApiKeyForm, RevokeApiKeyButton } from "./api-keys";
 import {
   ColleagueChanges,
   COLLEAGUES_HEADING_ID,
@@ -35,6 +37,7 @@ export default function SettingsPage() {
         <Pseudonymous />
         <Retention />
         <AiSettings />
+        <ApiKeys />
         <Activity />
       </Suspense>
     </div>
@@ -305,6 +308,58 @@ async function Colleagues() {
           </p>
         )}
       </ColleagueChanges>
+    </section>
+  );
+}
+
+async function ApiKeys() {
+  const practitioner = await requirePractitioner();
+  const owner = practitioner.role === "owner";
+  const keys = owner && !isDemo() ? await listApiKeys(getDb(), practitioner.orgId) : [];
+  return (
+    <section aria-labelledby="api-heading" className="max-w-2xl space-y-4 rounded-xl border bg-card p-6 shadow-sm">
+      <div className="space-y-2">
+        <h2 id="api-heading" className="text-xl font-semibold">
+          API keys
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          Let your own systems read and update Talentz: people and teams, surveys and their results. Results come exactly as
+          a share link shows them: only once a survey has closed, never for fewer than 5 people, and themes instead of
+          comments. The API never returns survey emails, answers or who answered. Each key can make {API_RATE_LIMIT} calls
+          a minute, and every call is in the activity record. See docs/api.md in the Talentz repository.
+        </p>
+      </div>
+      {isDemo() ? (
+        <p className="text-sm" data-testid="demo-api-off">
+          The API is turned off in the demo. On your own Talentz install, owners can create keys here.
+        </p>
+      ) : !owner ? (
+        <p className="text-sm" data-testid="api-readonly">
+          Only an owner can create or revoke API keys.
+        </p>
+      ) : (
+        <>
+          {keys.length ? (
+            <ul className="divide-y rounded-lg border" data-testid="api-key-list">
+              {keys.map((k) => (
+                <li key={k.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm">
+                  <span className="min-w-0">
+                    <span className="font-medium">{k.name}</span>{" "}
+                    <span className="text-muted-foreground">
+                      · <code>{k.prefix}…</code> · {k.scope === "read" ? "read only" : "read and write"} · created{" "}
+                      {dateText(k.createdAt)}
+                      {k.lastUsedAt ? ` · last used ${dateText(k.lastUsedAt)}` : " · not used yet"}
+                      {k.revokedAt ? ` · revoked ${dateText(k.revokedAt)}` : ""}
+                    </span>
+                  </span>
+                  {k.revokedAt ? null : <RevokeApiKeyButton id={k.id} name={k.name} />}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          <CreateApiKeyForm />
+        </>
+      )}
     </section>
   );
 }

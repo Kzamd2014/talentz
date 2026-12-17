@@ -218,6 +218,11 @@ export const activityAction = pgEnum("activity_action", [
   "name_revealed",
   // An owner downloaded one person's data while pseudonymous mode was on. The subject is the code.
   "person_exported",
+  // Release 4: people import and the open API. The subject is the key's name or the file's counts.
+  "people_imported",
+  "api_key_created",
+  "api_key_revoked",
+  "api_called",
 ]);
 
 export const activity = pgTable("activity", {
@@ -839,3 +844,34 @@ export const reportShareSnapshot = pgTable("report_share_snapshot", {
   content: jsonb("content").$type<Record<string, unknown>>().notNull(),
   publishedAt: timestamp("published_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+// --- Open API (Release 4) -----------------------------------------------------
+
+export const apiKeyScope = pgEnum("api_key_scope", ["read", "read_write"]);
+
+/**
+ * An organization's key for the open API (docs/api.md). Shown once when
+ * created; only its scrypt hash is kept. Owners create and revoke keys.
+ * The window columns hold a simple per-key rate limit.
+ */
+export const apiKey = pgTable(
+  "api_key",
+  {
+    id: id(),
+    orgId: uuid("org_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    keyHash: text("key_hash").notNull().unique(),
+    /** The first characters of the key, so an owner can tell keys apart. Not enough to use it. */
+    prefix: text("prefix").notNull(),
+    scope: apiKeyScope("scope").notNull().default("read"),
+    createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+    lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    windowStartedAt: timestamp("window_started_at", { withTimezone: true }),
+    windowCount: integer("window_count").notNull().default(0),
+  },
+  (t) => [index("api_key_org").on(t.orgId)],
+);

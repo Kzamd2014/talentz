@@ -17,7 +17,7 @@ export const ACTIVITY_LIMIT = 100;
 export type Actor = { orgId: string; userId: string; email: string };
 
 /** What the action was about. Assessment names are read in the actor's organization only. */
-export type ActivitySubject = { assessmentId: string } | { colleagueId: string } | { colleagueEmail: string } | { code: string } | null;
+export type ActivitySubject = { assessmentId: string } | { colleagueId: string } | { colleagueEmail: string } | { code: string } | { text: string } | null;
 
 async function subjectText(db: Db, orgId: string, subject: ActivitySubject): Promise<string | null> {
   if (!subject) return null;
@@ -34,6 +34,7 @@ async function subjectText(db: Db, orgId: string, subject: ActivitySubject): Pro
     return row?.email ?? null;
   }
   if ("code" in subject) return subject.code;
+  if ("text" in subject) return subject.text;
   return subject.colleagueEmail;
 }
 
@@ -88,4 +89,8 @@ export const ACTIVITY_WORDS: Record<ActivityAction, string> = {
   pseudonymous_turned_off: "turned off pseudonymous mode",
   name_revealed: "revealed the name behind",
   person_exported: "downloaded the data held about",
+  people_imported: "imported people from a file:",
+  api_key_created: "created the API key",
+  api_key_revoked: "revoked the API key",
+  api_called: "used the API:",
 };
