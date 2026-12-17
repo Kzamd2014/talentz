@@ -9,7 +9,7 @@ An owner opens **Settings > API keys**, names the key after the system that will
 - **Read only**: read people, teams, surveys and finished results.
 - **Read, and add or change people and teams**: also add, change and remove people, and add teams.
 
-The key (it starts `tz_`) is shown once. Talentz keeps only a hash of it, so it can't be shown again; revoke it and make a new one if it is lost. Revoking stops it on the next call. The demo site has no API.
+The key (it starts `tz_`) is shown once. Talentz keeps only a scrypt hash of it, so it can't be shown again; revoke it and make a new one if it is lost. Revoking stops it on the next call. The demo site has no API.
 
 Send the key on every call:
 

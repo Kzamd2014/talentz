@@ -851,7 +851,7 @@ export const apiKeyScope = pgEnum("api_key_scope", ["read", "read_write"]);
 
 /**
  * An organization's key for the open API (docs/api.md). Shown once when
- * created; only its SHA-256 hash is kept. Owners create and revoke keys.
+ * created; only its scrypt hash is kept. Owners create and revoke keys.
  * The window columns hold a simple per-key rate limit.
  */
 export const apiKey = pgTable(

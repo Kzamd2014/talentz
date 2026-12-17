@@ -11,11 +11,14 @@ import { GET as getResultsRoute } from "@/app/api/v1/assessments/[id]/results/ro
 import { DELETE as deletePerson, GET as getPersonRoute, PATCH as patchPerson } from "@/app/api/v1/people/[id]/route";
 import { GET as getPeople, POST as postPerson } from "@/app/api/v1/people/route";
 import { GET as getTeams, POST as postTeam } from "@/app/api/v1/teams/route";
-import { API_RATE_LIMIT, createApiKey, listApiKeys, revokeApiKey } from "@/lib/data/api-keys";
+import { API_RATE_LIMIT, createApiKey, hashApiKey, listApiKeys, revokeApiKey } from "@/lib/data/api-keys";
 import { createAssessment, listTemplates } from "@/lib/data/builder";
 import { createOrganizationForUser } from "@/lib/data/organizations";
 import { setPseudonymous } from "@/lib/data/pseudonyms";
 import { hashToken } from "@/lib/invites/token";
+
+// Route handlers call connection() so they are never prerendered; there is no request scope in tests.
+vi.mock("next/server", async (original) => ({ ...(await original<typeof import("next/server")>()), connection: async () => {} }));
 
 const hasDb = Boolean(process.env.DATABASE_URL);
 const BASE = "http://localhost/api/v1";
@@ -66,7 +69,7 @@ describe.skipIf(!hasDb)("open API (database)", () => {
 
   it("stores only a hash of each key, shown once; only owners create or revoke", async () => {
     const rows = await db.select().from(apiKey).where(eq(apiKey.orgId, owner.orgId));
-    expect(rows.map((k) => k.keyHash).sort()).toEqual([hashToken(readKey), hashToken(writeKey)].sort());
+    expect(rows.map((k) => k.keyHash).sort()).toEqual([hashApiKey(readKey), hashApiKey(writeKey)].sort());
     expect(JSON.stringify(rows)).not.toContain(readKey.slice(3));
     expect(JSON.stringify(await listApiKeys(db, owner.orgId))).not.toContain("keyHash");
     const practitioner = { ...owner, userId: crypto.randomUUID() };

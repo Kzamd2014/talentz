@@ -14,6 +14,7 @@
  * as codes, with no name or email.
  */
 import { and, asc, desc, eq, sql } from "drizzle-orm";
+import { connection } from "next/server";
 import { getDb } from "@/db";
 import { assessment, organization, person, team } from "@/db/schema";
 import { type ApiCaller, authenticateApiKey, recordApiCall } from "@/lib/data/api-keys";
@@ -33,6 +34,8 @@ export function apiJson(data: unknown, status = 200) {
 
 /** Check the key, then run the handler for its organization. */
 export async function withApiKey(request: Request, scope: Scope, handler: (caller: ApiCaller) => Promise<Response>): Promise<Response> {
+  // Never prerendered at build time: every call needs its key checked.
+  await connection();
   const db = getDb();
   const auth = await authenticateApiKey(db, request.headers.get("authorization"));
   if (!auth.ok) return apiError(auth.status, auth.error);
