@@ -79,6 +79,12 @@ export const organization = pgTable("organization", {
   /** Months after a talent review is closed before it and its placements are deleted (Release 4). */
   retentionReviewMonths: integer("retention_review_months").notNull().default(24),
   /**
+   * The spread the organization aims for across low, medium and high, as
+   * percentages, for performance and for potential. Information only in
+   * calibration: nothing forces a distribution. Null means no guide.
+   */
+  talentSpreadGuide: jsonb("talent_spread_guide").$type<SpreadGuide>(),
+  /**
    * Pseudonymous mode (V3): people and stakeholders show as codes (P-0142,
    * S-0317) everywhere on the dashboard and in practitioner emails. Only an
    * owner can reveal a name. See src/lib/data/pseudonyms.ts.
@@ -1002,6 +1008,8 @@ export const cohortView = pgTable(
 // Named on purpose: placements are about people on the people list. Nothing
 // here reads survey or 360 answers.
 
+export type SpreadGuide = { low: number; medium: number; high: number };
+
 export const talentReviewStatus = pgEnum("talent_review_status", ["open", "closed"]);
 export const talentLevel = pgEnum("talent_level", ["low", "medium", "high"]);
 
@@ -1017,6 +1025,8 @@ export const talentReview = pgTable(
     status: talentReviewStatus("status").notNull().default("open"),
     /** The closed review this one started from, for movement between reviews. */
     previousReviewId: uuid("previous_review_id").references((): AnyPgColumn => talentReview.id, { onDelete: "set null" }),
+    /** Calibration (task 10): managers in the meeting see every person in the review, not only their own teams. */
+    sharedView: boolean("shared_view").notNull().default(false),
     closedAt: timestamp("closed_at", { withTimezone: true }),
     createdAt: createdAt(),
   },
@@ -1063,4 +1073,31 @@ export const talentPlacement = pgTable(
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [unique("talent_placement_person").on(t.reviewId, t.personId), index("talent_placement_person_id").on(t.personId)],
+);
+
+/**
+ * Every move made in a calibration meeting: who moved whom, from where to
+ * where, and why. Kept with the review; practitioners and owners only.
+ */
+export const calibrationMove = pgTable(
+  "calibration_move",
+  {
+    id: id(),
+    reviewId: uuid("review_id")
+      .notNull()
+      .references(() => talentReview.id, { onDelete: "cascade" }),
+    personId: uuid("person_id")
+      .notNull()
+      .references(() => person.id, { onDelete: "cascade" }),
+    movedBy: text("moved_by").references(() => user.id, { onDelete: "set null" }),
+    /** Kept so the log still says who, after a colleague leaves. */
+    movedByEmail: text("moved_by_email").notNull(),
+    fromPerformance: talentLevel("from_performance"),
+    fromPotential: talentLevel("from_potential"),
+    toPerformance: talentLevel("to_performance").notNull(),
+    toPotential: talentLevel("to_potential").notNull(),
+    reason: text("reason").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("calibration_move_review").on(t.reviewId), index("calibration_move_person").on(t.personId)],
 );

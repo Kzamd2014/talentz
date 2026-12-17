@@ -3,9 +3,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { PageSkeleton } from "@/components/page-skeleton";
+import { CalibrationLog } from "@/components/reviews/calibration-log";
 import { placementText } from "@/components/reviews/levels";
 import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
+import { listMoves } from "@/lib/data/calibration";
 import { getReview } from "@/lib/data/talent-reviews";
 import { isUuid } from "@/lib/ids";
 import { AcceptProposal, AddJoiners, CloseReview } from "../review-controls";
@@ -30,6 +32,7 @@ async function Review({ params }: { params: Promise<{ id: string }> }) {
   if (!isUuid(id)) notFound();
   const review = await getReview(getDb(), practitioner.orgId, id);
   if (!review) notFound();
+  const moves = await listMoves(getDb(), practitioner.orgId, id);
   const open = review.status === "open";
   const placed = review.placements.filter((p) => p.performance && p.potential).length;
   return (
@@ -54,6 +57,13 @@ async function Review({ params }: { params: Promise<{ id: string }> }) {
         <p id="review-status" tabIndex={-1} className="text-sm font-medium outline-none" data-testid="review-status">
           {open ? "Open: managers of these teams can propose placements for their own people." : `Closed on ${review.closedAt?.toLocaleDateString("en", { dateStyle: "medium", timeZone: "UTC" })}. Placements are locked.`}
         </p>
+        {open && review.placements.length ? (
+          <p>
+            <Link href={`/dashboard/reviews/${review.id}/calibrate`} className={`text-sm font-medium ${linkClass}`}>
+              Run a calibration meeting
+            </Link>
+          </p>
+        ) : null}
       </div>
 
       {review.placements.length ? (
@@ -95,6 +105,15 @@ async function Review({ params }: { params: Promise<{ id: string }> }) {
       ) : (
         <p className="text-sm">No one is on these teams yet.</p>
       )}
+
+      {moves.length ? (
+        <section aria-labelledby="review-log-heading" className="space-y-3">
+          <h2 id="review-log-heading" className="text-xl font-semibold">
+            Calibration log
+          </h2>
+          <CalibrationLog moves={moves} />
+        </section>
+      ) : null}
 
       {open ? (
         <section aria-labelledby="review-actions-heading" className="space-y-4 rounded-xl border bg-card p-5 shadow-sm">

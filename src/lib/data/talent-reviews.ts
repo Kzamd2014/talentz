@@ -118,6 +118,8 @@ export type Review = {
   name: string;
   reviewOn: string;
   status: "open" | "closed";
+  /** Calibration: managers see everyone in the review. */
+  sharedView: boolean;
   closedAt: Date | null;
   previous: { id: string; name: string } | null;
   teams: { id: string; name: string }[];
@@ -132,6 +134,7 @@ async function reviewRow(db: Db | Tx, orgId: string, reviewId: string) {
       reviewOn: talentReview.reviewOn,
       status: talentReview.status,
       closedAt: talentReview.closedAt,
+      sharedView: talentReview.sharedView,
       previousReviewId: talentReview.previousReviewId,
     })
     .from(talentReview)
@@ -222,7 +225,17 @@ export async function getReview(db: Db, orgId: string, reviewId: string): Promis
     placements(db, orgId, reviewId, row.previousReviewId),
     previousOf(db, orgId, row.previousReviewId),
   ]);
-  return { id: row.id, name: row.name, reviewOn: row.reviewOn, status: row.status, closedAt: row.closedAt, previous, teams, placements: list };
+  return {
+    id: row.id,
+    name: row.name,
+    reviewOn: row.reviewOn,
+    status: row.status,
+    sharedView: row.sharedView,
+    closedAt: row.closedAt,
+    previous,
+    teams,
+    placements: list,
+  };
 }
 
 export type ReviewChange = "ok" | "not-found" | "closed";
@@ -301,7 +314,7 @@ export async function closeReview(db: Db, orgId: string, reviewId: string, now =
   return db.transaction(async (tx) => {
     const state = await openForWrite(tx, orgId, reviewId);
     if (state !== "ok") return state;
-    await tx.update(talentReview).set({ status: "closed", closedAt: now }).where(eq(talentReview.id, reviewId));
+    await tx.update(talentReview).set({ status: "closed", closedAt: now, sharedView: false }).where(eq(talentReview.id, reviewId));
     return "ok";
   });
 }
@@ -356,8 +369,15 @@ export async function listManagerReviews(db: Db, orgId: string, userId: string) 
   return rows;
 }
 
-/** A manager's view: no earlier placements, and proposals only their own. */
-export type ManagerReview = Omit<Review, "teams" | "previous" | "closedAt">;
+/**
+ * A manager's view: no earlier placements, and proposals only their own.
+ * `own` marks their own people; others show only in a calibration meeting's
+ * shared view, with their agreed placement and team and nothing else.
+ */
+export type ManagerReview = Omit<Review, "teams" | "previous" | "closedAt" | "placements" | "sharedView"> & {
+  shared: boolean;
+  placements: (Placement & { own: boolean })[];
+};
 
 /** A review as a manager sees it: only their own people, or null if none. */
 export async function getManagerReview(db: Db, orgId: string, userId: string, reviewId: string): Promise<ManagerReview | null> {
@@ -365,8 +385,13 @@ export async function getManagerReview(db: Db, orgId: string, userId: string, re
   if (!row) return null;
   const ids = await visiblePeople(db, orgId, userId, reviewId);
   if (!ids.length) return null;
-  const list = await placements(db, orgId, reviewId, null, ids, userId);
-  return { id: row.id, name: row.name, reviewOn: row.reviewOn, status: row.status, placements: list };
+  const shared = row.sharedView && row.status === "open";
+  const own = new Set(ids);
+  const list = (await placements(db, orgId, reviewId, null, shared ? undefined : ids, userId))
+    .map((p) => (own.has(p.personId) ? { ...p, own: true } : { ...p, note: "", proposal: null, own: false }))
+    // Sort by the team shown, not the placement team, so a hidden team can't be read from the order.
+    .sort((a, b) => (a.team === null ? 1 : 0) - (b.team === null ? 1 : 0) || (a.team ?? "").localeCompare(b.team ?? "") || a.person.localeCompare(b.person));
+  return { id: row.id, name: row.name, reviewOn: row.reviewOn, status: row.status, shared, placements: list };
 }
 
 /** A manager proposes a placement for one of their own people in an open review. */
