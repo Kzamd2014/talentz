@@ -1101,3 +1101,48 @@ export const calibrationMove = pgTable(
   },
   (t) => [index("calibration_move_review").on(t.reviewId), index("calibration_move_person").on(t.personId)],
 );
+
+// --- Succession (Release 4) ------------------------------------------------------
+
+export const readiness = pgEnum("successor_readiness", ["ready_now", "one_to_two_years", "three_plus_years"]);
+
+/**
+ * A key role to plan succession for. The holder is optional; removing the
+ * holder from People leaves the role with no holder. Named judgements, never
+ * built from survey or 360 answers.
+ */
+export const keyRole = pgTable(
+  "key_role",
+  {
+    id: id(),
+    orgId: uuid("org_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    teamId: uuid("team_id").references(() => team.id, { onDelete: "set null" }),
+    holderPersonId: uuid("holder_person_id").references(() => person.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("key_role_org").on(t.orgId), index("key_role_team").on(t.teamId)],
+);
+
+/** A possible successor for a key role, with readiness only (no flight-risk fields). */
+export const successor = pgTable(
+  "successor",
+  {
+    id: id(),
+    roleId: uuid("role_id")
+      .notNull()
+      .references(() => keyRole.id, { onDelete: "cascade" }),
+    personId: uuid("person_id")
+      .notNull()
+      .references(() => person.id, { onDelete: "cascade" }),
+    readiness: readiness("readiness").notNull(),
+    /** Practitioners and owners only. */
+    note: text("note").notNull().default(""),
+    createdAt: createdAt(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [unique("successor_role_person").on(t.roleId, t.personId), index("successor_person").on(t.personId)],
+);
