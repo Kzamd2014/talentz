@@ -13,6 +13,7 @@ Talentz helps talent practitioners diagnose their teams and show the impact of t
 The last 10 pull requests merged into `main`, added automatically when each one merges. The full list is in [docs/changelog.md](docs/changelog.md).
 
 <!-- recent-changes:start -->
+- 2026-12-17: People import from CSV and an open API ([#150](https://github.com/Kzamd2014/talentz/pull/150))
 - 2026-12-17: Upkeep: TypeScript 7 and dependency updates ([#149](https://github.com/Kzamd2014/talentz/pull/149))
 - 2026-12-16: Draw charts with Recharts and Tremor ([#148](https://github.com/Kzamd2014/talentz/pull/148))
 - 2026-12-16: Weekly dependency updates (Dec 14) ([#137](https://github.com/Kzamd2014/talentz/pull/137))
@@ -22,7 +23,6 @@ The last 10 pull requests merged into `main`, added automatically when each one 
 - 2026-12-15: Tour pop-up that grows from the card and shrinks back when done ([#144](https://github.com/Kzamd2014/talentz/pull/144))
 - 2026-12-15: Re-record the tour video in the new colors ([#139](https://github.com/Kzamd2014/talentz/pull/139))
 - 2026-12-15: Peach, purple and orange look; refreshed home page opening ([#138](https://github.com/Kzamd2014/talentz/pull/138))
-- 2026-12-14: Rename V1, V2, V3 to Release 1, 2, 3 in docs ([#121](https://github.com/Kzamd2014/talentz/pull/121))
 <!-- recent-changes:end -->
 
 ## What it does
