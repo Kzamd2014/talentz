@@ -6,6 +6,7 @@
  */
 import { and, asc, count, eq, inArray, ne, sql } from "drizzle-orm";
 import type { Db } from "@/db";
+import { movesForExport } from "./calibration";
 import { placementsForExport } from "./talent-reviews";
 import { cohort, cohortMember, managerTeam, organization, person, team, user } from "@/db/schema";
 import type { PastedPerson } from "@/lib/people/validate";
@@ -254,6 +255,8 @@ export type PersonExport = {
   cohorts: string[];
   /** Their placements in talent reviews, with notes and their manager's proposals. */
   talentReviews: Awaited<ReturnType<typeof placementsForExport>>;
+  /** Moves made in calibration meetings, with the reason given. */
+  calibrationMoves: Awaited<ReturnType<typeof movesForExport>>;
 };
 
 /**
@@ -293,6 +296,7 @@ export async function exportPerson(db: Db, orgId: string, personId: string, now 
         .orderBy(cohort.name)
     ).map((c) => c.name),
     talentReviews: await placementsForExport(db, orgId, personId),
+    calibrationMoves: await movesForExport(db, orgId, personId),
   };
 }
 

@@ -47,6 +47,11 @@ async function Review({ params }: { params: Promise<{ id: string }> }) {
             ? "Propose where each of your people sits on performance and potential. Your people team agrees the final placement."
             : "This review is closed. These are the agreed placements."}
         </p>
+        {review.shared ? (
+          <p className="text-sm font-medium" data-testid="shared-view-note">
+            Shared view for the calibration meeting: you can see everyone in this review. You can only propose for your own people.
+          </p>
+        ) : null}
       </header>
       <ul className="space-y-4" data-testid="manager-placements">
         {review.placements.map((p) => (
@@ -59,14 +64,14 @@ async function Review({ params }: { params: Promise<{ id: string }> }) {
               Agreed placement: <span className="font-medium">{placementText(p)}</span>
               {p.note ? <> · {p.note}</> : null}
             </p>
-            {open ? (
+            {open && p.own ? (
               <ProposalForm
                 reviewId={review.id}
                 personId={p.personId}
                 person={p.person}
                 values={{ performance: p.proposal?.performance ?? null, potential: p.proposal?.potential ?? null, note: p.proposal?.note ?? "" }}
               />
-            ) : p.proposal ? (
+            ) : !p.own ? null : p.proposal ? (
               <p className="text-sm text-muted-foreground">You proposed: {placementText(p.proposal)}</p>
             ) : null}
           </li>
