@@ -23,6 +23,12 @@ export default function ImportPage() {
           Importing sends nothing to anyone and never invites anyone to a survey. Importing the same file again changes
           nothing.
         </p>
+        <p className="text-sm">
+          <a href="/samples/people-sample.csv" download className={linkClass}>
+            Download a sample file
+          </a>{" "}
+          to see the layout.
+        </p>
       </header>
       <Suspense fallback={<PageSkeleton />}>
         <Flow />

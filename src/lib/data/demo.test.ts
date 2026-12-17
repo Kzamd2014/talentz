@@ -19,6 +19,15 @@ import { listMeasures } from "./adoption";
 import { getSavedChangePlan } from "./change-plan";
 import { getChangeReport } from "./change-report";
 import { getResults } from "./results";
+import { sampleCohortName, sampleCohortPeople, sampleReviews, sampleRoles } from "@/db/sample-data";
+import { listMoves } from "./calibration";
+import { getCohortRollup, getManagerCohortRollup, listCohorts, listManagerCohorts } from "./cohorts";
+import { list360s } from "./feedback";
+import { get360Results } from "./feedback-results";
+import { get360Comparison } from "./reruns";
+import { listManagerRoles, listRoles } from "./succession";
+import { getGrid } from "./talent-grid";
+import { getManagerReview, listManagerReviews, listReviews } from "./talent-reviews";
 
 const hasDb = Boolean(process.env.DATABASE_URL);
 
@@ -157,5 +166,45 @@ describe.skipIf(!hasDb)("demo organizations (database)", () => {
     expect(await db.select().from(user).where(eq(user.id, oldId))).toEqual([]);
     expect(await db.select().from(organization).where(eq(organization.id, oldOrg))).toEqual([]);
     expect(await db.select({ id: user.id }).from(user).where(inArray(user.id, [freshId, realId]))).toHaveLength(2);
+  });
+  it("gives a visitor 360s with reruns, a cohort, two talent reviews with calibration, and a succession plan", async () => {
+    await syncBundledTemplates(db);
+    const orgId = await setUpDemoOrg(db, await demoUser());
+    const threeSixties = await list360s(db, orgId);
+    expect(threeSixties).toHaveLength(sampleCohortPeople.length * 2);
+    const jordan = threeSixties.filter((x) => x.person === "Jordan Lee");
+    for (const x of jordan) expect((await get360Results(db, orgId, x.id)).state).toBe("ready");
+    const latest = jordan.find((x) => x.status === "closed" && x.createdAt.getTime() === Math.max(...jordan.map((j) => j.createdAt.getTime())))!;
+    const change = await get360Comparison(db, orgId, latest.id);
+    expect(change.state).toBe("ready");
+    const [c] = await listCohorts(db, orgId);
+    expect(c.name).toBe(sampleCohortName);
+    const rollup = await getCohortRollup(db, orgId, c.id);
+    expect(rollup.state).toBe("ready");
+
+    const reviews = await listReviews(db, orgId);
+    expect(reviews.map((r) => [r.name, r.status])).toEqual([
+      [sampleReviews.second.name, "open"],
+      [sampleReviews.first.name, "closed"],
+    ]);
+    expect(await listMoves(db, orgId, reviews[0].id)).toHaveLength(sampleReviews.moves.length);
+    const grid = await getGrid(db, orgId, reviews[0].id, { notes: false });
+    expect(grid?.comparedWith?.name).toBe(sampleReviews.first.name);
+    expect(grid?.placed).toBe(Object.keys(sampleReviews.placements).length);
+    const roles = await listRoles(db, orgId);
+    expect(roles.map((r) => r.title).sort()).toEqual(sampleRoles.map((r) => r.title).sort());
+  });
+
+  it("gives a manager visitor a proposal of their own and their team's succession", async () => {
+    await syncBundledTemplates(db);
+    const userId = await demoUser();
+    const orgId = await setUpDemoOrg(db, userId, "manager");
+    const [review] = await listManagerReviews(db, orgId, userId);
+    const mine = await getManagerReview(db, orgId, userId, review.id);
+    expect(mine?.placements.find((p) => p.person === sampleReviews.proposal.person)?.proposal).toBeTruthy();
+    expect((await listManagerRoles(db, orgId, userId)).map((r) => r.title)).toContain("Operations manager");
+    const cohorts = await listManagerCohorts(db, orgId, userId);
+    expect(cohorts).toHaveLength(1);
+    expect((await getManagerCohortRollup(db, orgId, userId, cohorts[0].id)).state).toBe("ready");
   });
 });

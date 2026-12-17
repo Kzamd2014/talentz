@@ -68,6 +68,17 @@ Release 3 adds development plans, a view for managers and privacy groundwork (pl
 - **Changes for managers.** For changes that affect their teams: each team's readiness over time, the adoption figures and the plan actions they own. The stakeholder map stays private to practitioners.
 - **Shared plans for managers.** When someone shares their plan, their manager sees it, adds check-in notes and their own view of each goal, and gets the check-in reminder. Turning sharing off ends access straight away.
 
+### New in Release 4
+
+Release 4 adds talent reviews (plan: [docs/release-4-plan.md](docs/release-4-plan.md)):
+
+- **360 feedback** on a named person from their manager, peers, direct reports and others, with the person's own ratings beside them. Raters stay anonymous; nothing shows until the 360 closes with 5 or more raters.
+- **360 reruns and cohorts.** Run a 360 again to show change, and see combined figures for a group such as a leadership program.
+- **Talent reviews** on a 9-box grid of performance and potential, with managers' proposals, **calibration meetings** with a logged reason for every move, and a printable grid report.
+- **Succession** for key roles, with ready-now and ready-later successors and bench strength.
+- **People import and an open API.** Load people and teams from an HR export, and read or update them from your own systems.
+- **Optional AI drafting** of a 360 summary and of actions for a 9-box next step, never with names, notes or comments.
+
 The full product spec is in [docs/spec.md](docs/spec.md).
 
 ## Running a change
@@ -97,7 +108,41 @@ Managers sign in to their own page, not the practitioner dashboard. In the demo,
 
 - **Your teams** lists finished surveys with results for their teams, changes that affect their teams, and development plans people have shared with them.
 - A team shows results only once at least 5 people on it answered, and only if no smaller group could be worked out by comparing it with other teams or the whole organization.
+- **Talent reviews and succession:** managers propose placements for their own people, see the agreed placements of their own team (everyone's during a shared calibration view), see 360 reports people chose to share, cohort figures when 5 or more of the people are on their teams, and key roles on their teams.
 - Owners make someone a manager from **Settings** and choose a team's managers on **People**.
+
+## 360 feedback
+
+In the demo, open **360 feedback** to see the leadership program's 360s, each run twice.
+
+1. **Start a 360.** Choose **Start a 360**, then pick the person from the People list and the **Leadership 360** statements.
+2. **Add raters.** Paste their emails with a group (manager, peer, direct report or other). The person gets their own link to rate themselves and suggest raters, which you approve.
+3. **Close it.** Raters answer anonymously. Nothing shows until the 360 closes with at least 5 raters, and a rater group shows only with 5 or more in it; smaller groups are combined into "Other raters". The manager's rating never shows on its own.
+4. **Read and share the report.** The report shows strengths, gaps, blind spots and comment themes (never the comments). The person reads it on their link and can share it with their manager. **Add to plan** turns a gap into a development goal.
+5. **Run it again** later with the same raters to show change. **Cohorts** combine the latest 360s of 5 or more people, such as a leadership program, without showing anyone's own figures.
+
+## Talent reviews
+
+In the demo, open **Talent reviews**: the mid-year review is closed and the year-end review is being calibrated.
+
+1. **Open a talent review** with a name, a date and the teams it covers. It can start from the last review's placements.
+2. **Place people** on performance and potential (low, medium or high), with an optional short note. Managers of those teams can propose placements for their own people.
+3. **Run a calibration meeting.** Filter by team, compare proposals with agreed placements and move people with a short reason; every move is logged. A spread check sets the result beside your guide, for information only.
+4. **See the 9-box grid and report.** Print it or save it as a PDF; notes stay out unless you include them. Each person's next step opens their development plan.
+5. **Close the review** to keep it as a record. In **Settings**, owners choose whether managers can propose and whether people see their own placement.
+
+## Succession
+
+In the demo, open **Succession** to see three key roles with their bench.
+
+1. **Add a key role** with its team and current holder.
+2. **Name successors** from the People list as ready now, ready in 1-2 years or ready in 3+ years, with a private note.
+3. **Check bench strength.** The summary lists roles with no one ready now. Managers see roles on their own teams: their own people by name and only a count of anyone else.
+
+## Importing people and using the API
+
+- **Import:** on **People**, choose **Import a CSV file**. Match the columns (name, email, team, job title, manager's email), check the preview of adds, changes and people not in the file, then confirm. Nothing is saved before that, and importing the same file again changes nothing. A [sample file](public/samples/people-sample.csv) shows the layout.
+- **API:** an owner creates a key in **Settings > API keys** (read only, or read and write for people and teams). The API reads people, teams, finished survey and 360 results, talent reviews and succession, under the same privacy rules as the app. See [docs/api.md](docs/api.md) and [docs/openapi.yaml](docs/openapi.yaml). The demo site has no API.
 
 ## Privacy for organizations
 
@@ -105,6 +150,9 @@ Managers sign in to their own page, not the practitioner dashboard. In the demo,
 - **Named:** the People list, stakeholder maps and development plans. They are kept apart from survey answers and never joined to them. Pseudonymous mode shows codes instead of names.
 - **Who sees a plan:** the person and your practitioners. Their manager only while the person shares it.
 - **Retention:** owners choose how long survey emails and links, comments and closed plans are kept. A daily cleanup deletes them after that. A person's data can be downloaded before they are removed.
+- **360 feedback:** raters are anonymous, the person is named. Nothing shows until 5 or more raters answer and the 360 closes, rater groups only with 5 or more, and comment themes, never comments. The report is seen by the person and your practitioners, and by their manager only if the person shares it. Cohorts show combined figures for 5 or more people, never one person's.
+- **Talent reviews and succession:** named, and seen by owners and practitioners. Managers see and propose placements only for their own teams, never another team's notes or proposals, and only a count of other teams' successors. The person sees their own placement only if an owner turns that on. There are no flight-risk fields. Talent data is in a person's data download and deleted when they are removed; placements are also deleted after the retention period an owner sets.
+- **AI and the API** follow the same rules: AI drafts never receive names, notes or comments, and the API never returns invites, raters, answers or comments.
 - Every survey and plan shows a plain-language notice with your privacy contact.
 
 ## Set up your own Talentz
