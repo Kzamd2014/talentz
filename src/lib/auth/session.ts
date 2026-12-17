@@ -19,6 +19,8 @@ export type Practitioner = {
 export type Manager = {
   userId: string;
   email: string;
+  /** Their display name; may be empty. */
+  name: string;
   orgId: string;
   orgName: string;
 };
@@ -37,6 +39,7 @@ export async function getSignedInUser() {
     .select({
       id: user.id,
       email: user.email,
+      name: user.name,
       orgId: user.organizationId,
       orgName: organization.name,
       role: user.organizationRole,
@@ -76,5 +79,5 @@ export async function requireManager(): Promise<Manager> {
   if (!signedIn) redirect("/sign-in");
   if (!signedIn.orgId || !signedIn.orgName) redirect("/welcome");
   if (signedIn.role !== "manager") redirect("/dashboard");
-  return { userId: signedIn.id, email: signedIn.email, orgId: signedIn.orgId, orgName: signedIn.orgName };
+  return { userId: signedIn.id, email: signedIn.email, name: signedIn.name, orgId: signedIn.orgId, orgName: signedIn.orgName };
 }

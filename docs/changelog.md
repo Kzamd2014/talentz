@@ -4,6 +4,10 @@ All notable changes to Talentz. Updated on every merge.
 
 ## Unreleased
 
+### Fixed
+- Demo: "Try it as a manager" shows the sample manager's name (Sam Rivera) in the header instead of the made-up demo address.
+- Demo: the practitioner demo's year-end calibration now shows the sample manager's proposal beside the agreed placement, as the manager demo and the seed already did.
+
 ## 4.0.0 (2026-12-17)
 Release 4: talent reviews. 360 feedback on a named person with reruns and cohort roll-ups, 9-box talent reviews with calibration meetings, succession for key roles, people import with an open API, and optional AI drafting, all under the same anonymity rules.
 

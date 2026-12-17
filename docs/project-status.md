@@ -7,6 +7,7 @@ Release 4 build started Dec 17, 2026 (docs/release-4-plan.md).
 Release 3 complete as 3.0.0 (development plans, manager view, privacy groundwork; docs/v3-plan.md, issues #69-#81), pending the GitHub release. Release 2 (2.0.0) released on GitHub (Dec 13, 2026).
 
 ## Done
+- Demo fixes after 4.0.0: manager demo header shows Sam Rivera's name; practitioner demo calibration shows the sample proposal (Dec 17, 2026).
 - Release 4 task 17 (#134): release check, accessibility fixes, version 4.0.0 (Dec 17, 2026). Release 4 is built; Kelly publishes the v4.0.0 GitHub release from the prefilled link.
 - Release 4 task 16 (#133): security review, 5 fixes and known limits in docs/security-review.md (Dec 17, 2026).
 - Release 4 task 15 (#132): demo and seed sample data for 360s, a cohort, two talent reviews with calibration and succession; sample people CSV; README walkthroughs (Dec 17, 2026). Kelly's stage 2 and 3 checks can use the demo once it deploys.
