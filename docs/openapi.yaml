@@ -110,6 +110,101 @@ components:
             properties:
               name: { type: string }
               count: { type: [integer, "null"] }
+    Feedback360:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        status: { type: string, enum: [draft, open, closed] }
+        round: { type: integer }
+        closeAt: { type: [string, "null"], format: date-time }
+        createdAt: { type: string, format: date-time }
+        personId: { type: string, format: uuid }
+        person: { type: string, description: "Name, or the person's code in pseudonymous mode." }
+        finished: { type: boolean }
+    Averages:
+      type: object
+      description: Averages only, never distributions or rating counts. A statement's mean is null when it has fewer than 5 ratings.
+      properties:
+        responses: { type: integer }
+        overall: { $ref: "#/components/schemas/Figure" }
+        competencies:
+          type: array
+          items:
+            type: object
+            properties:
+              competencyId: { type: string }
+              name: { type: string }
+              target: { $ref: "#/components/schemas/Figure" }
+              mean: { $ref: "#/components/schemas/Figure" }
+              gap: { $ref: "#/components/schemas/Figure" }
+              items: { type: array, items: { type: object, properties: { itemId: { type: string }, mean: { $ref: "#/components/schemas/Figure" } } } }
+    Feedback360Results:
+      type: object
+      description: As the practitioner's report shows it. Rater sets only where they have 5 or more and can't be worked out by subtraction.
+      properties:
+        state: { type: string, enum: [ready] }
+        frozenAt: { type: [string, "null"], format: date-time }
+        responses: { type: integer }
+        all: { $ref: "#/components/schemas/Averages" }
+        groups:
+          type: array
+          items:
+            type: object
+            properties:
+              key: { type: string, enum: [peer, direct_report, other] }
+              label: { type: string }
+              scores: { $ref: "#/components/schemas/Averages" }
+        self: { description: "The person's own ratings, or null.", oneOf: [{ $ref: "#/components/schemas/Averages" }, { type: "null" }] }
+        themes:
+          type: array
+          description: Only for questions with 5 or more comments. Theme names, with a count only when it is 5 or more. Never the comments.
+          items:
+            type: object
+            properties:
+              question: { type: string }
+              themes: { type: array, items: { type: object, properties: { name: { type: string }, count: { type: [integer, "null"] } } } }
+        items: { type: array, items: { type: object, properties: { id: { type: string }, text: { type: string }, competencyId: { type: [string, "null"] } } } }
+    TalentReview:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        reviewOn: { type: string, format: date }
+        status: { type: string, enum: [open, closed] }
+        closedAt: { type: [string, "null"], format: date-time }
+        previousReviewId: { type: [string, "null"], format: uuid }
+        teams: { type: array, items: { type: object, properties: { id: { type: string }, name: { type: string } } } }
+        placements:
+          type: array
+          description: No notes or managers' proposals.
+          items:
+            type: object
+            properties:
+              personId: { type: string, format: uuid }
+              person: { type: string }
+              team: { type: [string, "null"] }
+              performance: { type: [string, "null"], enum: [low, medium, high, null] }
+              potential: { type: [string, "null"], enum: [low, medium, high, null] }
+              box: { type: [object, "null"], properties: { number: { type: integer }, name: { type: string } } }
+    KeyRole:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        team: { type: [string, "null"] }
+        holder: { type: [string, "null"] }
+        bench: { type: object, properties: { readyNow: { type: integer }, readyLater: { type: integer } } }
+        successors:
+          type: array
+          description: Only on a single role. No notes.
+          items:
+            type: object
+            properties:
+              personId: { type: string, format: uuid }
+              person: { type: string }
+              team: { type: [string, "null"] }
+              readiness: { type: string, enum: [ready_now, ready_later] }
 paths:
   /people:
     get:
@@ -195,7 +290,7 @@ paths:
       summary: A finished survey's results, as a share link shows them
       responses:
         "200":
-          description: Results, or `{ "state": "locked" }` when fewer than 5 people answered.
+          description: 'Results, or `{ "state": "locked" }` when fewer than 5 people answered.'
           content:
             application/json:
               schema:
@@ -204,3 +299,50 @@ paths:
                   - { type: object, properties: { state: { const: locked }, message: { type: string } } }
         "404": { $ref: "#/components/responses/Error" }
         "409": { $ref: "#/components/responses/Error" }
+  /feedback-360s:
+    get:
+      summary: 360s and the person each is about (no rater or response counts)
+      responses:
+        "200": { description: 360s, newest first., content: { application/json: { schema: { type: object, properties: { feedback360s: { type: array, items: { $ref: "#/components/schemas/Feedback360" } } } } } } }
+  /feedback-360s/{id}/results:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: A finished 360's results
+      responses:
+        "200":
+          description: 'Results, or `{ "state": "locked" }` when fewer than 5 raters answered.'
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - { $ref: "#/components/schemas/Feedback360Results" }
+                  - { type: object, properties: { state: { const: locked }, message: { type: string } } }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /talent-reviews:
+    get:
+      summary: Talent reviews and how many people each places
+      responses:
+        "200": { description: Reviews, newest first., content: { application/json: { schema: { type: object, properties: { talentReviews: { type: array, items: { type: object, properties: { id: { type: string }, name: { type: string }, reviewOn: { type: string }, status: { type: string }, people: { type: integer } } } } } } } } }
+  /talent-reviews/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: A talent review with each person's placement
+      responses:
+        "200": { description: The review., content: { application/json: { schema: { type: object, properties: { talentReview: { $ref: "#/components/schemas/TalentReview" } } } } } }
+        "404": { $ref: "#/components/responses/Error" }
+  /key-roles:
+    get:
+      summary: Key roles with their holder and bench strength
+      responses:
+        "200": { description: Key roles by title., content: { application/json: { schema: { type: object, properties: { keyRoles: { type: array, items: { $ref: "#/components/schemas/KeyRole" } } } } } } }
+  /key-roles/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: A key role and its successors
+      responses:
+        "200": { description: The role., content: { application/json: { schema: { type: object, properties: { keyRole: { $ref: "#/components/schemas/KeyRole" } } } } } }
+        "404": { $ref: "#/components/responses/Error" }

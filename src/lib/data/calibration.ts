@@ -26,7 +26,7 @@ export type MoveResult = "ok" | "not-found" | "closed" | "reason" | "unchanged";
 export async function moveInCalibration(
   db: Db,
   orgId: string,
-  actor: { userId: string; email: string },
+  actor: { userId: string | null; email: string },
   reviewId: string,
   personId: string,
   input: MoveInput,

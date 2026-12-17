@@ -222,3 +222,122 @@ export const samplePrivatePlan = {
   ],
   checkIns: [{ daysAgo: 10, levels: [2], note: "Sessions planned for two of three shifts." }],
 } as const;
+
+// --- Release 4: 360s, a cohort, talent reviews and succession -------------------
+
+/** More people for the talent sample, on the sample teams (Jordan and Priya are added with their plans). */
+export const sampleTalentPeople = [
+  { name: "Alex Morgan", email: "alex.morgan@example.com", jobTitle: "Operations manager", team: "Operations" },
+  { name: "Casey Brooks", email: "casey.brooks@example.com", jobTitle: "Shift supervisor", team: "Operations" },
+  { name: "Dana Whitfield", email: "dana.whitfield@example.com", jobTitle: "Logistics coordinator", team: "Operations" },
+  { name: "Eli Navarro", email: "eli.navarro@example.com", jobTitle: "Quality lead", team: "Operations" },
+  { name: "Fatima Rahman", email: "fatima.rahman@example.com", jobTitle: "Sales director", team: "Sales" },
+  { name: "Grace Kim", email: "grace.kim@example.com", jobTitle: "Account manager", team: "Sales" },
+  { name: "Hugo Martin", email: "hugo.martin@example.com", jobTitle: "Account manager", team: "Sales" },
+  { name: "Kofi Mensah", email: "kofi.mensah@example.com", jobTitle: "Regional sales lead", team: "Sales" },
+] as const;
+
+/** Raters for each sample 360: 5 peers, 2 direct reports and the manager (8 in all). */
+export const sample360Raters = ["peer", "peer", "peer", "peer", "peer", "direct_report", "direct_report", "manager"] as const;
+
+/** Typical all-rater scores by competency, first round. The rerun adds a little to each. */
+export const sample360Scores: Record<string, number> = {
+  "Setting direction": 3.4,
+  "Building trust": 4.1,
+  "Communicating and listening": 3.0,
+  "Developing people": 3.3,
+  "Delivering results": 3.9,
+  "Leading change": 3.1,
+};
+export const sample360Lift = 0.4;
+
+/** The person's own ratings in their 360 (Jordan's): they rate their listening higher than raters do. */
+export const sample360Self: Record<string, number> = {
+  "Setting direction": 3,
+  "Building trust": 4,
+  "Communicating and listening": 4,
+  "Developing people": 3,
+  "Delivering results": 4,
+  "Leading change": 3,
+};
+
+/** Comments for the two 360 questions, one per rater, in rater order. Original wording. */
+export const sample360Comments = [
+  [
+    "Keep giving the team clear goals at the start of each week.",
+    "Keep the calm way you handle a busy shift.",
+    "Keep sharing updates from the planning meeting.",
+    "Keep thanking people when they cover a gap.",
+    "Keep being fair when work has to be shared out.",
+    "Keep coaching new starters on the floor.",
+    "Keep making time for one-to-ones.",
+    "Keep following through on what you agree with other teams.",
+  ],
+  [
+    "Listen to the whole idea before replying.",
+    "Explain the reasons behind a change earlier.",
+    "Ask the team for views before deciding on the rota.",
+    "Give feedback sooner, not only at reviews.",
+    "Say no to extra requests so the team can focus.",
+    "Share more about where the team is heading.",
+    "Check in after a change to see how it is going.",
+    "Involve the people affected in planning changes.",
+  ],
+];
+
+/** The leadership program cohort: everyone with a sample 360. */
+export const sampleCohortName = "Leadership program 2026";
+export const sampleCohortPeople = ["Jordan Lee", "Alex Morgan", "Casey Brooks", "Dana Whitfield", "Eli Navarro", "Fatima Rahman", "Kofi Mensah"] as const;
+
+type Lvl = "low" | "medium" | "high";
+/** Two talent review rounds. The first is closed; the second is open, with calibration moves. */
+export const sampleReviews = {
+  first: { name: "Mid-year talent review 2026", daysAgo: 180 },
+  second: { name: "Year-end talent review 2026", daysAgo: 7 },
+  /** Placements by person: [mid-year performance, potential], [year-end performance, potential]. */
+  placements: {
+    "Jordan Lee": [["medium", "medium"], ["medium", "high"]],
+    "Priya Shah": [["medium", "low"], ["medium", "medium"]],
+    "Alex Morgan": [["high", "medium"], ["high", "high"]],
+    "Casey Brooks": [["medium", "medium"], ["high", "medium"]],
+    "Dana Whitfield": [["low", "medium"], ["medium", "medium"]],
+    "Eli Navarro": [["medium", "high"], ["medium", "high"]],
+    "Fatima Rahman": [["high", "high"], ["high", "high"]],
+    "Grace Kim": [["medium", "medium"], ["medium", "medium"]],
+    "Hugo Martin": [["low", "low"], ["low", "medium"]],
+    "Kofi Mensah": [["high", "medium"], ["high", "medium"]],
+  } as Record<string, [[Lvl, Lvl], [Lvl, Lvl]]>,
+  notes: {
+    "Jordan Lee": "Took on the rota project and brought the team with them.",
+    "Dana Whitfield": "Much steadier since the new planning tool went live.",
+  } as Record<string, string>,
+  /** Moves made in calibration (from the year-end placement above to this). */
+  moves: [
+    { person: "Casey Brooks", to: ["high", "high"] as [Lvl, Lvl], reason: "Ran the night shift alone for two months; ready to be stretched." },
+    { person: "Grace Kim", to: ["high", "medium"] as [Lvl, Lvl], reason: "Sales figures for the year were the team's best once returns were counted." },
+  ],
+  /** A proposal from the sample manager, waiting to be used or not. */
+  proposal: { person: "Eli Navarro", placement: ["high", "high"] as [Lvl, Lvl], note: "Led the audit prep with very little help." },
+  /** Who the calibration log says made the moves. */
+  movedBy: "talent.team@example.com",
+};
+
+/** Key roles with their holder and successors. */
+export const sampleRoles = [
+  {
+    title: "Operations manager",
+    team: "Operations",
+    holder: "Alex Morgan",
+    successors: [
+      { person: "Casey Brooks", readiness: "ready_now", note: "Has covered for Alex twice." },
+      { person: "Jordan Lee", readiness: "one_to_two_years", note: "Needs more experience with budgets." },
+    ],
+  },
+  {
+    title: "Sales director",
+    team: "Sales",
+    holder: "Fatima Rahman",
+    successors: [{ person: "Kofi Mensah", readiness: "one_to_two_years", note: "" }],
+  },
+  { title: "Quality lead", team: "Operations", holder: "Eli Navarro", successors: [] },
+] as const;

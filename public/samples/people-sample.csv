@@ -1,0 +1,7 @@
+Name,Work email,Team,Job title,Manager email
+Alex Morgan,alex.morgan@example.com,Operations,Operations manager,
+Casey Brooks,casey.brooks@example.com,Operations,Shift supervisor,alex.morgan@example.com
+Dana Whitfield,dana.whitfield@example.com,Operations,Logistics coordinator,alex.morgan@example.com
+Fatima Rahman,fatima.rahman@example.com,Sales,Sales director,
+Grace Kim,grace.kim@example.com,Sales,Account manager,fatima.rahman@example.com
+"Martin, Hugo",hugo.martin@example.com,Sales,Account manager,fatima.rahman@example.com

@@ -5,6 +5,7 @@
 import { and, count, eq, gte, inArray, isNotNull, lt } from "drizzle-orm";
 import type { Db } from "@/db";
 import { loadSampleAssessment, loadSampleChange, loadSampleTeams } from "@/db/sample-org";
+import { loadSampleTalent } from "@/db/sample-talent";
 import { organization, user } from "@/db/schema";
 import { DEMO_HOURS } from "@/lib/demo";
 import { createOrganizationForUser } from "./organizations";
@@ -19,7 +20,7 @@ export type DemoView = "practitioner" | "manager";
 
 /**
  * Give a demo visitor an organization with the sample assessment, change,
- * teams and plans. As a practitioner they own it (the teams have no
+ * teams and plans, 360s, a cohort, talent reviews and succession. As a practitioner they own it (the teams have no
  * manager). As a manager they manage Operations instead, and the
  * organization has no owner.
  */
@@ -27,7 +28,8 @@ export async function setUpDemoOrg(db: Db, userId: string, view: DemoView = "pra
   const orgId = await createOrganizationForUser(db, userId, DEMO_ORG_NAME);
   await loadSampleAssessment(db, orgId);
   await loadSampleChange(db, orgId);
-  await loadSampleTeams(db, orgId, view === "manager" ? { manager: { userId } } : {});
+  const managerId = await loadSampleTeams(db, orgId, view === "manager" ? { manager: { userId } } : {});
+  await loadSampleTalent(db, orgId, { managerId });
   return orgId;
 }
 
