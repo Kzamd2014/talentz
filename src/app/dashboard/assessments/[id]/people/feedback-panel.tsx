@@ -100,7 +100,7 @@ export function SuggestionList({
         tabIndex={-1}
         role="status"
         data-testid="suggestion-status"
-        className={status.error ? "text-sm text-destructive outline-none" : "text-sm outline-none"}
+        className={status.error ? "text-sm text-destructive outline-none focus-visible:outline-2 focus-visible:outline-ring" : "text-sm outline-none focus-visible:outline-2 focus-visible:outline-ring"}
       >
         {status.text}
       </p>

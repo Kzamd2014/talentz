@@ -8,7 +8,7 @@ import { getDb } from "@/db";
 import { requireManager } from "@/lib/auth/session";
 import { getManagerCohortRollup } from "@/lib/data/cohorts";
 import { isUuid } from "@/lib/ids";
-import { PrintButton } from "@/app/dashboard/assessments/[id]/results/print-button";
+import { PrintPageButton } from "@/components/print-page-button";
 
 export const metadata: Metadata = { title: "360 cohort · Talentz" };
 
@@ -39,7 +39,7 @@ async function Cohort({ params }: { params: Promise<{ id: string }> }) {
       <header className="space-y-2">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <h1 className="text-3xl font-semibold">{rollup.name}</h1>
-          {rollup.state === "ready" ? <PrintButton /> : null}
+          {rollup.state === "ready" ? <PrintPageButton label="Save as PDF" /> : null}
         </div>
         <p className="text-muted-foreground">
           A 360 roll-up for a group that includes 5 or more people on your teams. It shows the group as a whole, never any

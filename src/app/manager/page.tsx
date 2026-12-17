@@ -206,6 +206,10 @@ async function ManagerHome() {
           <li>The main themes in comments that at least 5 people raised, never the comments themselves.</li>
           <li>Never who was asked to answer or who did.</li>
           <li>Development plans only when the person shares theirs with you. Survey answers are never linked to a plan.</li>
+          <li>A person&apos;s 360 report only when they share it with you: everyone&apos;s ratings together, never a group&apos;s, and never the comments.</li>
+          <li>Talent reviews for your own people: propose a placement and see what was agreed. In a calibration meeting with the shared view on, you see everyone&apos;s agreed placement, but no other team&apos;s notes or proposals.</li>
+          <li>Key roles on your teams, read-only: your own people as successors, and only a count of anyone else.</li>
+          <li>Combined 360 figures for a group only when at least 5 of the people are on your teams, never anyone&apos;s own.</li>
         </ul>
       </section>
     </div>

@@ -9,7 +9,7 @@ import { requirePractitioner } from "@/lib/auth/session";
 import { getCohort, getCohortRollup } from "@/lib/data/cohorts";
 import { listPeople } from "@/lib/data/people";
 import { isUuid } from "@/lib/ids";
-import { PrintButton } from "@/app/dashboard/assessments/[id]/results/print-button";
+import { PrintPageButton } from "@/components/print-page-button";
 import { CohortForm, DeleteCohort } from "../cohort-form";
 
 export const metadata: Metadata = { title: "360 cohort · Talentz" };
@@ -43,7 +43,7 @@ async function Cohort({ params }: { params: Promise<{ cohortId: string }> }) {
         </Link>
         <div className="flex flex-wrap items-start justify-between gap-4">
           <h1 className="text-3xl font-semibold">{c.name}</h1>
-          {rollup.state === "ready" ? <PrintButton /> : null}
+          {rollup.state === "ready" ? <PrintPageButton label="Save as PDF" /> : null}
         </div>
         <p className="text-muted-foreground">360 roll-up for {c.members.length === 1 ? "1 person" : `${c.members.length} people`}.</p>
       </div>

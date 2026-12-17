@@ -68,7 +68,7 @@ export function NewReviewForm({
       <Button type="submit" aria-disabled={pending || undefined}>
         {pending ? "Opening…" : "Open the review"}
       </Button>
-      <p id="review-status" role="status" tabIndex={-1} className="text-sm outline-none">
+      <p id="review-status" role="status" tabIndex={-1} className="text-sm outline-none focus-visible:outline-2 focus-visible:outline-ring">
         {state.error ? <span className="text-destructive">{state.error}</span> : null}
       </p>
     </form>

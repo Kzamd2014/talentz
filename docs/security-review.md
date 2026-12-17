@@ -108,7 +108,7 @@ Done for Release 4 task 16 (issue #133) on December 17, 2026, before Release 4.0
 - **AI drafting** sends only all-rater averages, the person's own ratings, targets and theme names (names removed), or a box's fixed next-step sentence.
 
 ## Fixed during review
-- **Made-up API keys could tie up the server.** Keys were hashed with scrypt before any rate limit applied, so a stream of fake keys could block the app for everyone. Keys are 256 random bits, so they are now hashed with SHA-256 like invite tokens. Keys made before this change are revoked by migration 0036; owners make new ones.
+- **Made-up API keys could tie up the server.** Keys were hashed with scrypt on the main thread before any rate limit applied, so a stream of fake keys could block the app for everyone. The hash now runs asynchronously, off the main thread, with the same result, so existing keys keep working. A per-address limit on refused keys is left for later (see known limits).
 - **Spreadsheet formulas in the links CSV.** A rater email suggested by the person could start with `=` and run as a formula when the downloaded links file was opened. CSV cells that start with `= + - @`, a tab or a return are now escaped (`src/lib/export/csv.ts`, tested).
 - **The person could suggest raters they control.** Suggested addresses not on the people list are now marked "Not on your people list", with a note to check them before approving: someone answering as several raters could subtract their own answers from a group.
 - **Theme counts under 5.** "Trust: 1 comment" about a named person narrows down who wrote it. Counts under 5 are no longer shown anywhere (report, person's page, AI summary); the theme name still is.
@@ -124,4 +124,10 @@ Done for Release 4 task 16 (issue #133) on December 17, 2026, before Release 4.0
 - **Pseudonymous mode** doesn't hide 360 rater emails or suggestions from practitioners, and raters see the person's first name, so a coded person can be recognised from their raters.
 - **Retention:** the person's own 360 link doesn't expire by time (after close it shows their report and takes no ratings or suggestions); self-ratings and successor notes have no separate retention period and go when the person is removed. The data download doesn't yet include 360 self-ratings.
 - **Spread guide:** any practitioner can change the organization's calibration spread guide. It is information only and never blocks anything.
-- API calls refused for a bad key are not in the activity record (there is no organization to record them against).
+- API calls refused for a bad key are not in the activity record (there is no organization to record them against), and there is no per-address limit on them yet; a flood of made-up keys still costs some CPU in the background.
+
+## Accessibility
+- Every Release 4 page was checked for keyboard use, labels, focus after actions, announcements and contrast (theme pairs 5.1:1 or better). The 9-box grid, cohort bars and 360 change bars are hidden from screen readers and paired with tables; colour is never the only signal, and every placement or move works with selects alone.
+- **Fixed:** the person's suggestion form lost its status announcement and focus when it was cleared; revoking an API key dropped focus and wasn't announced; using a manager's proposal wasn't announced; confirm buttons always said "Removing…"; some focusable status lines had no visible focus; the whole 360 summary was one live region; the plan opened from a next step didn't move focus to "Add a goal".
+- Axe runs in the browser tests on the 360, cohort, review, calibration, grid, succession, import, API key, settings, plan and manager pages with data on them.
+- Known: the app-wide input border is a light tint (1.49:1), from before Release 4; fields are also labelled and show focus clearly.

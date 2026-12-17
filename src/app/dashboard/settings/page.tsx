@@ -18,6 +18,7 @@ import { getTalentSettings } from "@/lib/data/talent-settings";
 import { isPseudonymous } from "@/lib/data/pseudonyms";
 import { API_RATE_LIMIT, listApiKeys } from "@/lib/data/api-keys";
 import { CreateApiKeyForm, RevokeApiKeyButton } from "./api-keys";
+import { PlanLive } from "@/app/dashboard/plans/plan-forms";
 import {
   ColleagueChanges,
   COLLEAGUES_HEADING_ID,
@@ -352,9 +353,10 @@ async function ApiKeys() {
   return (
     <section aria-labelledby="api-heading" className="max-w-2xl space-y-4 rounded-xl border bg-card p-6 shadow-sm">
       <div className="space-y-2">
-        <h2 id="api-heading" className="text-xl font-semibold">
+        <h2 id="api-heading" tabIndex={-1} className="text-xl font-semibold outline-none focus-visible:outline-2 focus-visible:outline-ring">
           API keys
         </h2>
+        <PlanLive />
         <p className="text-sm text-muted-foreground">
           Let your own systems read and update Talentz: people and teams, surveys and their results. Results come exactly as
           a share link shows them: only once a survey has closed, never for fewer than 5 people, and themes instead of

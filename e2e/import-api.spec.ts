@@ -79,9 +79,17 @@ test("an owner creates an API key, sees it once, uses it, and revokes it", async
   await page.reload();
   await expect(page.getByTestId("api-key-list")).toContainText("HR sync");
   await expect(page.getByTestId("api-key-value")).toHaveCount(0);
-  await page.getByRole("button", { name: "Revoke HR sync" }).click();
+  // By keyboard: focus moves to Cancel on asking, back to Revoke on cancelling, and to the heading once revoked.
+  await page.getByRole("button", { name: "Revoke HR sync" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: "Cancel" })).toBeFocused();
+  await expectAccessible(page);
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: "Revoke HR sync" })).toBeFocused();
+  await page.keyboard.press("Enter");
   await page.getByRole("button", { name: "Yes, revoke" }).click();
   await expect(page.getByTestId("api-key-list")).toContainText("revoked");
+  await expect(page.locator("#api-heading")).toBeFocused();
   const refused = await request.get("/api/v1/people", { headers: { authorization: `Bearer ${key}` } });
   expect(refused.status()).toBe(401);
 });
