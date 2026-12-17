@@ -79,6 +79,7 @@ Release 3 complete as 3.0.0 (development plans, manager view, privacy groundwork
 - Release 3 task 12 (issue #80): demo and docs: sample teams, manager and an unshared plan; "Try it as a manager" in the demo; README walkthroughs and privacy section (Dec 14, 2026).
 
 ## Next
+- Release 4 (docs/release-4-plan.md): 360 feedback (with reruns and cohort roll-ups), 9-box talent reviews with calibration, succession, and people import with an open API. Plan drafted Dec 14, 2026, advanced additions Dec 15; building starts once Kelly approves it. Kelly to approve the 360 statements and the 9-box wording that Claude drafts.
 - Kelly: publish Release 3.0.0 from the prefilled link once the release check PR merges.
 - Kelly or a practitioner: try development plans and the person's page on Jordan Lee's sample plan, and "Try it as a manager", in the demo.
 - Reports plan (docs/reports-plan.md, issues #88-#91): all four tasks built. Later candidates: trends across many rounds, scheduled digests, exports. Worth a follow-up: the practitioner's own results page also shows live figures while a survey is open (the known limit in docs/architecture.md).
