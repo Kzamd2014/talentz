@@ -1,5 +1,7 @@
 import type { FeedbackResults } from "@/lib/data/feedback-results";
 import { FeedbackReport } from "@/components/report/feedback-report";
+import { FeedbackChange } from "@/components/report/feedback-change";
+import type { FeedbackComparison } from "@/lib/data/reruns";
 import { buildReport } from "@/lib/feedback/report";
 import { AddGoalButton } from "./add-goal-button";
 import { PrintButton } from "./print-button";
@@ -12,10 +14,16 @@ export function FeedbackResultsView({
   results,
   assessmentId,
   person,
+  change = null,
+  plan = null,
 }: {
   results: Exclude<FeedbackResults, { state: "not-found" }>;
   assessmentId: string;
   person: { label: string };
+  /** Change since the last round, for a rerun. */
+  change?: FeedbackComparison | null;
+  /** The person's open development plan, to record how far goals moved. */
+  plan?: { href: string; goals: string[] } | null;
 }) {
   if (results.state === "locked") {
     const left = results.needed - results.responses;
@@ -66,6 +74,7 @@ export function FeedbackResultsView({
         showCounts
         goalAction={(competencyId, name) => <AddGoalButton assessmentId={assessmentId} competencyId={competencyId} name={name} />}
       />
+      {change && change.state !== "none" ? <FeedbackChange comparison={change} plan={plan} /> : null}
     </div>
   );
 }

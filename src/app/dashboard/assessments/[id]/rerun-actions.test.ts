@@ -26,10 +26,15 @@ describe("rerun action", () => {
   });
 
   it("copies the organization's assessment into a new round and opens its questions", async () => {
-    createRerun.mockResolvedValue({ ok: true, id: OTHER_ID });
+    createRerun.mockResolvedValue({ ok: true, id: OTHER_ID, kind: "survey" });
     await expectRedirect(rerunAction(ID), `/dashboard/assessments/${OTHER_ID}/questions`);
     expect(createRerun).toHaveBeenCalledWith(DB, "org-a", ID);
     expect(activity.recordActivity).toHaveBeenCalledWith(DB, expect.objectContaining({ orgId: "org-a" }), "assessment_rerun", { assessmentId: ID });
+  });
+
+  it("sends a 360 round to its raters, carried over from the last round", async () => {
+    createRerun.mockResolvedValue({ ok: true, id: OTHER_ID, kind: "feedback_360" });
+    await expectRedirect(rerunAction(ID), `/dashboard/assessments/${OTHER_ID}/people`);
   });
 
   it("explains refusals and ignores bad ids", async () => {

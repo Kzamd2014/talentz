@@ -13,7 +13,8 @@ import { get360 } from "@/lib/data/feedback";
 import { FeedbackResultsView } from "./feedback-results-view";
 import { getExploreData } from "@/lib/data/explore";
 import { hasReadinessView } from "@/lib/data/readiness";
-import { type Comparison, getComparison } from "@/lib/data/reruns";
+import { type Comparison, get360Comparison, getComparison } from "@/lib/data/reruns";
+import { planFor360 } from "@/lib/data/feedback-report";
 import { isUuid } from "@/lib/ids";
 import { byLargestGap, type CompetencyScore } from "@/lib/scoring/score";
 import type { Comment } from "@/lib/data/results";
@@ -60,8 +61,20 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
     // 360s have their own reader with rater-group rules; getResults never returns them.
     const feedback = await get360Results(getDb(), practitioner.orgId, id);
     if (feedback.state === "not-found") notFound();
-    const about = await get360(getDb(), practitioner.orgId, id);
-    return <FeedbackResultsView results={feedback} assessmentId={id} person={{ label: about?.person.label ?? "" }} />;
+    const [about, change, plan] = await Promise.all([
+      get360(getDb(), practitioner.orgId, id),
+      feedback.state === "ready" ? get360Comparison(getDb(), practitioner.orgId, id) : null,
+      feedback.state === "ready" ? planFor360(getDb(), practitioner.orgId, id) : null,
+    ]);
+    return (
+      <FeedbackResultsView
+        results={feedback}
+        assessmentId={id}
+        person={{ label: about?.person.label ?? "" }}
+        change={change}
+        plan={plan ? { href: `/dashboard/plans/${plan.id}`, goals: plan.goals } : null}
+      />
+    );
   }
   const sharing =
     kept && kept.status !== "draft" && !isDemo() ? (

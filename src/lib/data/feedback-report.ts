@@ -17,6 +17,7 @@ import { type FeedbackResults, get360Results } from "./feedback-results";
 import { getSubjectPage } from "./feedback";
 import { ANONYMITY_FLOOR } from "@/lib/scoring/score";
 import { personLabel } from "./pseudonyms";
+import { type FeedbackComparison, get360Comparison } from "./reruns";
 
 type Report = { results: Exclude<FeedbackResults, { state: "not-found" }>; report: FeedbackReport | null };
 
@@ -30,7 +31,7 @@ const sharedNow = sql<boolean>`(${assessment.reportSharedWithManager} and ${asse
 
 export type SubjectReport =
   | { state: "invalid" }
-  | (Report & { state: "ok"; shared: boolean; hasOpenPlan: boolean; firstName: string });
+  | (Report & { state: "ok"; shared: boolean; hasOpenPlan: boolean; firstName: string; change: FeedbackComparison });
 
 /** The person's report, from their private link. */
 export async function getSubjectReport(db: Db, token: string): Promise<SubjectReport> {
@@ -43,8 +44,12 @@ export async function getSubjectReport(db: Db, token: string): Promise<SubjectRe
     .from(assessment)
     .innerJoin(person, eq(person.id, assessment.subjectPersonId))
     .where(eq(assessment.id, page.assessmentId));
-  const plan = row ? await openPlanOf(db, page.orgId, row.personId) : null;
+  const [plan, change] = await Promise.all([
+    row ? openPlanOf(db, page.orgId, row.personId) : null,
+    results.state === "ready" ? get360Comparison(db, page.orgId, page.assessmentId) : ({ state: "none" } as const),
+  ]);
   return {
+    change,
     state: "ok",
     shared: Boolean(row?.shared),
     hasOpenPlan: plan !== null,
@@ -181,4 +186,25 @@ export async function addGoalFromSubjectLink(db: Db, token: string, competencyId
   const page = await getSubjectPage(db, token);
   if (page.state !== "ok") return { ok: false, reason: "not-found" };
   return addGoalFrom360(db, page.orgId, page.assessmentId, competencyId, { createPlan: false });
+}
+
+/**
+ * For a 360 rerun: the person's open development plan and its goals'
+ * competencies, so the practitioner can go and record how far each goal moved.
+ * Practitioner pages only.
+ */
+export async function planFor360(db: Db, orgId: string, assessmentId: string): Promise<{ id: string; goals: string[] } | null> {
+  const [owned] = await db
+    .select({ personId: assessment.subjectPersonId })
+    .from(assessment)
+    .where(and(eq(assessment.orgId, orgId), eq(assessment.id, assessmentId), eq(assessment.kind, "feedback_360")));
+  if (!owned?.personId) return null;
+  const plan = await openPlanOf(db, orgId, owned.personId);
+  if (!plan) return null;
+  const goals = await db
+    .select({ competency: devGoal.competency })
+    .from(devGoal)
+    .where(eq(devGoal.planId, plan.id))
+    .orderBy(devGoal.position, devGoal.createdAt);
+  return { id: plan.id, goals: [...new Set(goals.map((g) => g.competency))] };
 }
