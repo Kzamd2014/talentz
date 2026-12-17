@@ -13,6 +13,7 @@ Talentz helps talent practitioners diagnose their teams and show the impact of t
 The last 10 pull requests merged into `main`, added automatically when each one merges. The full list is in [docs/changelog.md](docs/changelog.md).
 
 <!-- recent-changes:start -->
+- 2026-12-17: The person's 360 report, sharing with their manager, and goals from 360 ([#154](https://github.com/Kzamd2014/talentz/pull/154))
 - 2026-12-17: 360 results with rater-group floors ([#153](https://github.com/Kzamd2014/talentz/pull/153))
 - 2026-12-17: 360 feedback answers: rater survey names the person, self-rating on their page ([#152](https://github.com/Kzamd2014/talentz/pull/152))
 - 2026-12-17: 360 feedback setup: raters in groups and the person's own page ([#151](https://github.com/Kzamd2014/talentz/pull/151))
@@ -22,7 +23,6 @@ The last 10 pull requests merged into `main`, added automatically when each one 
 - 2026-12-16: Weekly dependency updates (Dec 14) ([#137](https://github.com/Kzamd2014/talentz/pull/137))
 - 2026-12-16: Tighten survey anonymity ([#147](https://github.com/Kzamd2014/talentz/pull/147))
 - 2026-12-15: Tour card without label; button says Take the tour ([#146](https://github.com/Kzamd2014/talentz/pull/146))
-- 2026-12-15: Remove the separate tour section; transcript in the pop-up ([#145](https://github.com/Kzamd2014/talentz/pull/145))
 <!-- recent-changes:end -->
 
 ## What it does
