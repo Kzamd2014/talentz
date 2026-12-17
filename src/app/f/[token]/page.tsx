@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { Wordmark } from "@/components/brand";
 import { CenteredCard } from "@/components/centered-card";
 import { getDb } from "@/db";
+import { FeedbackChange } from "@/components/report/feedback-change";
 import { getSelfRating, getSubjectPage, selfSections } from "@/lib/data/feedback";
 import { firstName, RATER_GROUP_LABELS } from "@/lib/feedback/groups";
 import { SurveyForm, type SurveyCopy } from "@/app/s/[token]/survey-form";
@@ -171,6 +172,7 @@ async function YourReport({ token }: { token: string }) {
           got.hasOpenPlan ? (competencyId, name) => <AddGoalFromLink token={token} competencyId={competencyId} name={name} /> : undefined
         }
       />
+      {got.change.state !== "none" ? <FeedbackChange comparison={got.change} you /> : null}
       {got.hasOpenPlan ? null : (
         <p className="text-sm text-muted-foreground">
           To turn a gap into a development goal, ask your people team to start a development plan with you.

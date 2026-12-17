@@ -3,15 +3,40 @@
  * round copies the sections, statements, open questions and targets, never
  * the people, links or answers.
  */
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, ne } from "drizzle-orm";
 import type { Db } from "@/db";
-import { assessment, competency, item } from "@/db/schema";
+import { assessment, competency, invite, item } from "@/db/schema";
+import { readRaterGroup } from "@/lib/feedback/groups";
+import { addRaters } from "./feedback";
 import { type ChangeRow, compareScores } from "@/lib/scoring/score";
 import { getResults } from "./results";
+import { type FeedbackGroupKey, get360Results } from "./feedback-results";
 
-export type RerunResult = { ok: true; id: string } | { ok: false; reason: "not-found" | "draft" };
+export type RerunResult = { ok: true; id: string; kind: "survey" | "feedback_360" } | { ok: false; reason: "not-found" | "draft" };
 
+/**
+ * A 360 rerun is for the same person, and its raters are carried over as
+ * unsent invites with their groups, to edit before sending. Raters whose
+ * emails were deleted under the retention settings can't be carried over.
+ */
 export async function createRerun(db: Db, orgId: string, sourceId: string): Promise<RerunResult> {
+  const result = await copyRound(db, orgId, sourceId);
+  if (result.ok && result.kind === "feedback_360") {
+    const raters = await db
+      .select({ email: invite.email, group: invite.groupTag })
+      .from(invite)
+      .where(and(eq(invite.assessmentId, sourceId), ne(invite.email, "")))
+      .orderBy(asc(invite.createdAt), asc(invite.email));
+    const people = raters.flatMap((r, n) => {
+      const group = r.group ? readRaterGroup(r.group) : null;
+      return group ? [{ email: r.email, group, line: n + 1 }] : [];
+    });
+    if (people.length) await addRaters(db, orgId, result.id, people);
+  }
+  return result;
+}
+
+async function copyRound(db: Db, orgId: string, sourceId: string): Promise<RerunResult> {
   return db.transaction(async (tx) => {
     const [source] = await tx
       .select()
@@ -32,6 +57,9 @@ export async function createRerun(db: Db, orgId: string, sourceId: string): Prom
         parentAssessmentId: source.id,
         // A new round of an assessment in a change belongs to the same change.
         changeId: source.changeId,
+        // A 360 is run again for the same person.
+        kind: source.kind,
+        subjectPersonId: source.subjectPersonId,
       })
       .returning({ id: assessment.id });
 
@@ -68,7 +96,7 @@ export async function createRerun(db: Db, orgId: string, sourceId: string): Prom
         })),
       );
     }
-    return { ok: true, id: created.id } as const;
+    return { ok: true, id: created.id, kind: source.kind } as const;
   });
 }
 
@@ -99,4 +127,61 @@ export async function getComparison(db: Db, orgId: string, assessmentId: string)
   ]);
   if (after.state !== "ready" || before.state !== "ready") return { state: "withheld", round: parent.round };
   return { state: "ready", round: parent.round, responses: before.responses, ...compareScores(before.scores, after.scores) };
+}
+
+export type FeedbackChangeSet = { key: "all" | FeedbackGroupKey | "self"; label: string; overall: ChangeRow; rows: ChangeRow[] };
+export type FeedbackComparison =
+  | { state: "none" }
+  | { state: "withheld"; round: number }
+  | {
+      state: "ready";
+      round: number;
+      responses: number;
+      /** All raters, then each group shown in both rounds, then the person's own view if they rated themselves both times. */
+      sets: FeedbackChangeSet[];
+      /** True when a group shown in one round wasn't shown in the other, so its change is left out. */
+      groupsLeftOut: boolean;
+    };
+
+/**
+ * Change since the earlier round of a 360, from get360Results only, so both
+ * rounds have passed every 360 rule (floor, folding, subtraction, item floor)
+ * before any figure is compared. A group's change shows only when the group
+ * was shown on its own in both rounds; otherwise neither round's figure for
+ * it is used. Each change is the difference of two figures that are already
+ * shown, so it reveals nothing about a small group that the rounds don't.
+ */
+export async function get360Comparison(db: Db, orgId: string, assessmentId: string): Promise<FeedbackComparison> {
+  const [current] = await db
+    .select({ parentId: assessment.parentAssessmentId })
+    .from(assessment)
+    .where(and(eq(assessment.orgId, orgId), eq(assessment.id, assessmentId), eq(assessment.kind, "feedback_360")));
+  if (!current?.parentId) return { state: "none" };
+  const [parent] = await db
+    .select({ round: assessment.round })
+    .from(assessment)
+    .where(and(eq(assessment.orgId, orgId), eq(assessment.id, current.parentId), eq(assessment.kind, "feedback_360")));
+  if (!parent) return { state: "none" };
+
+  const [after, before] = await Promise.all([
+    get360Results(db, orgId, assessmentId),
+    get360Results(db, orgId, current.parentId),
+  ]);
+  if (after.state !== "ready" || before.state !== "ready") return { state: "withheld", round: parent.round };
+
+  const sets: FeedbackChangeSet[] = [{ key: "all", label: "All raters", ...compareScores(before.all, after.all) }];
+  const earlier = new Map(before.groups.map((g) => [g.key, g]));
+  for (const g of after.groups) {
+    const prev = earlier.get(g.key);
+    if (prev) sets.push({ key: g.key, label: g.label, ...compareScores(prev.scores, g.scores) });
+  }
+  if (before.self && after.self) sets.push({ key: "self", label: "Own view", ...compareScores(before.self, after.self) });
+  const both = sets.filter((s) => s.key !== "all" && s.key !== "self").length;
+  return {
+    state: "ready",
+    round: parent.round,
+    responses: before.responses,
+    sets,
+    groupsLeftOut: both < after.groups.length || both < before.groups.length,
+  };
 }

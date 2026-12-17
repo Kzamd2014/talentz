@@ -97,7 +97,7 @@ async function Overview({ params }: { params: Promise<{ id: string }> }) {
         closeAt={a.closeAt ? a.closeAt.toISOString() : null}
       />
 
-      {a.status !== "draft" ? <RerunButton assessmentId={a.id} round={a.round} changeName={inChange?.name} /> : null}
+      {a.status !== "draft" ? <RerunButton assessmentId={a.id} round={a.round} changeName={inChange?.name} feedback360={a.kind === "feedback_360"} /> : null}
     </div>
   );
 }

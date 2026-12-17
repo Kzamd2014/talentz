@@ -20,5 +20,6 @@ export async function rerunAction(assessmentId: string): Promise<{ error: string
   }
   await recordActivity(getDb(), practitioner, "assessment_rerun", { assessmentId });
   revalidatePath("/dashboard");
-  redirect(`/dashboard/assessments/${result.id}/questions`);
+  // A 360's raters come over too: open them to check before sending.
+  redirect(`/dashboard/assessments/${result.id}/${result.kind === "feedback_360" ? "people" : "questions"}`);
 }

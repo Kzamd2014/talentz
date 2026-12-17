@@ -7,6 +7,7 @@ Release 4 build started Dec 17, 2026 (docs/release-4-plan.md).
 Release 3 complete as 3.0.0 (development plans, manager view, privacy groundwork; docs/v3-plan.md, issues #69-#81), pending the GitHub release. Release 2 (2.0.0) released on GitHub (Dec 13, 2026).
 
 ## Done
+- Release 4 task 7 (#141): 360 reruns with raters carried over and change for all raters, groups shown in both rounds and the person's own view (Dec 17, 2026). Managers see no change view.
 - Release 4 task 6 (#126): the person's 360 report, sharing with the manager, goals from 360 (Dec 17, 2026). Like plan sharing, moving back to the old team shows a still-shared report again.
 - Release 4 task 5 (#125): 360 results with rater-group floors (Dec 17, 2026). 360 AI themes wait for task 14.
 - Release 4 task 4 (#124): rater survey with the person's first name, self-rating on the person's page (Dec 17, 2026). 360s can open now; their results reader is task 5, so nothing shows 360 answers until then.

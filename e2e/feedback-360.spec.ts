@@ -210,3 +210,69 @@ test("once closed with 5 raters, the person reads their report, shares it, and t
   await expect(person.getByText("Added to your development plan.")).toBeVisible();
   await personContext.close();
 });
+
+/** Raters' answers straight into the tables, as submitted surveys leave them, then the 360 closed. */
+async function closeWith(id: string, groups: [string, number, number][]) {
+  const sql = db();
+  try {
+    await sql`update assessment set status = 'open' where id = ${id}`;
+    const items = await sql`select id, type from item where assessment_id = ${id}`;
+    for (const [group, n, rating] of groups) {
+      for (let k = 0; k < n; k++) {
+        const [r] = await sql`insert into response (assessment_id, group_tag, submitted_on) values (${id}, ${group}, current_date) returning id`;
+        for (const i of items) if (i.type === "rating") await sql`insert into answer (response_id, item_id, rating) values (${r.id}, ${i.id}, ${rating})`;
+      }
+    }
+    await sql`update assessment set status = 'closed' where id = ${id}`;
+  } finally {
+    await sql.end();
+  }
+}
+
+test("a 360 runs again with the raters carried over, and its report shows the change", async ({ page }) => {
+  await signUp(page, uniqueEmail("rerun360"), "Rerun Co");
+  const tag = Date.now().toString(36);
+  await page.goto("/dashboard/people");
+  await page.locator("#person-name").fill("Kim Lee");
+  await page.locator("#person-email").fill(`kim-${tag}@rerun360.test`);
+  await page.getByRole("button", { name: "Add person" }).click();
+  await expect(page.getByTestId("person-status")).toHaveText("Kim Lee was added.");
+  await page.goto("/dashboard/feedback/new");
+  await page.locator("#start360-person").selectOption({ label: "Kim Lee" });
+  await page.getByRole("button", { name: "Start the 360" }).click();
+  await expect(page.getByRole("heading", { name: "Raters and links", level: 1 })).toBeVisible();
+  await page.locator("#pasted").fill(`sam-${tag}@rerun360.test, Manager\npat-${tag}@rerun360.test, Peers`);
+  await page.getByRole("button", { name: "Add people" }).click();
+  await expect(page.getByTestId("add-summary")).toContainText("Added 2 people");
+  const first = page.url().replace(/\/people$/, "");
+  await closeWith(first.split("/").pop()!, [["peer", 5, 3], ["other", 5, 3]]);
+
+  // A goal on the person's plan, from round 1.
+  await page.goto(`${first}/results`);
+  await expect(page.getByRole("heading", { name: "360 feedback for Kim Lee", level: 1 })).toBeVisible();
+  await expect(page.getByTestId("feedback-change")).toHaveCount(0);
+  await page.getByRole("button", { name: /^Add to plan/ }).first().click();
+  await expect(page.getByText("Added to their development plan.")).toBeVisible();
+
+  await page.goto(first);
+  await expect(page.getByRole("heading", { name: "Run it again" })).toBeVisible();
+  await expect(page.getByText("The raters are carried over, not sent")).toBeVisible();
+  await page.getByRole("button", { name: "Start round 2" }).click();
+  await expect(page).not.toHaveURL(new RegExp(`${first}(/|$)`));
+  await expect(page).toHaveURL(/\/people$/);
+  await expect(page.getByRole("heading", { name: "Raters and links", level: 1 })).toBeVisible();
+  await expect(page.getByTestId("rater-group-counts")).toContainText("Manager: 1");
+  await expect(page.getByTestId("rater-group-counts")).toContainText("Peers: 1");
+  const second = page.url().replace(/\/people$/, "");
+  await closeWith(second.split("/").pop()!, [["peer", 5, 4], ["other", 5, 3]]);
+
+  await page.goto(`${second}/results`);
+  await expect(page.getByRole("heading", { name: "360 feedback for Kim Lee", level: 1 })).toBeVisible();
+  const table = page.getByTestId("feedback-change-table");
+  await expect(table.getByRole("columnheader", { name: "Peers, change" })).toBeVisible();
+  await expect(table.getByRole("row", { name: /Overall/ })).toContainText("+0.50");
+  await expect(page.getByTestId("feedback-change-plan")).toContainText("all raters' change");
+  await expectAccessible(page);
+  await page.getByRole("link", { name: "Open the development plan" }).click();
+  await expect(page).toHaveURL(/\/dashboard\/plans\//);
+});
