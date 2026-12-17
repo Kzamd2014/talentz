@@ -229,6 +229,9 @@ Deleting an organization deletes everything under it.
 - The bundled "Leadership 360" set (`src/templates/leadership-360.ts`, `content.audience = "360"`, Kelly approved the wording Dec 17, 2026) uses `{name}` for the person's first name. Bundled 360 sets can't start team surveys and vice versa; an organization's own sets fit either.
 - The 360's name carries the person's code, never their name, because names go into the activity record. Pages show the person's label from the people list.
 - The person's own page `/f/[token]` (`assessment.subject_link_hash`, hashed, replaced by each new link; only owners make one in pseudonymous mode). They can suggest raters (`rater_suggestion`, deleted on close and by the daily cleanup); the page shows only their own suggestions and answers the same whether or not someone was already invited. Practitioners approve (adds an unsent rater invite) or decline.
+- Raters answer on the normal survey page; `raterView` gives the person's first name for the heading and statements (`personalizeSections`). The practitioner's preview uses the person's label instead, so pseudonymous mode shows the code.
+- The person rates themselves on `/f/[token]`: rating statements only, stored in `self_rating` (one row per statement, migration 0028) with `assessment.self_rated_at`, never in `response`/`answer`, never counted in rater figures or response counts, changeable until close. Whoever holds the person's link can see and change their ratings, which is why only owners copy it in pseudonymous mode.
+- `getResults` returns not-found for 360s, so no survey reader (team results, share links, the API, AI, exploring, readiness, reruns) shows one. 360 results get their own reader with rater-group rules (`src/lib/data/feedback-results.ts`, task 5).
 
 ## Security
 - Every page sends `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff` and a `Permissions-Policy` (`next.config.ts`).

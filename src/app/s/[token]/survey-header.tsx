@@ -9,8 +9,11 @@ export function SurveyHeader({
   assessmentName,
   privacy,
   aiOn = false,
+  feedbackFor,
   children,
 }: {
+  /** A 360: the first name of the person the feedback is about. */
+  feedbackFor?: string;
   orgName: string;
   assessmentName: string;
   privacy: PrivacySettings;
@@ -19,15 +22,29 @@ export function SurveyHeader({
 }) {
   return (
     <header className="mb-8 space-y-3">
-      <p className="text-sm text-muted-foreground">{orgName} would like your views.</p>
-      <h1 className="text-3xl font-semibold sm:text-4xl">{assessmentName}</h1>
-      <p>For each statement, choose how much you agree.</p>
-      <p className="flex gap-3 rounded-xl bg-secondary px-4 py-3.5 text-sm leading-relaxed">
+      <p className="text-sm text-muted-foreground">
+        {feedbackFor ? `${orgName} would like your feedback on how ${feedbackFor} works.` : `${orgName} would like your views.`}
+      </p>
+      <h1 className="text-3xl font-semibold sm:text-4xl">{feedbackFor ? `Feedback for ${feedbackFor}` : assessmentName}</h1>
+      <p>
+        {feedbackFor
+          ? `For each statement, choose how much you agree, from what you have seen of ${feedbackFor}'s work. Choose "Don't know" if you haven't seen it.`
+          : "For each statement, choose how much you agree."}
+      </p>
+      <p className="flex gap-3 rounded-xl bg-secondary px-4 py-3.5 text-sm leading-relaxed" data-testid="anonymity-promise">
         <LockKeyhole aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-primary" />
-        <span>
-          Your answers are combined with everyone else&apos;s. Results are only shown when at least 5 people have
-          answered, and nobody can see which answers are yours.
-        </span>
+        {feedbackFor ? (
+          <span>
+            Your answers are combined with at least 4 other people&apos;s and never shown on their own. {feedbackFor} sees
+            each group&apos;s results only where 5 or more people in it answered, and comments only as themes, never word
+            for word. Nobody can see which answers are yours.
+          </span>
+        ) : (
+          <span>
+            Your answers are combined with everyone else&apos;s. Results are only shown when at least 5 people have
+            answered, and nobody can see which answers are yours.
+          </span>
+        )}
       </p>
       <PrivacyNotice sections={surveyNotice(orgName, privacy, { ai: aiOn })} policyUrl={privacy.policyUrl} />
       {children}

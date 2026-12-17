@@ -17,13 +17,15 @@
  */
 import { and, asc, count, desc, eq, sql } from "drizzle-orm";
 import type { Db } from "@/db";
-import { assessment, invite, organization, person, raterSuggestion, template } from "@/db/schema";
-import { mailbox, type RaterGroup, readRaterGroup } from "@/lib/feedback/groups";
+import { assessment, invite, organization, person, raterSuggestion, selfRating, template } from "@/db/schema";
+import { firstName, mailbox, personalize, type RaterGroup, readRaterGroup } from "@/lib/feedback/groups";
+import { type Answers, cleanAnswers, missingRatings } from "@/lib/survey/answers";
 import type { ParsedPerson } from "@/lib/invites/parse";
 import { hashToken, looksLikeToken, newToken } from "@/lib/invites/token";
 import { createAssessment } from "./builder";
 import { type AddResult, addInvites } from "./invites";
 import { personLabel } from "./pseudonyms";
+import { getSurveySections, type SurveySection } from "./survey";
 
 export const MAX_SUGGESTIONS = 30;
 
@@ -159,6 +161,8 @@ export type SubjectPage =
       personName: string;
       status: "draft" | "open" | "closed";
       closeAt: Date | null;
+      /** When the person last sent their own ratings, or null. */
+      selfRatedAt: Date | null;
       /** The suggestions this person made. Never who was invited. */
       suggestions: { email: string; group: RaterGroup }[];
     };
@@ -174,6 +178,7 @@ export async function getSubjectPage(db: Db, token: string): Promise<SubjectPage
       closeAt: assessment.closeAt,
       orgName: organization.name,
       personName: person.name,
+      selfRatedAt: assessment.selfRatedAt,
     })
     .from(assessment)
     .innerJoin(organization, eq(organization.id, assessment.orgId))
@@ -193,6 +198,7 @@ export async function getSubjectPage(db: Db, token: string): Promise<SubjectPage
     personName: row.personName,
     status: row.status,
     closeAt: row.closeAt,
+    selfRatedAt: row.selfRatedAt,
     suggestions: suggestions.flatMap((s) => {
       const group = readRaterGroup(s.group);
       return group ? [{ email: s.email, group }] : [];
@@ -275,4 +281,69 @@ export async function decideSuggestion(
     .set({ status: approve ? "approved" : "declined" })
     .where(and(eq(raterSuggestion.id, suggestionId), eq(raterSuggestion.assessmentId, assessmentId)));
   return { ok: true, added };
+}
+
+// --- What raters and the person answer (task 4) ----------------------------------
+
+/**
+ * For a rater's survey page: the first name of the person a 360 is about, or
+ * null when the assessment isn't a 360. The survey code never reads the
+ * people list, so the page asks here. Takes an assessment the caller already
+ * reached through a valid link.
+ */
+export async function raterView(db: Db, assessmentId: string): Promise<{ firstName: string } | null> {
+  const [row] = await db
+    .select({ name: person.name })
+    .from(assessment)
+    .innerJoin(person, and(eq(person.id, assessment.subjectPersonId), eq(person.orgId, assessment.orgId)))
+    .where(and(eq(assessment.id, assessmentId), eq(assessment.kind, "feedback_360")));
+  return row ? { firstName: firstName(row.name) } : null;
+}
+
+/** Survey sections with the person's first name put into each statement and question. */
+export function personalizeSections(sections: SurveySection[], name: string): SurveySection[] {
+  return sections.map((s) => ({ ...s, items: s.items.map((i) => ({ ...i, text: personalize(i.text, name) })) }));
+}
+
+/** The rating statements the person rates themselves on: no open questions. */
+export async function selfSections(db: Db, assessmentId: string, name: string): Promise<SurveySection[]> {
+  const sections = await getSurveySections(db, assessmentId);
+  return personalizeSections(sections, name)
+    .map((s) => ({ ...s, items: s.items.filter((i) => i.type === "rating") }))
+    .filter((s) => s.items.length > 0);
+}
+
+/** The person's own ratings so far. */
+export async function getSelfRating(db: Db, assessmentId: string): Promise<Answers> {
+  const rows = await db.select().from(selfRating).where(eq(selfRating.assessmentId, assessmentId));
+  return Object.fromEntries(rows.map((r) => [r.itemId, { rating: r.rating, dontKnow: r.dontKnow }]));
+}
+
+export type SelfRatingResult = { ok: true } | { ok: false; reason: "invalid" | "closed" } | { ok: false; reason: "missing"; missing: string[] };
+
+/**
+ * Save the person's own ratings, from their private link. With `final`, every
+ * statement needs an answer and the send time is noted. They can change their
+ * ratings until the 360 closes. Stored apart from raters' answers.
+ */
+export async function saveSelfRating(db: Db, token: string, input: unknown, final: boolean): Promise<SelfRatingResult> {
+  const page = await getSubjectPage(db, token);
+  if (page.state !== "ok" || page.status === "draft") return { ok: false, reason: "invalid" };
+  if (page.status === "closed" || (page.closeAt !== null && page.closeAt <= new Date())) return { ok: false, reason: "closed" };
+  const items = (await selfSections(db, page.assessmentId, page.personName)).flatMap((s) => s.items);
+  const answers = cleanAnswers(items, input).filter((a) => a.rating !== null || a.dontKnow);
+  if (final) {
+    const missing = missingRatings(items, answers);
+    if (missing.length) return { ok: false, reason: "missing", missing: missing.map((m) => m.id) };
+  }
+  await db.transaction(async (tx) => {
+    await tx.delete(selfRating).where(eq(selfRating.assessmentId, page.assessmentId));
+    if (answers.length) {
+      await tx
+        .insert(selfRating)
+        .values(answers.map((a) => ({ assessmentId: page.assessmentId, itemId: a.itemId, rating: a.rating, dontKnow: a.dontKnow })));
+    }
+    if (final) await tx.update(assessment).set({ selfRatedAt: new Date() }).where(eq(assessment.id, page.assessmentId));
+  });
+  return { ok: true };
 }

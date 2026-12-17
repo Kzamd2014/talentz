@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as feedback from "@/lib/data/feedback";
 import { DB, form } from "@/test/actions";
-import { suggestRaterAction } from "./actions";
+import { saveSelfRatingAction, submitSelfRatingAction, suggestRaterAction } from "./actions";
 
 vi.mock("next/cache", async () => (await import("@/test/actions")).cacheMock);
 vi.mock("@/db", async () => (await import("@/test/actions")).dbMock);
-vi.mock("@/lib/data/feedback", () => ({ suggestRater: vi.fn() }));
+vi.mock("@/lib/data/feedback", () => ({ suggestRater: vi.fn(), saveSelfRating: vi.fn() }));
 
 const m = vi.mocked(feedback);
 const TOKEN = "t".repeat(43);
@@ -34,5 +34,24 @@ describe("suggestRaterAction", () => {
     expect((await suggestRaterAction(TOKEN, {}, form({ email: "a@b.test", group: "peer" }))).error).toMatch(/closed/);
     m.suggestRater.mockResolvedValue("self");
     expect((await suggestRaterAction(TOKEN, {}, form({ email: "a@b.test", group: "peer" }))).fieldErrors?.email).toMatch(/own email/);
+  });
+});
+
+describe("self-rating actions", () => {
+  it("saves drafts without asking for every statement, and sends with the check", async () => {
+    m.saveSelfRating.mockResolvedValue({ ok: true });
+    expect(await saveSelfRatingAction(TOKEN, { a: { rating: 3 } })).toEqual({ ok: true });
+    expect(m.saveSelfRating).toHaveBeenLastCalledWith(DB, TOKEN, { a: { rating: 3 } }, false);
+    expect(await submitSelfRatingAction(TOKEN, { a: { rating: 3 } })).toEqual({ ok: true });
+    expect(m.saveSelfRating).toHaveBeenLastCalledWith(DB, TOKEN, { a: { rating: 3 } }, true);
+  });
+
+  it("lists missing statements and stops on a dead link or a closed 360", async () => {
+    m.saveSelfRating.mockResolvedValue({ ok: false, reason: "missing", missing: ["x", "y"] });
+    expect(await submitSelfRatingAction(TOKEN, {})).toEqual({ ok: false, missing: ["x", "y"], message: expect.stringContaining("2 more") });
+    m.saveSelfRating.mockResolvedValue({ ok: false, reason: "closed" });
+    expect(await submitSelfRatingAction(TOKEN, {})).toMatchObject({ ok: false, done: true, message: expect.stringMatching(/closed/) });
+    m.saveSelfRating.mockResolvedValue({ ok: false, reason: "invalid" });
+    expect(await saveSelfRatingAction(TOKEN, {})).toEqual({ ok: false, message: expect.stringMatching(/no longer works/) });
   });
 });

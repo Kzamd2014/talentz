@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import { eq, inArray } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 import { createDb } from "@/db";
-import { assessment, invite, organization, raterSuggestion, template, user } from "@/db/schema";
+import { assessment, invite, organization, raterSuggestion, response, template, user } from "@/db/schema";
 import { hashToken } from "@/lib/invites/token";
 import { changeAssessmentStatus } from "./assessments";
 import { createAssessment, listTemplates } from "./builder";
@@ -15,15 +15,22 @@ import {
   addRaters,
   decideSuggestion,
   get360,
+  getSelfRating,
   getSubjectPage,
   issueSubjectLink,
   list360s,
   list360Templates,
   listPendingSuggestions,
+  personalizeSections,
+  raterView,
+  saveSelfRating,
+  selfSections,
   start360,
   suggestRater,
 } from "./feedback";
-import { addInvites } from "./invites";
+import { addInvites, getInviteCounts } from "./invites";
+import { getResults } from "./results";
+import { getSurveySections } from "./survey";
 import { createOrganizationForUser } from "./organizations";
 import { addPerson, removePerson } from "./people";
 import { setPseudonymous } from "./pseudonyms";
@@ -179,13 +186,60 @@ describe.skipIf(!hasDb)("360 setup (database)", () => {
     const again = await issueSubjectLink(db, orgId, id);
     if (!again.ok) throw new Error();
     expect(await getSubjectPage(db, link.token)).toEqual({ state: "invalid" });
-    // A 360 can't open until 360 results exist (task 5).
-    expect(await changeAssessmentStatus(db, orgId, id, "open")).toBe("not-allowed");
-    await db.update(assessment).set({ status: "open" }).where(eq(assessment.id, id));
+    expect(await changeAssessmentStatus(db, orgId, id, "open")).toBe("ok");
     await changeAssessmentStatus(db, orgId, id, "close");
     expect(await db.select().from(raterSuggestion).where(eq(raterSuggestion.assessmentId, id))).toEqual([]);
     expect(await suggestRater(db, again.token, { email: mail("new"), group: "peer" })).toBe("closed");
     expect(await issueSubjectLink(db, orgId, id)).toEqual({ ok: false, reason: "closed" });
     void template;
+  });
+
+  it("lets the person rate themselves, kept apart from raters' answers, and keeps 360s out of survey results", async () => {
+    const { orgId, kimId, setId } = await setUp("self");
+    const started = await start360(db, orgId, { personId: kimId, templateId: setId });
+    if (!started.ok) throw new Error();
+    const id = started.id;
+    const link = await issueSubjectLink(db, orgId, id);
+    if (!link.ok) throw new Error();
+
+    // Raters see the first name in every statement; the person rates only the rating statements.
+    expect(await raterView(db, id)).toEqual({ firstName: "Kim" });
+    const all = await getSurveySections(db, id);
+    expect(JSON.stringify(all)).toContain("{name}");
+    const personal = personalizeSections(all, "Kim");
+    expect(JSON.stringify(personal)).not.toContain("{name}");
+    const mine = await selfSections(db, id, "Kim Lee");
+    const items = mine.flatMap((sec) => sec.items);
+    expect(items.length).toBeGreaterThan(0);
+    expect(items.every((i) => i.type === "rating")).toBe(true);
+    expect(items.length).toBeLessThan(all.flatMap((sec) => sec.items).length);
+
+    // Not before the 360 opens.
+    expect(await saveSelfRating(db, link.token, {}, false)).toEqual({ ok: false, reason: "invalid" });
+    expect(await changeAssessmentStatus(db, orgId, id, "open")).toBe("ok");
+
+    const first = { [items[0].id]: { rating: 4 }, [items[1].id]: { dontKnow: true } };
+    expect(await saveSelfRating(db, link.token, first, false)).toEqual({ ok: true });
+    expect(await getSelfRating(db, id)).toEqual({ [items[0].id]: { rating: 4, dontKnow: false }, [items[1].id]: { rating: null, dontKnow: true } });
+    const missing = await saveSelfRating(db, link.token, first, true);
+    expect(missing).toMatchObject({ ok: false, reason: "missing" });
+    expect((await getSubjectPage(db, link.token)) as { selfRatedAt: Date | null }).toMatchObject({ selfRatedAt: null });
+
+    const full = Object.fromEntries(items.map((i) => [i.id, { rating: 2 }]));
+    expect(await saveSelfRating(db, link.token, full, true)).toEqual({ ok: true });
+    expect(Object.keys(await getSelfRating(db, id))).toHaveLength(items.length);
+    expect((await getSubjectPage(db, link.token)) as { selfRatedAt: Date | null }).toMatchObject({ selfRatedAt: expect.any(Date) });
+    // Changeable until close, and never stored as a response.
+    expect(await saveSelfRating(db, link.token, { ...full, [items[0].id]: { rating: 5 } }, true)).toEqual({ ok: true });
+    expect((await getSelfRating(db, id))[items[0].id]).toEqual({ rating: 5, dontKnow: false });
+    expect(await db.select().from(response).where(eq(response.assessmentId, id))).toEqual([]);
+    expect(await getInviteCounts(db, orgId, id)).toMatchObject({ responses: 0 });
+
+    // Survey readers never show a 360.
+    expect(await getResults(db, orgId, id)).toEqual({ state: "not-found" });
+
+    await changeAssessmentStatus(db, orgId, id, "close");
+    expect(await saveSelfRating(db, link.token, full, true)).toEqual({ ok: false, reason: "closed" });
+    expect(await saveSelfRating(db, "y".repeat(43), full, false)).toEqual({ ok: false, reason: "invalid" });
   });
 });

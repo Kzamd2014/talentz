@@ -25,6 +25,8 @@ export type LinkState =
       privacy: PrivacySettings;
       /** Whether the organization has an AI provider set up, so the notice can say so. */
       aiOn: boolean;
+      /** "feedback_360" for a 360 rater: the page asks feedback.ts for the person's first name. */
+      kind: "survey" | "feedback_360";
     };
 
 export async function lookUpLink(db: Db, token: string, now = new Date()): Promise<LinkState> {
@@ -42,6 +44,7 @@ export async function lookUpLink(db: Db, token: string, now = new Date()): Promi
       privacyContact: organization.privacyContact,
       privacyPolicyUrl: organization.privacyPolicyUrl,
       aiProvider: organization.aiProvider,
+      kind: assessment.kind,
     })
     .from(invite)
     .innerJoin(assessment, eq(assessment.id, invite.assessmentId))
@@ -60,6 +63,7 @@ export async function lookUpLink(db: Db, token: string, now = new Date()): Promi
     closeAt: row.closeAt,
     privacy: { contact: row.privacyContact, policyUrl: row.privacyPolicyUrl },
     aiOn: Boolean(row.aiProvider),
+    kind: row.kind,
   };
 }
 
