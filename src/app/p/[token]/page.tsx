@@ -46,7 +46,7 @@ async function PersonPlan({ params }: { params: Promise<{ token: string }> }) {
       />
     );
   }
-  const notice = planNotice(link.orgName, link.privacy, { planMonths: link.planMonths });
+  const notice = planNotice(link.orgName, link.privacy, { planMonths: link.planMonths, sharesPlacement: link.sharesPlacement });
 
   if (!link.noticeAcceptedAt) {
     return (
@@ -117,6 +117,22 @@ async function PersonPlan({ params }: { params: Promise<{ token: string }> }) {
           <PrivacyNotice sections={notice} policyUrl={plan.privacy.policyUrl} />
         </div>
       </header>
+
+      {plan.talent ? (
+        <section aria-labelledby="talent-heading" className="space-y-2 rounded-xl border bg-card p-5 shadow-sm print:hidden" data-testid="person-talent">
+          <h2 id="talent-heading" className="text-xl font-semibold">
+            Your latest talent review
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            {plan.orgName} shares where you were placed in its last talent review ({plan.talent.review}, {day(plan.talent.date)}). It describes
+            where things stood then, not who you are. Talk it through with your manager or the people team.
+          </p>
+          <p className="font-medium">{plan.talent.box.name}</p>
+          <p className="text-sm">
+            Performance: {plan.talent.box.performance}. Growth potential: {plan.talent.box.potential}. {plan.talent.box.meaning}
+          </p>
+        </section>
+      ) : null}
 
       <section aria-labelledby="goals-heading" className="space-y-4 print:space-y-2">
         <h2 id="goals-heading" className="text-2xl font-semibold print:text-lg">

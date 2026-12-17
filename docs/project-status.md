@@ -7,6 +7,7 @@ Release 4 build started Dec 17, 2026 (docs/release-4-plan.md).
 Release 3 complete as 3.0.0 (development plans, manager view, privacy groundwork; docs/v3-plan.md, issues #69-#81), pending the GitHub release. Release 2 (2.0.0) released on GitHub (Dec 13, 2026).
 
 ## Done
+- Release 4 task 13 (#130): talent data settings (managers propose, share placement with the person, off by default) with the notice on the plan page (Dec 17, 2026). Stage 3 is built once PRs 160-161 merge; Kelly's stage 3 check needs the demo sample data (task 15).
 - Release 4 task 12 (#129): key roles and succession with bench strength, an organization summary, read-only manager view (Dec 17, 2026). Not yet in the open API (read endpoints for 360s, reviews and succession still to add).
 - Release 4 task 11 (#128): 9-box grid and printable review report with Kelly's approved wording, movement since the last closed review, notes off by default, next-step hints on development plans (Dec 17, 2026). Also accessibility fixes on the calibration page.
 - Release 4 task 10 (#143): calibration meetings with logged moves (reason required), a spread check against an optional guide, and a shared view for managers (Dec 17, 2026). Kelly approved the 9-box wording as drafted (Dec 17) for task 11.

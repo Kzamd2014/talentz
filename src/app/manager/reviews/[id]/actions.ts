@@ -19,6 +19,7 @@ export async function proposePlacementAction(reviewId: string, personId: string,
     note: String(form.get("note") ?? ""),
   });
   if (result === "closed") return { error: "This review is closed, so proposals can't change." };
+  if (result === "off") return { error: "Your people team has turned off proposals from managers." };
   if (result !== "ok") return { error: "This person isn't in a review you can see." };
   const name = await reviewName(getDb(), manager.orgId, reviewId);
   if (name) await recordActivity(getDb(), manager, "talent_proposal_sent", { text: name });

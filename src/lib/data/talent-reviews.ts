@@ -376,6 +376,8 @@ export async function listManagerReviews(db: Db, orgId: string, userId: string) 
  */
 export type ManagerReview = Omit<Review, "teams" | "previous" | "closedAt" | "placements" | "sharedView"> & {
   shared: boolean;
+  /** The organization lets managers propose placements. */
+  canPropose: boolean;
   placements: (Placement & { own: boolean })[];
 };
 
@@ -391,7 +393,8 @@ export async function getManagerReview(db: Db, orgId: string, userId: string, re
     .map((p) => (own.has(p.personId) ? { ...p, own: true } : { ...p, note: "", proposal: null, own: false }))
     // Sort by the team shown, not the placement team, so a hidden team can't be read from the order.
     .sort((a, b) => (a.team === null ? 1 : 0) - (b.team === null ? 1 : 0) || (a.team ?? "").localeCompare(b.team ?? "") || a.person.localeCompare(b.person));
-  return { id: row.id, name: row.name, reviewOn: row.reviewOn, status: row.status, shared, placements: list };
+  const [org] = await db.select({ on: organization.managersCanPropose }).from(organization).where(eq(organization.id, orgId));
+  return { id: row.id, name: row.name, reviewOn: row.reviewOn, status: row.status, shared, canPropose: Boolean(org?.on), placements: list };
 }
 
 /** A manager proposes a placement for one of their own people in an open review. */
@@ -403,10 +406,12 @@ export async function proposePlacement(
   personId: string,
   input: PlacementInput,
   now = new Date(),
-): Promise<ReviewChange> {
+): Promise<ReviewChange | "off"> {
   return db.transaction(async (tx) => {
     const state = await openForWrite(tx, orgId, reviewId);
     if (state !== "ok") return state;
+    const [org] = await tx.select({ on: organization.managersCanPropose }).from(organization).where(eq(organization.id, orgId));
+    if (!org?.on) return "off";
     if (!(await visiblePeople(tx, orgId, userId, reviewId)).includes(personId)) return "not-found";
     const updated = await tx
       .update(talentPlacement)

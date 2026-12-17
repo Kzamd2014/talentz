@@ -291,3 +291,8 @@ Deleting an organization deletes everything under it.
 - `/dashboard/succession` lists roles with bench strength (ready now, ready later) and an organization summary of roles with no one ready now; it and each role page print. Successors link to their open development plan.
 - Managers (`/manager/succession/[id]`) see roles whose team is one of theirs, read-only: successors on their own teams by name and readiness, no notes, and only a bare count of the rest. They never get a readiness split of all successors, which would give away the readiness of people they can't see by subtraction.
 - Roles held and successor entries (with readiness and note) are in the person's data download.
+
+## Talent data settings (Release 4)
+- `organization.managers_can_propose` (default on) is checked inside `proposePlacement`'s transaction ("off"); `organization.share_placement_with_person` (default off) is checked in `placementForPerson` (`src/lib/data/talent-settings.ts`), which `getPersonPlan` calls. Owners change both in Settings (migration 0035).
+- With sharing on, the plan page shows only the box name, levels and meaning from the person's latest closed review (nothing if they were unplaced there), and the plan notice gains a "Talent reviews" section. Never open reviews, proposals, notes, next steps or succession.
+- Succession has no history: entries are kept until changed or the person is removed, so there is no separate retention setting.

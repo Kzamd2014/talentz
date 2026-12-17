@@ -8,6 +8,7 @@ import { saveAiSettings } from "@/lib/data/ai";
 import { savePrivacySettings } from "@/lib/data/privacy";
 import { saveRetentionSettings } from "@/lib/data/retention";
 import { setPseudonymous } from "@/lib/data/pseudonyms";
+import { saveTalentSettings } from "@/lib/data/talent-settings";
 import { type RetentionField, validateRetention } from "@/lib/privacy/retention";
 import { validatePrivacySettings } from "@/lib/privacy/notice";
 import { isDemo } from "@/lib/demo";
@@ -96,4 +97,17 @@ export async function setPseudonymousAction(_prev: PseudonymousState, form: Form
       ? "Pseudonymous mode is on. People and stakeholders now show as codes."
       : "Pseudonymous mode is off. Names show again.",
   };
+}
+
+export type TalentSettingsState = { error?: string; message?: string };
+
+/** Whether managers can propose placements, and whether people see their own placement. Owners only. */
+export async function saveTalentSettingsAction(_prev: TalentSettingsState, form: FormData): Promise<TalentSettingsState> {
+  const practitioner = await requirePractitioner();
+  if (practitioner.role !== "owner") return { error: ONLY_OWNERS };
+  const settings = { managersCanPropose: field(form, "managersCanPropose") === "on", sharePlacementWithPerson: field(form, "sharePlacementWithPerson") === "on" };
+  if (!(await saveTalentSettings(getDb(), practitioner.orgId, settings))) return { error: "Your organization could not be found. Reload the page." };
+  await recordActivity(getDb(), practitioner, "talent_settings_changed");
+  revalidatePath("/dashboard/settings");
+  return { message: "Saved." };
 }

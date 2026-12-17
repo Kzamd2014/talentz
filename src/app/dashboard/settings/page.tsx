@@ -13,6 +13,8 @@ import { LocalTime } from "./local-time";
 import { PrivacySettingsForm } from "./privacy-settings-form";
 import { RetentionForm } from "./retention-form";
 import { PseudonymousForm } from "./pseudonymous-form";
+import { TalentSettingsForm } from "./talent-settings-form";
+import { getTalentSettings } from "@/lib/data/talent-settings";
 import { isPseudonymous } from "@/lib/data/pseudonyms";
 import { API_RATE_LIMIT, listApiKeys } from "@/lib/data/api-keys";
 import { CreateApiKeyForm, RevokeApiKeyButton } from "./api-keys";
@@ -36,6 +38,7 @@ export default function SettingsPage() {
         <Privacy />
         <Pseudonymous />
         <Retention />
+        <Talent />
         <AiSettings />
         <ApiKeys />
         <Activity />
@@ -106,6 +109,35 @@ async function Retention() {
             <li>Word-for-word comments: {settings.commentMonths} months after a survey closes</li>
             <li>Closed development plans: {settings.planMonths} months after closing</li>
             <li>Closed talent reviews: {settings.reviewMonths} months after closing</li>
+          </ul>
+          <p className="text-muted-foreground">Only an owner can change these.</p>
+        </div>
+      )}
+    </section>
+  );
+}
+
+async function Talent() {
+  const practitioner = await requirePractitioner();
+  const settings = (await getTalentSettings(getDb(), practitioner.orgId))!;
+  return (
+    <section aria-labelledby="talent-heading" className="max-w-2xl space-y-4 rounded-xl border bg-card p-6 shadow-sm">
+      <div className="space-y-2">
+        <h2 id="talent-heading" className="text-xl font-semibold">
+          Talent reviews and succession
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          Succession plans are kept until you change them or remove the person; there is no separate history to keep. Closed talent reviews
+          are deleted on the schedule above.
+        </p>
+      </div>
+      {practitioner.role === "owner" ? (
+        <TalentSettingsForm settings={settings} />
+      ) : (
+        <div className="space-y-1 text-sm" data-testid="talent-settings-readonly">
+          <ul className="list-disc space-y-1 pl-5">
+            <li>Managers can propose placements: {settings.managersCanPropose ? "yes" : "no"}</li>
+            <li>People see their own placement on their plan page: {settings.sharePlacementWithPerson ? "yes" : "no"}</li>
           </ul>
           <p className="text-muted-foreground">Only an owner can change these.</p>
         </div>
