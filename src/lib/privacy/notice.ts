@@ -75,9 +75,9 @@ export function surveyNotice(orgName: string, settings: PrivacySettings, options
 export function planNotice(
   orgName: string,
   settings: PrivacySettings,
-  options: { planMonths: number },
+  options: { planMonths: number; sharesPlacement?: boolean },
 ): NoticeSection[] {
-  return [
+  const sections: NoticeSection[] = [
     {
       heading: "This plan is about you, by name",
       paragraphs: [
@@ -92,6 +92,16 @@ export function planNotice(
         "Your manager sees it only if you turn on sharing on your plan page. It is off until you do, and you can turn it off at any time.",
       ],
     },
+    ...(options.sharesPlacement
+      ? [
+          {
+            heading: "Talent reviews",
+            paragraphs: [
+              `${orgName} also shows you where you were placed in its last finished talent review, on performance and growth potential. That placement is kept by the people team, not in this plan.`,
+            ],
+          },
+        ]
+      : []),
     {
       heading: "How long it is kept",
       paragraphs: [
@@ -107,4 +117,5 @@ export function planNotice(
       ],
     },
   ];
+  return sections;
 }

@@ -6,7 +6,8 @@ import * as privacy from "@/lib/data/privacy";
 import { DB, expectRedirect, form, PRACTITIONER, sessionMock, signIn, signOut } from "@/test/actions";
 import * as retention from "@/lib/data/retention";
 import * as pseudonyms from "@/lib/data/pseudonyms";
-import { saveAiSettingsAction, savePrivacySettingsAction, saveRetentionAction, setPseudonymousAction } from "./actions";
+import * as talent from "@/lib/data/talent-settings";
+import { saveAiSettingsAction, savePrivacySettingsAction, saveRetentionAction, saveTalentSettingsAction, setPseudonymousAction } from "./actions";
 
 vi.mock("next/cache", async () => (await import("@/test/actions")).cacheMock);
 vi.mock("next/navigation", async () => (await import("@/test/actions")).navigationMock);
@@ -18,6 +19,7 @@ vi.mock("@/lib/demo", () => ({ isDemo: vi.fn(() => false) }));
 vi.mock("@/lib/data/privacy", () => ({ savePrivacySettings: vi.fn() }));
 vi.mock("@/lib/data/retention", () => ({ saveRetentionSettings: vi.fn() }));
 vi.mock("@/lib/data/pseudonyms", () => ({ setPseudonymous: vi.fn() }));
+vi.mock("@/lib/data/talent-settings", () => ({ saveTalentSettings: vi.fn(async () => true) }));
 
 const save = vi.mocked(ai.saveAiSettings);
 const isDemo = vi.mocked(demo.isDemo);
@@ -143,5 +145,26 @@ describe("pseudonymous mode action", () => {
     expect(activity.recordActivity).toHaveBeenLastCalledWith(DB, expect.anything(), "pseudonymous_turned_off");
     setMode.mockResolvedValue("not-owner");
     expect((await setPseudonymousAction({}, form({ pseudonymous: "on" }))).error).toMatch(/Only an owner/);
+  });
+});
+
+describe("saveTalentSettingsAction", () => {
+  const saveTalent = vi.mocked(talent.saveTalentSettings);
+
+  it("needs a signed-in owner", async () => {
+    signOut();
+    await expectRedirect(saveTalentSettingsAction({}, form({ managersCanPropose: "on" })), "/sign-in");
+    signIn();
+    sessionMock.requirePractitioner.mockResolvedValue({ ...PRACTITIONER, role: "practitioner" });
+    expect((await saveTalentSettingsAction({}, form({ managersCanPropose: "on" }))).error).toBeTruthy();
+    expect(saveTalent).not.toHaveBeenCalled();
+  });
+
+  it("saves both switches for the owner's organization, unchecked meaning off", async () => {
+    signIn();
+    sessionMock.requirePractitioner.mockResolvedValue({ ...PRACTITIONER, role: "owner" });
+    expect(await saveTalentSettingsAction({}, form({ managersCanPropose: "on" }))).toEqual({ message: "Saved." });
+    expect(saveTalent).toHaveBeenCalledWith(DB, PRACTITIONER.orgId, { managersCanPropose: true, sharePlacementWithPerson: false });
+    expect(activity.recordActivity).toHaveBeenCalledWith(DB, expect.objectContaining({ orgId: PRACTITIONER.orgId }), "talent_settings_changed");
   });
 });

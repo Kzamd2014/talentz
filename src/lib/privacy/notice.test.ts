@@ -60,5 +60,7 @@ describe("planNotice", () => {
     expect(text).toMatch(/deleted 12 months after it is closed/);
     expect(text).toContain("hr@acme.test");
     expect(JSON.stringify(planNotice("Acme", { contact: null, policyUrl: null }, { planMonths: 1 }))).toMatch(/1 month after/);
+    expect(JSON.stringify(planNotice("Acme", { contact: null, policyUrl: null }, { planMonths: 1 }))).not.toMatch(/talent review/);
+    expect(JSON.stringify(planNotice("Acme", { contact: null, policyUrl: null }, { planMonths: 1, sharesPlacement: true }))).toMatch(/last finished talent review/);
   });
 });

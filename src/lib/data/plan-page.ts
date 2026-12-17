@@ -7,6 +7,7 @@
  */
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import type { Db } from "@/db";
+import { placementForPerson } from "./talent-settings";
 import { devAction, devGoal, devNote, devPlan, organization, person } from "@/db/schema";
 import { hashToken, looksLikeToken } from "@/lib/invites/token";
 import { listCheckIns } from "./check-ins";
@@ -21,6 +22,7 @@ export type PlanLink =
       personName: string;
       privacy: { contact: string | null; policyUrl: string | null };
       planMonths: number;
+      sharesPlacement: boolean;
       noticeAcceptedAt: Date | null;
       sharedWithManager: boolean;
       hasManager: boolean;
@@ -39,6 +41,7 @@ export async function lookUpPlanLink(db: Db, token: string): Promise<PlanLink> {
       privacyContact: organization.privacyContact,
       privacyPolicyUrl: organization.privacyPolicyUrl,
       planMonths: organization.retentionPlanMonths,
+      sharesPlacement: organization.sharePlacementWithPerson,
       personName: person.name,
       // Written out in full: inside a subquery Drizzle leaves column names unqualified.
       hasManager: sql<boolean>`exists (
@@ -58,6 +61,7 @@ export async function lookUpPlanLink(db: Db, token: string): Promise<PlanLink> {
     personName: row.personName,
     privacy: { contact: row.privacyContact, policyUrl: row.privacyPolicyUrl },
     planMonths: row.planMonths,
+    sharesPlacement: row.sharesPlacement,
     noticeAcceptedAt: row.noticeAcceptedAt,
     sharedWithManager: Boolean(row.sharedWithManager),
     hasManager: Boolean(row.hasManager),
@@ -77,7 +81,15 @@ export async function getPersonPlan(db: Db, token: string) {
   const link = await openPlan(db, token);
   if (!link) return null;
   const [plan] = await db
-    .select({ title: devPlan.title, reviewOn: devPlan.reviewOn, createdAt: devPlan.createdAt, nextCheckInOn: devPlan.nextCheckInOn, rhythm: devPlan.checkInRhythm })
+    .select({
+      title: devPlan.title,
+      reviewOn: devPlan.reviewOn,
+      createdAt: devPlan.createdAt,
+      nextCheckInOn: devPlan.nextCheckInOn,
+      rhythm: devPlan.checkInRhythm,
+      orgId: devPlan.orgId,
+      personId: devPlan.personId,
+    })
     .from(devPlan)
     .where(eq(devPlan.id, link.planId));
   const goals = await db.select().from(devGoal).where(eq(devGoal.planId, link.planId)).orderBy(asc(devGoal.position), asc(devGoal.createdAt));
@@ -93,8 +105,11 @@ export async function getPersonPlan(db: Db, token: string) {
     .where(eq(devNote.planId, link.planId))
     .orderBy(asc(devNote.createdAt));
   const checkIns = await listCheckIns(db, link.planId);
+  // Only when the organization shares placements with people (off by default).
+  const talent = await placementForPerson(db, plan.orgId, plan.personId);
   return {
     ...link,
+    talent,
     title: plan.title,
     reviewOn: plan.reviewOn,
     startedOn: plan.createdAt.toISOString().slice(0, 10),

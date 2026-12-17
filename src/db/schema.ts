@@ -84,6 +84,13 @@ export const organization = pgTable("organization", {
    * calibration: nothing forces a distribution. Null means no guide.
    */
   talentSpreadGuide: jsonb("talent_spread_guide").$type<SpreadGuide>(),
+  /** Talent reviews: whether managers can propose placements for their own people (Release 4). */
+  managersCanPropose: boolean("managers_can_propose").notNull().default(true),
+  /**
+   * Whether a person sees their own agreed placement from their latest closed
+   * talent review on their plan page. Off by default. Succession never shows.
+   */
+  sharePlacementWithPerson: boolean("share_placement_with_person").notNull().default(false),
   /**
    * Pseudonymous mode (V3): people and stakeholders show as codes (P-0142,
    * S-0317) everywhere on the dashboard and in practitioner emails. Only an
@@ -238,6 +245,7 @@ export const activityAction = pgEnum("activity_action", [
   "talent_review_closed",
   "talent_placement_changed",
   "talent_proposal_sent",
+  "talent_settings_changed",
 ]);
 
 export const activity = pgTable("activity", {

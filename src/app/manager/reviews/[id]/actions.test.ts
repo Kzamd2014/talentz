@@ -39,4 +39,12 @@ describe("proposePlacementAction", () => {
     expect((await proposePlacementAction("x", OTHER_ID, {}, form({}))).error).toMatch(/can see/);
     expect(m.proposePlacement).not.toHaveBeenCalled();
   });
+
+  it("explains when the organization has turned proposals off, and records nothing", async () => {
+    m.proposePlacement.mockResolvedValue("off");
+    expect(await proposePlacementAction(ID, OTHER_ID, {}, form({ performance: "high", potential: "high" }))).toEqual({
+      error: "Your people team has turned off proposals from managers.",
+    });
+    expect(activity.recordActivity).not.toHaveBeenCalled();
+  });
 });

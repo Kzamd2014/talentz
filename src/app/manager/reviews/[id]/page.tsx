@@ -43,9 +43,11 @@ async function Review({ params }: { params: Promise<{ id: string }> }) {
         <h1 className="text-3xl font-semibold">{review.name}</h1>
         <p className="text-muted-foreground">
           {when(review.reviewOn)} ·{" "}
-          {open
-            ? "Propose where each of your people sits on performance and potential. Your people team agrees the final placement."
-            : "This review is closed. These are the agreed placements."}
+          {!open
+            ? "This review is closed. These are the agreed placements."
+            : review.canPropose
+              ? "Propose where each of your people sits on performance and potential. Your people team agrees the final placement."
+              : "Your people team places everyone in this review. You can see the agreed placements for your people."}
         </p>
         {review.shared ? (
           <p className="text-sm font-medium" data-testid="shared-view-note">
@@ -64,7 +66,7 @@ async function Review({ params }: { params: Promise<{ id: string }> }) {
               Agreed placement: <span className="font-medium">{placementText(p)}</span>
               {p.note ? <> · {p.note}</> : null}
             </p>
-            {open && p.own ? (
+            {open && p.own && review.canPropose ? (
               <ProposalForm
                 reviewId={review.id}
                 personId={p.personId}
