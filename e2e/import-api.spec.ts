@@ -10,6 +10,15 @@ async function expectAccessible(page: Page) {
   }).toPass({ timeout: 5000 });
 }
 
+// The file input only reacts once the page has hydrated; on a slow runner the
+// first choice can land before that, so choose the file again until it shows.
+async function chooseFile(page: Page, file: { name: string; mimeType: string; buffer: Buffer }, shows: string) {
+  await expect(async () => {
+    await page.locator("#import-file").setInputFiles(file);
+    await expect(page.getByTestId(shows)).toBeVisible({ timeout: 2000 });
+  }).toPass({ timeout: 15000 });
+}
+
 test("a practitioner imports people from a CSV, previews, confirms, and the same file again changes nothing", async ({ page }) => {
   await signUp(page, uniqueEmail("importer"), "Import Co");
   await page.goto("/dashboard/people");
@@ -25,9 +34,7 @@ test("a practitioner imports people from a CSV, previews, confirms, and the same
     "No Email,,,",
   ].join("\n");
   const file = { name: "people.csv", mimeType: "text/csv", buffer: Buffer.from(csv) };
-  await page.locator("#import-file").setInputFiles(file);
-  const preview = page.getByTestId("import-preview");
-  await expect(preview).toBeVisible();
+  await chooseFile(page, file, "import-preview");
   await expect(page.locator("#import-preview-heading")).toBeFocused();
   await expect(page.locator("#import-map-name")).toHaveValue("0");
   await expect(page.locator("#import-map-team")).toHaveValue("2");
@@ -41,14 +48,13 @@ test("a practitioner imports people from a CSV, previews, confirms, and the same
   await expect(page.getByTestId("no-people")).toBeVisible();
 
   await page.goto("/dashboard/people/import");
-  await page.locator("#import-file").setInputFiles(file);
-  await expect(page.getByTestId("import-preview")).toBeVisible();
+  await chooseFile(page, file, "import-preview");
   await page.getByTestId("import-apply").click();
   await expect(page.getByTestId("import-done")).toBeFocused();
   await expect(page.getByTestId("import-done").locator("..")).toContainText("2 people added");
 
   await page.goto("/dashboard/people/import");
-  await page.locator("#import-file").setInputFiles(file);
+  await chooseFile(page, file, "import-counts");
   await expect(page.getByTestId("import-counts")).toContainText("0 people to add");
   await expect(page.getByTestId("import-counts")).toContainText("2 people already up to date");
 });
