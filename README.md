@@ -13,6 +13,7 @@ Talentz helps talent practitioners diagnose their teams and show the impact of t
 The last 10 pull requests merged into `main`, added automatically when each one merges. The full list is in [docs/changelog.md](docs/changelog.md).
 
 <!-- recent-changes:start -->
+- 2026-12-17: 360 feedback answers: rater survey names the person, self-rating on their page ([#152](https://github.com/Kzamd2014/talentz/pull/152))
 - 2026-12-17: 360 feedback setup: raters in groups and the person's own page ([#151](https://github.com/Kzamd2014/talentz/pull/151))
 - 2026-12-17: People import from CSV and an open API ([#150](https://github.com/Kzamd2014/talentz/pull/150))
 - 2026-12-17: Upkeep: TypeScript 7 and dependency updates ([#149](https://github.com/Kzamd2014/talentz/pull/149))
@@ -22,7 +23,6 @@ The last 10 pull requests merged into `main`, added automatically when each one 
 - 2026-12-15: Tour card without label; button says Take the tour ([#146](https://github.com/Kzamd2014/talentz/pull/146))
 - 2026-12-15: Remove the separate tour section; transcript in the pop-up ([#145](https://github.com/Kzamd2014/talentz/pull/145))
 - 2026-12-15: Tour pop-up that grows from the card and shrinks back when done ([#144](https://github.com/Kzamd2014/talentz/pull/144))
-- 2026-12-15: Re-record the tour video in the new colors ([#139](https://github.com/Kzamd2014/talentz/pull/139))
 <!-- recent-changes:end -->
 
 ## What it does
