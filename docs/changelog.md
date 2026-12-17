@@ -4,6 +4,7 @@ All notable changes to Talentz. Updated on every merge.
 
 ## Unreleased
 
+- Type checking now uses TypeScript 7 (the faster native compiler) for `npm run typecheck`, while ESLint and Next.js keep using the TypeScript 6 API through `@typescript/typescript6`, since TypeScript 7 has no programmatic API yet. Next.js 16.5.2 and other minor updates. `@types/node` stays on Node 22, the oldest Node Talentz supports.
 - Postgres and Node images now come from the AWS public mirror of Docker's official images, and Mailpit from GitHub's registry, so Docker Hub's pull limits no longer stop CI or `docker compose up`. Same images; no account needed.
 - Charts now use Recharts with Tremor. The gap chart (results, readiness, share links and the home page picture) and the trend charts (adoption, change report, manager view, development plan progress) are drawn with Recharts and show the exact figures on hover; the overall score dial is Tremor's progress circle. Same colors, same tables for screen readers, and each still prints at a fixed width. Tremor's components are copied into `src/components/tremor/` (Apache 2.0, with its licence), so no new packages.
 - Anonymity fixes. Survey links can be copied only in the demo; elsewhere they are only emailed.
