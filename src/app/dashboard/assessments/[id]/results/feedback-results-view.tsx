@@ -6,6 +6,7 @@ import { buildReport } from "@/lib/feedback/report";
 import { AddGoalButton } from "./add-goal-button";
 import { PrintButton } from "./print-button";
 import { FrozenNote } from "./frozen-note";
+import { SummaryDraft } from "./summary-draft";
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
@@ -67,6 +68,7 @@ export function FeedbackResultsView({
         </p>
         {results.frozenAt ? <FrozenNote frozenAt={results.frozenAt} /> : null}
       </header>
+      <SummaryDraft assessmentId={assessmentId} />
       <FeedbackReport
         results={results}
         report={report}

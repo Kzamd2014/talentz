@@ -13,6 +13,7 @@ import type { ActionPlanContent, AiThemesContent, ChangePlanContent } from "@/db
 import { type ChangePlanInputs, MAX_CHANGE_ITEMS, needsWinningOver, validateChangePlan } from "@/lib/changes/plan";
 import { influenceWord, supportWord } from "@/lib/stakeholders/validate";
 import { MAX_ITEMS, validatePlan } from "@/lib/plan/draft";
+import type { SummaryInput } from "@/lib/feedback/summary";
 import type { CompetencyScore } from "@/lib/scoring/score";
 import { type AiClient, AiError, AI_TIMEOUT_MS, parseJson } from "./provider";
 import { redact, redact as redactText } from "./redact";
@@ -273,6 +274,69 @@ export function suggestActionsPrompt(input: SuggestInput): string {
 /** AI-suggested actions, checked; throws if none are usable. */
 export async function suggestActionsWithAi(client: AiClient, input: SuggestInput, timeoutMs = AI_TIMEOUT_MS) {
   const answer = await ask(client, SUGGEST_SYSTEM, suggestActionsPrompt(input), SUGGEST_SCHEMA, timeoutMs);
+  const raw = isRecord(answer) && Array.isArray(answer.actions) ? answer.actions : [];
+  const actions = raw
+    .filter(isRecord)
+    .map((a) => ({ text: str(a.text, 300), kind: String(a.kind) }))
+    .filter((a): a is { text: string; kind: (typeof SUGGEST_KINDS)[number] } => a.text.length > 0 && (SUGGEST_KINDS as readonly string[]).includes(a.kind))
+    .slice(0, MAX_SUGGESTIONS);
+  if (!actions.length) throw new AiError("The AI answer had no usable actions.");
+  return actions;
+}
+
+// --- Release 4: 360 summary and 9-box next steps ---------------------------------
+
+
+export const MAX_SUMMARY_PARAGRAPHS = 4;
+
+const SUMMARY_SYSTEM =
+  "You write a short, plain-language summary of a person's 360 feedback report, for the person and the practitioner who will talk it through with them. " +
+  "Use only the figures and theme names you are given. Be calm, specific and kind; no jargon, no judgement of the person's worth, no guesses about who said what. " +
+  `Write ${MAX_SUMMARY_PARAGRAPHS} short paragraphs at most: strengths, gaps against target, where their own view differs from raters', and what the comment themes add. ` +
+  "Ratings are on a 1 to 5 scale. Names were replaced with [name]; never try to work out who anyone is.";
+
+const SUMMARY_SCHEMA = {
+  type: "object",
+  properties: { paragraphs: { type: "array", items: { type: "string" } } },
+  required: ["paragraphs"],
+  additionalProperties: false,
+};
+
+export function summaryPrompt(input: SummaryInput): string {
+  const clean = (s: string) => s.replace(/\s+/g, " ").trim().slice(0, 120);
+  const fmt = (n: number | null) => (n === null ? "none" : String(n));
+  return [
+    "Competencies (all raters' average / their own rating / target):",
+    ...input.competencies.map((c) => `- ${clean(c.name)}: ${fmt(c.raters)} / ${fmt(c.self)} / ${fmt(c.target)}`),
+    `Strengths: ${input.strengths.map(clean).join("; ") || "none"}`,
+    `Biggest gaps against target: ${input.gaps.map(clean).join("; ") || "none"}`,
+    `Own view differs: ${input.blindSpots.map((b) => `${clean(b.name)} (they rated ${b.direction})`).join("; ") || "none"}`,
+    `Comment themes: ${input.themes.map((t) => `${clean(t.name)} (${t.count} comments)`).join("; ") || "none"}`,
+  ].join("\n");
+}
+
+/** An AI-written summary, checked; throws if unusable. */
+export async function summarize360WithAi(client: AiClient, input: SummaryInput, timeoutMs = AI_TIMEOUT_MS): Promise<string[]> {
+  const answer = await ask(client, SUMMARY_SYSTEM, summaryPrompt(input), SUMMARY_SCHEMA, timeoutMs);
+  const raw = isRecord(answer) && Array.isArray(answer.paragraphs) ? answer.paragraphs : [];
+  const paragraphs = raw.map((p) => str(p, 800)).filter(Boolean).slice(0, MAX_SUMMARY_PARAGRAPHS);
+  if (!paragraphs.length) throw new AiError("The AI answer had no summary.");
+  return paragraphs;
+}
+
+const NEXT_STEP_SYSTEM =
+  "A people team agreed a next step for someone after a talent review. Suggest practical development actions that carry the step out. " +
+  "Write in plain, friendly English with no jargon, each action one sentence that could start this month. " +
+  "Mix the three kinds: on_the_job (learning by doing in their own work), with_others (mentoring, feedback, shadowing) and learning (courses, reading). " +
+  `Give at most ${MAX_SUGGESTIONS} actions. You are told nothing about the person, and should not guess.`;
+
+/** The next step is the only thing sent: fixed Talentz wording, with nothing about the person. */
+export function nextStepPrompt(step: string): string {
+  return `Next step: ${step.replace(/\s+/g, " ").trim().slice(0, 300)}`;
+}
+
+export async function suggestForNextStepWithAi(client: AiClient, step: string, timeoutMs = AI_TIMEOUT_MS) {
+  const answer = await ask(client, NEXT_STEP_SYSTEM, nextStepPrompt(step), SUGGEST_SCHEMA, timeoutMs);
   const raw = isRecord(answer) && Array.isArray(answer.actions) ? answer.actions : [];
   const actions = raw
     .filter(isRecord)

@@ -83,4 +83,7 @@ test("the 9-box grid shows boxes, movement and a table, prints without notes by 
   await expect(page).toHaveURL(/\/dashboard\/plans\/[0-9a-f-]{36}\?review=/);
   await expect(page.getByTestId("next-step-hint")).toContainText("Focus development on the one or two gaps that hold their results back.");
   await expect(page.locator("#new-goal-why")).toHaveValue("");
+  // With no AI key, suggestions for the step come from Talentz's own wording.
+  await page.getByRole("button", { name: "Suggest actions for this step" }).click();
+  await expect(page.getByTestId("next-step-ideas")).toContainText("Focus development on the one or two gaps");
 });
