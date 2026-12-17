@@ -90,6 +90,16 @@ function visibleTo(db: Db, orgId: string, userId: string): SQL {
   )!;
 }
 
+/** People with a 360 report this manager can see now. Their figures count as known to the manager. */
+export async function peopleSharedWith(db: Db, orgId: string, userId: string): Promise<Set<string>> {
+  const rows = await db
+    .selectDistinct({ id: person.id })
+    .from(assessment)
+    .innerJoin(person, and(eq(person.id, assessment.subjectPersonId), eq(person.orgId, orgId)))
+    .where(visibleTo(db, orgId, userId));
+  return new Set(rows.map((r) => r.id));
+}
+
 /** Shared 360 reports of people on the manager's teams. Names are codes in pseudonymous mode. */
 export async function listSharedReports(db: Db, orgId: string, userId: string) {
   return db

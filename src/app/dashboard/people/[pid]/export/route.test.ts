@@ -30,6 +30,7 @@ describe("downloading what Talentz holds about a person", () => {
       organization: "Org A",
       person: { name: "Kim Lee", email: "kim@org-a.test", team: null, jobTitle: null, addedOn: "2026-12-01" },
       developmentPlans: [],
+      cohorts: [],
     });
     const response = await get(ID);
     expect(exportPerson).toHaveBeenCalledWith(DB, "org-a", ID);

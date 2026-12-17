@@ -24,9 +24,14 @@ export default function FeedbackPage() {
           group shows only with 5 or more answers, and comments appear as themes, never word for word. The person sees
           their own report on a private link.
         </p>
-        <Link href="/dashboard/feedback/new" className={buttonVariants()} data-testid="start-360">
-          Start a 360
-        </Link>
+        <div className="flex flex-wrap items-center gap-4">
+          <Link href="/dashboard/feedback/new" className={buttonVariants()} data-testid="start-360">
+            Start a 360
+          </Link>
+          <Link href="/dashboard/feedback/cohorts" className={buttonVariants({ variant: "outline" })}>
+            Cohort roll-ups
+          </Link>
+        </div>
       </header>
       <Suspense fallback={<PageSkeleton />}>
         <List />
