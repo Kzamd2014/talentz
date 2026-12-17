@@ -178,6 +178,13 @@ async function People({ searchParams }: { searchParams: Promise<Record<string, s
         </div>
         <div className="space-y-3 rounded-xl border bg-card p-5 shadow-sm">
           <h3 className="text-lg font-semibold">Add many people</h3>
+          <p className="text-sm">
+            Have an export from your HR system?{" "}
+            <Link href="/dashboard/people/import" className={linkClass} data-testid="import-link">
+              Import a CSV file
+            </Link>{" "}
+            to match its columns, see what would change and confirm before anything is saved.
+          </p>
           <PastePeopleForm />
         </div>
       </section>

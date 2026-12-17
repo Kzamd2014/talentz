@@ -90,3 +90,32 @@ describe("the dashboard and manager layouts check the role too (as a first line,
     expect(source(posix.join(dir, "layout.tsx"))).toContain(`await ${check}()`);
   });
 });
+
+describe("the open API (src/app/api/v1)", () => {
+  const routes = filesUnder("src/app/api/v1").filter((f) => /\/route\.ts$/.test(f));
+
+  it("has routes", () => {
+    expect(routes.length).toBeGreaterThan(0);
+  });
+
+  it.each(routes)("%s: every handler starts with return withApiKey(", (route) => {
+    const src = source(route);
+    const handlers = [...src.matchAll(/export async function (\w+)/g)].map((m) => m[1]);
+    expect(handlers.length).toBeGreaterThan(0);
+    for (const name of handlers) {
+      const fnBody = body(src, name);
+      expect(fnBody && firstLine(fnBody).startsWith("return withApiKey(request, "), `${name} in ${route}`).toBe(true);
+      // Writes need a read-and-write key.
+      if (["POST", "PATCH", "PUT", "DELETE"].includes(name)) expect(firstLine(fnBody!)).toContain('"write"');
+    }
+  });
+
+  it("never reads survey invites, responses, answers or drafts directly", () => {
+    const files = [...filesUnder("src/app/api/v1"), "src/lib/api/v1.ts"].filter(code);
+    for (const file of files) {
+      const m = /import \{([^}]*)\} from "@\/db\/schema"/.exec(source(file));
+      const tables = (m?.[1] ?? "").split(",").map((s) => s.trim());
+      expect(tables.filter((t) => ["invite", "response", "answer", "draftAnswer", "selfRating", "raterSuggestion"].includes(t)), file).toEqual([]);
+    }
+  });
+});

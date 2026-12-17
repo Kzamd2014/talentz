@@ -253,7 +253,7 @@ const figureCounts = (f: SharedFigures) => ({
 });
 
 /** The figures to publish, built field by field from guarded results. */
-async function sharedFigures(
+export async function sharedFigures(
   db: Db,
   orgId: string,
   assessmentId: string,

@@ -1,0 +1,206 @@
+openapi: 3.1.0
+info:
+  title: Talentz API
+  version: "1"
+  summary: Read and update people and teams, and read finished survey results.
+  description: |
+    The open API of a Talentz install. See docs/api.md for how to get a key and
+    what the API will never return. An owner creates keys in Settings > API keys.
+    Every call is rate-limited (120 calls a minute per key) and written to the
+    organization's activity record. The API is off on the demo site.
+
+    Privacy rules match the app: results only once a survey has closed, nothing
+    for fewer than 5 responses, groups only where they can't be worked out by
+    subtraction, and comment theme names instead of comments. No endpoint
+    returns survey invites or their emails, rater lists, responses or answers.
+    In pseudonymous mode, people come back as codes with no name or email.
+  license:
+    name: MIT
+servers:
+  - url: /api/v1
+security:
+  - apiKey: []
+components:
+  securitySchemes:
+    apiKey:
+      type: http
+      scheme: bearer
+      description: An organization API key, starting tz_.
+  responses:
+    Error:
+      description: An error, in plain words.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error: { type: string }
+  schemas:
+    Person:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string, example: P-4821 }
+        name: { type: string, description: "Their name, or their code in pseudonymous mode." }
+        email: { type: [string, "null"], description: "Null in pseudonymous mode." }
+        jobTitle: { type: [string, "null"] }
+        teamId: { type: [string, "null"], format: uuid }
+        team: { type: [string, "null"] }
+    PersonInput:
+      type: object
+      properties:
+        name: { type: string, maxLength: 100 }
+        email: { type: string, format: email }
+        jobTitle: { type: [string, "null"], maxLength: 100 }
+        team: { type: [string, "null"], description: "A team name (ignoring case) that already exists, or null for no team." }
+    Team:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        groupTags: { type: array, items: { type: string } }
+        people: { type: integer }
+    Assessment:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        status: { type: string, enum: [draft, open, closed] }
+        round: { type: integer }
+        closeAt: { type: [string, "null"], format: date-time }
+        createdAt: { type: string, format: date-time }
+        finished: { type: boolean, description: "True once it stopped taking answers; results are available then." }
+    Figure: { type: [number, "null"] }
+    Results:
+      type: object
+      properties:
+        state: { type: string, enum: [ready] }
+        frozenAt: { type: [string, "null"], format: date-time }
+        name: { type: string }
+        label: { type: string, enum: [competency, theme, section] }
+        round: { type: integer }
+        responses: { type: integer }
+        overall: { $ref: "#/components/schemas/Figure" }
+        sections:
+          type: array
+          items:
+            type: object
+            properties:
+              name: { type: string }
+              target: { $ref: "#/components/schemas/Figure" }
+              mean: { $ref: "#/components/schemas/Figure" }
+              gap: { $ref: "#/components/schemas/Figure" }
+        gaps: { type: array, items: { type: object } }
+        change: { type: object, description: "Change since the last round, when both rounds pass the floor." }
+        groups:
+          type: array
+          description: Only groups of 5 or more that can't be worked out by subtraction.
+          items:
+            type: object
+            properties:
+              name: { type: string }
+              responses: { type: integer }
+              sections: { type: object, additionalProperties: { $ref: "#/components/schemas/Figure" } }
+        hiddenGroups: { type: array, items: { type: string } }
+        themes:
+          type: array
+          description: Theme names, with a count only when it is 5 or more. Never the comments.
+          items:
+            type: object
+            properties:
+              name: { type: string }
+              count: { type: [integer, "null"] }
+paths:
+  /people:
+    get:
+      summary: The people list
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 1000, default: 500 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+      responses:
+        "200":
+          description: People, by code.
+          content:
+            application/json:
+              schema: { type: object, properties: { people: { type: array, items: { $ref: "#/components/schemas/Person" } } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+    post:
+      summary: Add someone (read and write keys only). Sends nothing to them.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf: [{ $ref: "#/components/schemas/PersonInput" }]
+              required: [name, email]
+      responses:
+        "201": { description: Added., content: { application/json: { schema: { type: object, properties: { person: { $ref: "#/components/schemas/Person" } } } } } }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /people/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: One person
+      responses:
+        "200": { description: The person., content: { application/json: { schema: { type: object, properties: { person: { $ref: "#/components/schemas/Person" } } } } } }
+        "404": { $ref: "#/components/responses/Error" }
+    patch:
+      summary: Change a name, email, job title or team (read and write keys only). Fields left out stay.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/PersonInput" } } }
+      responses:
+        "200": { description: Changed., content: { application/json: { schema: { type: object, properties: { person: { $ref: "#/components/schemas/Person" } } } } } }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+    delete:
+      summary: Remove someone, with their development plans (read and write keys only)
+      responses:
+        "204": { description: Removed. }
+        "404": { $ref: "#/components/responses/Error" }
+  /teams:
+    get:
+      summary: Teams
+      responses:
+        "200": { description: Teams., content: { application/json: { schema: { type: object, properties: { teams: { type: array, items: { $ref: "#/components/schemas/Team" } } } } } } }
+    post:
+      summary: Add a team (read and write keys only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, maxLength: 60 }
+                groupTags: { type: array, items: { type: string }, description: "Survey groups that make up the team. Each group belongs to one team." }
+      responses:
+        "201": { description: Added., content: { application/json: { schema: { type: object, properties: { team: { $ref: "#/components/schemas/Team" } } } } } }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /assessments:
+    get:
+      summary: Surveys and their state (no response counts)
+      responses:
+        "200": { description: Surveys, newest first., content: { application/json: { schema: { type: object, properties: { assessments: { type: array, items: { $ref: "#/components/schemas/Assessment" } } } } } } }
+  /assessments/{id}/results:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: A finished survey's results, as a share link shows them
+      responses:
+        "200":
+          description: Results, or `{ "state": "locked" }` when fewer than 5 people answered.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - { $ref: "#/components/schemas/Results" }
+                  - { type: object, properties: { state: { const: locked }, message: { type: string } } }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
