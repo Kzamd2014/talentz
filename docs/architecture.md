@@ -285,3 +285,9 @@ Deleting an organization deletes everything under it.
 - `/dashboard/reviews/[id]/grid` is both the grid and the printable report: nine labelled boxes (levels shown as text, so it works in one column), a movement summary, a table of everyone, team filter. Notes are only read when `?notes=1` ("Include notes"), so print leaves them out by default.
 - Movement compares with the review this one started from, only if that review is closed and in the same organization.
 - "Next step" opens (or starts) the person's development plan with `?review=<id>`; the plan page looks up the box on the server and shows its suggested step as a read-only hint. The step is never put into a goal, because each step names its box and goals can be read by the person and a manager they share with.
+
+## Succession (Release 4)
+- `key_role` (title, optional team, optional holder; holder set null when they're removed) and `successor` (person, readiness `ready_now` / `one_to_two_years` / `three_plus_years`, practitioner-only note; removed with the person), migration 0034. Data in `src/lib/data/succession.ts`; nothing reads survey or 360 answers and there are no flight-risk fields (tests).
+- `/dashboard/succession` lists roles with bench strength (ready now, ready later) and an organization summary of roles with no one ready now; it and each role page print. Successors link to their open development plan.
+- Managers (`/manager/succession/[id]`) see roles whose team is one of theirs, read-only: successors on their own teams by name and readiness, no notes, and only a bare count of the rest. They never get a readiness split of all successors, which would give away the readiness of people they can't see by subtraction.
+- Roles held and successor entries (with readiness and note) are in the person's data download.
