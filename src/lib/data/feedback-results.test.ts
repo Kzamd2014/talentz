@@ -220,6 +220,8 @@ describe.skipIf(!hasDb)("360 results (database)", () => {
     expect(JSON.stringify(r)).not.toContain("great listener");
     expect(r.themes.length).toBeGreaterThan(0);
     expect(r.themes[0].themes[0]).toEqual({ name: expect.any(String), count: expect.any(Number), keywords: expect.any(Array) });
+    // Every count shown is 5 or more; smaller themes have no count.
+    for (const t of r.themes.flatMap((q) => q.themes)) expect(t.count === null || t.count >= 5).toBe(true);
     expect(r.self?.overall.mean).toBe(1);
     expect(r.all.overall.mean).toBe(4);
     expect(r.responses).toBe(5);

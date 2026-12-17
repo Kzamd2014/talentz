@@ -7,6 +7,7 @@ Release 4 build started Dec 17, 2026 (docs/release-4-plan.md).
 Release 3 complete as 3.0.0 (development plans, manager view, privacy groundwork; docs/v3-plan.md, issues #69-#81), pending the GitHub release. Release 2 (2.0.0) released on GitHub (Dec 13, 2026).
 
 ## Done
+- Release 4 task 16 (#133): security review, 5 fixes and known limits in docs/security-review.md (Dec 17, 2026).
 - Release 4 task 15 (#132): demo and seed sample data for 360s, a cohort, two talent reviews with calibration and succession; sample people CSV; README walkthroughs (Dec 17, 2026). Kelly's stage 2 and 3 checks can use the demo once it deploys.
 - Open API read endpoints for 360s, talent reviews and succession, finishing task 2 (#140) (Dec 17, 2026).
 - Release 4 task 14 (#131): optional AI drafting, a plain-language 360 summary and suggested actions for a 9-box next step, with Talentz's own wording when there is no key or the AI fails; nothing saved (Dec 17, 2026).
@@ -96,7 +97,7 @@ Release 3 complete as 3.0.0 (development plans, manager view, privacy groundwork
 - Release 3 task 12 (issue #80): demo and docs: sample teams, manager and an unshared plan; "Try it as a manager" in the demo; README walkthroughs and privacy section (Dec 14, 2026).
 
 ## Next
-- Release 4 task 16 (#133): security review section in docs/security-review.md.
+- Release 4 task 17 (#134): release check, version 4.0.0 and a GitHub release link for Kelly.
 - Release 4 (docs/release-4-plan.md): 360 feedback (with reruns and cohort roll-ups), 9-box talent reviews with calibration, succession, and people import with an open API. Plan drafted Dec 14, 2026, advanced additions Dec 15; Kelly approved it Dec 17 and the build is under way; the 360 statements and 9-box wording were approved as drafted.
 - Kelly: publish Release 3.0.0 from the prefilled link once the release check PR merges.
 - Kelly or a practitioner: try development plans and the person's page on Jordan Lee's sample plan, and "Try it as a manager", in the demo.
@@ -110,6 +111,6 @@ Release 3 complete as 3.0.0 (development plans, manager view, privacy groundwork
 - Kelly: have someone who has never seen Talentz run a change in the demo (set up a change, run a readiness round, map stakeholders, record adoption, share the report) without help.
 
 ## Where we left off
-Release 4 tasks 1 to 15 are built; the open API also reads 360s, talent reviews and succession, and the demo has Release 4 sample data for Kelly's stage 2 and 3 checks. Next is task 16 (#133): the security review. Release 3.0.0 still awaits publishing on GitHub.
+Release 4 tasks 1 to 15 are built; the open API also reads 360s, talent reviews and succession, and the demo has Release 4 sample data for Kelly's stage 2 and 3 checks. Task 16's security review is done. Next is task 17 (#134): the release check and version 4.0.0. Release 3.0.0 still awaits publishing on GitHub.
 
 Still open from Release 2: Kelly to run a first-time walkthrough; ChatGPT and Gemini are not yet tried against the live services.

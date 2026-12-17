@@ -173,7 +173,7 @@ export function FeedbackReport({
                 <ul className="space-y-1 text-sm">
                   {q.themes.map((t) => (
                     <li key={t.name}>
-                      {t.name}: {plural(t.count, "comment", "comments")}
+                      {t.name}: {t.count === null ? "fewer than 5 comments" : plural(t.count, "comment", "comments")}
                     </li>
                   ))}
                 </ul>

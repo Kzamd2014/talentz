@@ -11,7 +11,7 @@ import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import { activity, apiKey, organization, user } from "@/db/schema";
 import { isDemo } from "@/lib/demo";
-import { scryptSync } from "node:crypto";
+import { createHash } from "node:crypto";
 import { newToken } from "@/lib/invites/token";
 import { type Actor, recordActivity } from "./activity";
 
@@ -24,11 +24,12 @@ export type ApiScope = "read" | "read_write";
 export type ApiKeySummary = { id: string; name: string; prefix: string; scope: ApiScope; createdAt: Date; lastUsedAt: Date | null; revokedAt: Date | null };
 
 /**
- * What the database keeps instead of a key. Keys are 256 random bits, so a
- * fixed salt is safe and lets a key be looked up by its hash; scrypt makes
- * guessing from a leaked hash slow all the same.
+ * What the database keeps instead of a key: its SHA-256 hash, like invite
+ * tokens. Keys are 256 random bits, so a slow hash adds nothing against a
+ * leaked hash, and a fast one means calls with made-up keys can't tie up the
+ * server before any rate limit applies (security review, Release 4).
  */
-export const hashApiKey = (key: string) => scryptSync(key, "talentz-api-key-v1", 32, { N: 4096 }).toString("hex");
+export const hashApiKey = (key: string) => createHash("sha256").update(`talentz-api-key-v2:${key}`).digest("hex");
 
 export const looksLikeApiKey = (value: string) => /^tz_[A-Za-z0-9_-]{43}$/.test(value);
 

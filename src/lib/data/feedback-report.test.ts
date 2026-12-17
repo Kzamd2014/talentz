@@ -49,9 +49,11 @@ describe("forManager", () => {
     }));
   it("drops group columns and any competency a rater could take their own answers out of", () => {
     const all = score(comps, items, [...raters(5), ...raters(1, "i1")], 5);
-    const shown = forManager({ state: "ready", name: "x", responses: 6, all, groups: [{ key: "peer", label: "Peers", scores: all }], self: null, themes: [], items: [] });
+    const themes = [{ itemId: "q", question: "Keep doing?", themes: [{ name: "Communication", count: 5, keywords: [] }] }];
+    const shown = forManager({ state: "ready", name: "x", responses: 6, all, groups: [{ key: "peer", label: "Peers", scores: all }], self: null, themes, items: [] });
     if (shown.state !== "ready") throw new Error();
     expect(shown.groups).toEqual([]);
+    expect(shown.themes).toEqual([]);
     expect(shown.all.competencies.map((c) => [c.name, c.mean])).toEqual([
       ["Listening", 4],
       ["Trust", null],

@@ -211,7 +211,7 @@ export async function apiFeedback360Results(orgId: string, assessmentId: string)
     groups: results.groups.map((g) => ({ key: g.key, label: g.label, scores: averagesOnly(g.scores) })),
     self: results.self ? averagesOnly(results.self) : null,
     // Theme names only, with a count when it is 5 or more as for surveys: no keywords, which come from the comments' words.
-    themes: results.themes.map((q) => ({ question: q.question, themes: q.themes.map((t) => ({ name: t.name, count: t.count >= ANONYMITY_FLOOR ? t.count : null })) })),
+    themes: results.themes.map((q) => ({ question: q.question, themes: q.themes.map((t) => ({ name: t.name, count: t.count !== null && t.count >= ANONYMITY_FLOOR ? t.count : null })) })),
     items: results.items,
   };
 }

@@ -50,7 +50,8 @@ export const OTHER_RATERS_LABEL = "Other raters";
 export type FeedbackGroupKey = (typeof OWN_GROUPS)[number] | typeof OTHER_RATERS;
 export type FeedbackGroup = { key: FeedbackGroupKey; label: string; scores: Scores };
 /** A theme without its example comments: a name, how many comments and the matching words. */
-export type FeedbackTheme = { name: string; count: number; keywords: string[] };
+/** `count` is null when fewer than 5 comments are in the theme. */
+export type FeedbackTheme = { name: string; count: number | null; keywords: string[] };
 
 export type FeedbackResults =
   | { state: "not-found" }
@@ -293,7 +294,8 @@ async function compute(db: Db, owned: { id: string; name: string }): Promise<Sho
       return {
         itemId: i.id,
         question: i.text,
-        themes: themeComments(comments).map(({ name, count: n, keywords }) => ({ name, count: n, keywords })),
+        // A count under 5 is left out too: "1 comment" about a named person narrows down who wrote it.
+        themes: themeComments(comments).map(({ name, count: n, keywords }) => ({ name, count: n >= ANONYMITY_FLOOR ? n : null, keywords })),
       };
     })
     .filter((q) => q.themes.length > 0);

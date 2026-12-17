@@ -13,13 +13,13 @@ export type SummaryInput = {
   strengths: string[];
   gaps: string[];
   blindSpots: { name: string; direction: "higher" | "lower" }[];
-  themes: { name: string; count: number }[];
+  themes: { name: string; count: number | null }[];
 };
 
 const round = (n: number | null) => (n === null ? null : Math.round(n * 10) / 10);
 
 /** What a summary may be built from. `hide` takes names out of free text (competency and theme names). */
-export function summaryInput(report: FeedbackReport, themes: { name: string; count: number }[], hide: (s: string) => string = (s) => s): SummaryInput {
+export function summaryInput(report: FeedbackReport, themes: { name: string; count: number | null }[], hide: (s: string) => string = (s) => s): SummaryInput {
   return {
     competencies: report.rows.map((r) => ({ name: hide(r.name), raters: round(r.all), self: round(r.self), target: round(r.target) })),
     strengths: report.strengths.map((r) => hide(r.name)),
