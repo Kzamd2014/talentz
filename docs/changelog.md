@@ -4,6 +4,9 @@ All notable changes to Talentz. Updated on every merge.
 
 ## Unreleased
 
+### Changed
+- Home page tour video re-recorded for Release 4 (about two minutes): new scenes for 360 feedback, talent reviews with the 9-box grid, and succession; the manager scene mentions talent reviews. Captions and transcript updated to match.
+
 ### Fixed
 - Demo: "Try it as a manager" shows the sample manager's name (Sam Rivera) in the header instead of the made-up demo address.
 - Demo: the practitioner demo's year-end calibration now shows the sample manager's proposal beside the agreed placement, as the manager demo and the seed already did.
