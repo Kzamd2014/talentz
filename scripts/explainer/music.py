@@ -58,8 +58,10 @@ def pluck(note: int, seconds: float) -> np.ndarray:
 
 def make(seconds: float) -> np.ndarray:
     n = int(seconds * RATE)
-    left = np.zeros(n + RATE * 4)
-    right = np.zeros(n + RATE * 4)
+    # Room for the last bar's pad (one bar plus its tail) past the end.
+    tail = int(RATE * (BAR + 4))
+    left = np.zeros(n + tail)
+    right = np.zeros(n + tail)
     rng = np.random.default_rng(7)
     bar = 0
     while bar * BAR < seconds:

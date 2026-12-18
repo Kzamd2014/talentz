@@ -30,9 +30,9 @@ export const EXPLAINER_SCENES: ExplainerScene[] = [
     id: "demo",
     title: "Start the demo",
     narration:
-      "On the demo site, choose Try the demo. You get your own sample organization, and no email is needed.",
+      "On the demo site, choose Try it as a talent practitioner. You get your own sample organization, and no email is needed.",
     onScreen:
-      "The Talentz home page. The pointer clicks \"Try the demo\" and the demo home page opens.",
+      "The Talentz home page. The pointer clicks \"Try it as a talent practitioner\" and the demo home page opens.",
   },
   {
     id: "dashboard",
