@@ -22,7 +22,7 @@ export const EXPLAINER_SCENES: ExplainerScene[] = [
     id: "intro",
     title: "Introduction",
     narration:
-      "Talentz is a free, open-source change tool for talent practitioners. Here is how it works, in about a minute and a half.",
+      "Talentz is a free, open-source change tool for talent practitioners. Here is how it works, in about two minutes.",
     onScreen:
       "A dark green title card with the Talentz logo: \"Find out how your team is really doing, then show what changed.\"",
   },
@@ -90,10 +90,34 @@ export const EXPLAINER_SCENES: ExplainerScene[] = [
       "The assessment overview with \"Start round 2\". Then a readiness report for a change project, with a table of how each area moved from the baseline round to the mid-point round.",
   },
   {
+    id: "feedback360",
+    title: "360 feedback",
+    narration:
+      "For leaders, run a 360. Raters answer privately, and each group shows only with five or more answers. The report sets the person's own view beside their raters', and a second round shows how they have grown.",
+    onScreen:
+      "The 360 feedback page lists the sample leadership program. The pointer opens Jordan Lee's report: strengths, biggest gaps, where their own view differs, scores by competency against a target, and a chart of change since round 1.",
+  },
+  {
+    id: "talent",
+    title: "Talent reviews",
+    narration:
+      "Talent reviews place people on a nine-box grid of performance and potential. Calibrate the placements together, with a reason logged for every move, then see who moved since the last review and a suggested next step for each person.",
+    onScreen:
+      "The Talent reviews page. The pointer opens the Year-end talent review 2026 and then its 9-box grid, with names in boxes such as \"Ready for more\" and \"Growing fast\", followed by a count of who moved up since the mid-year review.",
+  },
+  {
+    id: "succession",
+    title: "Succession",
+    narration:
+      "Succession lists your key roles, who could step in, and how ready they are, so you can see where the bench is thin.",
+    onScreen:
+      "The Succession page: a summary saying two of three key roles have no one ready now, and a table of roles with their holder and bench strength. The pointer opens Operations manager, showing two successors and how ready each is.",
+  },
+  {
     id: "manager",
     title: "The manager view",
     narration:
-      "Managers can sign in too. They see their own team's results and development plans, and never who answered.",
+      "Managers can sign in too. They see their own team's results, development plans and talent reviews, and never who answered.",
     onScreen:
       "The home page again. The pointer clicks \"Try it as a manager\" and the manager's page opens, listing team results, shared development plans and changes affecting the team.",
   },

@@ -1,6 +1,6 @@
 # Explainer video
 
-The home page has a tour of Talentz of about a minute and a half: a screen
+The home page has a tour of Talentz of about two minutes: a screen
 recording of the demo with a synthetic spoken guide, quiet background music,
 closed captions and a transcript. It is made by a script, so it can be made again whenever the app
 or the words change.

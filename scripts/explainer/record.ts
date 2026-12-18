@@ -287,6 +287,43 @@ const SCENES: Record<string, (c: Ctx) => Promise<void>> = {
     await sleep(600);
     await scrollTo(page.getByRole("heading", { name: /How readiness moved/ }));
   },
+  async feedback360({ page }) {
+    await click(page, page.getByRole("navigation").getByRole("link", { name: "360 feedback" }));
+    await page.waitForURL("**/dashboard/feedback");
+    await sleep(900);
+    await click(page, page.getByRole("link", { name: "Jordan Lee" }));
+    await page.waitForURL("**/assessments/*");
+    await click(page, page.getByRole("link", { name: "Results", exact: true }));
+    await page.waitForURL("**/results");
+    await sleep(2500);
+    await scrollTo(page.getByRole("heading", { name: "By competency" }));
+    await sleep(2500);
+    await scrollTo(page.getByRole("heading", { name: /^Change since round 1/ }));
+  },
+  async talent({ page }) {
+    await click(page, page.getByRole("navigation").getByRole("link", { name: "Talent reviews" }));
+    await page.waitForURL("**/dashboard/reviews");
+    await sleep(700);
+    await click(page, page.getByRole("link", { name: "Year-end talent review 2026" }));
+    await page.waitForURL("**/reviews/*");
+    await sleep(1200);
+    await click(page, page.getByRole("link", { name: "See the 9-box grid and report" }));
+    await page.waitForURL("**/grid");
+    await sleep(800);
+    await scrollTo(page.getByRole("heading", { name: "The grid" }));
+    await sleep(4500);
+    await scrollTo(page.getByRole("heading", { name: /^Movement since/ }));
+    await sleep(1500);
+    await scrollTo(page.getByRole("heading", { name: "Suggested next steps" }));
+  },
+  async succession({ page }) {
+    await click(page, page.getByRole("navigation").getByRole("link", { name: "Succession" }));
+    await page.waitForURL("**/dashboard/succession");
+    await sleep(2500);
+    await click(page, page.getByRole("link", { name: "Operations manager" }));
+    await page.waitForURL("**/succession/*");
+    await sleep(800);
+  },
   async manager({ page }) {
     await page.context().clearCookies();
     await go(page, "/");
@@ -320,7 +357,7 @@ async function record(voice: Record<string, number>) {
   await showCard(
     page,
     headline("Find out how your team is really doing, then show what changed.") +
-      subline("A tour in about a minute and a half"),
+      subline("A tour in about two minutes"),
   );
   await sleep(500);
 

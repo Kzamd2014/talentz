@@ -7,6 +7,7 @@ Release 4 build started Dec 17, 2026 (docs/release-4-plan.md).
 Release 3 complete as 3.0.0 (development plans, manager view, privacy groundwork; docs/v3-plan.md, issues #69-#81), pending the GitHub release. Release 2 (2.0.0) released on GitHub (Dec 13, 2026).
 
 ## Done
+- Tour video re-recorded with Release 4 scenes (360 feedback, talent reviews, succession), 2 min 9 s (Dec 18, 2026). Kelly watches it before merge.
 - Demo fixes after 4.0.0: manager demo header shows Sam Rivera's name; practitioner demo calibration shows the sample proposal (Dec 17, 2026).
 - Release 4 task 17 (#134): release check, accessibility fixes, version 4.0.0 (Dec 17, 2026). Release 4 is built; Kelly publishes the v4.0.0 GitHub release from the prefilled link.
 - Release 4 task 16 (#133): security review, 5 fixes and known limits in docs/security-review.md (Dec 17, 2026).
