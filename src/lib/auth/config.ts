@@ -7,6 +7,32 @@ import { appUrl } from "@/lib/app-url";
 import { DEMO_EMAIL_DOMAIN } from "@/lib/demo";
 import { sendEmail, signInEmail } from "@/lib/email";
 import { SIGN_IN_LINK_MINUTES } from "./constants";
+import { socialProvidersConfig } from "./social";
+
+/**
+ * Refuse to create an account from Google or Microsoft unless the provider
+ * confirmed the email address. Talentz finds people by email (invites,
+ * managers, 360 raters), so an unconfirmed address must never become an account.
+ */
+export async function refuseUnconfirmedSocialSignUp(
+  user: { emailVerified?: boolean | null },
+  context: { path?: string } | null,
+): Promise<boolean | void> {
+  if (isProviderCallback(context) && !user.emailVerified) return false;
+}
+
+const isProviderCallback = (context: { path?: string } | null) => /(^|\/)callback\//.test(context?.path ?? "");
+
+/**
+ * Talentz only signs people in with Google or Microsoft; it never calls them
+ * afterwards. So it keeps none of the tokens they return (the ID token holds
+ * the person's name and directory ids), only which account signed in.
+ */
+export async function dropProviderTokens(account: Record<string, unknown>) {
+  const tokenFields = ["accessToken", "refreshToken", "idToken"];
+  if (!tokenFields.some((field) => account[field] != null)) return;
+  return { data: { accessToken: null, refreshToken: null, idToken: null, accessTokenExpiresAt: null, refreshTokenExpiresAt: null } };
+}
 
 function createAuth() {
   return betterAuth({
@@ -15,7 +41,18 @@ function createAuth() {
     // People can't change their own name or email through the auth API: a
     // manager could otherwise rename themself to match a change plan's owners
     // (team-changes.ts). The app changes names itself, with its own checks.
-    disabledPaths: ["/sign-in/anonymous", "/update-user", "/change-email"],
+    // Linking a second Google or Microsoft account by hand is off too: sign-in
+    // links an account only when the provider confirms the same email.
+    // Sign-in starts only from the sign-in page's server actions, which run
+    // the optional bot check, so the web endpoints for starting one are off.
+    disabledPaths: [
+      "/sign-in/anonymous",
+      "/sign-in/magic-link",
+      "/sign-in/social",
+      "/update-user",
+      "/change-email",
+      "/link-social",
+    ],
     database: drizzleAdapter(getDb(), {
       provider: "pg",
       schema: {
@@ -26,6 +63,24 @@ function createAuth() {
         rateLimit: schema.rateLimit,
       },
     }),
+    // Optional "Sign in with Google / Microsoft", on only when keys are set.
+    socialProviders: socialProvidersConfig(),
+    account: {
+      // Tokens aren't kept at all (dropProviderTokens); this covers any that
+      // a future change keeps by mistake.
+      encryptOAuthTokens: true,
+      accountLinking: {
+        // A Google or Microsoft sign-in joins an existing account only when
+        // the provider confirms the email (no provider is trusted blindly).
+        // Accounts made by a colleague invite haven't confirmed their email
+        // yet and hold no password, so the provider's confirmation is enough.
+        requireLocalEmailVerified: false,
+      },
+    },
+    databaseHooks: {
+      user: { create: { before: refuseUnconfirmedSocialSignUp } },
+      account: { create: { before: dropProviderTokens }, update: { before: dropProviderTokens } },
+    },
     // Sign-in links are limited to 5 requests a minute. Automated browser
     // tests turn this off with AUTH_RATE_LIMIT=off; never do that in production.
     // Limits are stored in the database so they also work on serverless hosts.

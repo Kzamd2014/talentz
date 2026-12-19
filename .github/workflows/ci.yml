@@ -105,11 +105,13 @@ jobs:
           curl -fsS --retry 15 --retry-connrefused --retry-delay 2 http://localhost:3000 | grep -q "Talentz"
           curl -fsS --retry 15 --retry-connrefused --retry-delay 2 http://localhost:8025 > /dev/null
 
-      - name: Sign-in email reaches Mailpit
+      # Sign-in links can only be requested from the sign-in page now (the web
+      # endpoint is off), and the browser tests cover that page, so this checks
+      # the stack's SMTP wiring with a test email instead.
+      - name: Email reaches Mailpit
         run: |
-          curl -fsS -X POST http://localhost:3000/api/auth/sign-in/magic-link \
-            -H 'Content-Type: application/json' -H 'Origin: http://localhost:3000' \
-            -d '{"email":"ci-check@example.com","callbackURL":"/dashboard"}'
+          docker compose run --rm -e SMTP_HOST=mailpit -e SMTP_PORT=1025 -e SMTP_SECURE=false \
+            migrate npm run email:test -- ci-check@example.com
           sleep 2
           curl -fsS http://localhost:8025/api/v1/messages | grep -q "ci-check@example.com"
 

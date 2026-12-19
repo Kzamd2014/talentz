@@ -4,7 +4,7 @@ Status: Release 1 built (plan tasks 1-15, released as 1.0.0). Update this file a
 
 ## Overview
 A single Next.js (App Router, TypeScript) app serves:
-- the practitioner dashboard (signed in with Better Auth magic links),
+- the practitioner dashboard (signed in with Better Auth magic links, or optionally Google or Microsoft),
 - the respondent survey pages (public, reached by private token links),
 - the person's own development plan page (public, `/p/[token]`, reached by a private token link),
 - read-only report pages for leaders (public, `/r/[token]`, reached by a private share link),
@@ -46,7 +46,7 @@ The same diagram is in the README. The dotted line is used only when the organiz
 | Part | Choice | Notes |
 |---|---|---|
 | UI | Next.js, Tailwind, shadcn/ui | Charts with Recharts (through shadcn/ui's chart wrapper) and Tremor components |
-| Auth | Better Auth, email magic links | Practitioners only; respondents never sign in |
+| Auth | Better Auth, email magic links; optional Google and Microsoft sign-in; optional Cloudflare Turnstile on the email form | Practitioners only; respondents never sign in |
 | Database | Postgres + Drizzle ORM | Migrations checked into the repo |
 | Email | SMTP (nodemailer) | Mailpit in Docker Compose for local dev |
 | AI (optional) | Org's own API key | Keyword grouping fallback when absent |
@@ -80,6 +80,8 @@ Deleting an organization deletes everything under it.
 
 ## Sign-in and access
 - Practitioners sign in with an emailed link (Better Auth magic-link plugin, `src/lib/auth/config.ts`). A link works once and expires after 15 minutes; a used or expired link lands on `/sign-in/link-expired`.
+- Optional Google and Microsoft sign-in (`src/lib/auth/social.ts`, Better Auth `socialProviders`), on per provider when its client id and secret are set; the sign-in page reads them at request time. Started by the `signInWithProvider` server action; the provider returns to `/api/auth/callback/<provider>`, new accounts go to `/welcome`, failures back to `/sign-in?error=<code>` with a plain message. Accounts are found by email, so the provider must confirm it: Google's `email_verified`; Microsoft's `email_verified`, `verified_primary_email` or `email` + `xms_edov`. `refuseUnconfirmedSocialSignUp` (a `user.create.before` hook) refuses new accounts with an unconfirmed email, and implicit linking needs a confirmed provider email (no trusted providers); `requireLocalEmailVerified` is off so a colleague-invite row (no password, email typed by a practitioner) can be joined. The provider's name and photo are not kept (names are set only in the app, because change-plan actions match managers by name), and `dropProviderTokens` (an `account` create/update hook) keeps no access, refresh or ID tokens. Microsoft defaults to the `organizations` tenant with `openid profile email` scopes only. Manual linking (`/link-social`) is off.
+- Optional Cloudflare Turnstile on the email form (`src/lib/turnstile.ts`, `src/app/sign-in/turnstile.tsx`), on when `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` are set. `requestSignInLink` verifies the token (action `sign-in`) with Cloudflare before sending; it fails closed. The web endpoints `/sign-in/magic-link` and `/sign-in/social` are in `disabledPaths`, so sign-ins start only from the server actions (which Better Auth's own rate limit doesn't cover; Turnstile does).
 - New emails become new accounts. First sign-in goes to `/welcome` to name the organization, which creates it and makes them its owner. Each person belongs to one organization.
 - Colleagues (`src/lib/data/colleagues.ts`, Settings): an owner invites a colleague by email. The link (`/join/<token>`, 7 days, single use, only its hash stored) opens a page that changes nothing; its Join button adds the invited address in the invited role and emails that address a sign-in link (landing on `/manager` for a manager, `/dashboard` otherwise), so a forwarded invite gives nobody else access. Someone already in another organization can't be invited or join, and is told so. Owners can remove colleagues (their sessions are deleted, so they lose access on their next request) and make practitioners owners (never managers, since owners see everything); owners can't remove themselves, so an organization always keeps an owner. Every owner change re-checks the role inside a transaction that locks the organization row. Only owners can change AI settings. Demo mode turns colleague invites off.
 - Activity record (`src/lib/data/activity.ts`): server actions call `recordActivity` after creating, opening, sending links or reminders for, closing, reopening or rerunning an assessment, after colleague changes and after AI settings change. Assessment names are looked up in the actor's own organization. Recording is best effort and never stops the action. Settings lists the last 100 events with who and when. Survey answers and submissions are never recorded.

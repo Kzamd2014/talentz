@@ -22,7 +22,11 @@ test("every page passes the accessibility check", async ({ page }) => {
   await expectAccessible(page, "home");
 
   await page.goto("/sign-in");
+  await expect(page.getByRole("button", { name: "Sign in with Google" })).toBeVisible();
   await expectAccessible(page, "sign-in");
+  await page.goto("/sign-in?error=access_denied");
+  await expect(page.getByRole("alert")).toBeVisible();
+  await expectAccessible(page, "sign-in after a cancelled Google or Microsoft sign-in");
   await page.goto("/sign-in/link-expired");
   await expectAccessible(page, "link expired");
 

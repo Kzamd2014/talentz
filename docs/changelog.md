@@ -4,7 +4,12 @@ All notable changes to Talentz. Updated on every merge.
 
 ## Unreleased
 
+### Added
+- Optional "Sign in with Google" and "Sign in with Microsoft" on the sign-in page, so practitioners and managers can sign in with their work account in one click instead of waiting for an email. Each button shows only when its keys are set (`GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`, `MICROSOFT_CLIENT_ID`/`MICROSOFT_CLIENT_SECRET`, optional `MICROSOFT_TENANT_ID`); email links keep working alongside. An account is made or joined only when the provider confirms the email address, so an invited colleague signing in with the invited address lands in the account their invite made. Talentz keeps no name, photo or tokens from the provider. Microsoft allows work and school accounts (setup asks for the `email`, `verified_primary_email` and `xms_edov` claims); personal Microsoft accounts use email links. Setup steps in the README.
+- Optional bot check on the email sign-in form (Cloudflare Turnstile, `TURNSTILE_SITE_KEY`/`TURNSTILE_SECRET_KEY`), so scripts can't use the form to flood strangers with sign-in emails or use up the email account's daily limit. Usually invisible to real people; off unless both keys are set; recommended for the public demo.
+
 ### Changed
+- Sign-in can only be started from the sign-in page: Better Auth's web endpoints for starting a magic-link or Google/Microsoft sign-in now answer 404, so the bot check can't be skipped.
 - Home page demo: the two demo buttons are named by role, "Try it as a talent practitioner" and "Try it as a manager", each with a line under it saying what that person sees (a tester couldn't tell "Try the demo" and "Try it as a manager" apart). The tour video's voice and captions use the new name.
 - Home page tour video re-recorded for Release 4 (about two minutes): new scenes for 360 feedback, talent reviews with the 9-box grid, and succession; the manager scene mentions talent reviews. Captions and transcript updated to match.
 
