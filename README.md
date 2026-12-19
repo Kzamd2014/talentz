@@ -198,13 +198,39 @@ Then point email at your organization's SMTP server by changing the `SMTP_*` and
 
 ### Email settings
 
-Talentz signs people in by emailing them a link, so email must be set up before anyone can sign in (the public demo is the only exception). It needs six settings: `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD` and `EMAIL_FROM`. Any SMTP account works. Some common ones:
+Talentz signs people in by emailing them a link, so email must be set up before anyone can sign in (the public demo is the only exception). [Google and Microsoft sign-in](#sign-in-with-google-or-microsoft) can be added alongside, but survey links still go by email. It needs six settings: `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD` and `EMAIL_FROM`. Any SMTP account works. Some common ones:
 
 | Provider | SMTP_HOST | SMTP_PORT | SMTP_SECURE | SMTP_USER | SMTP_PASSWORD |
 |---|---|---|---|---|---|
 | Microsoft 365 | smtp.office365.com | 587 | false | your mailbox address | its password (your IT team may need to allow SMTP) |
 | Google Workspace or Gmail | smtp.gmail.com | 465 | true | your address | an [app password](https://support.google.com/accounts/answer/185833) |
 | Resend, Postmark, Brevo, Mailgun... | see the provider's SMTP page | | | | |
+
+### Sign in with Google or Microsoft
+
+Optional. Most people at work already have a Google or Microsoft account, so you can add **Sign in with Google** and **Sign in with Microsoft** buttons to the sign-in page: one click and no email to wait for. Email links keep working alongside them, and email (SMTP) is still needed for survey links. Each button appears only when both its settings are set. Replace `https://talentz.yourcompany.com` below with your `APP_URL` (on your own computer, `http://localhost:3000`).
+
+**Google** (free, in [Google Cloud console](https://console.cloud.google.com/apis/credentials)):
+1. Create a project, then open **APIs & Services → OAuth consent screen**. Choose **Internal** to allow only your Google Workspace, or **External** for anyone, and fill in the app name and your email. Only the basic `email`, `profile` and `openid` scopes are needed.
+2. Open **Credentials → Create credentials → OAuth client ID**, pick **Web application**, and add this redirect URI: `https://talentz.yourcompany.com/api/auth/callback/google`.
+3. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` to the values Google shows.
+
+**Microsoft** (free, in [Microsoft Entra admin center](https://entra.microsoft.com/) → **App registrations → New registration**):
+1. Name it Talentz. Under **Supported account types**, pick "this organizational directory only" to allow only your organization, or "any Microsoft Entra ID tenant" for any work or school account. Personal Microsoft accounts (Outlook.com, Hotmail) aren't supported, because Microsoft doesn't confirm their email to apps; those people can use an email link.
+2. Under **Redirect URI**, pick **Web** and enter `https://talentz.yourcompany.com/api/auth/callback/microsoft`.
+3. In **Token configuration → Add optional claim → ID**, tick `email`, `verified_primary_email` and `xms_edov`. Talentz signs someone in only when Microsoft confirms their email address, so without these claims work accounts are refused.
+4. In **Certificates & secrets**, add a client secret. Set `MICROSOFT_CLIENT_ID` (the **Application (client) ID**) and `MICROSOFT_CLIENT_SECRET` (the secret's **Value**). If you picked your directory only in step 1, also set `MICROSOFT_TENANT_ID` to the **Directory (tenant) ID**.
+
+On Vercel, add these under **Settings → Environment Variables** and redeploy. With Docker Compose, put them in the `.env` file next to `docker-compose.yml` and run `docker compose up -d`. Someone who already uses Talentz with email links keeps the same account when they sign in with Google or Microsoft using the same email address.
+
+### Bot check on the sign-in form
+
+Optional, and recommended for a site anyone can reach, such as a public demo. Without it, a script could use the sign-in form to send floods of sign-in emails to strangers and use up your email account's daily limit. Talentz can use [Cloudflare Turnstile](https://www.cloudflare.com/application-services/products/turnstile/), which is free and usually invisible to real people.
+
+1. Sign in to the [Cloudflare dashboard](https://dash.cloudflare.com/) (a free account is fine), open **Turnstile → Add widget**, and add your site's domain (for example `talentz.yourcompany.com` or `talentz-yourname.vercel.app`). Leave the widget mode as **Managed**.
+2. Set `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` to the two keys Cloudflare shows, the same way as the settings above, and redeploy.
+
+Leave them empty to turn the check off. The Google and Microsoft buttons don't use it, because they send no email.
 
 ### Optional AI
 

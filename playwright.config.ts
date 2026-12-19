@@ -37,6 +37,14 @@ export default defineConfig({
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
     // Browser tests share one database; the daily cleanup mustn't run under them.
-    env: { RETENTION_SCHEDULE: "off" },
+    // Made-up Google and Microsoft keys show their sign-in buttons; tests stop
+    // at the provider's address and never reach it.
+    env: {
+      RETENTION_SCHEDULE: "off",
+      GOOGLE_CLIENT_ID: "e2e-google-id",
+      GOOGLE_CLIENT_SECRET: "e2e-google-secret",
+      MICROSOFT_CLIENT_ID: "e2e-microsoft-id",
+      MICROSOFT_CLIENT_SECRET: "e2e-microsoft-secret",
+    },
   },
 });

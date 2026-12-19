@@ -69,3 +69,29 @@ test("an invalid email address gets a plain message", async ({ page }) => {
   await page.getByRole("button", { name: "Email me a sign-in link" }).click();
   await expect(page.locator("#email-error")).toHaveText("Enter a valid email address.");
 });
+
+test("Google and Microsoft buttons send people to the provider and back to Talentz", async ({ page }) => {
+  for (const [name, host, callback] of [
+    ["Google", "accounts.google.com", "/api/auth/callback/google"],
+    ["Microsoft", "login.microsoftonline.com", "/api/auth/callback/microsoft"],
+  ] as const) {
+    let target: URL | undefined;
+    // Stop at the provider: these tests never leave the machine.
+    await page.route(`https://${host}/**`, async (route) => {
+      target = new URL(route.request().url());
+      await route.fulfill({ status: 200, contentType: "text/html", body: "<title>provider</title>" });
+    });
+    await page.goto("/sign-in");
+    await page.getByRole("button", { name: `Sign in with ${name}` }).click();
+    await expect.poll(() => target?.host).toBe(host);
+    expect(target!.searchParams.get("redirect_uri")).toMatch(new RegExp(`${callback}$`));
+    expect(target!.searchParams.get("scope")).toMatch(/email/);
+  }
+});
+
+test("starting a sign-in from outside the sign-in page is switched off", async ({ request }) => {
+  const magic = await request.post("/api/auth/sign-in/magic-link", { data: { email: "bot@example.com" } });
+  expect(magic.status()).toBe(404);
+  const social = await request.post("/api/auth/sign-in/social", { data: { provider: "google" } });
+  expect(social.status()).toBe(404);
+});

@@ -13,6 +13,7 @@ Done for plan task 15 on December 12, 2026, before Release 1.0. It covers privat
 ### Sign-in
 - Better Auth email links last 15 minutes, work once, and are stored hashed. Sessions use signed cookies keyed by `BETTER_AUTH_SECRET`, which production requires.
 - **Fixed:** sign-in rate limits (5 link requests a minute) are now stored in the database (`rate_limit` table). They used to live in memory, which doesn't hold on serverless hosts such as Vercel. Checked by hand: the 6th request within a minute gets HTTP 429.
+  - **Update (Dec 19, 2026):** that limit applies only to requests to Better Auth's web endpoints, and the sign-in page sends links through a server action, which it doesn't cover. The web endpoint for starting a sign-in is now switched off, and the optional Cloudflare Turnstile check on the sign-in form (README, "Bot check on the sign-in form") is what stops scripted floods. Installs without Turnstile have no per-address limit on sign-in emails; turn Turnstile on for any public site.
 - The demo's anonymous sign-in has no web endpoint (`/sign-in/anonymous` is a disabled path). Only the server calls it, and only with `DEMO_MODE=on`.
 
 ### Separation between organizations

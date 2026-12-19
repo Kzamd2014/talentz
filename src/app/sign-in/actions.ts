@@ -3,8 +3,11 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getAuth } from "@/lib/auth/config";
+import { enabledSocialProviders, isSocialProvider } from "@/lib/auth/social";
+import { clientIp, verifyTurnstile } from "@/lib/turnstile";
 
-export type SignInState = { error?: string; email?: string };
+/** `error` is about the email field; `formError` is about the whole form (the bot check). */
+export type SignInState = { error?: string; formError?: string; email?: string };
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -19,6 +22,15 @@ export async function requestSignInLink(
   }
 
   const requestHeaders = await headers();
+  // Optional bot check (Cloudflare Turnstile), on when its keys are set.
+  const token = formData.get("cf-turnstile-response");
+  if (!(await verifyTurnstile(typeof token === "string" ? token : null, clientIp(requestHeaders)))) {
+    return {
+      formError: "We couldn't check that you're a person just now. Please try again in a moment, and complete the check if one appears.",
+      email,
+    };
+  }
+
   try {
     await getAuth().api.signInMagicLink({
       body: {
@@ -39,6 +51,37 @@ export async function requestSignInLink(
   }
 
   redirect("/sign-in/check-email");
+}
+
+/**
+ * Start "Sign in with Google" or "Sign in with Microsoft". The provider sends
+ * the person back to Talentz, which signs them in (or makes their account the
+ * first time, then asks them to name their organization).
+ */
+export async function signInWithProvider(provider: string): Promise<SignInState> {
+  if (!isSocialProvider(provider) || !enabledSocialProviders().includes(provider)) {
+    return { error: "That sign-in option isn't available. Use your email instead." };
+  }
+  let url: string | undefined;
+  try {
+    const result = await getAuth().api.signInSocial({
+      body: {
+        provider,
+        callbackURL: "/dashboard",
+        newUserCallbackURL: "/welcome",
+        errorCallbackURL: "/sign-in",
+        disableRedirect: true,
+      },
+      headers: await headers(),
+    });
+    url = result?.url;
+  } catch (error) {
+    console.error("Could not start sign-in with", provider, error);
+  }
+  if (!url) {
+    return { error: "We couldn't reach the sign-in service just now. Please try again, or use your email." };
+  }
+  redirect(url);
 }
 
 export async function signOut() {

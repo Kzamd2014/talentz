@@ -66,6 +66,15 @@ services:
       # SMTP_USER: talentz@yourcompany.com
       # SMTP_PASSWORD: your-password
       EMAIL_FROM: Talentz <no-reply@talentz.local>
+      # Optional Google and Microsoft sign-in buttons (README). Empty = off.
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      MICROSOFT_CLIENT_ID: ${MICROSOFT_CLIENT_ID:-}
+      MICROSOFT_CLIENT_SECRET: ${MICROSOFT_CLIENT_SECRET:-}
+      MICROSOFT_TENANT_ID: ${MICROSOFT_TENANT_ID:-organizations}
+      # Optional bot check on the email sign-in form (README). Empty = off.
+      TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:-}
+      TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-}
     depends_on:
       migrate:
         condition: service_completed_successfully
