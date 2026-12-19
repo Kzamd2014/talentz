@@ -77,14 +77,14 @@ test("Google and Microsoft buttons send people to the provider and back to Talen
   ] as const) {
     let target: URL | undefined;
     // Stop at the provider: these tests never leave the machine.
-    await page.route(`https://${host}/**`, async (route) => {
+    await page.route((url) => url.protocol === "https:" && url.host === host, async (route) => {
       target = new URL(route.request().url());
       await route.fulfill({ status: 200, contentType: "text/html", body: "<title>provider</title>" });
     });
     await page.goto("/sign-in");
     await page.getByRole("button", { name: `Sign in with ${name}` }).click();
     await expect.poll(() => target?.host).toBe(host);
-    expect(target!.searchParams.get("redirect_uri")).toMatch(new RegExp(`${callback}$`));
+    expect(new URL(target!.searchParams.get("redirect_uri")!).pathname).toBe(callback);
     expect(target!.searchParams.get("scope")).toMatch(/email/);
   }
 });
