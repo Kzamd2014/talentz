@@ -202,7 +202,7 @@ const SCENES: Record<string, (c: Ctx) => Promise<void>> = {
   },
   async demo({ page }) {
     await sleep(600);
-    await click(page, page.getByRole("button", { name: "Try the demo" }));
+    await click(page, page.getByRole("button", { name: "Try it as a talent practitioner" }));
     await page.waitForURL("**/dashboard");
   },
   async dashboard({ page, links }) {

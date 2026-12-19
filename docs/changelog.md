@@ -5,9 +5,11 @@ All notable changes to Talentz. Updated on every merge.
 ## Unreleased
 
 ### Changed
+- Home page demo: the two demo buttons are named by role, "Try it as a talent practitioner" and "Try it as a manager", each with a line under it saying what that person sees (a tester couldn't tell "Try the demo" and "Try it as a manager" apart). The tour video's voice and captions use the new name.
 - Home page tour video re-recorded for Release 4 (about two minutes): new scenes for 360 feedback, talent reviews with the 9-box grid, and succession; the manager scene mentions talent reviews. Captions and transcript updated to match.
 
 ### Fixed
+- Tour video music: the generator no longer fails when the last bar runs past the end of the video.
 - Demo: "Try it as a manager" shows the sample manager's name (Sam Rivera) in the header instead of the made-up demo address.
 - Demo: the practitioner demo's year-end calibration now shows the sample manager's proposal beside the agreed placement, as the manager demo and the seed already did.
 

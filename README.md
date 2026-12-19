@@ -4,7 +4,7 @@ A free, open-source change tool for talent practitioners: assessments, change wo
 
 Talentz helps talent practitioners diagnose their teams and show the impact of their work, without an enterprise HR software budget. Pick or build a competency model or assessment, send it to a team, get automatic scoring, gap analysis and comment themes, generate a report and action plan, then rerun it later to show change.
 
-**Try it:** a live demo is at <https://talentz-orcin.vercel.app>. Click **Try the demo** to get your own sample organization, no email needed.
+**Try it:** a live demo is at <https://talentz-orcin.vercel.app>. Click **Try it as a talent practitioner** to get your own sample organization, no email needed.
 
 > **Status:** Release 2 adds a lean change management toolkit. Release 3 (development plans, manager accounts and privacy tools) is being built and its finished parts are already in `main` (see below). See [docs/project-status.md](docs/project-status.md).
 
@@ -212,7 +212,7 @@ Talentz works fully without AI. To have AI write comment themes and draft action
 
 ### Public demo
 
-Setting `DEMO_MODE=on` turns a site into a public demo: visitors get **Try the demo** and **Try it as a manager** buttons that give each of them their own organization with sample data, without an email. Survey emails, colleague invites and AI settings are turned off, and demo data is deleted after a day. Don't turn this on for your real install.
+Setting `DEMO_MODE=on` turns a site into a public demo: visitors get **Try it as a talent practitioner** and **Try it as a manager** buttons that give each of them their own organization with sample data, without an email. Survey emails, colleague invites and AI settings are turned off, and demo data is deleted after a day. Don't turn this on for your real install.
 
 ## Developing
 
