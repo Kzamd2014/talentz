@@ -24,9 +24,12 @@ describe("guessColumns", () => {
       email: 2,
       team: 3,
       jobTitle: 4,
+      level: null,
+      location: null,
       managerEmail: 1,
     });
-    expect(guessColumns(["Full name", "E-mail"])).toEqual({ name: 0, email: 1, team: null, jobTitle: null, managerEmail: null });
+    expect(guessColumns(["Full name", "E-mail"])).toEqual({ name: 0, email: 1, team: null, jobTitle: null, level: null, location: null, managerEmail: null });
+    expect(guessColumns(["Name", "Email", "Grade", "Office"])).toMatchObject({ level: 2, location: 3 });
   });
 });
 
@@ -37,6 +40,8 @@ describe("readColumnMap", () => {
       email: 1,
       team: null,
       jobTitle: null,
+      level: null,
+      location: null,
       managerEmail: 2,
     });
     expect(readColumnMap({ name: "3", email: "1" }, 3)).toBeNull();
@@ -45,7 +50,7 @@ describe("readColumnMap", () => {
 });
 
 describe("readImportRows", () => {
-  const map = { name: 0, email: 1, team: 2, jobTitle: 3, managerEmail: 4 };
+  const map = { name: 0, email: 1, team: 2, jobTitle: 3, level: null, location: null, managerEmail: 4 };
   it("reports bad rows by line (the header is line 1) and keeps the rest", () => {
     const rows = parseCsv(
       [
@@ -61,10 +66,31 @@ describe("readImportRows", () => {
     );
     const { people, problems } = readImportRows(rows, map);
     expect(people).toEqual([
-      { line: 2, name: "Kim Lee", email: "kim@a.test", teamName: "Sales", jobTitle: "Lead", managerEmail: "sam@a.test" },
-      { line: 8, name: "Ash", email: "ash@a.test", teamName: null, jobTitle: null, managerEmail: null },
+      { line: 2, name: "Kim Lee", email: "kim@a.test", teamName: "Sales", jobTitle: "Lead", managerEmail: "sam@a.test", fairness: {} },
+      { line: 8, name: "Ash", email: "ash@a.test", teamName: null, jobTitle: null, managerEmail: null, fairness: {} },
     ]);
     expect(problems.map((p) => p.line)).toEqual([3, 4, 6, 7]);
     expect(problems[2].reason).toMatch(/earlier in the file/);
+  });
+});
+
+describe("level, location and fairness columns", () => {
+  const fields = [{ id: "f1", name: "Age band", choices: ["Under 30", "30 to 49", "50 and over"], column: 4 }];
+  const map = { name: 0, email: 1, team: null, jobTitle: null, level: 2, location: 3, managerEmail: null };
+  it("reads them, matches choices whatever the case, and reports values that aren't a choice", () => {
+    const rows = parseCsv(["Name,Email,Level,Location,Age", "Kim,kim@a.test,Manager,Leeds,under 30", "Jo,jo@a.test,,,", "Ash,ash@a.test,,,Teen"].join("\n"));
+    const { people, problems } = readImportRows(rows, map, fields);
+    expect(people).toEqual([
+      { line: 2, name: "Kim", email: "kim@a.test", teamName: null, jobTitle: null, level: "Manager", location: "Leeds", managerEmail: null, fairness: { f1: "Under 30" } },
+      { line: 3, name: "Jo", email: "jo@a.test", teamName: null, jobTitle: null, level: null, location: null, managerEmail: null, fairness: {} },
+    ]);
+    expect(problems).toEqual([{ line: 4, reason: '"Teen" isn\'t one of the choices for Age band.' }]);
+  });
+
+  it("leaves level and location out when the file has no such column", () => {
+    const rows = parseCsv(["Name,Email", "Kim,kim@a.test"].join("\n"));
+    const [kim] = readImportRows(rows, { ...map, level: null, location: null }).people;
+    expect("level" in kim).toBe(false);
+    expect("location" in kim).toBe(false);
   });
 });

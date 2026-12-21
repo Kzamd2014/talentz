@@ -141,7 +141,7 @@ In the demo, open **Succession** to see three key roles with their bench.
 
 ## Importing people and using the API
 
-- **Import:** on **People**, choose **Import a CSV file**. Match the columns (name, email, team, job title, manager's email), check the preview of adds, changes and people not in the file, then confirm. Nothing is saved before that, and importing the same file again changes nothing. A [sample file](public/samples/people-sample.csv) shows the layout.
+- **Import:** on **People**, choose **Import a CSV file**. Match the columns (name, email, team, job title, level, location, manager's email, and any fairness fields), check the preview of adds, changes and people not in the file, then confirm. Nothing is saved before that, and importing the same file again changes nothing. A [sample file](public/samples/people-sample.csv) shows the layout.
 - **API:** an owner creates a key in **Settings > API keys** (read only, or read and write for people and teams). The API reads people, teams, finished survey and 360 results, talent reviews and succession, under the same privacy rules as the app. See [docs/api.md](docs/api.md) and [docs/openapi.yaml](docs/openapi.yaml). The demo site has no API.
 
 ## Privacy for organizations

@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
 import { listPlansForPerson } from "@/lib/data/dev-plans";
+import { getPersonFairness, listFairnessFields } from "@/lib/data/fairness-fields";
 import { getPerson, listTeams } from "@/lib/data/people";
 import { isUuid } from "@/lib/ids";
 import { RevealName } from "@/components/reveal-name";
@@ -33,10 +34,12 @@ async function Edit({ params }: { params: Promise<{ pid: string }> }) {
   const practitioner = await requirePractitioner();
   if (!isUuid(pid)) notFound();
   const db = getDb();
-  const [p, teams, plans] = await Promise.all([
+  const [p, teams, plans, fairness, fairnessValues] = await Promise.all([
     getPerson(db, practitioner.orgId, pid),
     listTeams(db, practitioner.orgId),
     listPlansForPerson(db, practitioner.orgId, pid),
+    listFairnessFields(db, practitioner.orgId),
+    getPersonFairness(db, practitioner.orgId, pid),
   ]);
   if (!p) notFound();
   return (
@@ -61,7 +64,11 @@ async function Edit({ params }: { params: Promise<{ pid: string }> }) {
           email: p.email ?? "",
           team: p.teamId ?? "",
           jobTitle: p.jobTitle ?? "",
+          level: p.level ?? "",
+          location: p.location ?? "",
+          fairness: fairnessValues,
         }}
+        fairness={fairness}
         keepBlank={p.pseudonymous}
         hideIdentity={p.pseudonymous && practitioner.role !== "owner"}
         submitLabel="Save changes"

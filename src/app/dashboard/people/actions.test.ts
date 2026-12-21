@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as activity from "@/lib/data/activity";
+import * as fairness from "@/lib/data/fairness-fields";
 import * as people from "@/lib/data/people";
 import * as pseudonyms from "@/lib/data/pseudonyms";
 import { DB, expectRedirect, form, ID, mockedFns, OTHER_ID, PRACTITIONER, sessionMock, signIn, signOut } from "@/test/actions";
@@ -20,6 +21,10 @@ vi.mock("@/db", async () => (await import("@/test/actions")).dbMock);
 vi.mock("@/lib/data/pseudonyms", () => ({ isPseudonymous: vi.fn(async () => false) }));
 vi.mock("@/lib/auth/session", async () => (await import("@/test/actions")).sessionMock);
 vi.mock("@/lib/data/activity", () => ({ recordActivity: vi.fn() }));
+vi.mock("@/lib/data/fairness-fields", () => ({
+  setPersonFairness: vi.fn(async () => "ok"),
+  listFairnessFields: vi.fn(async () => [{ id: "22222222-2222-4222-8222-222222222222", name: "Gender", choices: ["Woman", "Man"] }]),
+}));
 vi.mock("@/lib/data/people", () => ({
   addPerson: vi.fn(),
   createTeam: vi.fn(),
@@ -116,7 +121,7 @@ describe("people and team actions", () => {
   it("add a person with a team, and refuse a team id that isn't one", async () => {
     m.addPerson.mockResolvedValue({ ok: true, id: OTHER_ID, code: "P-1234" });
     const result = await addPersonAction({}, personForm({ team: ID, jobTitle: "Lead" }));
-    expect(m.addPerson).toHaveBeenCalledWith(DB, "org-a", { name: "Kim Lee", email: "kim@org-a.test", jobTitle: "Lead", teamId: ID });
+    expect(m.addPerson).toHaveBeenCalledWith(DB, "org-a", { name: "Kim Lee", email: "kim@org-a.test", jobTitle: "Lead", level: null, location: null, teamId: ID });
     expect(result).toEqual({ saved: 1, message: "Kim Lee was added." });
 
     m.addPerson.mockClear();
@@ -157,6 +162,20 @@ describe("people actions in pseudonymous mode", () => {
   beforeEach(() => vi.mocked(pseudonyms.isPseudonymous).mockResolvedValue(true));
   afterEach(() => vi.mocked(pseudonyms.isPseudonymous).mockResolvedValue(false));
 
+  it("save level, location and fairness fields with a person, only for the practitioner's organization", async () => {
+    m.addPerson.mockResolvedValue({ ok: true, id: OTHER_ID, code: "P-1234" });
+    const field = "22222222-2222-4222-8222-222222222222";
+    const f = personForm({ level: " Manager ", location: "Leeds", [`fairness:${field}`]: "Woman", "fairness:not-a-uuid": "x" });
+    expect(await addPersonAction({}, f)).toMatchObject({ saved: 1 });
+    expect(m.addPerson).toHaveBeenCalledWith(DB, "org-a", expect.objectContaining({ level: "Manager", location: "Leeds" }));
+    expect(fairness.setPersonFairness).toHaveBeenCalledWith(DB, "org-a", OTHER_ID, { [field]: "Woman" });
+    // A value that isn't a choice is refused before the person is added.
+    m.addPerson.mockClear();
+    const bad = personForm({ [`fairness:${field}`]: "Robot" });
+    expect((await addPersonAction({}, bad)).error).toMatch(/fairness fields have changed/);
+    expect(m.addPerson).not.toHaveBeenCalled();
+  });
+
   it("names the code, not the person, after an add", async () => {
     m.addPerson.mockResolvedValue({ ok: true, id: OTHER_ID, code: "P-4821" });
     expect((await addPersonAction({}, personForm())).message).toBe("P-4821 was added.");
@@ -165,7 +184,7 @@ describe("people actions in pseudonymous mode", () => {
   it("an edit with a blank name and email keeps them", async () => {
     m.updatePerson.mockResolvedValue({ ok: true, id: ID, code: "P-4821" });
     await expectRedirect(updatePersonAction(ID, {}, personForm({ name: "", email: "", jobTitle: "Lead" })), "/dashboard/people?done=person-saved");
-    expect(m.updatePerson).toHaveBeenLastCalledWith(DB, "org-a", ID, { name: null, email: null, jobTitle: "Lead", teamId: null });
+    expect(m.updatePerson).toHaveBeenLastCalledWith(DB, "org-a", ID, { name: null, email: null, jobTitle: "Lead", level: null, location: null, teamId: null });
     expect((await updatePersonAction(ID, {}, personForm({ name: "", email: "nope" }))).fieldErrors?.email).toMatch(/valid work email/);
   });
 

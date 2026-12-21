@@ -1,5 +1,6 @@
 "use server";
 
+import { addFairnessField, MAX_FAIRNESS_FIELDS, removeFairnessField, updateFairnessChoices } from "@/lib/data/fairness-fields";
 import { revalidatePath } from "next/cache";
 import { getDb } from "@/db";
 import { ONLY_OWNERS, requirePractitioner } from "@/lib/auth/session";
@@ -13,6 +14,7 @@ import { saveTalentSettings } from "@/lib/data/talent-settings";
 import { type RetentionField, validateRetention } from "@/lib/privacy/retention";
 import { validatePrivacySettings } from "@/lib/privacy/notice";
 import { isDemo } from "@/lib/demo";
+import { isUuid } from "@/lib/ids";
 
 export type AiSettingsState = { ok?: boolean; error?: string; message?: string };
 
@@ -159,4 +161,57 @@ export async function sendTestMessageAction(target: "team" | "practitioners"): P
   return result.ok
     ? { ok: true, message: "Sent. Check the channel." }
     : { message: `The test message didn't arrive: ${result.error} Check the address, or make a new webhook.` };
+}
+
+const FIELD_GONE = "This field no longer exists. Reload the page.";
+
+export type FairnessFieldState = {
+  ok?: boolean;
+  error?: string;
+  message?: string;
+  fieldErrors?: Partial<Record<"name" | "choices", string>>;
+  values?: { name: string; choices: string };
+};
+
+/** Add an optional fairness field, such as gender or an age band. Owners only. */
+export async function addFairnessFieldAction(_prev: FairnessFieldState, form: FormData): Promise<FairnessFieldState> {
+  const practitioner = await requirePractitioner();
+  if (practitioner.role !== "owner") return { error: ONLY_OWNERS };
+  const values = { name: field(form, "name").slice(0, 200), choices: field(form, "choices").slice(0, 2000) };
+  const result = await addFairnessField(getDb(), practitioner.orgId, values);
+  if (!result.ok) {
+    if ("reason" in result) return { error: `You can have up to ${MAX_FAIRNESS_FIELDS} fairness fields. Remove one first.`, values };
+    return { fieldErrors: result.errors, values };
+  }
+  await recordActivity(getDb(), practitioner, "fairness_field_added", { text: values.name.trim().replace(/\s+/g, " ") });
+  revalidatePath("/dashboard/settings");
+  revalidatePath("/dashboard/people");
+  return { ok: true, message: "Field added. Fill it in on each person's page or with a CSV import." };
+}
+
+/** Change a field's choices. A value whose choice was taken away is deleted. Owners only. */
+export async function updateFairnessChoicesAction(fieldId: string, _prev: FairnessFieldState, form: FormData): Promise<FairnessFieldState> {
+  const practitioner = await requirePractitioner();
+  if (practitioner.role !== "owner") return { error: ONLY_OWNERS };
+  if (!isUuid(String(fieldId))) return { error: FIELD_GONE };
+  const choices = field(form, "choices").slice(0, 2000);
+  const result = await updateFairnessChoices(getDb(), practitioner.orgId, fieldId, choices);
+  if (!result.ok) return "reason" in result ? { error: FIELD_GONE } : { fieldErrors: result.errors, values: { name: "", choices } };
+  await recordActivity(getDb(), practitioner, "fairness_field_changed", { text: result.name ?? "" });
+  revalidatePath("/dashboard/settings");
+  const cleared = result.cleared ?? 0;
+  return { ok: true, message: cleared ? `Choices saved. ${cleared} ${cleared === 1 ? "value was" : "values were"} cleared.` : "Choices saved." };
+}
+
+/** Turn a fairness field off: it and every value in it are deleted. Owners only; the page confirms first. */
+export async function removeFairnessFieldAction(fieldId: string): Promise<{ error?: string; message?: string }> {
+  const practitioner = await requirePractitioner();
+  if (practitioner.role !== "owner") return { error: ONLY_OWNERS };
+  if (!isUuid(String(fieldId))) return { error: FIELD_GONE };
+  const removed = await removeFairnessField(getDb(), practitioner.orgId, fieldId);
+  if (removed === null) return { error: FIELD_GONE };
+  await recordActivity(getDb(), practitioner, "fairness_field_removed", { text: removed.name });
+  revalidatePath("/dashboard/settings");
+  revalidatePath("/dashboard/people");
+  return { message: `${removed.name} removed, with ${removed.values} ${removed.values === 1 ? "value" : "values"}.` };
 }

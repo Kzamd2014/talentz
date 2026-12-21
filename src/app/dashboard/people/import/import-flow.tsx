@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import type { FairnessMatch } from "./actions";
 import { type ColumnMap, IMPORT_FIELD_LABELS, IMPORT_FIELDS, type ImportField, MAX_IMPORT_BYTES } from "@/lib/people/csv";
 import { applyImportAction, type ImportState, previewImportAction, type PreviewState } from "./actions";
 
@@ -12,7 +13,7 @@ const selectClass =
 const linkClass = "underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 const SHOW = 50;
 
-const FIELD_WORDS = { name: "name", team: "team", jobTitle: "job title" } as const;
+const FIELD_WORDS = { name: "name", team: "team", jobTitle: "job title", level: "level", location: "location", fairness: "fairness fields" } as const;
 const plural = (n: number, one: string, many: string) => `${n.toLocaleString("en")} ${n === 1 ? one : many}`;
 
 type Preview = PreviewState & { header?: string[]; map?: ColumnMap };
@@ -21,8 +22,9 @@ export function ImportFlow({ owner }: { owner: boolean }) {
   const [csv, setCsv] = useState<string | null>(null);
   const [fileError, setFileError] = useState("");
   const [preview, setPreview] = useState<Preview | null>(null);
-  const [map, setMap] = useState<Partial<Record<ImportField, string>>>({});
+  const [map, setMap] = useState<Partial<Record<ImportField | `fairness:${string}`, string>>>({});
   const [removeLeavers, setRemoveLeavers] = useState(false);
+  const [fairness, setFairness] = useState<FairnessMatch[]>([]);
   const [done, setDone] = useState<ImportState | null>(null);
   const [pending, start] = useTransition();
   const focusTarget = useRef<string | null>(null);
@@ -35,7 +37,13 @@ export function ImportFlow({ owner }: { owner: boolean }) {
 
   function show(result: Preview) {
     setPreview(result);
-    if (result.map) setMap(Object.fromEntries(IMPORT_FIELDS.map((f) => [f, result.map![f] === null ? "" : String(result.map![f])])));
+    if (result.map) {
+      setMap({
+        ...Object.fromEntries(IMPORT_FIELDS.map((f) => [f, result.map![f] === null ? "" : String(result.map![f])])),
+        ...Object.fromEntries((result.ok ? result.fairness : []).map((f) => [`fairness:${f.id}`, f.column === null ? "" : String(f.column)])),
+      });
+    }
+    if (result.ok) setFairness(result.fairness);
     focusTarget.current = result.ok ? "import-preview-heading" : "import-status";
   }
 
@@ -133,11 +141,14 @@ export function ImportFlow({ owner }: { owner: boolean }) {
             {owner ? "" : " Only an owner can link managers to teams, so the manager's email is ignored for you."}
           </p>
           <div className="grid gap-4 sm:grid-cols-2">
-            {IMPORT_FIELDS.map((field) => (
+            {[
+              ...IMPORT_FIELDS.map((field) => ({ key: field as ImportField | `fairness:${string}`, id: field as string, label: IMPORT_FIELD_LABELS[field] })),
+              ...fairness.map((f) => ({ key: `fairness:${f.id}` as const, id: `fairness-${f.id}`, label: `${f.name} (fairness field)` })),
+            ].map(({ key: field, id, label }) => (
               <div key={field} className="space-y-1.5">
-                <Label htmlFor={`import-map-${field}`}>{IMPORT_FIELD_LABELS[field]}</Label>
+                <Label htmlFor={`import-map-${id}`}>{label}</Label>
                 <select
-                  id={`import-map-${field}`}
+                  id={`import-map-${id}`}
                   className={selectClass}
                   value={map[field] ?? ""}
                   onChange={(e) => setMap((m) => ({ ...m, [field]: e.target.value }))}
@@ -152,6 +163,12 @@ export function ImportFlow({ owner }: { owner: boolean }) {
               </div>
             ))}
           </div>
+          {fairness.length ? (
+            <p className="text-sm text-muted-foreground">
+              Fairness field values must match the choices set in Settings (capitals don&apos;t matter). A line with any other value is left
+              out and listed below. Blank cells keep what is there.
+            </p>
+          ) : null}
           <Button type="button" variant="outline" onClick={updatePreview} aria-disabled={pending || undefined}>
             Update the preview
           </Button>

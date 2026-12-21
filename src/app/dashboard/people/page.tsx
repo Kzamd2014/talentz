@@ -6,6 +6,7 @@ import { FocusOnMount } from "@/components/focus-on-mount";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
+import { listFairnessFields } from "@/lib/data/fairness-fields";
 import { listManagers, listPeople, listTeams } from "@/lib/data/people";
 import { RevealName } from "@/components/reveal-name";
 import { isPseudonymous } from "@/lib/data/pseudonyms";
@@ -48,11 +49,12 @@ async function People({ searchParams }: { searchParams: Promise<Record<string, s
   const doneMessage = typeof done === "string" && done in DONE ? DONE[done as keyof typeof DONE] : "";
   const practitioner = await requirePractitioner();
   const db = getDb();
-  const [teams, people, managers, hidden] = await Promise.all([
+  const [teams, people, managers, hidden, fairness] = await Promise.all([
     listTeams(db, practitioner.orgId),
     listPeople(db, practitioner.orgId),
     listManagers(db, practitioner.orgId),
     isPseudonymous(db, practitioner.orgId),
+    listFairnessFields(db, practitioner.orgId),
   ]);
   const owner = practitioner.role === "owner";
   const managerEmail = new Map(managers.map((m) => [m.id, m.email]));
@@ -174,7 +176,7 @@ async function People({ searchParams }: { searchParams: Promise<Record<string, s
         )}
         <div className="space-y-3 rounded-xl border bg-card p-5 shadow-sm">
           <h3 className="text-lg font-semibold">Add a person</h3>
-          <PersonForm action={addPersonAction} teams={teams} submitLabel="Add person" idPrefix="person" />
+          <PersonForm action={addPersonAction} teams={teams} fairness={fairness} submitLabel="Add person" idPrefix="person" />
         </div>
         <div className="space-y-3 rounded-xl border bg-card p-5 shadow-sm">
           <h3 className="text-lg font-semibold">Add many people</h3>

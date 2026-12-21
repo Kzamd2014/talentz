@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { listFairnessFields } from "@/lib/data/fairness-fields";
+import { FairnessFieldsForm } from "./fairness-fields-form";
 import { Suspense } from "react";
 import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
@@ -42,6 +44,7 @@ export default function SettingsPage() {
         <Pseudonymous />
         <Retention />
         <Talent />
+        <Fairness />
         <Channels />
         <AiSettings />
         <ApiKeys />
@@ -174,6 +177,37 @@ async function Pseudonymous() {
       ) : (
         <p className="text-sm" data-testid="pseudonymous-readonly">
           Pseudonymous mode is {on ? "on" : "off"}. Only an owner can change it.
+        </p>
+      )}
+    </section>
+  );
+}
+
+async function Fairness() {
+  const practitioner = await requirePractitioner();
+  const fields = await listFairnessFields(getDb(), practitioner.orgId);
+  return (
+    <section aria-labelledby="fairness-heading" className="max-w-2xl space-y-4 rounded-xl border bg-card p-6 shadow-sm">
+      <div className="space-y-2">
+        <h2 id="fairness-heading" tabIndex={-1} className="text-xl font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+          Fairness fields (optional)
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          The fairness check compares talent reviews, succession and 360s across teams, levels and locations. Fairness fields let you add
+          up to three groups of your own to compare too, such as gender or an age band.
+        </p>
+        <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+          <li>Off until you add one.</li>
+          <li>Managers never see them. They are not in the API and never sent to an AI service.</li>
+          <li>Each person can see on their plan page that these fields exist, and gets their own values in their data download.</li>
+          <li>Removing a field deletes every value in it.</li>
+        </ul>
+      </div>
+      {practitioner.role === "owner" ? (
+        <FairnessFieldsForm fields={fields} />
+      ) : (
+        <p className="text-sm" data-testid="fairness-fields-readonly">
+          {fields.length ? `Fields: ${fields.map((f) => f.name).join(", ")}.` : "No fairness fields."} Only an owner can change them.
         </p>
       )}
     </section>

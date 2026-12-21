@@ -87,6 +87,8 @@ export async function apiPeople(orgId: string, { limit, offset }: { limit: numbe
       name: personLabel,
       email: personEmail,
       jobTitle: person.jobTitle,
+      level: person.level,
+      location: person.location,
       teamId: person.teamId,
       team: team.name,
     })

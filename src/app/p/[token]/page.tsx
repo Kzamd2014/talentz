@@ -46,7 +46,7 @@ async function PersonPlan({ params }: { params: Promise<{ token: string }> }) {
       />
     );
   }
-  const notice = planNotice(link.orgName, link.privacy, { planMonths: link.planMonths, sharesPlacement: link.sharesPlacement });
+  const notice = planNotice(link.orgName, link.privacy, { planMonths: link.planMonths, sharesPlacement: link.sharesPlacement, fairnessFields: link.fairnessFields });
 
   if (!link.noticeAcceptedAt) {
     return (

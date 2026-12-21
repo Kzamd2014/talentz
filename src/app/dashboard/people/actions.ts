@@ -1,5 +1,6 @@
 "use server";
 
+import { listFairnessFields, setPersonFairness } from "@/lib/data/fairness-fields";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getDb } from "@/db";
@@ -104,8 +105,35 @@ export async function setTeamManagersAction(teamId: string, _prev: { error?: str
 }
 
 function personValues(form: FormData) {
-  return { name: text(form, "name"), email: text(form, "email"), team: text(form, "team"), jobTitle: text(form, "jobTitle") };
+  const fairness: Record<string, string> = {};
+  for (const [key, value] of form.entries()) {
+    if (key.startsWith("fairness:") && isUuid(key.slice(9)) && typeof value === "string") fairness[key.slice(9)] = value.slice(0, 100);
+  }
+  return {
+    name: text(form, "name"),
+    email: text(form, "email"),
+    team: text(form, "team"),
+    jobTitle: text(form, "jobTitle"),
+    level: text(form, "level"),
+    location: text(form, "location"),
+    fairness,
+  };
 }
+
+/** Check the fairness values before anything is saved, so a refused value never leaves a half-saved person. */
+async function fairnessOk(orgId: string, values: ReturnType<typeof personValues>) {
+  if (Object.keys(values.fairness).length === 0) return true;
+  const fields = new Map((await listFairnessFields(getDb(), orgId)).map((f) => [f.id, f.choices]));
+  return Object.entries(values.fairness).every(([id, v]) => fields.has(id) && (v === "" || fields.get(id)!.includes(v)));
+}
+
+/** Save the fairness fields sent with the form, if any. Only fields of this organization, only their choices. */
+async function saveFairness(orgId: string, personId: string, values: ReturnType<typeof personValues>) {
+  if (Object.keys(values.fairness).length === 0) return true;
+  return (await setPersonFairness(getDb(), orgId, personId, values.fairness)) === "ok";
+}
+
+const FAIRNESS_CHANGED = "The fairness fields have changed since this page loaded. Reload the page and try again.";
 
 function personRefusal(result: Exclude<PersonResult, { ok: true }>): Pick<PersonFormState, "error" | "fieldErrors"> {
   if (result.reason === "email-taken") return { fieldErrors: { email: "Someone on the list already has this email." } };
@@ -131,8 +159,10 @@ export async function addPersonAction(prev: PersonFormState, form: FormData): Pr
   const values = personValues(form);
   const checked = checkPerson(values);
   if (!checked.ok) return { fieldErrors: checked.errors, values, saved: prev.saved };
+  if (!(await fairnessOk(practitioner.orgId, values))) return { error: FAIRNESS_CHANGED, values, saved: prev.saved };
   const result = await addPerson(getDb(), practitioner.orgId, checked.person);
   if (!result.ok) return { ...personRefusal(result), values, saved: prev.saved };
+  if (!(await saveFairness(practitioner.orgId, result.id, values))) return { error: FAIRNESS_CHANGED, saved: prev.saved };
   revalidatePath(PATH);
   // In pseudonymous mode the page shows codes, so the message does too.
   const who = (await isPseudonymous(getDb(), practitioner.orgId)) ? result.code : checked.person.name;
@@ -153,6 +183,7 @@ export async function updatePersonAction(personId: string, _prev: PersonFormStat
   }
   const result = await updatePerson(getDb(), practitioner.orgId, personId, checked.person);
   if (!result.ok) return { ...personRefusal(result), values };
+  if (!(await saveFairness(practitioner.orgId, personId, values))) return { error: FAIRNESS_CHANGED, values };
   revalidatePath(PATH);
   redirect(`${PATH}?done=person-saved`);
 }

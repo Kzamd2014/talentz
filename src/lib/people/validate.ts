@@ -4,7 +4,7 @@
  */
 import { GROUP_MAX } from "@/lib/invites/parse";
 
-export const PEOPLE_LIMITS = { name: 100, email: 254, jobTitle: 100, teamName: 60, groupTag: GROUP_MAX, groupTags: 50 } as const;
+export const PEOPLE_LIMITS = { name: 100, email: 254, jobTitle: 100, level: 60, location: 60, teamName: 60, groupTag: GROUP_MAX, groupTags: 50 } as const;
 export const MAX_PEOPLE_PER_PASTE = 2000;
 
 const EMAIL = /^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]+$/;
@@ -12,11 +12,14 @@ const squash = (s: string) => s.replace(/\s+/g, " ").trim();
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 
 export type PersonInput = { name: string; email: string; teamName: string | null; jobTitle: string | null };
-export type PersonField = "name" | "email" | "team" | "jobTitle";
+export type PersonField = "name" | "email" | "team" | "jobTitle" | "level" | "location";
 export type FieldErrors<F extends string> = Partial<Record<F, string>>;
 
+/** Level and location are left out (undefined) when not given, so they stay as they are. */
+type PersonRaw = { name?: unknown; email?: unknown; jobTitle?: unknown; level?: unknown; location?: unknown };
+
 /** One person typed into the form. `team` is a team id or "" for no team. */
-export function validatePerson(raw: { name?: unknown; email?: unknown; jobTitle?: unknown }) {
+export function validatePerson(raw: PersonRaw) {
   const checked = validatePersonEdit(raw, false);
   if (!checked.ok) return checked;
   return { ok: true as const, person: { ...checked.person, name: checked.person.name!, email: checked.person.email! } };
@@ -26,7 +29,7 @@ export function validatePerson(raw: { name?: unknown; email?: unknown; jobTitle?
  * An edit. With `keepBlank` (pseudonymous mode, where the form can't show the
  * current name and email), a blank name or email means "keep what is there" and comes back as null.
  */
-export function validatePersonEdit(raw: { name?: unknown; email?: unknown; jobTitle?: unknown }, keepBlank: boolean) {
+export function validatePersonEdit(raw: PersonRaw, keepBlank: boolean) {
   const errors: FieldErrors<PersonField> = {};
   const name = squash(str(raw.name));
   const email = str(raw.email).trim().toLowerCase();
@@ -37,8 +40,16 @@ export function validatePersonEdit(raw: { name?: unknown; email?: unknown; jobTi
     if (!EMAIL.test(email) || email.length > PEOPLE_LIMITS.email) errors.email = "Enter a valid work email address.";
   }
   if (jobTitle.length > PEOPLE_LIMITS.jobTitle) errors.jobTitle = `Keep the job title to ${PEOPLE_LIMITS.jobTitle} characters.`;
+  const level = raw.level === undefined ? undefined : squash(str(raw.level));
+  const location = raw.location === undefined ? undefined : squash(str(raw.location));
+  if (level && level.length > PEOPLE_LIMITS.level) errors.level = `Keep the level to ${PEOPLE_LIMITS.level} characters.`;
+  if (location && location.length > PEOPLE_LIMITS.location) errors.location = `Keep the location to ${PEOPLE_LIMITS.location} characters.`;
   if (Object.keys(errors).length) return { ok: false as const, errors };
-  return { ok: true as const, person: { name: name || null, email: email || null, jobTitle: jobTitle || null } };
+  const extra = {
+    ...(level === undefined ? {} : { level: level || null }),
+    ...(location === undefined ? {} : { location: location || null }),
+  };
+  return { ok: true as const, person: { name: name || null, email: email || null, jobTitle: jobTitle || null, ...extra } };
 }
 
 export type TeamField = "name" | "groupTags";

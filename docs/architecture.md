@@ -128,6 +128,11 @@ Deleting an organization deletes everything under it.
 - Survey and readiness figures are read only from frozen snapshots (`results_frozen_at` set, current `RESULTS_VERSION`, state "ready"). Impact never scores responses itself. A group filter uses a group's figures only from rounds whose snapshot showed that group; other rounds are counted as hidden. So no view can reveal more than each round's results page did, and no new combination needs a subtraction check. This holds only for practitioners and one shown group: manager views, share links (task 7) or filters that combine teams need the subtraction check and a view log first. 360 cohorts are read with `onlyShown`, so the dashboard never adds to the cohort view log.
 - Bench strength has no history in the live tables, so `bench_snapshot` keeps counts only (roles, roles with someone ready now, roles with no successor), saved when a talent review closes and once a month by the daily cleanup job.
 
+## Level, location and fairness fields (Release 5)
+- People have optional `level` and `location` (form, CSV import, open API). In the API and CSV import, a missing field leaves what is there.
+- Owners can add up to three optional fairness fields with their own choices (`fairness_field`, `fairness_value`; `src/lib/data/fairness-fields.ts`). None exist until an owner adds one. Values must be one of the field's choices; taking a choice away clears it, and removing a field (after a confirmation) deletes every value. Values go with the person when they are removed.
+- Where they may be read is fixed by `src/test/fairness-guard.test.ts`: practitioner and owner pages, the CSV import, the person's data download and the plan page notice (field names only). Never the open API, AI, manager pages or share links. The fairness check (tasks 9 to 11) will be added to that list.
+
 ## Answering a survey
 - `/s/[token]` checks the link on every load (`lookUpLink` in `src/lib/data/survey.ts`). Broken, closed and used links get a plain message that names nothing about the assessment.
 - An open link shows the statements grouped by theme, each a radio group (1-5 plus "Don't know" where allowed), then the optional open questions. Native radios inside labelled fieldsets, so arrow keys work; on a phone the choices stack as full-width rows.

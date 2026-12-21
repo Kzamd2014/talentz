@@ -34,6 +34,8 @@ export async function PATCH(request: Request, { params }: RouteContext<"/api/v1/
       name: read.person.name,
       email: read.person.email,
       jobTitle: body.jobTitle === undefined ? current.jobTitle : read.person.jobTitle,
+      level: read.person.level,
+      location: read.person.location,
       teamId: read.teamId === undefined ? current.teamId : read.teamId,
     });
     if (!result.ok) return apiError(result.reason === "email-taken" ? 409 : 404, result.reason === "email-taken" ? "Someone on the list already has this email." : NOT_FOUND);

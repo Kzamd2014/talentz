@@ -5,7 +5,8 @@ import { validatePersonEdit } from "@/lib/people/validate";
 
 /** Read a person from an API body. `team` is a team name (matched ignoring case) or null for no team. */
 export async function personFromBody(orgId: string, body: Record<string, unknown>, partial: boolean) {
-  const checked = validatePersonEdit({ name: body.name, email: body.email, jobTitle: body.jobTitle }, partial);
+  // Level and location only when sent, so a missing key keeps what is there. Fairness fields are never read or written here.
+  const checked = validatePersonEdit({ name: body.name, email: body.email, jobTitle: body.jobTitle, level: body.level, location: body.location }, partial);
   if (!checked.ok) return { ok: false as const, error: Object.values(checked.errors).join(" ") };
   let teamId: string | null | undefined = undefined;
   if (body.team === null || body.team === "") teamId = null;
