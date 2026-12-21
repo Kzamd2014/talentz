@@ -266,6 +266,8 @@ export const activityAction = pgEnum("activity_action", [
   "fairness_field_added",
   "fairness_field_changed",
   "fairness_field_removed",
+  // Opening the fairness check (Release 5). The subject is the review's name; never a group or a person.
+  "fairness_check_viewed",
 ]);
 
 export const activity = pgTable("activity", {

@@ -58,6 +58,10 @@ async function Calibrate({
           Compare proposals with agreed placements and move people together. Every move needs a short reason and is logged.
           Only practitioners and owners see the log.
         </p>
+        <p className="text-sm text-muted-foreground">
+          The fairness check, which compares high-potential, high-performance and successor shares across groups, is ready once the review
+          closes.
+        </p>
         {!open ? <p className="text-sm font-medium">This review is closed, so placements can&apos;t change.</p> : null}
       </div>
 

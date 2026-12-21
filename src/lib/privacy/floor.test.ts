@@ -5,6 +5,8 @@ import {
   countFor,
   discloseGroups,
   discloseRaters,
+  comparisonGroups,
+  measureShown,
   groupsToShow,
   mayReplace,
   passesFloor,
@@ -366,5 +368,32 @@ describe("discloseRaters", () => {
     const { all } = run(raters);
     const b = all.competencies[0].items.find((i) => i.itemId === "b")!;
     expect(b.mean).toBeNull();
+  });
+});
+
+describe("comparisonGroups", () => {
+  const sizes = (entries: [string, number][]) => new Map(entries);
+
+  it("shows groups of 5 or more and combines the rest into Other of 5 or more", () => {
+    expect(comparisonGroups(sizes([["Ops", 6], ["Sales", 7], ["HR", 3], ["Fin", 2]]))).toEqual({ shown: ["Ops", "Sales"], other: 5 });
+    expect(comparisonGroups(sizes([["Ops", 6], ["Sales", 7]]))).toEqual({ shown: ["Ops", "Sales"], other: 0 });
+  });
+
+  it("never leaves an Other of 1 to 4", () => {
+    // Other would be 4, so the smallest shown group joins it.
+    expect(comparisonGroups(sizes([["Ops", 5], ["Sales", 8], ["HR", 4]]))).toEqual({ shown: ["Sales"], other: 9 });
+  });
+
+  it("shows nothing with fewer than two rows to compare", () => {
+    expect(comparisonGroups(sizes([["Ops", 9]]))).toBeNull();
+    expect(comparisonGroups(sizes([["Ops", 6], ["Sales", 3]]))).toBeNull();
+    expect(comparisonGroups(sizes([["Ops", 4], ["Sales", 4]]))).toBeNull();
+    expect(comparisonGroups(sizes([]))).toBeNull();
+  });
+});
+
+describe("measureShown", () => {
+  it("needs the floor in the measure and outside it", () => {
+    expect([[4, 20], [5, 20], [5, 9], [5, 10], [16, 20], [15, 20]].map(([n, t]) => measureShown(n, t))).toEqual([false, true, false, true, false, true]);
   });
 });

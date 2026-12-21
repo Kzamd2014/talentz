@@ -67,6 +67,9 @@ async function Review({ params }: { params: Promise<{ id: string }> }) {
                 Run a calibration meeting
               </Link>
             ) : null}
+            <Link href={`/dashboard/reviews/${review.id}/fairness`} className={`text-sm font-medium ${linkClass}`}>
+              Fairness check
+            </Link>
           </p>
         ) : null}
       </div>
