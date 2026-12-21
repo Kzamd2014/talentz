@@ -175,21 +175,21 @@ Done when:
 
 | Task | Issue |
 |---|---|
-| 1. Upkeep: finish the floor refactor and close the live-results gap | TBD |
-| 2. Responses without email: access codes | TBD |
-| 3. Printable code sheet | TBD |
-| 4. Slack and Teams reminders | TBD |
-| 5. Impact figures over time | TBD |
-| 6. The impact dashboard page | TBD |
-| 7. Sharing impact with leaders | TBD |
-| 8. Level, location and optional fairness fields | TBD |
-| 9. Fairness check for talent reviews and succession | TBD |
-| 10. Fairness check for 360s and plain-language flags | TBD |
-| 11. Printable fairness summary | TBD |
-| 12. AI summary (optional) | TBD |
-| 13. Demo and docs for Release 5 | TBD |
-| 14. Security review | TBD |
-| 15. Release 5 check | TBD |
+| 1. Upkeep: finish the floor refactor and close the live-results gap | #175 |
+| 2. Responses without email: access codes | #176 |
+| 3. Printable code sheet | #177 |
+| 4. Slack and Teams reminders | #178 |
+| 5. Impact figures over time | #179 |
+| 6. The impact dashboard page | #180 |
+| 7. Sharing impact with leaders | #181 |
+| 8. Level, location and optional fairness fields | #182 |
+| 9. Fairness check for talent reviews and succession | #183 |
+| 10. Fairness check for 360s and plain-language flags | #184 |
+| 11. Printable fairness summary | #185 |
+| 12. AI summary (optional) | #186 |
+| 13. Demo and docs for Release 5 | #187 |
+| 14. Security review | #188 |
+| 15. Release 5 check | #189 |
 
 ## Data model additions
 

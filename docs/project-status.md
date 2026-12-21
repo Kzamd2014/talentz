@@ -120,7 +120,7 @@ Release 3 complete as 3.0.0 (development plans, manager view, privacy groundwork
 - Kelly: have someone who has never seen Talentz run a change in the demo (set up a change, run a readiness round, map stakeholders, record adoption, share the report) without help.
 
 ## Where we left off
-Dec 21, 2026: Release 5 plan drafted (docs/release-5-plan.md) with 15 task issues; waiting for Kelly's approval and the decisions listed under "Before coding starts".
+Dec 21, 2026: Release 5 plan drafted (docs/release-5-plan.md) with 15 task issues (#175-#189, in task order); waiting for Kelly's approval and the decisions listed under "Before coding starts".
 
 The anonymity floor refactor is half done: PR 1 puts every floor rule in `src/lib/privacy/floor.ts`, with no visible change. PR 2 is next (merging the three results loaders and the duplicated freeze code). Release 4 itself is built; Kelly still publishes v4.0.0.
 
