@@ -1,0 +1,149 @@
+"use client";
+
+import { useActionState, useEffect, useRef, useState, useTransition } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { addCodesAction, type CodesState, withdrawCodesAction } from "../code-actions";
+
+/**
+ * Access codes for people without email. The new codes are shown once, here,
+ * and never again: Talentz keeps only their hashes. Counts only, never which
+ * code was used.
+ */
+export function CodesPanel({
+  assessmentId,
+  codes,
+  used,
+  entryUrl,
+  canAdd,
+}: {
+  assessmentId: string;
+  codes: number;
+  used: number;
+  /** The short web address where people type their code. */
+  entryUrl: string;
+  canAdd: boolean;
+}) {
+  const [state, formAction, pending] = useActionState<CodesState, FormData>(addCodesAction.bind(null, assessmentId), {});
+  const [withdrawing, startWithdraw] = useTransition();
+  const [confirming, setConfirming] = useState(false);
+  const [withdrawn, setWithdrawn] = useState<CodesState | null>(null);
+  const [copiedFor, setCopiedFor] = useState<string[] | null>(null);
+  const copied = copiedFor !== null && copiedFor === state.codes;
+  const shown = useRef<HTMLDivElement>(null);
+  const unused = codes - used;
+
+  useEffect(() => {
+    if (state.codes?.length) shown.current?.focus();
+  }, [state]);
+
+  return (
+    <div className="space-y-4" data-testid="codes-panel">
+      <p className="max-w-2xl text-sm text-muted-foreground">
+        For people without email: each code works once, like a private link. Print or copy the codes, cut them into
+        cards and hand them out at random. Talentz never knows who got which code. People type theirs at{" "}
+        <span className="font-medium text-foreground">{entryUrl}</span>.
+      </p>
+      <p className="text-sm" data-testid="code-counts">
+        {codes === 0 ? "No codes yet." : `${codes} ${codes === 1 ? "code" : "codes"}, ${used} used.`}
+      </p>
+
+      {state.codes?.length ? (
+        <div
+          ref={shown}
+          tabIndex={-1}
+          className="space-y-3 rounded-lg border border-brass/40 bg-brass/5 p-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          role="status"
+          data-testid="new-codes"
+        >
+          <p className="text-sm font-medium">
+            {state.codes.length} new {state.codes.length === 1 ? "code" : "codes"}. Copy or print them now: they
+            won&apos;t be shown again.
+          </p>
+          <ul className="grid grid-cols-2 gap-2 font-mono text-sm sm:grid-cols-4" aria-label="New access codes">
+            {state.codes.map((c) => (
+              <li key={c} className="rounded border bg-card px-2 py-1 text-center">
+                {c}
+              </li>
+            ))}
+          </ul>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={async () => {
+              await navigator.clipboard.writeText(state.codes!.join("\n"));
+              setCopiedFor(state.codes!);
+            }}
+          >
+            {copied ? "Copied" : "Copy all codes"}
+          </Button>
+        </div>
+      ) : null}
+      {state.error ? (
+        <p role="alert" className="text-sm text-destructive">
+          {state.error}
+        </p>
+      ) : null}
+
+      {canAdd ? (
+        <form action={formAction} className="flex flex-wrap items-end gap-3">
+          <div className="space-y-1">
+            <Label htmlFor="code-count">How many codes</Label>
+            <Input id="code-count" name="count" type="number" min={1} max={200} defaultValue={20} className="w-28" required />
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="code-group">Group (optional)</Label>
+            <Input id="code-group" name="group" maxLength={80} className="w-48" aria-describedby="code-group-hint" />
+          </div>
+          <Button type="submit" disabled={pending}>
+            {pending ? "Making codes…" : "Add codes"}
+          </Button>
+          <p id="code-group-hint" className="basis-full text-xs text-muted-foreground">
+            Give every code in a batch the same group, such as a site or shift, to see results for that group once 5 or
+            more of its people answer.
+          </p>
+        </form>
+      ) : null}
+
+      {unused > 0 ? (
+        <div className="space-y-2">
+          {confirming ? (
+            <div className="flex flex-wrap items-center gap-3" role="group" aria-label="Withdraw unused codes">
+              <p className="text-sm">
+                Withdraw {unused} unused {unused === 1 ? "code" : "codes"}? They stop working at once.
+              </p>
+              <Button
+                type="button"
+                variant="destructive"
+                size="sm"
+                disabled={withdrawing}
+                onClick={() =>
+                  startWithdraw(async () => {
+                    setWithdrawn(await withdrawCodesAction(assessmentId));
+                    setConfirming(false);
+                  })
+                }
+              >
+                {withdrawing ? "Withdrawing…" : "Withdraw"}
+              </Button>
+              <Button type="button" variant="ghost" size="sm" onClick={() => setConfirming(false)}>
+                Cancel
+              </Button>
+            </div>
+          ) : (
+            <Button type="button" variant="outline" size="sm" onClick={() => setConfirming(true)}>
+              Withdraw unused codes
+            </Button>
+          )}
+        </div>
+      ) : null}
+      {withdrawn ? (
+        <p role="status" className="text-sm" data-testid="codes-withdrawn">
+          {withdrawn.error ?? `${withdrawn.withdrawn} ${withdrawn.withdrawn === 1 ? "code" : "codes"} withdrawn.`}
+        </p>
+      ) : null}
+    </div>
+  );
+}

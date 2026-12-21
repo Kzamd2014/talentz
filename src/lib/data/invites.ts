@@ -110,7 +110,7 @@ export async function listInvites(db: Db, orgId: string, assessmentId: string) {
     .select({ id: invite.id, email: invite.email, group: invite.groupTag, sent: isNotNull(invite.sentAt).mapWith(Boolean) })
     .from(invite)
     // Rows emptied by the retention cleanup have no email left to show.
-    .where(and(eq(invite.assessmentId, assessmentId), ne(invite.email, "")))
+    .where(and(eq(invite.assessmentId, assessmentId), eq(invite.kind, "email"), ne(invite.email, "")))
     .orderBy(asc(invite.email));
 }
 
@@ -166,7 +166,8 @@ async function issueLinks(
     const targets = await tx
       .select({ id: invite.id, email: invite.email })
       .from(invite)
-      .where(and(eq(invite.assessmentId, assessmentId), which, ne(invite.email, "")));
+      // Access codes are never emailed or re-issued: they have no email.
+      .where(and(eq(invite.assessmentId, assessmentId), which, eq(invite.kind, "email"), ne(invite.email, "")));
 
     const links: IssuedLink[] = [];
     for (const t of targets) {
@@ -185,10 +186,11 @@ async function issueLinks(
 export async function getInviteCounts(db: Db, orgId: string, assessmentId: string) {
   const a = await ownedAssessment(db, orgId, assessmentId);
   if (!a) return null;
+  // Email invites only: access codes have their own counts (access-codes.ts).
   const [invited] = await db
     .select({ total: count(), sent: count(invite.sentAt) })
     .from(invite)
-    .where(eq(invite.assessmentId, assessmentId));
+    .where(and(eq(invite.assessmentId, assessmentId), eq(invite.kind, "email")));
   const [responses] = await db.select({ total: count() }).from(response).where(eq(response.assessmentId, assessmentId));
   return { invited: invited.total, sent: invited.sent, responses: responses.total };
 }

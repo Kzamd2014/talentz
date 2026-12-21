@@ -253,6 +253,13 @@
       "when": 1797483791073,
       "tag": "0035_talent_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1797874589093,
+      "tag": "0036_access_codes",
+      "breakpoints": true
     }
   ]
 }

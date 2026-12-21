@@ -8,7 +8,7 @@ import { asc, eq, inArray, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import { answer, assessment, competency, draftAnswer, invite, item, organization, response } from "@/db/schema";
 import { type Answers, cleanAnswers, missingRatings, type SurveyItem } from "@/lib/survey/answers";
-import { hashToken, looksLikeToken } from "@/lib/invites/token";
+import { linkHash } from "@/lib/invites/code";
 import { isAcceptingAnswers } from "./assessments";
 
 export type LinkState =
@@ -27,10 +27,18 @@ export type LinkState =
       aiOn: boolean;
       /** "feedback_360" for a 360 rater: the page asks feedback.ts for the person's first name. */
       kind: "survey" | "feedback_360";
+      /**
+       * An access code rather than an emailed link. Nothing is saved part way
+       * for a code: the practitioner had every code in their hands, so
+       * saved answers could be read by whoever kept a list of who got which.
+       */
+      viaCode: boolean;
     };
 
 export async function lookUpLink(db: Db, token: string, now = new Date()): Promise<LinkState> {
-  if (!looksLikeToken(token)) return { state: "invalid" };
+  // A private link's token, or an access code typed or scanned from a card.
+  const hash = linkHash(token);
+  if (!hash) return { state: "invalid" };
   const [row] = await db
     .select({
       inviteId: invite.id,
@@ -45,11 +53,12 @@ export async function lookUpLink(db: Db, token: string, now = new Date()): Promi
       privacyPolicyUrl: organization.privacyPolicyUrl,
       aiProvider: organization.aiProvider,
       kind: assessment.kind,
+      inviteKind: invite.kind,
     })
     .from(invite)
     .innerJoin(assessment, eq(assessment.id, invite.assessmentId))
     .innerJoin(organization, eq(organization.id, assessment.orgId))
-    .where(eq(invite.tokenHash, hashToken(token)));
+    .where(eq(invite.tokenHash, hash));
 
   if (!row || !row.sentAt || row.status === "draft") return { state: "invalid" };
   if (!isAcceptingAnswers(row, now)) return { state: "closed" };
@@ -64,6 +73,7 @@ export async function lookUpLink(db: Db, token: string, now = new Date()): Promi
     privacy: { contact: row.privacyContact, policyUrl: row.privacyPolicyUrl },
     aiOn: Boolean(row.aiProvider),
     kind: row.kind,
+    viaCode: row.inviteKind === "code",
   };
 }
 
@@ -99,12 +109,14 @@ export async function getDraftAnswers(db: Db, inviteId: string): Promise<Answers
 
 const allItems = (sections: SurveySection[]) => sections.flatMap((s) => s.items);
 
-export type SaveProgressResult = "saved" | "invalid" | "closed" | "used";
+export type SaveProgressResult = "saved" | "invalid" | "closed" | "used" | "code";
 
 /** Save in-progress answers against the invite. Replaces what was saved before. */
 export async function saveProgress(db: Db, token: string, input: unknown): Promise<SaveProgressResult> {
   const link = await lookUpLink(db, token);
   if (link.state !== "open") return link.state;
+  // Never for an access code (see viaCode).
+  if (link.viaCode) return "code";
   const answers = cleanAnswers(allItems(await getSurveySections(db, link.assessmentId)), input);
   await db.transaction(async (tx) => {
     await tx.delete(draftAnswer).where(eq(draftAnswer.inviteId, link.inviteId));
@@ -157,14 +169,15 @@ export type SubmitResult =
  * (hideSubmissionOrder). A link can submit only once.
  */
 export async function submitResponse(db: Db, token: string, input: unknown, now = new Date()): Promise<SubmitResult> {
-  if (!looksLikeToken(token)) return { ok: false, reason: "invalid" };
+  const hash = linkHash(token);
+  if (!hash) return { ok: false, reason: "invalid" };
   return db.transaction(async (tx) => {
     // One submission per assessment at a time. Same lock order as issuing links.
     await tx
       .select({ id: assessment.id })
       .from(assessment)
       .innerJoin(invite, eq(invite.assessmentId, assessment.id))
-      .where(eq(invite.tokenHash, hashToken(token)))
+      .where(eq(invite.tokenHash, hash))
       .for("no key update", { of: assessment });
     const [row] = await tx
       .select({
@@ -178,7 +191,7 @@ export async function submitResponse(db: Db, token: string, input: unknown, now 
       })
       .from(invite)
       .innerJoin(assessment, eq(assessment.id, invite.assessmentId))
-      .where(eq(invite.tokenHash, hashToken(token)))
+      .where(eq(invite.tokenHash, hash))
       .for("update", { of: invite });
     if (!row || !row.sentAt || row.status === "draft") return { ok: false, reason: "invalid" } as const;
     if (!isAcceptingAnswers(row, now)) return { ok: false, reason: "closed" } as const;

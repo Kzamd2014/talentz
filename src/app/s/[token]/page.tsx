@@ -1,10 +1,14 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { CenteredCard } from "@/components/centered-card";
 import { getDb } from "@/db";
 import { personalizeSections, raterView } from "@/lib/data/feedback";
+import { codeEntryBlocked, recordCodeTry } from "@/lib/data/code-attempts";
 import { getDraftAnswers, getSurveySections, lookUpLink } from "@/lib/data/survey";
+import { looksLikeCode } from "@/lib/invites/code";
+import { clientIp } from "@/lib/turnstile";
 import { SurveyForm } from "./survey-form";
 import { SurveyHeader } from "./survey-header";
 
@@ -27,9 +31,28 @@ async function Survey({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   // Always render at request time: whether a link works depends on the current time.
   await connection();
+  // An access code in the address (from a QR code) is rate-limited like one typed on /code.
+  const code = looksLikeCode(token);
+  const ip = code ? clientIp(await headers()) : undefined;
+  if (code && (await codeEntryBlocked(getDb(), ip))) {
+    return <CenteredCard title="Too many tries" description="Too many codes were tried from here. Please wait 15 minutes, then try again." />;
+  }
   const link = await lookUpLink(getDb(), token);
+  if (code) await recordCodeTry(getDb(), ip, link.state === "invalid");
 
   // Messages for links that can't be used say nothing about the survey itself.
+  if (link.state === "invalid" && code) {
+    return (
+      <CenteredCard
+        title="This code doesn't work"
+        description="Check the code on your card and type it again. If it still doesn't work, ask the person who gave you the card for a new one."
+      >
+        <a href="/code" className="font-medium underline underline-offset-4">
+          Type your code
+        </a>
+      </CenteredCard>
+    );
+  }
   if (link.state === "invalid") {
     return (
       <CenteredCard
@@ -48,7 +71,8 @@ async function Survey({ params }: { params: Promise<{ token: string }> }) {
   const db = getDb();
   const [rawSections, initial, feedback] = await Promise.all([
     getSurveySections(db, link.assessmentId),
-    getDraftAnswers(db, link.inviteId),
+    // Nothing is saved part way for an access code.
+    link.viaCode ? {} : getDraftAnswers(db, link.inviteId),
     link.kind === "feedback_360" ? raterView(db, link.assessmentId) : null,
   ]);
   // 360 statements name the person: "{name} listens to concerns" becomes "Kim listens to concerns".
@@ -70,7 +94,7 @@ async function Survey({ params }: { params: Promise<{ token: string }> }) {
           </p>
         ) : null}
       </SurveyHeader>
-      <SurveyForm token={token} sections={sections} initial={initial} />
+      <SurveyForm token={token} sections={sections} initial={initial} noSaving={link.viaCode} />
     </main>
   );
 }

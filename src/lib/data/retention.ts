@@ -6,8 +6,8 @@
  * passed):
  * - Saved progress that was never sent (draft answers) is deleted at once:
  *   it is the only place answers sit next to an invite.
- * - After `retentionInviteDays`, respondent email addresses and private
- *   links are deleted. The invite rows stay, emptied, so response rates
+ * - After `retentionInviteDays`, respondent email addresses, private
+ *   links and access codes (their hashes) are deleted. The invite rows stay, emptied, so response rates
  *   still add up; the assessment can't be reopened after that.
  * - After `retentionCommentMonths`, word-for-word comments are deleted.
  *   The results are frozen first, and their keyword themes keep their names,
@@ -16,7 +16,7 @@
  * Closed development plans are deleted after `retentionPlanMonths`, and
  * closed talent reviews with their placements after `retentionReviewMonths`.
  */
-import { and, eq, inArray, isNotNull, lte, ne, or, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, lte, ne, notLike, or, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import {
   activity,
@@ -130,7 +130,8 @@ export async function cleanUpOrganization(db: Db, orgId: string, now = new Date(
         const rows = await tx
           .update(invite)
           .set({ email: "", tokenHash: sql`'deleted-' || ${invite.id}::text` })
-          .where(and(eq(invite.assessmentId, a.id), ne(invite.email, "")))
+          // Every row still holding a link or code hash, access codes (which have no email) included.
+          .where(and(eq(invite.assessmentId, a.id), notLike(invite.tokenHash, "deleted-%")))
           .returning({ id: invite.id });
         await tx.update(assessment).set({ invitesDeletedAt: now }).where(eq(assessment.id, a.id));
         return rows.length;

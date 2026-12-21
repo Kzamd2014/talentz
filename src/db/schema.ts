@@ -246,6 +246,9 @@ export const activityAction = pgEnum("activity_action", [
   "talent_placement_changed",
   "talent_proposal_sent",
   "talent_settings_changed",
+  // Release 5: access codes for people without email. The subject is the assessment; never a code.
+  "access_codes_added",
+  "access_codes_withdrawn",
 ]);
 
 export const activity = pgTable("activity", {
@@ -509,14 +512,23 @@ export const item = pgTable("item", {
   position: integer("position").notNull().default(0),
 });
 
+/**
+ * How a person got their private link: by email, or as a printed access code
+ * (Release 5) for people without email. A code invite has no email (empty)
+ * and is never tied to a name.
+ */
+export const inviteKind = pgEnum("invite_kind", ["email", "code"]);
+
 export const invite = pgTable("invite", {
   id: id(),
   assessmentId: uuid("assessment_id")
     .notNull()
     .references(() => assessment.id, { onDelete: "cascade" }),
+  kind: inviteKind("kind").notNull().default("email"),
+  // Empty for an access code, and once the retention cleanup has run.
   email: text("email").notNull(),
   groupTag: text("group_tag"),
-  // Only a hash of the private link's token is stored.
+  // Only a hash of the private link's token (or the access code) is stored.
   tokenHash: text("token_hash").notNull().unique(),
   sentAt: timestamp("sent_at", { withTimezone: true }),
   // Used yes/no only. Never store when it was used.

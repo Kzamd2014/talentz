@@ -98,4 +98,6 @@ export const ACTIVITY_WORDS: Record<ActivityAction, string> = {
   talent_placement_changed: "changed a placement in the talent review",
   talent_proposal_sent: "proposed a placement in the talent review",
   talent_settings_changed: "changed the talent review settings",
+  access_codes_added: "made access codes for",
+  access_codes_withdrawn: "withdrew unused access codes for",
 };
