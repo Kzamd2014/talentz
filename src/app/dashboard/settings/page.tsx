@@ -9,6 +9,8 @@ import { ACTIVITY_LIMIT, ACTIVITY_WORDS, listActivity } from "@/lib/data/activit
 import { COLLEAGUE_INVITE_DAYS, listColleagues } from "@/lib/data/colleagues";
 import { isDemo } from "@/lib/demo";
 import { AiSettingsForm } from "./ai-settings-form";
+import { ChannelSettingsForm } from "./channel-settings-form";
+import { getChannelSettings } from "@/lib/data/channels";
 import { LocalTime } from "./local-time";
 import { PrivacySettingsForm } from "./privacy-settings-form";
 import { RetentionForm } from "./retention-form";
@@ -40,6 +42,7 @@ export default function SettingsPage() {
         <Pseudonymous />
         <Retention />
         <Talent />
+        <Channels />
         <AiSettings />
         <ApiKeys />
         <Activity />
@@ -172,6 +175,40 @@ async function Pseudonymous() {
         <p className="text-sm" data-testid="pseudonymous-readonly">
           Pseudonymous mode is {on ? "on" : "off"}. Only an owner can change it.
         </p>
+      )}
+    </section>
+  );
+}
+
+async function Channels() {
+  const practitioner = await requirePractitioner();
+  const view = (await getChannelSettings(getDb(), practitioner.orgId))!;
+  const on = view.kind ? (view.kind === "slack" ? "Slack" : "Microsoft Teams") : null;
+  return (
+    <section aria-labelledby="channels-heading" className="max-w-2xl space-y-4 rounded-xl border bg-card p-6 shadow-sm">
+      <div className="space-y-2">
+        <h2 id="channels-heading" className="text-xl font-semibold">
+          Slack or Teams reminders (optional)
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          Post survey reminders in a team channel, and notices for practitioners in your own. Messages say what is open
+          and until when. They never include a link, an access code, a name or any result: people use the link in their
+          email or the code on their card. Email reminders work as before either way.
+        </p>
+      </div>
+      {isDemo() ? (
+        <p className="text-sm" data-testid="demo-channels-off">
+          Slack and Teams messages are turned off in the demo.
+        </p>
+      ) : practitioner.role !== "owner" ? (
+        <p className="text-sm" data-testid="member-channels-note">
+          {on
+            ? `Posting to ${on}: ${[view.team ? "team channel" : "", view.practitioners ? "practitioners' channel" : ""].filter(Boolean).join(" and ") || "no channel"} set up.`
+            : "Slack and Teams messages are off."}{" "}
+          Only an owner can change these settings.
+        </p>
+      ) : (
+        <ChannelSettingsForm view={view} />
       )}
     </section>
   );

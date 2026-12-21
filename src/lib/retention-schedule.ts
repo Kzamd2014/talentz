@@ -1,4 +1,5 @@
 import { getDb } from "@/db";
+import { runChannelNotices } from "@/lib/data/channels";
 import { runCheckInReminders } from "@/lib/data/check-in-reminders";
 import { runRetention } from "@/lib/data/retention";
 
@@ -18,6 +19,12 @@ export function startRetentionSchedule() {
       if (r.emails || r.failed) console.log(`Check-in reminders: ${r.emails} emails for ${r.plans} plans, ${r.failed} failed.`);
     } catch (error) {
       console.error("Check-in reminders failed", error instanceof Error ? error.message : error);
+    }
+    try {
+      const c = await runChannelNotices(getDb());
+      if (c.closingSoon || c.closed) console.log(`Channel messages: ${c.closingSoon} closing soon, ${c.closed} closed.`);
+    } catch (error) {
+      console.error("Channel messages failed", error instanceof Error ? error.message : error);
     }
   };
   setTimeout(run, 60_000).unref();
