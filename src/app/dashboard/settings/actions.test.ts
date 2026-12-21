@@ -1,13 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as activity from "@/lib/data/activity";
 import * as ai from "@/lib/data/ai";
+import * as channels from "@/lib/data/channels";
 import * as demo from "@/lib/demo";
 import * as privacy from "@/lib/data/privacy";
 import { DB, expectRedirect, form, PRACTITIONER, sessionMock, signIn, signOut } from "@/test/actions";
 import * as retention from "@/lib/data/retention";
 import * as pseudonyms from "@/lib/data/pseudonyms";
 import * as talent from "@/lib/data/talent-settings";
-import { saveAiSettingsAction, savePrivacySettingsAction, saveRetentionAction, saveTalentSettingsAction, setPseudonymousAction } from "./actions";
+import { saveAiSettingsAction, saveChannelSettingsAction, savePrivacySettingsAction, saveRetentionAction, saveTalentSettingsAction, sendTestMessageAction, setPseudonymousAction } from "./actions";
 
 vi.mock("next/cache", async () => (await import("@/test/actions")).cacheMock);
 vi.mock("next/navigation", async () => (await import("@/test/actions")).navigationMock);
@@ -15,6 +16,7 @@ vi.mock("@/db", async () => (await import("@/test/actions")).dbMock);
 vi.mock("@/lib/auth/session", async () => (await import("@/test/actions")).sessionMock);
 vi.mock("@/lib/data/activity", () => ({ recordActivity: vi.fn() }));
 vi.mock("@/lib/data/ai", () => ({ saveAiSettings: vi.fn() }));
+vi.mock("@/lib/data/channels", () => ({ saveChannelSettings: vi.fn(), sendTestMessage: vi.fn() }));
 vi.mock("@/lib/demo", () => ({ isDemo: vi.fn(() => false) }));
 vi.mock("@/lib/data/privacy", () => ({ savePrivacySettings: vi.fn() }));
 vi.mock("@/lib/data/retention", () => ({ saveRetentionSettings: vi.fn() }));
@@ -166,5 +168,59 @@ describe("saveTalentSettingsAction", () => {
     expect(await saveTalentSettingsAction({}, form({ managersCanPropose: "on" }))).toEqual({ message: "Saved." });
     expect(saveTalent).toHaveBeenCalledWith(DB, PRACTITIONER.orgId, { managersCanPropose: true, sharePlacementWithPerson: false });
     expect(activity.recordActivity).toHaveBeenCalledWith(DB, expect.objectContaining({ orgId: PRACTITIONER.orgId }), "talent_settings_changed");
+  });
+});
+
+describe("Slack and Teams channel actions", () => {
+  const saveChannels = vi.mocked(channels.saveChannelSettings);
+  const sendTest = vi.mocked(channels.sendTestMessage);
+  const hook = "https://hooks.slack.com/services/T0/B0/secretvalue1";
+  const typed = { kind: "slack", team: hook, practitioners: "", removePractitioners: "on", orgId: "org-b" };
+
+  it("need a signed-in practitioner and touch nothing otherwise", async () => {
+    signOut();
+    await expectRedirect(saveChannelSettingsAction({}, form(typed)), "/sign-in");
+    await expectRedirect(sendTestMessageAction("team"), "/sign-in");
+    expect(saveChannels).not.toHaveBeenCalled();
+    expect(sendTest).not.toHaveBeenCalled();
+  });
+
+  it("save for the owner's organization, never echoing the address", async () => {
+    saveChannels.mockResolvedValue({ ok: true });
+    const result = await saveChannelSettingsAction({}, form(typed));
+    expect(saveChannels).toHaveBeenCalledWith(DB, "org-a", { kind: "slack", team: hook, practitioners: "", removeTeam: false, removePractitioners: true });
+    expect(result).toMatchObject({ ok: true, message: expect.stringMatching(/encrypted/) });
+    expect(JSON.stringify(result)).not.toContain("secretvalue1");
+    expect(activity.recordActivity).toHaveBeenCalledWith(DB, expect.objectContaining({ orgId: "org-a" }), "channel_settings_changed");
+    expect(JSON.stringify(vi.mocked(activity.recordActivity).mock.calls)).not.toContain("secretvalue1");
+    saveChannels.mockResolvedValue({ ok: false, errors: { team: "Paste a Slack webhook address." } });
+    expect(await saveChannelSettingsAction({}, form(typed))).toEqual({
+      fieldErrors: { team: "Paste a Slack webhook address." },
+      values: { team: hook, practitioners: "" },
+    });
+  });
+
+  it("refuse members and the demo", async () => {
+    sessionMock.requirePractitioner.mockResolvedValue({ ...PRACTITIONER, role: "practitioner" });
+    expect(await saveChannelSettingsAction({}, form(typed))).toEqual({ error: "Only an owner of your organization can do this." });
+    expect(await sendTestMessageAction("team")).toEqual({ message: "Only an owner of your organization can do this." });
+    signIn();
+    isDemo.mockReturnValue(true);
+    expect((await saveChannelSettingsAction({}, form(typed))).error).toMatch(/demo/);
+    expect((await sendTestMessageAction("team")).message).toMatch(/demo/);
+    expect(saveChannels).not.toHaveBeenCalled();
+    expect(sendTest).not.toHaveBeenCalled();
+  });
+
+  it("send a test message to the chosen channel and say how it went", async () => {
+    sendTest.mockResolvedValue({ ok: true });
+    expect(await sendTestMessageAction("practitioners")).toEqual({ ok: true, message: "Sent. Check the channel." });
+    expect(sendTest).toHaveBeenCalledWith(DB, "org-a", "practitioners");
+    await sendTestMessageAction("anything" as "team");
+    expect(sendTest).toHaveBeenLastCalledWith(DB, "org-a", "team");
+    sendTest.mockResolvedValue({ ok: false, error: "Slack said 404." });
+    expect((await sendTestMessageAction("team")).message).toMatch(/didn't arrive: Slack said 404/);
+    sendTest.mockResolvedValue(null);
+    expect((await sendTestMessageAction("team")).message).toMatch(/Save an address/);
   });
 });

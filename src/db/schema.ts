@@ -53,6 +53,7 @@ export const planSource = pgEnum("plan_source", ["template", "ai"]);
  * their own teams and never reach the dashboard (V3).
  */
 export const memberRole = pgEnum("member_role", ["owner", "practitioner", "manager"]);
+export const channelKind = pgEnum("channel_kind", ["slack", "teams"]);
 
 export const organization = pgTable("organization", {
   id: id(),
@@ -97,6 +98,15 @@ export const organization = pgTable("organization", {
    * owner can reveal a name. See src/lib/data/pseudonyms.ts.
    */
   pseudonymous: boolean("pseudonymous").notNull().default(false),
+  /**
+   * Optional Slack or Teams incoming webhooks (Release 5), stored encrypted
+   * like the AI key and never shown again in full: one for the team channel
+   * (survey opening, reminder, closing soon) and one for practitioners' own
+   * notices. Messages never carry a link, a code, a name or a figure.
+   */
+  channelKind: channelKind("channel_kind"),
+  channelWebhookEncrypted: text("channel_webhook_encrypted"),
+  practitionerWebhookEncrypted: text("practitioner_webhook_encrypted"),
   createdAt: createdAt(),
 });
 
@@ -249,6 +259,9 @@ export const activityAction = pgEnum("activity_action", [
   // Release 5: access codes for people without email. The subject is the assessment; never a code.
   "access_codes_added",
   "access_codes_withdrawn",
+  // Slack or Teams channel messages (Release 5). Never the message, the address or a person.
+  "channel_settings_changed",
+  "channel_post_failed",
 ]);
 
 export const activity = pgTable("activity", {
@@ -454,6 +467,12 @@ export const assessment = pgTable("assessment", {
   // later team edits or reassignments can't be compared against them. Keyed
   // to resultsFrozenAt; reopening clears it.
   frozenTeamResults: jsonb("frozen_team_results").$type<FrozenTeamResults>(),
+  /** Release 5: also post opening, reminder and closing-soon messages in the team channel (Slack or Teams). */
+  channelReminders: boolean("channel_reminders").notNull().default(false),
+  /** When the "closing soon" channel message went out, so the daily job sends it once. */
+  channelClosingSoonAt: timestamp("channel_closing_soon_at", { withTimezone: true }),
+  /** When practitioners were told in their channel that it closed, so it is said once. */
+  channelClosedNoticeAt: timestamp("channel_closed_notice_at", { withTimezone: true }),
   // Set by the retention cleanup (V3) when respondent emails and links, or
   // word-for-word comments, were deleted. Results stay.
   invitesDeletedAt: timestamp("invites_deleted_at", { withTimezone: true }),

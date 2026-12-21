@@ -6,6 +6,7 @@ import { requirePractitioner } from "@/lib/auth/session";
 import { isUuid } from "@/lib/ids";
 import { recordActivity } from "@/lib/data/activity";
 import { changeAssessmentStatus, getAssessment, setCloseDate, type StatusChange } from "@/lib/data/assessments";
+import { postClosedNotice, postTeamMessage, resetChannelNotices } from "@/lib/data/channels";
 import { addRaters } from "@/lib/data/feedback";
 import { RATER_GROUP_LABELS } from "@/lib/feedback/groups";
 import {
@@ -179,19 +180,25 @@ export async function sendRemindersAction(assessmentId: string, timeZone: string
   if (!result.ok) return issueError(result);
   const outcome = await emailLinks(result, practitioner.orgName, true, timeZone);
   if (outcome.sent > 0) await recordActivity(getDb(), practitioner, "reminders_sent", { assessmentId });
+  // The team channel too, if this survey's channel reminders are on. Never blocks the emails.
+  await postTeamMessage(getDb(), practitioner.orgId, assessmentId, "reminder", timeZone);
   paths(assessmentId);
   return { ...outcome, reminder: true };
 }
 
 export type StatusState = { error?: string };
 
-export async function changeStatusAction(assessmentId: string, change: StatusChange): Promise<StatusState> {
+export async function changeStatusAction(assessmentId: string, change: StatusChange, timeZone = "UTC"): Promise<StatusState> {
   const practitioner = await requirePractitioner();
   if (!isUuid(String(assessmentId))) return { error: "This assessment no longer exists." };
   const result = await changeAssessmentStatus(getDb(), practitioner.orgId, assessmentId, change);
   if (result === "ok") {
     const action = ({ open: "assessment_opened", close: "assessment_closed", reopen: "assessment_reopened" } as const)[change];
     if (action) await recordActivity(getDb(), practitioner, action, { assessmentId });
+    // Slack or Teams, when set up: none of these can stop the change.
+    if (change === "open") await postTeamMessage(getDb(), practitioner.orgId, assessmentId, "opening", String(timeZone));
+    if (change === "close") await postClosedNotice(getDb(), practitioner.orgId, assessmentId);
+    if (change === "reopen") await resetChannelNotices(getDb(), practitioner.orgId, assessmentId);
   }
   paths(assessmentId);
   revalidatePath(`/dashboard/assessments/${assessmentId}/questions`);

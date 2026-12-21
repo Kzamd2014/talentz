@@ -58,7 +58,7 @@ export function SendPanel({
           disabled={pending}
           onClick={() =>
             start(async () => {
-              const r = await changeStatusAction(assessmentId, "open");
+              const r = await changeStatusAction(assessmentId, "open", Intl.DateTimeFormat().resolvedOptions().timeZone);
               setResult(r.error ? { error: r.error } : {});
             })
           }

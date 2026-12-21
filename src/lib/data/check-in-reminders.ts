@@ -13,6 +13,7 @@ import { addDays, isoDay, REMINDER_DAYS_BEFORE } from "@/lib/dev-plans/check-ins
 import { managerCheckInEmail, personCheckInEmail, practitionerCheckInEmail, sendEmail, type Email } from "@/lib/email";
 import { appUrl } from "@/lib/app-url";
 import { hashToken, newToken, planUrl } from "@/lib/invites/token";
+import { postCheckInsNotice } from "./channels";
 import { personLabel } from "./pseudonyms";
 
 export type ReminderTotals = { plans: number; emails: number; failed: number };
@@ -39,9 +40,11 @@ export async function runCheckInReminders(
   const totals: ReminderTotals = { plans: 0, emails: 0, failed: 0 };
   if (opts.demo ?? isDemo()) return totals;
   const today = isoDay(now);
-  const due = await db.select({ id: devPlan.id }).from(devPlan).where(dueNow(today));
+  const due = await db.select({ id: devPlan.id, orgId: devPlan.orgId }).from(devPlan).where(dueNow(today));
+  /** Plans reminded per organization, for a count in the practitioners' channel. */
+  const perOrg = new Map<string, number>();
 
-  for (const { id } of due) {
+  for (const { id, orgId } of due) {
     try {
       const sent = await db.transaction(async (tx) => {
         const [plan] = await tx
@@ -117,12 +120,21 @@ export async function runCheckInReminders(
         return emails.length;
       });
       if (sent) {
+        perOrg.set(orgId, (perOrg.get(orgId) ?? 0) + 1);
         totals.plans += 1;
         totals.emails += sent;
       }
     } catch (error) {
       totals.failed += 1;
       console.error("Check-in reminder failed", error instanceof Error ? error.message : error);
+    }
+  }
+  // Slack or Teams, when set up: that some are due, never how many or whose. A failed post is noted, never thrown.
+  for (const [orgId, n] of perOrg) {
+    try {
+      await postCheckInsNotice(db, orgId, n);
+    } catch (error) {
+      console.error("Check-in channel notice failed", error instanceof Error ? error.message : error);
     }
   }
   return totals;

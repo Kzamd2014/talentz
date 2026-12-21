@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as activity from "@/lib/data/activity";
 import * as assessments from "@/lib/data/assessments";
+import * as channels from "@/lib/data/channels";
 import * as invites from "@/lib/data/invites";
 import * as demo from "@/lib/demo";
 import * as email from "@/lib/email";
@@ -22,6 +23,7 @@ vi.mock("@/lib/auth/session", async () => (await import("@/test/actions")).sessi
 vi.mock("@/lib/data/activity", () => ({ recordActivity: vi.fn() }));
 vi.mock("@/lib/data/assessments", () => ({ changeAssessmentStatus: vi.fn(), setCloseDate: vi.fn(), getAssessment: vi.fn(async () => ({ kind: "survey" })) }));
 vi.mock("@/lib/data/feedback", () => ({ addRaters: vi.fn() }));
+vi.mock("@/lib/data/channels", () => ({ postTeamMessage: vi.fn(), postClosedNotice: vi.fn(), resetChannelNotices: vi.fn() }));
 vi.mock("@/lib/data/invites", () => ({
   addInvites: vi.fn(),
   issueFirstLinks: vi.fn(),
@@ -146,6 +148,7 @@ describe("invite and status actions", () => {
     expect(await sendRemindersAction(ID, "UTC")).toEqual({ sent: 1, failed: 0, reminder: true });
     expect(m.issueReminderLinks).toHaveBeenCalledWith(DB, "org-a", ID);
     expect(m.sendEmail).toHaveBeenCalledWith(expect.objectContaining({ reminder: true }));
+    expect(channels.postTeamMessage).toHaveBeenCalledWith(DB, "org-a", ID, "reminder", "UTC");
   });
 
   it("send no email in the demo, but still let people copy links", async () => {
@@ -186,6 +189,7 @@ describe("invite and status actions", () => {
     expect(await changeStatusAction(ID, "close")).toEqual({});
     expect(m.changeStatus).toHaveBeenCalledWith(DB, "org-a", ID, "close");
     expect(activity.recordActivity).toHaveBeenCalledWith(DB, expect.objectContaining({ orgId: "org-a" }), "assessment_closed", { assessmentId: ID });
+    expect(channels.postClosedNotice).toHaveBeenCalledWith(DB, "org-a", ID);
     m.changeStatus.mockResolvedValue("no-questions");
     expect((await changeStatusAction(ID, "open")).error).toMatch(/at least one question/);
     expect(activity.recordActivity).toHaveBeenCalledTimes(1);
@@ -193,6 +197,18 @@ describe("invite and status actions", () => {
     expect((await changeStatusAction(ID, "reopen")).error).toMatch(/can't be reopened.*How long data is kept/);
     m.changeStatus.mockResolvedValue("not-found");
     expect((await changeStatusAction(ID, "reopen")).error).toMatch(/no longer exists/);
+    // Only a change that happened is posted about.
+    expect(channels.postTeamMessage).not.toHaveBeenCalled();
+    expect(channels.resetChannelNotices).not.toHaveBeenCalled();
+  });
+
+  it("post the opening message and reset notices on reopen, in the practitioner's time zone", async () => {
+    m.changeStatus.mockResolvedValue("ok");
+    await changeStatusAction(ID, "open", "Europe/London");
+    expect(channels.postTeamMessage).toHaveBeenCalledWith(DB, "org-a", ID, "opening", "Europe/London");
+    await changeStatusAction(ID, "reopen");
+    expect(channels.resetChannelNotices).toHaveBeenCalledWith(DB, "org-a", ID);
+    expect(channels.postClosedNotice).not.toHaveBeenCalled();
   });
 
   it("set a future close date, or clear it", async () => {

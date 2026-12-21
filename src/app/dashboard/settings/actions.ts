@@ -5,6 +5,7 @@ import { getDb } from "@/db";
 import { ONLY_OWNERS, requirePractitioner } from "@/lib/auth/session";
 import { recordActivity } from "@/lib/data/activity";
 import { saveAiSettings } from "@/lib/data/ai";
+import { saveChannelSettings, sendTestMessage } from "@/lib/data/channels";
 import { savePrivacySettings } from "@/lib/data/privacy";
 import { saveRetentionSettings } from "@/lib/data/retention";
 import { setPseudonymous } from "@/lib/data/pseudonyms";
@@ -110,4 +111,52 @@ export async function saveTalentSettingsAction(_prev: TalentSettingsState, form:
   await recordActivity(getDb(), practitioner, "talent_settings_changed");
   revalidatePath("/dashboard/settings");
   return { message: "Saved." };
+}
+
+export type ChannelSettingsState = {
+  ok?: boolean;
+  error?: string;
+  message?: string;
+  fieldErrors?: Partial<Record<"kind" | "team" | "practitioners", string>>;
+  /** What was typed, kept when saving fails so it needn't be pasted again. */
+  values?: { team: string; practitioners: string };
+};
+
+/** Slack or Teams webhook addresses. Owners only; off in the demo. */
+export async function saveChannelSettingsAction(_prev: ChannelSettingsState, form: FormData): Promise<ChannelSettingsState> {
+  const practitioner = await requirePractitioner();
+  if (isDemo()) return { error: "Slack and Teams messages are turned off in the demo." };
+  if (practitioner.role !== "owner") return { error: ONLY_OWNERS };
+  const result = await saveChannelSettings(getDb(), practitioner.orgId, {
+    kind: field(form, "kind"),
+    team: field(form, "team"),
+    practitioners: field(form, "practitioners"),
+    removeTeam: field(form, "removeTeam") === "on",
+    removePractitioners: field(form, "removePractitioners") === "on",
+  });
+  if (!result) return { error: "Your organization could not be found. Reload the page." };
+  if (!result.ok) return { fieldErrors: result.errors, values: { team: field(form, "team"), practitioners: field(form, "practitioners") } };
+  await recordActivity(getDb(), practitioner, "channel_settings_changed");
+  revalidatePath("/dashboard/settings");
+  return {
+    ok: true,
+    message:
+      field(form, "kind") === "none"
+        ? "Slack and Teams messages are off, and the addresses were removed."
+        : "Saved. Addresses are stored encrypted and won't be shown again in full.",
+  };
+}
+
+export type TestMessageState = { ok?: boolean; message?: string };
+
+/** Send a test message to the team or practitioners' channel. */
+export async function sendTestMessageAction(target: "team" | "practitioners"): Promise<TestMessageState> {
+  const practitioner = await requirePractitioner();
+  if (isDemo()) return { message: "Slack and Teams messages are turned off in the demo." };
+  if (practitioner.role !== "owner") return { message: ONLY_OWNERS };
+  const result = await sendTestMessage(getDb(), practitioner.orgId, target === "practitioners" ? "practitioners" : "team");
+  if (!result) return { message: "Save an address for that channel first." };
+  return result.ok
+    ? { ok: true, message: "Sent. Check the channel." }
+    : { message: `The test message didn't arrive: ${result.error} Check the address, or make a new webhook.` };
 }

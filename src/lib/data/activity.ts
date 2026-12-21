@@ -100,4 +100,6 @@ export const ACTIVITY_WORDS: Record<ActivityAction, string> = {
   talent_settings_changed: "changed the talent review settings",
   access_codes_added: "made access codes for",
   access_codes_withdrawn: "withdrew unused access codes for",
+  channel_settings_changed: "changed the Slack or Teams settings",
+  channel_post_failed: "couldn't post a message in the",
 };

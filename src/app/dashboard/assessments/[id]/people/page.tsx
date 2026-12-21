@@ -8,6 +8,8 @@ import { getCodeCounts } from "@/lib/data/access-codes";
 import { getInviteCounts, listInvites } from "@/lib/data/invites";
 import { codeEntryUrl } from "@/lib/invites/code";
 import { CodesPanel } from "./codes-panel";
+import { ChannelPanel } from "./channel-panel";
+import { getChannelSettings } from "@/lib/data/channels";
 import { get360, listPendingSuggestions } from "@/lib/data/feedback";
 import { RATER_GROUP_LABELS, RATER_GROUPS, raterGroupLabel } from "@/lib/feedback/groups";
 import { SubjectLinkButtons, SuggestionList } from "./feedback-panel";
@@ -42,6 +44,9 @@ async function People({ params }: { params: Promise<{ id: string }> }) {
   const suggestions = feedback && a.status !== "closed" ? await listPendingSuggestions(db, practitioner.orgId, id) : [];
   // Access codes are for team surveys only: a 360's raters are chosen by name.
   const codeCounts = feedback ? null : await getCodeCounts(db, practitioner.orgId, id);
+  // Team channel reminders: team surveys only, once an owner has set up a team channel, never in the demo.
+  const channel = feedback || isDemo() ? null : await getChannelSettings(db, practitioner.orgId);
+  const channelService = channel?.kind && channel.team ? (channel.kind === "slack" ? "Slack" : "Teams") : null;
 
   return (
     <div className="space-y-10">
@@ -77,6 +82,15 @@ async function People({ params }: { params: Promise<{ id: string }> }) {
           demo={isDemo()}
         />
       </section>
+
+      {channelService && a.status !== "closed" ? (
+        <section aria-labelledby="channel-heading" className="space-y-3">
+          <h2 id="channel-heading" className="text-xl font-semibold">
+            Team channel
+          </h2>
+          <ChannelPanel assessmentId={id} on={a.channelReminders} service={channelService} />
+        </section>
+      ) : null}
 
       {feedback && a.status !== "closed" ? (
         <section aria-labelledby="subject-heading" className="space-y-4 rounded-xl border bg-card p-5 shadow-sm">

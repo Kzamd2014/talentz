@@ -1,5 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { getDb } from "@/db";
+import { runChannelNotices } from "@/lib/data/channels";
 import { runCheckInReminders } from "@/lib/data/check-in-reminders";
 
 /**
@@ -17,5 +18,7 @@ export async function GET(request: Request) {
     return new Response("Unauthorized", { status: 401 });
   }
   const totals = await runCheckInReminders(getDb());
-  return Response.json({ ok: true, ...totals });
+  // Slack or Teams "closing soon" and "closed" messages ride on the same daily call.
+  const channel = await runChannelNotices(getDb());
+  return Response.json({ ok: true, ...totals, channel });
 }

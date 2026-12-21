@@ -46,17 +46,17 @@ export function StatusControls({
 
       <div className="flex flex-wrap gap-3">
         {status === "draft" ? (
-          <Button disabled={pending} onClick={() => run(() => changeStatusAction(assessmentId, "open"))}>
+          <Button disabled={pending} onClick={() => run(() => changeStatusAction(assessmentId, "open", Intl.DateTimeFormat().resolvedOptions().timeZone))}>
             Open for answers
           </Button>
         ) : null}
         {status === "open" ? (
-          <Button variant="outline" disabled={pending} onClick={() => run(() => changeStatusAction(assessmentId, "close"))}>
+          <Button variant="outline" disabled={pending} onClick={() => run(() => changeStatusAction(assessmentId, "close", Intl.DateTimeFormat().resolvedOptions().timeZone))}>
             Close now
           </Button>
         ) : null}
         {status === "closed" ? (
-          <Button variant="outline" disabled={pending} onClick={() => run(() => changeStatusAction(assessmentId, "reopen"))}>
+          <Button variant="outline" disabled={pending} onClick={() => run(() => changeStatusAction(assessmentId, "reopen", Intl.DateTimeFormat().resolvedOptions().timeZone))}>
             Reopen
           </Button>
         ) : null}
