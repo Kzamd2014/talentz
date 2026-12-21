@@ -281,6 +281,13 @@
       "when": 1797878687449,
       "tag": "0039_fairness_fields",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1797879727921,
+      "tag": "0040_fairness_check_view",
+      "breakpoints": true
     }
   ]
 }

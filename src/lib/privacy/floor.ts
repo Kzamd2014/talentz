@@ -8,7 +8,9 @@
  * - Fewer than ANONYMITY_FLOOR responses: only the count (passesFloor).
  * - A group shows only with at least the floor, and what is left outside the
  *   shown groups must be none or at least the floor, or it could be worked out
- *   by subtraction (setsToShow, groupsToShow, piecesToShow). The same rule runs
+ *   by subtraction (setsToShow, groupsToShow, piecesToShow, comparisonGroups).
+ * - A measure is broken down by group only with the floor or more in it and
+ *   outside it (measureShown). The same rule runs
  *   per statement on ratings (statementsToWithhold).
  * - 360 feedback adds the manager: a set never shows on its own if it is only
  *   the manager's, and what is left out may not be only the manager's.
@@ -100,6 +102,30 @@ export function groupsToShow(groupSizes: Map<string | null, number>): Set<string
     .map(([key, n]) => ({ key, n, managers: 0 }));
   return setsToShow(candidates, { n: groupSizes.get(null) ?? 0, managers: 0 });
 }
+
+/**
+ * Groups for a side-by-side comparison of one grouping (the fairness check):
+ * each shown group has the floor or more, and the people left out of shown
+ * groups are none or the floor or more, shown together as "Other". Each row
+ * is compared with everyone else, so it needs at least two rows, or the one
+ * row would just be everyone. Null when no comparison can be shown.
+ */
+export function comparisonGroups(sizes: Map<string, number>): { shown: string[]; other: number } | null {
+  const shown = groupsToShow(new Map(sizes));
+  const total = [...sizes.values()].reduce((a, b) => a + b, 0);
+  const other = total - [...shown].reduce((n, key) => n + (sizes.get(key) ?? 0), 0);
+  if (shown.size + (other > 0 ? 1 : 0) < 2) return null;
+  return { shown: [...shown].sort((a, b) => a.localeCompare(b)), other };
+}
+
+/**
+ * Whether one measure (for example "high potential") may be broken down by
+ * group: at least the floor of people in it and outside it, or the rows would
+ * show which group each of the few is in. Groupings are only ever shown one
+ * at a time, never crossed (team by gender, say), which is what keeps every
+ * figure about the floor or more.
+ */
+export const measureShown = (inMeasure: number, total: number) => passesFloor(inMeasure) && passesFloor(total - inMeasure);
 
 /**
  * New pieces to show, given the total and the pieces already known: each at

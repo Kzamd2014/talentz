@@ -1,8 +1,8 @@
 /**
  * Keeps the optional fairness fields (gender, age band and the like) where
  * they belong: practitioner and owner pages, the CSV import, the person's
- * own data download, the plan page notice (field names only) and, later,
- * the fairness check. Never the open API, never AI, never manager pages,
+ * own data download, the plan page notice (field names only) and the
+ * fairness check (totals for groups of 5 or more). Never the open API, never AI, never manager pages,
  * never share links. A new reader must be added here on purpose.
  */
 import { readdirSync, readFileSync, statSync } from "node:fs";
@@ -22,6 +22,7 @@ const MAY_READ = new Set([
   "src/app/dashboard/settings/page.tsx",
   "src/app/dashboard/settings/actions.ts",
   "src/app/dashboard/settings/fairness-fields-form.tsx",
+  "src/lib/data/fairness-check.ts", // totals for groups of 5+ only (comparisonGroups)
 ]);
 
 /** Never, whatever is added above. */
@@ -41,7 +42,7 @@ const NEVER = [
 ];
 
 /** Functions of allowed modules that hand fairness values on. Files on a NEVER path may not import them. */
-const CARRIERS = ["exportPerson", "fairnessValuesFor", "getPersonFairness", "planImport", "applyImport"];
+const CARRIERS = ["exportPerson", "fairnessValuesFor", "getPersonFairness", "planImport", "applyImport", "getFairnessCheck", "groupingRows"];
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {

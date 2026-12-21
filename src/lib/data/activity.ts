@@ -105,4 +105,5 @@ export const ACTIVITY_WORDS: Record<ActivityAction, string> = {
   fairness_field_added: "added the fairness field",
   fairness_field_changed: "changed the choices of the fairness field",
   fairness_field_removed: "removed the fairness field, and its values,",
+  fairness_check_viewed: "looked at the fairness check for the talent review",
 };

@@ -131,7 +131,8 @@ Deleting an organization deletes everything under it.
 ## Level, location and fairness fields (Release 5)
 - People have optional `level` and `location` (form, CSV import, open API). In the API and CSV import, a missing field leaves what is there.
 - Owners can add up to three optional fairness fields with their own choices (`fairness_field`, `fairness_value`; `src/lib/data/fairness-fields.ts`). None exist until an owner adds one. Values must be one of the field's choices; taking a choice away clears it, and removing a field (after a confirmation) deletes every value. Values go with the person when they are removed.
-- Where they may be read is fixed by `src/test/fairness-guard.test.ts`: practitioner and owner pages, the CSV import, the person's data download and the plan page notice (field names only). Never the open API, AI, manager pages or share links. The fairness check (tasks 9 to 11) will be added to that list.
+- Where they may be read is fixed by `src/test/fairness-guard.test.ts`: practitioner and owner pages, the CSV import, the person's data download and the plan page notice (field names only). Never the open API, AI, manager pages or share links. The fairness check (`src/lib/data/fairness-check.ts`) is on that list.
+- Fairness check (task 9): closed talent reviews only. Per grouping, rows come from `comparisonGroups` (each row 5+, Other none or 5+, at least two rows); a measure is broken down only with 5+ people in it and outside it (`measureShown`). Groupings are never crossed (team by gender), which keeps every figure about 5 or more. Practitioners and owners only; a view is logged by review name at most once an hour per person.
 
 ## Answering a survey
 - `/s/[token]` checks the link on every load (`lookUpLink` in `src/lib/data/survey.ts`). Broken, closed and used links get a plain message that names nothing about the assessment.
