@@ -12,7 +12,7 @@
  * nothing here touches invites or answers.
  */
 import { createHash } from "node:crypto";
-import { and, eq, gt, inArray, sql } from "drizzle-orm";
+import { and, gt, inArray, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import { rateLimit } from "@/db/schema";
 
