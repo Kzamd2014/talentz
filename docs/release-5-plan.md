@@ -8,7 +8,7 @@ Each task is one branch and one pull request, with tests, and ends with the docs
 
 ## Decisions this plan relies on (Dec 21, 2026)
 
-- Scope (Kelly, Dec 21): impact dashboard, fairness check, and reach everyone (access codes and Slack or Teams reminders), plus upkeep. Talent pools, succession what-ifs and benchmarks across organizations are later candidates.
+- Scope (Kelly, Dec 21): impact dashboard, fairness check, and reach everyone (access codes and Slack or Teams reminders), plus upkeep. Optional fairness fields such as gender or age band are in (Kelly, Dec 21): off by default, owner-only. Talent pools, succession what-ifs and benchmarks across organizations are later candidates.
 - **The impact dashboard reads only frozen figures.** It is built from closed rounds (and their frozen results), finished 360 roll-ups, closed talent reviews and saved snapshots, never from a survey that is still open. That way it can't reveal the latest answer, the known limit of live results.
 - **Impact privacy:**
   - Every figure keeps the 5-response floor. Team filters follow the subtraction rule: a filtered view never shows a group that could be worked out as "all minus the others".
@@ -36,7 +36,6 @@ Each task is one branch and one pull request, with tests, and ends with the docs
 ## Before coding starts (Kelly)
 
 - **Publish v4.0.0** if not already done.
-- **Confirm the optional fairness fields** (task 8): whether organizations may add their own groups such as gender or age band (recommended: yes, off by default, owner-only), or the check should use only team, level and location.
 - **Approve one new dependency**: the MIT-licensed `qrcode` package, so the printable code sheet can show a QR code made on the server, with no outside service (task 3). Without it, the sheet shows the short web address and the code only.
 - **Approve the wording** Claude drafts for the impact sentences (task 6) and fairness check flags (task 10).
 
