@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
 import { getAssessment, isAcceptingAnswers } from "@/lib/data/assessments";
+import { getCodeCounts } from "@/lib/data/access-codes";
 import { getInviteCounts } from "@/lib/data/invites";
 import { getAssessmentChange } from "@/lib/data/changes";
 import { hasReadinessView } from "@/lib/data/readiness";
@@ -33,11 +34,18 @@ async function Overview({ params }: { params: Promise<{ id: string }> }) {
   const db = getDb();
   const a = await getAssessment(db, practitioner.orgId, id);
   if (!a) notFound();
-  const [counts, inChange, readiness] = await Promise.all([
+  const [emailCounts, codeCounts, inChange, readiness] = await Promise.all([
     getInviteCounts(db, practitioner.orgId, id).then((c) => c!),
+    getCodeCounts(db, practitioner.orgId, id).then((c) => c!),
     getAssessmentChange(db, practitioner.orgId, id),
     hasReadinessView(db, practitioner.orgId, id),
   ]);
+  // Access codes count as invited and sent: each one is handed out on a card.
+  const counts = {
+    ...emailCounts,
+    invited: emailCounts.invited + codeCounts.codes,
+    sent: emailCounts.sent + codeCounts.codes,
+  };
   const accepting = isAcceptingAnswers(a);
   const pastCloseDate = a.status === "open" && !accepting;
   const status = pastCloseDate ? "closed" : a.status;
@@ -88,6 +96,7 @@ async function Overview({ params }: { params: Promise<{ id: string }> }) {
         </div>
       </dl>
       <p className="text-sm text-muted-foreground">
+        {codeCounts.codes > 0 ? `Includes ${codeCounts.codes} access ${codeCounts.codes === 1 ? "code" : "codes"}. ` : ""}
         Talentz counts responses but never shows who has answered. Results appear once at least 5 people respond.
       </p>
 

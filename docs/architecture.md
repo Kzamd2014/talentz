@@ -106,12 +106,21 @@ Deleting an organization deletes everything under it.
 - Reminders issue fresh links to people who were sent one and haven't answered. The practitioner only sees how many were sent. The invite list never shows who has answered, and nobody can be removed once their link is sent (removal would reveal it).
 - Opening an assessment fixes its questions. It needs at least one question.
 
+## Access codes (Release 5)
+- For people without email, a practitioner adds codes to a team survey on `/people` ("Add codes", 1-200 at a time, optional group). Each code is an `invite` row with `kind = 'code'`, an empty email and the code's hash in `token_hash` (`src/lib/data/access-codes.ts`, `src/lib/invites/code.ts`). Codes are 10 characters from 32 that are hard to mix up (no 0, 1, I, O): 50 bits. They are shown once, when made.
+- People type a code at `/code`, or open `/s/<code>` (for a QR code). `lookUpLink` and `submitResponse` take either a link token or a code (`linkHash`). The practitioner sees counts only (codes, used). Unused codes can be withdrawn in bulk: the rows are deleted, a deliberate exception to "nobody can be removed once their link is sent", since it reveals nothing beyond the used count. Codes are never emailed, reminded, copied into reruns or used for 360s. Retention clears code hashes with link hashes.
+- Trust model: unlike email links, the practitioner had every code in their hands, and can't be made to hand them out at random. So anything a card holder can see counts as visible to the practitioner:
+  - Nothing is saved part way for a code (`viaCode`): no drafts, no "finish later".
+  - A card holder can see whether their card was used. Every code look-up is rate-limited per address (60 in 15 minutes, 10 wrong ones; `src/lib/data/code-attempts.ts`, hashed address in `rate_limit`), so a whole stack can't be checked quickly.
+  - The address comes from `X-Forwarded-For`. Vercel sets it; a self-host exposed directly to the internet should sit behind a proxy that overwrites it, or a guesser can change it per try (50 bits still makes guessing hopeless).
+- A survey answered only through codes has no invite emails, so AI redaction relies on its general name and contact-detail rules alone.
+
 ## Answering a survey
 - `/s/[token]` checks the link on every load (`lookUpLink` in `src/lib/data/survey.ts`). Broken, closed and used links get a plain message that names nothing about the assessment.
 - An open link shows the statements grouped by theme, each a radio group (1-5 plus "Don't know" where allowed), then the optional open questions. Native radios inside labelled fieldsets, so arrow keys work; on a phone the choices stack as full-width rows.
 - Progress autosaves about a second after each change, and on "Save and finish later", into `draft_answer` rows tied to the invite. Coming back with the same link restores them. Saved progress is the only thing tied to a person, and it is deleted on submit.
 - Submitting (`submitResponse`) runs in one transaction that locks the invite row: it re-checks the link, keeps only valid answers to this survey's questions (`src/lib/survey/answers.ts`), requires every rating statement, creates a `response` (assessment, group, date only) with its `answer` rows, deletes the drafts and marks the invite used. Two submits at the same moment produce one response.
-- Server actions for the survey are in `src/app/s/[token]/actions.ts`; the token is the only permission and is re-checked on every call.
+- Server actions for the survey are in `src/app/s/[token]/actions.ts`; the token (or access code) is the only permission and is re-checked on every call.
 - Privacy notice: the text comes from `surveyNotice` (`src/lib/privacy/notice.ts`) and is shown by `src/components/privacy-notice.tsx`, folded above the first question, with a "Read the privacy notice" link at the bottom that opens it. The AI line appears only when the organization has an AI provider set. Contact and policy link come from `src/lib/data/privacy.ts`; owners save them in Settings (`savePrivacySettingsAction`, contact up to 200 characters, policy link https only); others see them read-only. The preview page shows the same notice. Nothing records whether a respondent opened it.
 ## Retention and deletion
 - Owners set the three periods in Settings under "How long data is kept" (`src/app/dashboard/settings/retention-form.tsx`, limits in `src/lib/privacy/retention.ts`); a change is logged as `retention_changed`.

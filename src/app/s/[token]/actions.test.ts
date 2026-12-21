@@ -6,6 +6,8 @@ import { saveProgressAction, submitAction } from "./actions";
 vi.mock("@/db", async () => (await import("@/test/actions")).dbMock);
 vi.mock("@/lib/auth/session", async () => (await import("@/test/actions")).sessionMock);
 vi.mock("@/lib/data/survey", () => ({ saveProgress: vi.fn(), submitResponse: vi.fn() }));
+vi.mock("next/headers", () => ({ headers: vi.fn(async () => new Headers({ "x-forwarded-for": "203.0.113.9" })) }));
+vi.mock("@/lib/data/code-attempts", () => ({ codeEntryBlocked: vi.fn(async () => false), recordCodeTry: vi.fn() }));
 
 const save = vi.mocked(survey.saveProgress);
 const submit = vi.mocked(survey.submitResponse);
@@ -41,5 +43,34 @@ describe("survey actions (no sign-in: the private link is the only permission)",
       missing: ["a", "b"],
       message: "Please answer 2 more statements before sending. They're marked below.",
     });
+  });
+});
+
+describe("survey actions with an access code", () => {
+  it("count every use of a code against the address, and refuse a blocked address before looking up", async () => {
+    const attempts = await import("@/lib/data/code-attempts");
+    save.mockResolvedValue("invalid");
+    await saveProgressAction("K7MQ2-XR4TB", answers);
+    expect(attempts.recordCodeTry).toHaveBeenCalledWith(DB, "203.0.113.9", true);
+    submit.mockResolvedValue({ ok: true });
+    await submitAction("K7MQ2-XR4TB", answers);
+    expect(attempts.recordCodeTry).toHaveBeenCalledWith(DB, "203.0.113.9", false);
+    submit.mockClear();
+    vi.mocked(attempts.codeEntryBlocked).mockResolvedValueOnce(true);
+    expect(await submitAction("K7MQ2-XR4TB", answers)).toMatchObject({ ok: false, done: true });
+    expect(submit).not.toHaveBeenCalled();
+  });
+
+  it("say nothing is saved part way for a code", async () => {
+    save.mockResolvedValue("code");
+    expect(await saveProgressAction("K7MQ2-XR4TB", answers)).toEqual({ ok: false, message: expect.stringMatching(/aren't saved part way/) });
+  });
+
+  it("leave private links alone", async () => {
+    const attempts = await import("@/lib/data/code-attempts");
+    save.mockResolvedValue("invalid");
+    await saveProgressAction("tok-1", answers);
+    expect(attempts.codeEntryBlocked).not.toHaveBeenCalled();
+    expect(attempts.recordCodeTry).not.toHaveBeenCalled();
   });
 });

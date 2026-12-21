@@ -1,0 +1,104 @@
+/**
+ * Access codes for people without email (Release 5, docs/release-5-plan.md).
+ * A code is a private link in another form: each one is an invite of kind
+ * "code" with no email, and only the code's hash is stored.
+ *
+ * Privacy rules kept here:
+ * - Codes are never tied to a name. The practitioner hands the printed cards
+ *   out at random; nothing here records who got which.
+ * - The practitioner sees counts only: how many codes there are and how many
+ *   were used, never which.
+ * - Codes are for team surveys only. A 360's raters must be chosen, so they
+ *   always get an email link.
+ * - The codes themselves are returned once, when made, for printing.
+ */
+import { and, count, eq, sql } from "drizzle-orm";
+import type { Db } from "@/db";
+import { assessment, invite } from "@/db/schema";
+import { hashCode, newCode } from "@/lib/invites/code";
+
+/** The most codes made at once: a few sheets of cards. */
+export const MAX_CODES_AT_ONCE = 200;
+/** The most codes one survey can have, so a runaway loop can't fill the table. */
+export const MAX_CODES = 2000;
+export const MAX_GROUP = 80;
+
+export type AddCodesResult =
+  | { ok: false; reason: "not-found" | "closed" | "feedback-360" | "too-many" | "bad-count" }
+  | { ok: true; codes: string[] };
+
+/**
+ * Make `n` new codes, all with the same optional group (for results by group,
+ * shown only for groups of 5 or more as usual). They work once the survey is open.
+ */
+export async function addCodes(db: Db, orgId: string, assessmentId: string, n: number, group?: string | null): Promise<AddCodesResult> {
+  if (!Number.isInteger(n) || n < 1 || n > MAX_CODES_AT_ONCE) return { ok: false, reason: "bad-count" };
+  const groupTag = group?.trim().slice(0, MAX_GROUP) || null;
+  return db.transaction(async (tx) => {
+    // Same lock order as issuing links and submitting.
+    const [a] = await tx
+      .select({ status: assessment.status, kind: assessment.kind, closeAt: assessment.closeAt, invitesDeletedAt: assessment.invitesDeletedAt })
+      .from(assessment)
+      .where(and(eq(assessment.orgId, orgId), eq(assessment.id, assessmentId)))
+      .for("update");
+    if (!a) return { ok: false, reason: "not-found" } as const;
+    if (a.kind === "feedback_360") return { ok: false, reason: "feedback-360" } as const;
+    if (a.status === "closed" || a.invitesDeletedAt) return { ok: false, reason: "closed" } as const;
+    const [{ have }] = await tx
+      .select({ have: count() })
+      .from(invite)
+      .where(and(eq(invite.assessmentId, assessmentId), eq(invite.kind, "code")));
+    if (have + n > MAX_CODES) return { ok: false, reason: "too-many" } as const;
+
+    const codes: string[] = [];
+    while (codes.length < n) {
+      const batch = Array.from({ length: n - codes.length }, newCode);
+      // A clash with any stored hash is astronomically unlikely; skip it if it happens.
+      const stored = await tx
+        .insert(invite)
+        .values(batch.map((code) => ({ assessmentId, kind: "code" as const, email: "", groupTag, tokenHash: hashCode(code)!, sentAt: sql`now()` })))
+        .onConflictDoNothing({ target: invite.tokenHash })
+        .returning({ tokenHash: invite.tokenHash });
+      const kept = new Set(stored.map((s) => s.tokenHash));
+      codes.push(...batch.filter((c) => kept.has(hashCode(c)!)));
+    }
+    return { ok: true, codes } as const;
+  });
+}
+
+export type CodeCounts = { codes: number; used: number };
+
+/** How many codes a survey has and how many were used. Never which. Null if not the organization's. */
+export async function getCodeCounts(db: Db, orgId: string, assessmentId: string): Promise<CodeCounts | null> {
+  const [a] = await db
+    .select({ id: assessment.id })
+    .from(assessment)
+    .where(and(eq(assessment.orgId, orgId), eq(assessment.id, assessmentId)));
+  if (!a) return null;
+  const [row] = await db
+    .select({ codes: count(), used: sql<number>`count(*) filter (where ${invite.used})`.mapWith(Number) })
+    .from(invite)
+    .where(and(eq(invite.assessmentId, assessmentId), eq(invite.kind, "code")));
+  return { codes: row.codes, used: row.used };
+}
+
+/**
+ * Withdraw every unused code, for lost or spare cards: they stop working at
+ * once, with any saved progress. Used codes stay, only to be counted.
+ * Returns how many were withdrawn, or null if not the organization's.
+ */
+export async function withdrawUnusedCodes(db: Db, orgId: string, assessmentId: string): Promise<number | null> {
+  return db.transaction(async (tx) => {
+    const [a] = await tx
+      .select({ id: assessment.id })
+      .from(assessment)
+      .where(and(eq(assessment.orgId, orgId), eq(assessment.id, assessmentId)))
+      .for("update");
+    if (!a) return null;
+    const gone = await tx
+      .delete(invite)
+      .where(and(eq(invite.assessmentId, assessmentId), eq(invite.kind, "code"), eq(invite.used, false)))
+      .returning({ id: invite.id });
+    return gone.length;
+  });
+}

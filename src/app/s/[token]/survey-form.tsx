@@ -37,6 +37,7 @@ export function SurveyForm({
   preview = false,
   actions,
   copy = RESPONDENT_COPY,
+  noSaving = false,
 }: {
   token: string;
   sections: SurveySection[];
@@ -46,6 +47,8 @@ export function SurveyForm({
   /** Other server actions to save and send with (the person's own 360 ratings), already bound to their link. */
   actions?: { save: (answers: unknown) => Promise<SaveState>; submit: (answers: unknown) => Promise<SubmitState> };
   copy?: SurveyCopy;
+  /** An access code: nothing is saved part way, so there is no autosave or "finish later". */
+  noSaving?: boolean;
 }) {
   const [answers, setAnswers] = useState<Answers>(initial);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>({ kind: "idle", text: "" });
@@ -97,7 +100,7 @@ export function SurveyForm({
     latest.current = next;
     setAnswers(next);
     if (missing.includes(itemId)) setMissing(missing.filter((m) => m !== itemId));
-    if (stopped || preview) return;
+    if (stopped || preview || noSaving) return;
     cancelAutosave();
     timer.current = setTimeout(() => void save(false), AUTOSAVE_MS);
   };
@@ -224,10 +227,18 @@ export function SurveyForm({
           <Button type="submit" disabled={submitting || stopped} className="sm:w-auto">
             {submitting ? "Sending…" : copy.submit}
           </Button>
-          <Button type="button" variant="outline" disabled={submitting || stopped} onClick={() => void save(true)}>
-            Save and finish later
-          </Button>
+          {noSaving ? null : (
+            <Button type="button" variant="outline" disabled={submitting || stopped} onClick={() => void save(true)}>
+              Save and finish later
+            </Button>
+          )}
         </div>
+        {noSaving ? (
+          <p className="text-sm text-muted-foreground" data-testid="code-no-saving">
+            Answers aren&apos;t saved part way when you use a code, so nobody else holding the card could see them. Send
+            them when you&apos;re done.
+          </p>
+        ) : null}
         <p
           role="status"
           aria-live="polite"

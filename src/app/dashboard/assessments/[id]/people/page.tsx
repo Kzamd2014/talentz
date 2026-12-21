@@ -4,7 +4,10 @@ import { Suspense } from "react";
 import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
 import { getAssessment, isAcceptingAnswers } from "@/lib/data/assessments";
+import { getCodeCounts } from "@/lib/data/access-codes";
 import { getInviteCounts, listInvites } from "@/lib/data/invites";
+import { codeEntryUrl } from "@/lib/invites/code";
+import { CodesPanel } from "./codes-panel";
 import { get360, listPendingSuggestions } from "@/lib/data/feedback";
 import { RATER_GROUP_LABELS, RATER_GROUPS, raterGroupLabel } from "@/lib/feedback/groups";
 import { SubjectLinkButtons, SuggestionList } from "./feedback-panel";
@@ -37,6 +40,8 @@ async function People({ params }: { params: Promise<{ id: string }> }) {
   const unsent = invites.filter((i) => !i.sent).length;
   const feedback = a.kind === "feedback_360" ? await get360(db, practitioner.orgId, id) : null;
   const suggestions = feedback && a.status !== "closed" ? await listPendingSuggestions(db, practitioner.orgId, id) : [];
+  // Access codes are for team surveys only: a 360's raters are chosen by name.
+  const codeCounts = feedback ? null : await getCodeCounts(db, practitioner.orgId, id);
 
   return (
     <div className="space-y-10">
@@ -96,6 +101,21 @@ async function People({ params }: { params: Promise<{ id: string }> }) {
             {feedback ? "Add raters" : "Add people"}
           </h2>
           <AddPeopleForm assessmentId={id} raters={Boolean(feedback)} />
+        </section>
+      ) : null}
+
+      {codeCounts && (a.status !== "closed" || codeCounts.codes > 0) ? (
+        <section aria-labelledby="codes-heading" className="space-y-4">
+          <h2 id="codes-heading" className="text-xl font-semibold">
+            Access codes
+          </h2>
+          <CodesPanel
+            assessmentId={id}
+            codes={codeCounts.codes}
+            used={codeCounts.used}
+            entryUrl={codeEntryUrl().replace(/^https?:\/\//, "")}
+            canAdd={a.status !== "closed" && !a.invitesDeletedAt}
+          />
         </section>
       ) : null}
 
