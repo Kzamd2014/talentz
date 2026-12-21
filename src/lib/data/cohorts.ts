@@ -267,7 +267,7 @@ export function cellsSafe(sets: string[][]): boolean {
  * they are logged). Scores and change share one log: a change reveals both
  * its later and its earlier rounds' totals, so both go in as sets.
  */
-async function mayShow(db: Db, orgId: string, sets: string[][]): Promise<boolean> {
+async function mayShow(db: Db, orgId: string, sets: string[][], record = true): Promise<boolean> {
   const sortedSets = sets.map((keys) => [...new Set(keys)].sort());
   return db.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`cohort_view:${orgId}`}))`);
@@ -275,32 +275,38 @@ async function mayShow(db: Db, orgId: string, sets: string[][]): Promise<boolean
     const seen = new Set(shown.map((s) => [...s].sort().join(" ")));
     const fresh = sortedSets.filter((s, n) => !seen.has(s.join(" ")) && sortedSets.findIndex((t) => t.join(" ") === s.join(" ")) === n);
     if (!fresh.length) return true;
+    if (!record) return false;
     if (!cellsSafe([...shown, ...fresh])) return false;
     await tx.insert(cohortView).values(fresh.map((keys) => ({ orgId, keys })));
     return true;
   });
 }
 
-async function rollupOf(db: Db, orgId: string, c: { name: string; id: string }, data: { members: number; people: Counted[] }): Promise<CohortRollup> {
+async function rollupOf(db: Db, orgId: string, c: { name: string; id: string }, data: { members: number; people: Counted[] }, record = true): Promise<CohortRollup> {
   const { members, people } = data;
   if (people.length < COHORT_FLOOR) return { state: "too-few", name: c.name, members, people: people.length, needed: COHORT_FLOOR };
-  if (!(await mayShow(db, orgId, [people.map((p) => p.key)]))) return { state: "withheld", name: c.name, members, people: people.length };
+  if (!(await mayShow(db, orgId, [people.map((p) => p.key)], record))) return { state: "withheld", name: c.name, members, people: people.length };
 
   const pairs = people.flatMap((p) => (p.before ? [{ scores: p.scores, before: p.before.scores, after: p.key, earlier: p.before.key }] : []));
   let change: CohortChange;
   if (!pairs.length) change = { state: "none" };
   else if (pairs.length < COHORT_FLOOR) change = { state: "too-few", people: pairs.length, needed: COHORT_FLOOR };
-  else if (!(await mayShow(db, orgId, [pairs.map((p) => p.after), pairs.map((p) => p.earlier)]))) change = { state: "withheld", people: pairs.length };
+  else if (!(await mayShow(db, orgId, [pairs.map((p) => p.after), pairs.map((p) => p.earlier)], record))) change = { state: "withheld", people: pairs.length };
   else change = { state: "ready", people: pairs.length, ...rollUpChange(pairs) };
 
   return { state: "ready", name: c.name, members, people: people.length, ...rollUp(people), change };
 }
 
-/** A cohort's roll-up for practitioners. */
-export async function getCohortRollup(db: Db, orgId: string, cohortId: string): Promise<CohortRollup> {
+/**
+ * A cohort's roll-up for practitioners. With `onlyShown`, nothing new is
+ * logged: only figures the cohort page has already shown come back (the
+ * impact dashboard uses this, so opening it never changes what the cohort
+ * page may show later).
+ */
+export async function getCohortRollup(db: Db, orgId: string, cohortId: string, opts: { onlyShown?: boolean } = {}): Promise<CohortRollup> {
   const [c] = await db.select({ id: cohort.id, name: cohort.name }).from(cohort).where(and(eq(cohort.orgId, orgId), eq(cohort.id, cohortId)));
   if (!c) return { state: "not-found" };
-  return rollupOf(db, orgId, c, await counted(db, orgId, cohortId));
+  return rollupOf(db, orgId, c, await counted(db, orgId, cohortId), !opts.onlyShown);
 }
 
 // --- Managers ---------------------------------------------------------------

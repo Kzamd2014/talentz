@@ -14,6 +14,8 @@ import {
   listAssessments,
   renameAssessment,
 } from "./assessments";
+import { getImpact } from "./impact";
+import { RESULTS_VERSION } from "./results";
 import { createOrganizationForUser } from "./organizations";
 
 const hasDb = Boolean(process.env.DATABASE_URL);
@@ -83,5 +85,14 @@ describe.skipIf(!hasDb)("organization data separation (database)", () => {
     expect(await createOrganizationForUser(db, userA, "Another name")).toBe(orgA);
     const [row] = await db.select().from(organization).where(eq(organization.id, orgA));
     expect(row.name).toBe("Org A");
+  });
+
+  it("keeps impact figures to the organization's own", async () => {
+    await db
+      .update(assessment)
+      .set({ resultsFrozenAt: new Date(), frozenResults: { version: RESULTS_VERSION, results: { state: "ready", name: "A", scores: { responses: 5, overall: { mean: 4, rated: 5, dontKnow: 0, distribution: [0, 0, 0, 5, 0] }, competencies: [] }, groups: [] } } })
+      .where(eq(assessment.id, assessmentA));
+    expect((await getImpact(db, orgA)).series).toHaveLength(1);
+    expect((await getImpact(db, orgB)).series).toEqual([]);
   });
 });

@@ -123,6 +123,11 @@ Deleting an organization deletes everything under it.
 - "Closing soon" (close date within a day) and "closed" (close date passed, or closed by hand, within the last two days) go from the daily job (`runChannelNotices`, on the cron route and in `retention-schedule.ts`), each once (`channel_closing_soon_at`, `channel_closed_notice_at`, cleared on reopen).
 - A failed post never stops the change or the emails; it is recorded in Activity as from "Talentz". Off in the demo.
 
+## Impact figures (Release 5)
+- `src/lib/data/impact.ts` gathers series for the impact dashboard: survey rerun chains (overall and per competency), readiness per change, adoption measures against target, 360 cohort roll-ups (via `getCohortRollup`, so the cohort view log applies), the share in the top row of each closed talent review, and bench strength.
+- Survey and readiness figures are read only from frozen snapshots (`results_frozen_at` set, current `RESULTS_VERSION`, state "ready"). Impact never scores responses itself. A group filter uses a group's figures only from rounds whose snapshot showed that group; other rounds are counted as hidden. So no view can reveal more than each round's results page did, and no new combination needs a subtraction check. This holds only for practitioners and one shown group: manager views, share links (task 7) or filters that combine teams need the subtraction check and a view log first. 360 cohorts are read with `onlyShown`, so the dashboard never adds to the cohort view log.
+- Bench strength has no history in the live tables, so `bench_snapshot` keeps counts only (roles, roles with someone ready now, roles with no successor), saved when a talent review closes and once a month by the daily cleanup job.
+
 ## Answering a survey
 - `/s/[token]` checks the link on every load (`lookUpLink` in `src/lib/data/survey.ts`). Broken, closed and used links get a plain message that names nothing about the assessment.
 - An open link shows the statements grouped by theme, each a radio group (1-5 plus "Don't know" where allowed), then the optional open questions. Native radios inside labelled fieldsets, so arrow keys work; on a phone the choices stack as full-width rows.

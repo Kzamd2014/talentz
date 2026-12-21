@@ -12,6 +12,7 @@
  */
 import { and, asc, count, desc, eq, inArray, sql } from "drizzle-orm";
 import type { Db } from "@/db";
+import { saveBenchSnapshot } from "./impact";
 import { managerTeam, organization, person, talentPlacement, talentReview, talentReviewTeam, team } from "@/db/schema";
 import { personLabel } from "./pseudonyms";
 
@@ -311,12 +312,21 @@ export async function addJoiners(db: Db, orgId: string, reviewId: string): Promi
 
 /** Close an open review: it becomes a locked record. */
 export async function closeReview(db: Db, orgId: string, reviewId: string, now = new Date()): Promise<ReviewChange> {
-  return db.transaction(async (tx) => {
+  const result = await db.transaction(async (tx) => {
     const state = await openForWrite(tx, orgId, reviewId);
     if (state !== "ok") return state;
     await tx.update(talentReview).set({ status: "closed", closedAt: now, sharedView: false }).where(eq(talentReview.id, reviewId));
-    return "ok";
+    return "ok" as const;
   });
+  // Bench strength over time for the impact dashboard. Never stops the close.
+  if (result === "ok") {
+    try {
+      await saveBenchSnapshot(db, orgId, now);
+    } catch (error) {
+      console.error("Bench snapshot failed", error instanceof Error ? error.message : error);
+    }
+  }
+  return result;
 }
 
 /** Closed reviews in this organization, newest first, to start a new review from. */

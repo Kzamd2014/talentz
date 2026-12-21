@@ -1196,3 +1196,24 @@ export const successor = pgTable(
   },
   (t) => [unique("successor_role_person").on(t.roleId, t.personId), index("successor_person").on(t.personId)],
 );
+
+/**
+ * Bench strength over time (Release 5 impact): counts only, taken when a
+ * talent review closes and once a month by the daily job. No names.
+ */
+export const benchSnapshot = pgTable(
+  "bench_snapshot",
+  {
+    id: id(),
+    orgId: uuid("org_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    takenAt: timestamp("taken_at", { withTimezone: true }).notNull().defaultNow(),
+    roles: integer("roles").notNull(),
+    /** Roles with at least one successor ready now. */
+    readyNow: integer("ready_now").notNull(),
+    /** Roles with no successor named. */
+    noSuccessor: integer("no_successor").notNull(),
+  },
+  (t) => [index("bench_snapshot_org_taken").on(t.orgId, t.takenAt)],
+);
