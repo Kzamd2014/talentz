@@ -13,6 +13,7 @@ Talentz helps talent practitioners diagnose their teams and show the impact of t
 The last 10 pull requests merged into `main`, added automatically when each one merges. The full list is in [docs/changelog.md](docs/changelog.md).
 
 <!-- recent-changes:start -->
+- 2026-12-21: Add level, location and optional fairness fields (Release 5 task 8) ([#195](https://github.com/Kzamd2014/talentz/pull/195))
 - 2026-12-21: Add impact figures over time (Release 5 task 5) ([#194](https://github.com/Kzamd2014/talentz/pull/194))
 - 2026-12-21: Release 5 task 4: optional Slack and Teams reminders ([#193](https://github.com/Kzamd2014/talentz/pull/193))
 - 2026-12-21: Release 5 task 3: printable code cards with QR codes ([#192](https://github.com/Kzamd2014/talentz/pull/192))
@@ -22,7 +23,6 @@ The last 10 pull requests merged into `main`, added automatically when each one 
 - 2026-12-21: Move the anonymity floor rules into one module ([#170](https://github.com/Kzamd2014/talentz/pull/170))
 - 2026-12-21: Name the sign-in alert in the accessibility test ([#171](https://github.com/Kzamd2014/talentz/pull/171))
 - 2026-12-21: Sign-in bot check: wait for Cloudflare's retry and show its error code ([#169](https://github.com/Kzamd2014/talentz/pull/169))
-- 2026-12-19: Add optional Google and Microsoft sign-in, and a bot check on the email form ([#168](https://github.com/Kzamd2014/talentz/pull/168))
 <!-- recent-changes:end -->
 
 ## What it does
