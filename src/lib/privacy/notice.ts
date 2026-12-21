@@ -2,7 +2,7 @@
  * The privacy notice every respondent sees, and the organization's own
  * additions to it (a contact and a link to its policy). Pure functions.
  */
-import { ANONYMITY_FLOOR } from "@/lib/scoring/score";
+import { ANONYMITY_FLOOR } from "./floor";
 
 export const PRIVACY_LIMITS = { contact: 200, policyUrl: 500 } as const;
 

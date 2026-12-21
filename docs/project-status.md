@@ -7,6 +7,7 @@ Release 4 build started Dec 17, 2026 (docs/release-4-plan.md).
 Release 3 complete as 3.0.0 (development plans, manager view, privacy groundwork; docs/v3-plan.md, issues #69-#81), pending the GitHub release. Release 2 (2.0.0) released on GitHub (Dec 13, 2026).
 
 ## Done
+- Anonymity floor refactor, PR 1 of 2 (Dec 20, 2026): the floor rules moved into one module, `src/lib/privacy/floor.ts`, replacing four copies of the group-hiding loop and about 15 inline checks, with a guard test and a new GLOSSARY.md. No visible change, no schema change. Anonymity review passed; database tests ran only in CI, not locally.
 - Sign-in bot check fix (Dec 21, 2026): after the Turnstile keys went into Vercel, the demo showed "The security check didn't load". The keys and the demo address check out (the widget loads on talentz-orcin.vercel.app); the form now waits for Cloudflare's retry before showing the error, and shows Cloudflare's error code when it does.
 - Optional Google and Microsoft sign-in, and an optional Cloudflare Turnstile bot check on the email sign-in form (Dec 19, 2026). To turn them on for the demo, Kelly adds the keys in Vercel (README steps); until then the sign-in page looks as before. Not yet tried against real Google, Microsoft or Cloudflare accounts (this environment can't reach them); the callback is tested with a faked Google token endpoint.
 - Demo buttons named by role ("Try it as a talent practitioner" / "Try it as a manager") with a line on what each sees, after tester confusion; tour video re-recorded to match (Dec 18, 2026).
@@ -103,6 +104,7 @@ Release 3 complete as 3.0.0 (development plans, manager view, privacy groundwork
 - Release 3 task 12 (issue #80): demo and docs: sample teams, manager and an unshared plan; "Try it as a manager" in the demo; README walkthroughs and privacy section (Dec 14, 2026).
 
 ## Next
+- Floor refactor PR 2 of 2: merge the three "load, score, group, withhold" loaders in `results.ts`, `feedback-results.ts` and `team-results.ts`, and merge the duplicated freeze and snapshot code in `getResults` and `get360Results`.
 - Publish the v4.0.0 GitHub release (Kelly, prefilled link) and Kelly's stage 2 and 3 practitioner checks in the demo.
 - Release 4 (docs/release-4-plan.md): 360 feedback (with reruns and cohort roll-ups), 9-box talent reviews with calibration, succession, and people import with an open API. Plan drafted Dec 14, 2026, advanced additions Dec 15; Kelly approved it Dec 17 and the build is under way; the 360 statements and 9-box wording were approved as drafted.
 - Kelly: publish Release 3.0.0 from the prefilled link once the release check PR merges.
@@ -117,6 +119,9 @@ Release 3 complete as 3.0.0 (development plans, manager view, privacy groundwork
 - Kelly: have someone who has never seen Talentz run a change in the demo (set up a change, run a readiness round, map stakeholders, record adoption, share the report) without help.
 
 ## Where we left off
+The anonymity floor refactor is half done: PR 1 puts every floor rule in `src/lib/privacy/floor.ts`, with no visible change. PR 2 is next (merging the three results loaders and the duplicated freeze code). Release 4 itself is built; Kelly still publishes v4.0.0.
+
+Earlier:
 Release 4 tasks 1 to 15 are built; the open API also reads 360s, talent reviews and succession, and the demo has Release 4 sample data for Kelly's stage 2 and 3 checks. Tasks 16 (security review) and 17 (release check, version 4.0.0) are done: Release 4 is built. Next: Kelly publishes v4.0.0 and does the practitioner checks in the demo. Release 3.0.0 still awaits publishing on GitHub.
 
 Still open from Release 2: Kelly to run a first-time walkthrough; ChatGPT and Gemini are not yet tried against the live services.

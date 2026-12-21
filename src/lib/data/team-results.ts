@@ -13,7 +13,7 @@
  *   team's survey groups or managers can't be compared against them.
  *
  * Managers get section averages, targets and gaps, change since the earlier
- * round, and the names of keyword themes that at least ANONYMITY_FLOOR people
+ * round, and the names of keyword themes that at least the floor of people
  * mentioned. Never response counts, rating spreads, comments, invites or
  * other teams. Every function takes the manager's own user id and
  * organization id from the session.
@@ -21,7 +21,8 @@
 import { and, asc, eq, inArray, isNotNull, ne, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import { answer, assessment, competency, type FrozenTeamResults, item, managerTeam, response, team } from "@/db/schema";
-import { ANONYMITY_FLOOR, type ChangeRow, compareScores, score, type Scores, type ScoringResponse } from "@/lib/scoring/score";
+import { countFor, safeShift, scoreShown } from "@/lib/privacy/floor";
+import { type ChangeRow, compareScores, type Scores, type ScoringResponse } from "@/lib/scoring/score";
 import { teamsToShow } from "@/lib/scoring/teams";
 import { themeComments } from "@/lib/themes/keywords";
 import { getResults } from "./results";
@@ -102,7 +103,7 @@ const TEAM_RESULTS_VERSION = 2;
  * A snapshot managers may have seen is never thrown away. When a reopened
  * survey closes again, each team keeps the survey groups it had before, and
  * its new figures replace the old ones only if its number of people changed
- * by 0 or by at least ANONYMITY_FLOOR. Otherwise the old figures stay, so a
+ * by 0 or by at least the floor. Otherwise the old figures stay, so a
  * manager can't compare readings either side of 1 to 4 new answers or of a
  * team's groups being narrowed.
  */
@@ -130,7 +131,7 @@ export async function teamSnapshot(db: Db, orgId: string, assessmentId: string):
   for (const [id, now] of Object.entries(fresh)) {
     const before = previous?.[id];
     const moved = before ? Math.abs(now.count - before.count) : 0;
-    teams[id] = before?.figures && moved > 0 && moved < ANONYMITY_FLOOR ? before : now;
+    teams[id] = before?.figures && !safeShift(moved) ? before : now;
   }
   const stored: FrozenTeamResults = { version: TEAM_RESULTS_VERSION, frozenAt, teams };
   // Only the first reader stores it, so two at once can't disagree.
@@ -201,9 +202,9 @@ async function computeTeams(db: Db, assessmentId: string, teams: { id: string; t
       .filter((text) => text.trim())
       .map((text) => ({ itemId: "", question: "", text }));
     const themes = themeComments(perPerson)
-      .filter((th) => th.count >= ANONYMITY_FLOOR)
+      .filter((th) => countFor(th.count, "shared") !== null)
       .map((th) => th.name);
-    result[t.id] = { tags: t.tags, count, figures: { scores: score(competencies, items, trimmed, ANONYMITY_FLOOR), themes } };
+    result[t.id] = { tags: t.tags, count, figures: { scores: scoreShown(competencies, items, trimmed), themes } };
   }
   return result;
 }

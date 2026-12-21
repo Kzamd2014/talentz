@@ -1,17 +1,14 @@
 import { describe, expect, it } from "vitest";
+import { ANONYMITY_FLOOR } from "@/lib/privacy/floor";
 import {
-  ANONYMITY_FLOOR,
   byLargestGap,
   compareScores,
   gap,
-  groupsToShow,
   mean,
-  safeToUpdate,
   type ScoringAnswer,
   type ScoringResponse,
   score,
   scoreItem,
-  statementsToWithhold,
 } from "./score";
 
 const rate = (itemId: string, rating: number): ScoringAnswer => ({ itemId, rating, dontKnow: false, comment: null });
@@ -98,33 +95,6 @@ describe("score", () => {
   });
 });
 
-describe("groupsToShow", () => {
-  const sizes = (entries: [string | null, number][]) => new Map(entries);
-
-  it("uses a floor of 5", () => expect(ANONYMITY_FLOOR).toBe(5));
-
-  it("withholds groups under the floor", () => {
-    // Sales (2) and Fin (3) are withheld; together they are 5, so the others can show.
-    expect([...groupsToShow(sizes([["Ops", 5], ["Sales", 2], ["HR", 6], ["Fin", 3]]))].sort()).toEqual(["HR", "Ops"]);
-  });
-
-  it("withholds a big group too when the rest could be worked out by subtraction", () => {
-    // Overall 8 = Ops 6 + Sales 2. Showing Ops would reveal Sales.
-    expect([...groupsToShow(sizes([["Ops", 6], ["Sales", 2]]))]).toEqual([]);
-    // Ops 5, Sales 4, HR 6: Sales alone would be exposed, so Ops goes too.
-    expect([...groupsToShow(sizes([["Ops", 5], ["Sales", 4], ["HR", 6]]))]).toEqual(["HR"]);
-    // Untagged responses count as left over too.
-    expect([...groupsToShow(sizes([["Ops", 7], [null, 3]]))]).toEqual([]);
-    // Withholding the smallest shown group is enough here: left over 2 + 5 = 7.
-    expect([...groupsToShow(sizes([["Ops", 9], ["Sales", 5], ["HR", 2]]))]).toEqual(["Ops"]);
-  });
-
-  it("shows every group when nothing small is left over", () => {
-    expect([...groupsToShow(sizes([["Ops", 5], ["Sales", 5]]))].sort()).toEqual(["Ops", "Sales"]);
-    expect([...groupsToShow(sizes([["Ops", 5], ["Sales", 3], ["HR", 2]]))]).toEqual(["Ops"]);
-  });
-});
-
 describe("compareScores", () => {
   const comps = [
     { id: "c1", name: "Clarity", targetLevel: null },
@@ -187,70 +157,5 @@ describe("item floor (minRated)", () => {
   it("shows a statement with exactly the floor of ratings", () => {
     const five = [1, 2, 3, 4, 5].map(() => resp([rate("b", 2)]));
     expect(scoreItem("b", five.flatMap((r) => r.answers), ANONYMITY_FLOOR).mean).toBe(2);
-  });
-});
-
-describe("groupsToShow edge cases", () => {
-  const sizes = (entries: [string | null, number][]) => new Map<string | null, number>(entries);
-  it("shows a single group that is everyone", () => {
-    expect([...groupsToShow(sizes([["Ops", 7]]))]).toEqual(["Ops"]);
-  });
-  it("shows nothing when nobody is tagged", () => {
-    expect([...groupsToShow(sizes([[null, 8]]))]).toEqual([]);
-  });
-  it("shows a group when untagged responses left over reach the floor", () => {
-    expect([...groupsToShow(sizes([["Ops", 5], [null, 5]]))]).toEqual(["Ops"]);
-    expect([...groupsToShow(sizes([["Ops", 5], [null, 4]]))]).toEqual([]);
-  });
-  it("counts several small groups together as the left-over set", () => {
-    expect([...groupsToShow(sizes([["Ops", 6], ["A", 3], ["B", 2]]))]).toEqual(["Ops"]);
-    expect([...groupsToShow(sizes([["Ops", 6], ["A", 2], ["B", 2]]))]).toEqual([]);
-  });
-});
-
-describe("statementsToWithhold", () => {
-  const groups = (entries: [string, [string, number][]][]) => new Map(entries.map(([g, e]) => [g, new Map(e)]));
-
-  it("leaves a statement out of a group with fewer than 5 ratings on it", () => {
-    const out = statementsToWithhold(["s1", "s2"], new Map([["s1", 15], ["s2", 10]]), groups([["Ops", [["s1", 4], ["s2", 5]]], ["HR", [["s1", 6], ["s2", 5]]]]));
-    expect([...out.get("Ops")!]).toEqual(["s1"]);
-    expect([...out.get("HR")!]).toEqual([]);
-  });
-
-  it("leaves a statement out when the remaining ratings could be worked out by subtraction", () => {
-    // 6 rated S overall; Ops rated it 5 times and Sales once. Showing Ops on S would reveal that one rating.
-    const out = statementsToWithhold(["S"], new Map([["S", 6]]), groups([["Ops", [["S", 5]]], ["Sales", [["S", 1]]]]));
-    expect([...out.get("Ops")!]).toEqual(["S"]);
-    expect([...out.get("Sales")!]).toEqual(["S"]);
-  });
-
-  it("keeps a statement when nothing small is left over", () => {
-    const out = statementsToWithhold(["S"], new Map([["S", 15]]), groups([["Ops", [["S", 10]]], ["Sales", [["S", 5]]]]));
-    expect([...out.get("Ops")!]).toEqual([]);
-    expect([...out.get("Sales")!]).toEqual([]);
-    // Leaving out the smallest counted group is enough: left over 2 + 5 = 7.
-    const some = statementsToWithhold(["S"], new Map([["S", 16]]), groups([["Ops", [["S", 9]]], ["Sales", [["S", 5]]]]));
-    expect([...some.get("Ops")!]).toEqual([]);
-    expect([...some.get("Sales")!]).toEqual(["S"]);
-  });
-});
-
-describe("safeToUpdate", () => {
-  const counts = (total: number, groups: Record<string, number> = {}) => ({ total, groups: new Map(Object.entries(groups)) });
-
-  it("allows no change, or a change of 5 or more, everywhere", () => {
-    expect(safeToUpdate(counts(10, { A: 5, B: 5 }), counts(10, { A: 5, B: 5 }))).toBe(true);
-    expect(safeToUpdate(counts(10, { A: 5, B: 5 }), counts(15, { A: 10, B: 5 }))).toBe(true);
-  });
-  it("refuses a total that moved by 1 to 4", () => {
-    for (const total of [11, 14]) expect(safeToUpdate(counts(10), counts(total))).toBe(false);
-  });
-  it("refuses when one group moved by 1 to 4, even if the total moved by 5 or more", () => {
-    expect(safeToUpdate(counts(11, { A: 6, B: 5 }), counts(18, { A: 8, B: 10 }))).toBe(false);
-  });
-  it("refuses when everyone outside the groups shown both times moved by 1 to 4", () => {
-    expect(safeToUpdate(counts(10, { A: 5 }), counts(17, { A: 10 }))).toBe(false);
-    // A newly shown group doesn't hide how few came from outside the others.
-    expect(safeToUpdate(counts(10, { A: 10 }), counts(17, { A: 15, B: 5 }))).toBe(false);
   });
 });

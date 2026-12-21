@@ -10,45 +10,12 @@ import { createDb } from "@/db";
 import { answer, assessment, item, organization, response, user } from "@/db/schema";
 import { changeAssessmentStatus } from "./assessments";
 import { issueSubjectLink, list360Templates, saveSelfRating, start360 } from "./feedback";
-import { get360Results, setsToShow } from "./feedback-results";
+import { get360Results } from "./feedback-results";
 import { createOrganizationForUser } from "./organizations";
 import { addPerson } from "./people";
 import { getResults } from "./results";
 
 const hasDb = Boolean(process.env.DATABASE_URL);
-
-describe("setsToShow", () => {
-  const c = (key: "peer" | "direct_report" | "other_raters", n: number, managers = 0) => ({ key, n, managers });
-  it("needs 5 in a set and 0 or 5+ left over", () => {
-    expect([...setsToShow([c("peer", 4), c("direct_report", 0), c("other_raters", 1, 1)])]).toEqual([]);
-    expect([...setsToShow([c("peer", 5), c("direct_report", 0), c("other_raters", 0)])]).toEqual(["peer"]);
-    // One small group left over: the smallest shown group is folded in.
-    expect([...setsToShow([c("peer", 5), c("direct_report", 6), c("other_raters", 1, 0)])]).toEqual(["direct_report"]);
-  });
-
-  it("never leaves the manager alone outside the shown sets, whatever their number", () => {
-    // 1 manager, 5 peers, 5 direct reports: showing both groups would leave the manager.
-    // Direct reports are folded in, so All minus Peers is 6 people.
-    expect([...setsToShow([c("peer", 5), c("direct_report", 5), c("other_raters", 1, 1)])]).toEqual(["peer"]);
-    // 1 manager and 10 peers: peers can't show, or All minus Peers is the manager.
-    expect(setsToShow([c("peer", 10), c("direct_report", 0), c("other_raters", 1, 1)]).size).toBe(0);
-    // 6 managers beside 5 peers: still the manager alone by subtraction.
-    expect(setsToShow([c("peer", 5), c("direct_report", 0), c("other_raters", 6, 6)]).size).toBe(0);
-    // Other raters made only of managers never shows.
-    expect(setsToShow([c("peer", 5), c("direct_report", 5), c("other_raters", 5, 5)]).has("other_raters")).toBe(false);
-  });
-
-  it("shows Other raters with the manager mixed in, but never alone", () => {
-    expect([...setsToShow([c("peer", 5), c("direct_report", 0), c("other_raters", 5, 1)])].sort()).toEqual(["other_raters", "peer"]);
-    expect([...setsToShow([c("peer", 0), c("direct_report", 0), c("other_raters", 8, 1)])]).toEqual([]);
-  });
-
-  it("counts what can never show as left over", () => {
-    expect([...setsToShow([c("peer", 5)], { n: 3, managers: 0 })]).toEqual([]);
-    expect([...setsToShow([c("peer", 5)], { n: 5, managers: 5 })]).toEqual([]);
-    expect([...setsToShow([c("peer", 5)], { n: 5, managers: 1 })]).toEqual(["peer"]);
-  });
-});
 
 describe("360 results code", () => {
   const src = readFileSync("src/lib/data/feedback-results.ts", "utf8");

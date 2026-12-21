@@ -15,7 +15,7 @@ import { buildReport, type FeedbackReport, goalFromRow } from "@/lib/feedback/re
 import { addGoal, createPlan } from "./dev-plans";
 import { type FeedbackResults, get360Results } from "./feedback-results";
 import { getSubjectPage } from "./feedback";
-import { ANONYMITY_FLOOR } from "@/lib/scoring/score";
+import { passesFloorWithManager } from "@/lib/privacy/floor";
 import { personLabel } from "./pseudonyms";
 import { type FeedbackComparison, get360Comparison } from "./reruns";
 
@@ -134,7 +134,7 @@ export async function getSharedReport(db: Db, orgId: string, userId: string, ass
 export function forManager(results: Exclude<FeedbackResults, { state: "not-found" }>): Exclude<FeedbackResults, { state: "not-found" }> {
   if (results.state !== "ready") return results;
   const competencies = results.all.competencies.map((c) =>
-    c.items.some((i) => !i.suppressed && i.rated < ANONYMITY_FLOOR + 1) ? { ...c, mean: null, gap: null } : c,
+    c.items.some((i) => !i.suppressed && !passesFloorWithManager(i.rated)) ? { ...c, mean: null, gap: null } : c,
   );
   // No comment themes either: a manager who commented knows whether their own comment is in a theme, so a count tells them about the other few.
   return { ...results, groups: [], themes: [], all: { ...results.all, competencies } };

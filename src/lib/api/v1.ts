@@ -23,7 +23,8 @@ import { getResults } from "@/lib/data/results";
 import { getRole, listRoles } from "@/lib/data/succession";
 import { getReview, listReviews } from "@/lib/data/talent-reviews";
 import { boxOf } from "@/lib/reviews/boxes";
-import { ANONYMITY_FLOOR, type Scores } from "@/lib/scoring/score";
+import { countFor } from "@/lib/privacy/floor";
+import type { Scores } from "@/lib/scoring/score";
 import { sharedFigures } from "@/lib/data/shares";
 import { personEmail, personLabel } from "@/lib/data/pseudonyms";
 
@@ -211,7 +212,7 @@ export async function apiFeedback360Results(orgId: string, assessmentId: string)
     groups: results.groups.map((g) => ({ key: g.key, label: g.label, scores: averagesOnly(g.scores) })),
     self: results.self ? averagesOnly(results.self) : null,
     // Theme names only, with a count when it is 5 or more as for surveys: no keywords, which come from the comments' words.
-    themes: results.themes.map((q) => ({ question: q.question, themes: q.themes.map((t) => ({ name: t.name, count: t.count !== null && t.count >= ANONYMITY_FLOOR ? t.count : null })) })),
+    themes: results.themes.map((q) => ({ question: q.question, themes: q.themes.map((t) => ({ name: t.name, count: countFor(t.count, "shared") })) })),
     items: results.items,
   };
 }

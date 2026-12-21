@@ -12,7 +12,7 @@
  *   raters", shown only with 5 or more responses and only beside at least one
  *   other shown group (alone it would just repeat All raters).
  * - If the responses outside the shown groups would be 1-4, or only the
- *   manager's, the smallest shown group is folded in too (setsToShow), so
+ *   manager's, the smallest shown group is folded in too (setsToShow in src/lib/privacy/floor.ts), so
  *   neither a small group nor the manager can be worked out by subtracting
  *   the others from All raters. The same check runs per statement on the
  *   ratings, and a statement only the manager rated is left out everywhere.
@@ -26,20 +26,14 @@
  * - Once the 360 stops taking answers its figures are frozen, like surveys,
  *   and after a reopen they stay unless no new set shows and every count
  *   (responses and per-statement ratings, in total, per set and outside the
- *   sets) has moved by 0 or 5+ (safeToReplace).
+ *   sets) has moved by 0 or 5+ (safeToReplace, via mayReplace).
  */
 import { and, asc, count, eq, isNull } from "drizzle-orm";
 import type { Db } from "@/db";
 import { answer, assessment, competency, type FrozenResults, item, response, selfRating } from "@/db/schema";
 import { RATER_GROUP_LABELS, type RaterGroup, readRaterGroup } from "@/lib/feedback/groups";
-import {
-  ANONYMITY_FLOOR,
-  isRating,
-  safeToUpdate,
-  type Scores,
-  type ScoringAnswer,
-  score,
-} from "@/lib/scoring/score";
+import { ANONYMITY_FLOOR, countFor, discloseRaters, mayReplace, passesFloor } from "@/lib/privacy/floor";
+import { type Scores, type ScoringAnswer, score } from "@/lib/scoring/score";
 import { themeComments } from "@/lib/themes/keywords";
 
 /** Groups that may show on their own. The manager and Others never do. */
@@ -92,32 +86,6 @@ type Snapshot = FrozenResults & { kind?: string };
 export function setFor(tag: string | null): FeedbackGroupKey {
   const group = tag ? readRaterGroup(tag) : null;
   return group === "peer" || group === "direct_report" ? group : OTHER_RATERS;
-}
-
-/** One candidate set: how many responses (or ratings) it holds, and how many of those are the manager's. */
-export type Candidate = { key: FeedbackGroupKey; n: number; managers: number };
-
-/**
- * Which sets may show beside All raters. The same rule as groupsToShow, with
- * the manager added: a set shows only with 5 or more, and what is left out of
- * the shown sets must be nothing, or 5 or more that aren't all the manager's.
- * Otherwise All raters minus the shown sets would give the left-out few, or
- * the manager on their own. The smallest shown sets are left out until that
- * holds. `outside` is what is never shown in a set but counts in All raters.
- * Other raters showing alone would just repeat All raters, so it
- * needs another shown set beside it.
- */
-export function setsToShow(candidates: Candidate[], outside = { n: 0, managers: 0 }): Set<FeedbackGroupKey> {
-  const total = outside.n + candidates.reduce((n, c) => n + c.n, 0);
-  const managers = outside.managers + candidates.reduce((n, c) => n + c.managers, 0);
-  const shown = candidates
-    .filter((c) => c.n >= ANONYMITY_FLOOR && c.n > c.managers)
-    .sort((x, y) => x.n - y.n || x.key.localeCompare(y.key));
-  const left = () => total - shown.reduce((n, c) => n + c.n, 0);
-  const leftManagers = () => managers - shown.reduce((n, c) => n + c.managers, 0);
-  while (shown.length && left() > 0 && (left() < ANONYMITY_FLOOR || left() === leftManagers())) shown.shift();
-  if (shown.length === 1 && shown[0].key === OTHER_RATERS) shown.pop();
-  return new Set(shown.map((c) => c.key));
 }
 
 const isManager = (tag: string | null) => (tag ? readRaterGroup(tag) === "manager" : false);
@@ -189,8 +157,8 @@ const rated = (scores: Scores, itemId: string) =>
 export function safeToReplace(before: Ready, after: Ready): boolean {
   const had = new Set(before.groups.map((g) => g.key));
   if (after.groups.some((g) => !had.has(g.key))) return false;
-  if (!safeToUpdate(counts(before), counts(after))) return false;
-  return after.items.every((i) => safeToUpdate(ratedCounts(before, i.id), ratedCounts(after, i.id)));
+  if (!mayReplace(counts(before), counts(after))) return false;
+  return after.items.every((i) => mayReplace(ratedCounts(before, i.id), ratedCounts(after, i.id)));
 }
 
 /** Figures as they are now, unless the 360 was closed before and too few answers have changed since. */
@@ -203,7 +171,7 @@ async function current(db: Db, owned: { id: string; name: string }, held: Shown 
 async function compute(db: Db, owned: { id: string; name: string }): Promise<Shown> {
   const assessmentId = owned.id;
   const [{ total }] = await db.select({ total: count() }).from(response).where(eq(response.assessmentId, assessmentId));
-  if (total < ANONYMITY_FLOOR) return { state: "locked", name: owned.name, responses: total, needed: ANONYMITY_FLOOR };
+  if (!passesFloor(total)) return { state: "locked", name: owned.name, responses: total, needed: ANONYMITY_FLOOR };
 
   const comps = await db
     .select({ id: competency.id, name: competency.name, targetLevel: competency.targetLevel })
@@ -234,49 +202,11 @@ async function compute(db: Db, owned: { id: string; name: string }): Promise<Sho
   for (const { responseId, ...a } of answers) byResponse.get(responseId)?.push(a);
 
   const raters = responses.map((r) => ({ set: setFor(r.groupTag), manager: isManager(r.groupTag), answers: byResponse.get(r.id)! }));
-  const KEYS: FeedbackGroupKey[] = [...OWN_GROUPS, OTHER_RATERS];
-  const shown = setsToShow(
-    KEYS.map((key) => {
-      const set = raters.filter((r) => r.set === key);
-      return { key, n: set.length, managers: set.filter((r) => r.manager).length };
-    }),
-  );
-
-  // Per statement, the same rule on the ratings themselves: people choosing
-  // "Don't know" can leave a set with few ratings, or only the manager's.
-  const isRated = (a: ScoringAnswer) => !a.dontKnow && isRating(a.rating);
-  const ratingIds = items.filter((i) => i.type === "rating").map((i) => i.id);
-  const keepFor = new Map<string, Set<FeedbackGroupKey>>();
-  const allOnlyManager = new Set<string>();
-  for (const itemId of ratingIds) {
-    const rated = raters.filter((r) => r.answers.some((a) => a.itemId === itemId && isRated(a)));
-    if (rated.length > 0 && rated.every((r) => r.manager)) allOnlyManager.add(itemId);
-    keepFor.set(
-      itemId,
-      setsToShow(
-        [...shown].map((key) => {
-          const set = rated.filter((r) => r.set === key);
-          return { key, n: set.length, managers: set.filter((r) => r.manager).length };
-        }),
-        // Ratings outside the shown sets count in All raters only.
-        { n: rated.filter((r) => !shown.has(r.set)).length, managers: rated.filter((r) => !shown.has(r.set) && r.manager).length },
-      ),
-    );
-  }
-  const scoreSet = (set: { answers: ScoringAnswer[] }[], keep: (itemId: string) => boolean): Scores =>
-    score(
-      competencies,
-      items,
-      set.map((r) => ({ groupTag: null, answers: r.answers.filter((a) => keep(a.itemId)) })),
-      ANONYMITY_FLOOR,
-    );
-  const groups: FeedbackGroup[] = KEYS.filter((g) => shown.has(g)).map((key) => ({
+  const figures = discloseRaters({ competencies, items, raters, keys: [...OWN_GROUPS, OTHER_RATERS], notAlone: OTHER_RATERS });
+  const groups: FeedbackGroup[] = figures.groups.map(({ key, scores }) => ({
     key,
     label: key === OTHER_RATERS ? OTHER_RATERS_LABEL : RATER_GROUP_LABELS[key],
-    scores: scoreSet(
-      raters.filter((r) => r.set === key),
-      (itemId) => keepFor.get(itemId)?.has(key) ?? true,
-    ),
+    scores,
   }));
 
   const self = own.length
@@ -290,12 +220,12 @@ async function compute(db: Db, owned: { id: string; name: string }): Promise<Sho
         .filter((a) => a.itemId === i.id && a.comment?.trim())
         .map((a) => ({ itemId: i.id, question: i.text, text: a.comment! }));
       // A question's themes show only with 5 or more comments: a theme named from one comment can point to its writer.
-      if (comments.length < ANONYMITY_FLOOR) return { itemId: i.id, question: i.text, themes: [] };
+      if (!passesFloor(comments.length)) return { itemId: i.id, question: i.text, themes: [] };
       return {
         itemId: i.id,
         question: i.text,
         // A count under 5 is left out too: "1 comment" about a named person narrows down who wrote it.
-        themes: themeComments(comments).map(({ name, count: n, keywords }) => ({ name, count: n >= ANONYMITY_FLOOR ? n : null, keywords })),
+        themes: themeComments(comments).map(({ name, count: n, keywords }) => ({ name, count: countFor(n, "shared"), keywords })),
       };
     })
     .filter((q) => q.themes.length > 0);
@@ -304,7 +234,7 @@ async function compute(db: Db, owned: { id: string; name: string }): Promise<Sho
     state: "ready",
     name: owned.name,
     responses: total,
-    all: scoreSet(raters, (itemId) => !allOnlyManager.has(itemId)),
+    all: figures.all,
     groups,
     self,
     themes,

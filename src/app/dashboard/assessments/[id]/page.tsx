@@ -8,7 +8,7 @@ import { getInviteCounts } from "@/lib/data/invites";
 import { getAssessmentChange } from "@/lib/data/changes";
 import { hasReadinessView } from "@/lib/data/readiness";
 import { nextStep } from "@/lib/guide/next-step";
-import { ANONYMITY_FLOOR } from "@/lib/scoring/score";
+import { ANONYMITY_FLOOR } from "@/lib/privacy/floor";
 import { NextStepCard } from "./next-step-card";
 import { isUuid } from "@/lib/ids";
 import Link from "next/link";

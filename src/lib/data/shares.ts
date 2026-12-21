@@ -21,7 +21,8 @@ import type { Db } from "@/db";
 import { assessment, organization, reportShare, reportShareSnapshot } from "@/db/schema";
 import { hashToken, looksLikeToken, newToken } from "@/lib/invites/token";
 import { reportSummary, type SummaryPart } from "@/lib/report/summary";
-import { ANONYMITY_FLOOR, byLargestGap, safeToUpdate } from "@/lib/scoring/score";
+import { countFor, mayReplace, passesFloor } from "@/lib/privacy/floor";
+import { byLargestGap } from "@/lib/scoring/score";
 import { getAiThemes } from "./ai";
 import { getSavedPlan } from "./plan";
 import { getComparison } from "./reruns";
@@ -196,20 +197,20 @@ export async function getSharedReport(db: Db, token: string, now = new Date()): 
   }
 
   // Publish new figures only once 5 or more responses have come in since the
-  // last ones, and every group has moved by 0 or by 5 or more (safeToUpdate).
+  // last ones, and every group has moved by 0 or by 5 or more (mayReplace).
   // Otherwise the whole of the last version stays.
   const [published] = await db
     .select({ responses: reportShareSnapshot.responses, content: reportShareSnapshot.content })
     .from(reportShareSnapshot)
     .where(eq(reportShareSnapshot.assessmentId, assessmentId));
-  if (!published || results.responses - published.responses >= ANONYMITY_FLOOR) {
+  if (!published || passesFloor(results.responses - published.responses)) {
     const figures = await sharedFigures(db, orgId, assessmentId, share.round, results);
     if (!published) {
       await db
         .insert(reportShareSnapshot)
         .values({ assessmentId, responses: results.responses, content: figures })
         .onConflictDoNothing();
-    } else if (safeToUpdate(figureCounts(published.content as unknown as SharedFigures), figureCounts(figures))) {
+    } else if (mayReplace(figureCounts(published.content as unknown as SharedFigures), figureCounts(figures))) {
       await db
         .update(reportShareSnapshot)
         .set({ responses: results.responses, content: figures, publishedAt: now })
@@ -306,7 +307,7 @@ export async function sharedFigures(
     hiddenGroups: results.groups.filter((g) => !g.shown).map((g) => g.name),
     themes: (aiThemes ?? results.themes).map((t) => ({
       name: t.name,
-      count: t.count >= ANONYMITY_FLOOR ? t.count : null,
+      count: countFor(t.count, "shared"),
     })),
   };
 }
