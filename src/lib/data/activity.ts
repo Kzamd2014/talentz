@@ -102,4 +102,7 @@ export const ACTIVITY_WORDS: Record<ActivityAction, string> = {
   access_codes_withdrawn: "withdrew unused access codes for",
   channel_settings_changed: "changed the Slack or Teams settings",
   channel_post_failed: "couldn't post a message in the",
+  fairness_field_added: "added the fairness field",
+  fairness_field_changed: "changed the choices of the fairness field",
+  fairness_field_removed: "removed the fairness field, and its values,",
 };

@@ -7,10 +7,11 @@ import { readFileSync } from "node:fs";
 import { eq, inArray } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 import { createDb } from "@/db";
-import { invite, managerTeam, organization, person, response, team, user } from "@/db/schema";
+import { fairnessValue, invite, managerTeam, organization, person, response, team, user } from "@/db/schema";
 import { parseCsv, readImportRows } from "@/lib/people/csv";
 import { acceptColleagueInvite, inviteColleague } from "./colleagues";
 import { createOrganizationForUser } from "./organizations";
+import { addFairnessField, getPersonFairness } from "./fairness-fields";
 import { applyImport, planImport } from "./people-import";
 import { setPseudonymous } from "./pseudonyms";
 
@@ -30,7 +31,7 @@ describe.skipIf(!hasDb)("people import (database)", () => {
   const mail = (name: string) => `${name}-${run}@import.test`;
   const userIds: string[] = [];
   const orgIds: string[] = [];
-  const MAP = { name: 0, email: 1, team: 2, jobTitle: 3, managerEmail: 4 };
+  const MAP = { name: 0, email: 1, team: 2, jobTitle: 3, level: null, location: null, managerEmail: 4 };
   const rows = (lines: string[]) => readImportRows(parseCsv(["Name,Email,Team,Title,Manager", ...lines].join("\n")), MAP);
 
   async function newOrg(name: string) {
@@ -149,5 +150,31 @@ describe.skipIf(!hasDb)("people import (database)", () => {
     expect(JSON.stringify(asOwner)).not.toMatch(/Jo|P-\d/);
     expect(await applyImport(db, orgId, file.people, { owner: false, removeLeavers: true })).toMatchObject({ added: 1, updated: 0, leftAlone: 1, removed: 0 });
     expect((await db.select({ name: person.name }).from(person).where(eq(person.email, mail("kim"))))[0].name).toBe("Kim Lee");
+  });
+
+  it("imports level, location and fairness values, and in pseudonymous mode never shows whether a guess matches", async () => {
+    const { orgId } = await newOrg("fair");
+    const added = await addFairnessField(db, orgId, { name: "Gender", choices: "Woman\nMan" });
+    if (!added.ok) throw new Error();
+    const fields = [{ id: added.id, name: "Gender", choices: ["Woman", "Man"], column: 4 }];
+    const map = { name: 0, email: 1, team: null, jobTitle: null, level: 2, location: 3, managerEmail: null };
+    const read = (lines: string[]) => readImportRows(parseCsv(["Name,Email,Level,Location,Gender", ...lines].join("\n")), map, fields).people;
+    const kim = mail("kim-fair");
+    await applyImport(db, orgId, read([`Kim,${kim},Manager,Leeds,woman`]), { owner: true, removeLeavers: false });
+    const [row] = await db.select().from(person).where(eq(person.email, kim));
+    expect(row).toMatchObject({ level: "Manager", location: "Leeds" });
+    expect(await getPersonFairness(db, orgId, row.id)).toEqual({ [added.id]: "Woman" });
+    // A field id from another organization is never written.
+    const other = await newOrg("fair-other");
+    await applyImport(db, other.orgId, read([`Kim,${mail("kim-other")},,,Man`]), { owner: true, removeLeavers: false });
+    expect(await db.select().from(fairnessValue).where(eq(fairnessValue.fieldId, added.id))).toHaveLength(1);
+
+    // Open mode: the same values are "no change"; pseudonymous mode: always written, so a preview reveals nothing.
+    expect((await planImport(db, orgId, read([`Kim,${kim},Manager,Leeds,Woman`]), { owner: true }))?.unchanged).toBe(1);
+    await db.update(organization).set({ pseudonymous: true }).where(eq(organization.id, orgId));
+    const same = await planImport(db, orgId, read([`Kim,${kim},Manager,Leeds,Woman`]), { owner: true });
+    const different = await planImport(db, orgId, read([`Kim,${kim},Director,York,Man`]), { owner: true });
+    expect(same?.changes).toEqual(different?.changes);
+    expect(same?.changes[0].fields).toEqual(["level", "location", "fairness"]);
   });
 });

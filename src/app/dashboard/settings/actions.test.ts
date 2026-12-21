@@ -2,13 +2,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as activity from "@/lib/data/activity";
 import * as ai from "@/lib/data/ai";
 import * as channels from "@/lib/data/channels";
+import * as fairness from "@/lib/data/fairness-fields";
 import * as demo from "@/lib/demo";
 import * as privacy from "@/lib/data/privacy";
 import { DB, expectRedirect, form, PRACTITIONER, sessionMock, signIn, signOut } from "@/test/actions";
 import * as retention from "@/lib/data/retention";
 import * as pseudonyms from "@/lib/data/pseudonyms";
 import * as talent from "@/lib/data/talent-settings";
-import { saveAiSettingsAction, saveChannelSettingsAction, savePrivacySettingsAction, saveRetentionAction, saveTalentSettingsAction, sendTestMessageAction, setPseudonymousAction } from "./actions";
+import { addFairnessFieldAction, removeFairnessFieldAction, saveAiSettingsAction, saveChannelSettingsAction, savePrivacySettingsAction, saveRetentionAction, saveTalentSettingsAction, sendTestMessageAction, setPseudonymousAction, updateFairnessChoicesAction } from "./actions";
 
 vi.mock("next/cache", async () => (await import("@/test/actions")).cacheMock);
 vi.mock("next/navigation", async () => (await import("@/test/actions")).navigationMock);
@@ -16,6 +17,7 @@ vi.mock("@/db", async () => (await import("@/test/actions")).dbMock);
 vi.mock("@/lib/auth/session", async () => (await import("@/test/actions")).sessionMock);
 vi.mock("@/lib/data/activity", () => ({ recordActivity: vi.fn() }));
 vi.mock("@/lib/data/ai", () => ({ saveAiSettings: vi.fn() }));
+vi.mock("@/lib/data/fairness-fields", () => ({ addFairnessField: vi.fn(), updateFairnessChoices: vi.fn(), removeFairnessField: vi.fn(), MAX_FAIRNESS_FIELDS: 3 }));
 vi.mock("@/lib/data/channels", () => ({ saveChannelSettings: vi.fn(), sendTestMessage: vi.fn() }));
 vi.mock("@/lib/demo", () => ({ isDemo: vi.fn(() => false) }));
 vi.mock("@/lib/data/privacy", () => ({ savePrivacySettings: vi.fn() }));
@@ -222,5 +224,56 @@ describe("Slack and Teams channel actions", () => {
     expect((await sendTestMessageAction("team")).message).toMatch(/didn't arrive: Slack said 404/);
     sendTest.mockResolvedValue(null);
     expect((await sendTestMessageAction("team")).message).toMatch(/Save an address/);
+  });
+});
+
+describe("fairness field actions", () => {
+  const add = vi.mocked(fairness.addFairnessField);
+  const update = vi.mocked(fairness.updateFairnessChoices);
+  const remove = vi.mocked(fairness.removeFairnessField);
+  const FIELD = "11111111-1111-4111-8111-111111111111";
+
+  it("need a signed-in owner and touch nothing otherwise", async () => {
+    signOut();
+    await expectRedirect(addFairnessFieldAction({}, form({ name: "Gender", choices: "A\nB" })), "/sign-in");
+    await expectRedirect(removeFairnessFieldAction(FIELD), "/sign-in");
+    signIn();
+    sessionMock.requirePractitioner.mockResolvedValue({ ...PRACTITIONER, role: "practitioner" });
+    expect(await addFairnessFieldAction({}, form({ name: "Gender", choices: "A\nB" }))).toEqual({ error: "Only an owner of your organization can do this." });
+    expect(await updateFairnessChoicesAction(FIELD, {}, form({ choices: "A\nB" }))).toEqual({ error: "Only an owner of your organization can do this." });
+    expect(await removeFairnessFieldAction(FIELD)).toEqual({ error: "Only an owner of your organization can do this." });
+    expect(add).not.toHaveBeenCalled();
+    expect(update).not.toHaveBeenCalled();
+    expect(remove).not.toHaveBeenCalled();
+  });
+
+  it("add a field for the owner's organization and record it by name only", async () => {
+    add.mockResolvedValue({ ok: true, id: FIELD });
+    expect(await addFairnessFieldAction({}, form({ name: " Age  band ", choices: "Under 30\n30+", orgId: "org-b" }))).toMatchObject({ ok: true });
+    expect(add).toHaveBeenCalledWith(DB, "org-a", { name: " Age  band ", choices: "Under 30\n30+" });
+    expect(activity.recordActivity).toHaveBeenCalledWith(DB, expect.objectContaining({ orgId: "org-a" }), "fairness_field_added", { text: "Age band" });
+    add.mockResolvedValue({ ok: false, reason: "too-many" });
+    expect((await addFairnessFieldAction({}, form({ name: "X", choices: "A\nB" }))).error).toMatch(/up to 3/);
+    add.mockResolvedValue({ ok: false, errors: { choices: "Add at least two choices, one per line." } });
+    expect(await addFairnessFieldAction({}, form({ name: "X", choices: "A" }))).toEqual({
+      fieldErrors: { choices: "Add at least two choices, one per line." },
+      values: { name: "X", choices: "A" },
+    });
+  });
+
+  it("change choices and remove a field, saying how many values went", async () => {
+    update.mockResolvedValue({ ok: true, id: FIELD, name: "Gender", cleared: 0 });
+    expect(await updateFairnessChoicesAction(FIELD, {}, form({ choices: "A\nB" }))).toEqual({ ok: true, message: "Choices saved." });
+    expect(activity.recordActivity).toHaveBeenCalledWith(DB, expect.objectContaining({ orgId: "org-a" }), "fairness_field_changed", { text: "Gender" });
+    update.mockResolvedValue({ ok: true, id: FIELD, name: "Gender", cleared: 2 });
+    expect((await updateFairnessChoicesAction(FIELD, {}, form({ choices: "A\nB" }))).message).toBe("Choices saved. 2 values were cleared.");
+    expect(update).toHaveBeenCalledWith(DB, "org-a", FIELD, "A\nB");
+    expect((await updateFairnessChoicesAction("x", {}, form({ choices: "A\nB" }))).error).toMatch(/no longer exists/);
+    remove.mockResolvedValue({ name: "Gender", values: 4 });
+    expect(await removeFairnessFieldAction(FIELD)).toEqual({ message: "Gender removed, with 4 values." });
+    expect(remove).toHaveBeenCalledWith(DB, "org-a", FIELD);
+    expect(activity.recordActivity).toHaveBeenCalledWith(DB, expect.objectContaining({ orgId: "org-a" }), "fairness_field_removed", { text: "Gender" });
+    remove.mockResolvedValue(null);
+    expect((await removeFairnessFieldAction(FIELD)).error).toMatch(/no longer exists/);
   });
 });

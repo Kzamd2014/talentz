@@ -23,6 +23,8 @@ export type PlanLink =
       privacy: { contact: string | null; policyUrl: string | null };
       planMonths: number;
       sharesPlacement: boolean;
+      /** Names of the organization's optional fairness fields, for the notice. Never the person's values. */
+      fairnessFields: string[];
       noticeAcceptedAt: Date | null;
       sharedWithManager: boolean;
       hasManager: boolean;
@@ -42,6 +44,7 @@ export async function lookUpPlanLink(db: Db, token: string): Promise<PlanLink> {
       privacyPolicyUrl: organization.privacyPolicyUrl,
       planMonths: organization.retentionPlanMonths,
       sharesPlacement: organization.sharePlacementWithPerson,
+      fairnessFields: sql<string[]>`coalesce((select array_agg(f.name order by f.created_at) from "fairness_field" f where f.org_id = "dev_plan"."org_id"), '{}')`,
       personName: person.name,
       // Written out in full: inside a subquery Drizzle leaves column names unqualified.
       hasManager: sql<boolean>`exists (
@@ -62,6 +65,7 @@ export async function lookUpPlanLink(db: Db, token: string): Promise<PlanLink> {
     privacy: { contact: row.privacyContact, policyUrl: row.privacyPolicyUrl },
     planMonths: row.planMonths,
     sharesPlacement: row.sharesPlacement,
+    fairnessFields: row.fairnessFields ?? [],
     noticeAcceptedAt: row.noticeAcceptedAt,
     sharedWithManager: Boolean(row.sharedWithManager),
     hasManager: Boolean(row.hasManager),

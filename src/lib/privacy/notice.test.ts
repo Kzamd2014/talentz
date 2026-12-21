@@ -64,3 +64,15 @@ describe("planNotice", () => {
     expect(JSON.stringify(planNotice("Acme", { contact: null, policyUrl: null }, { planMonths: 1, sharesPlacement: true }))).toMatch(/last finished talent review/);
   });
 });
+
+describe("plan notice and fairness fields", () => {
+  it("says which fairness fields exist, never a value, only when there are some", () => {
+    const settings = { contact: null, policyUrl: null };
+    const none = planNotice("Acme", settings, { planMonths: 12 });
+    expect(none.some((s) => s.heading === "Fairness checks")).toBe(false);
+    const some = planNotice("Acme", settings, { planMonths: 12, fairnessFields: ["Gender", "Age band"] });
+    const section = some.find((s) => s.heading === "Fairness checks");
+    expect(section?.paragraphs.join(" ")).toMatch(/record your gender and age band on its people list/);
+    expect(section?.paragraphs.join(" ")).toMatch(/manager never sees them/);
+  });
+});

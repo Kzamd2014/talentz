@@ -7,6 +7,7 @@ Release 5 build started Dec 21, 2026 (docs/release-5-plan.md, issues #175-#189).
 Release 3 complete as 3.0.0 (development plans, manager view, privacy groundwork; docs/v3-plan.md, issues #69-#81), pending the GitHub release. Release 2 (2.0.0) released on GitHub (Dec 13, 2026).
 
 ## Done
+- Release 5 task 8 (#182): level, location and up to three owner-made fairness fields, with a guard test keeping them out of the API, AI and manager pages (Dec 21, 2026). Built ahead of tasks 6 and 7 while the impact wording waits for Kelly.
 - Release 5 task 5 (#179): impact figures over time (`src/lib/data/impact.ts`, `bench_snapshot` table), frozen floor-passing snapshots only (Dec 21, 2026). Task 6 (the dashboard page) waits for Kelly's approval of the drafted wording (/mnt/project-files/release-5/impact-wording-draft.md).
 - Release 5 task 4 (#178): optional Slack or Teams messages through incoming webhooks, team reminders per survey with a preview, practitioner notices for closes and check-ins, no links, codes, names or figures (Dec 21, 2026). Stage 1 (reach everyone) is built once tasks 2-4 merge; Kelly's try-out: print a code sheet in the demo, answer with a code on a phone, preview a channel message. Not tried against real Slack or Teams (this environment can't reach them).
 - Release 5 task 3 (#177): printable code cards with server-made QR codes, ten a page on A4 and Letter (browser test prints both), and a new sheet for a lost one (Dec 21, 2026). Stage 1 needs task 4 (Slack and Teams reminders) before Kelly's try-out.

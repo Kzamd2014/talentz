@@ -113,10 +113,13 @@ export function PersonForm({
   idPrefix,
   keepBlank = false,
   hideIdentity = false,
+  fairness = [],
 }: {
   action: (prev: PersonFormState, form: FormData) => Promise<PersonFormState>;
   teams: { id: string; name: string }[];
-  values?: { name: string; email: string; team: string; jobTitle: string };
+  values?: { name: string; email: string; team: string; jobTitle: string; level?: string; location?: string; fairness?: Record<string, string> };
+  /** The organization's optional fairness fields, if an owner added any. */
+  fairness?: { id: string; name: string; choices: string[] }[];
   submitLabel: string;
   idPrefix: string;
   /** Pseudonymous mode, editing: the name and email aren't shown, and blank keeps them. */
@@ -125,13 +128,13 @@ export function PersonForm({
   hideIdentity?: boolean;
 }) {
   const [state, formAction, pending] = useActionState<PersonFormState, FormData>(action, {});
-  const shown = { name: "", email: "", team: "", jobTitle: "", ...values, ...state.values };
-  useFormFocus(state, ["name", "email", "team", "jobTitle"], idPrefix);
+  const shown = { name: "", email: "", team: "", jobTitle: "", level: "", location: "", fairness: {} as Record<string, string>, ...values, ...state.values };
+  useFormFocus(state, ["name", "email", "team", "jobTitle", "level", "location"], idPrefix);
   const keepHint = keepBlank ? "Hidden in pseudonymous mode. Leave blank to keep it, or type a new one to replace it." : undefined;
-  const f = (key: "name" | "email" | "team" | "jobTitle"): Field => ({
+  const f = (key: "name" | "email" | "team" | "jobTitle" | "level" | "location"): Field => ({
     id: `${idPrefix}-${key}`,
     error: state.fieldErrors?.[key],
-    hint: key === "name" || key === "email" ? keepHint : undefined,
+    hint: key === "name" || key === "email" ? keepHint : key === "level" ? "For example: Individual contributor, Manager, Director." : undefined,
   });
   return (
     <div className="space-y-3">
@@ -179,7 +182,47 @@ export function PersonForm({
             <Input id={f("jobTitle").id} name="jobTitle" maxLength={PEOPLE_LIMITS.jobTitle} defaultValue={shown.jobTitle} {...described(f("jobTitle"))} />
             <FieldError {...f("jobTitle")} />
           </div>
+          <div className="space-y-2">
+            <Label htmlFor={f("level").id}>Level (optional)</Label>
+            <Input id={f("level").id} name="level" maxLength={PEOPLE_LIMITS.level} defaultValue={shown.level} {...described(f("level"))} />
+            <FieldHint {...f("level")} />
+            <FieldError {...f("level")} />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor={f("location").id}>Location (optional)</Label>
+            <Input id={f("location").id} name="location" maxLength={PEOPLE_LIMITS.location} defaultValue={shown.location} {...described(f("location"))} />
+            <FieldError {...f("location")} />
+          </div>
         </div>
+        {fairness.length ? (
+          <fieldset className="space-y-3 rounded-lg border p-4" aria-describedby={`${idPrefix}-fairness-hint`}>
+            <legend className="px-1 text-sm font-medium">Fairness fields (optional)</legend>
+            <p id={`${idPrefix}-fairness-hint`} className="text-xs text-muted-foreground">
+              Used only to check fairness. Managers never see it, and it is never sent to an AI service. Only fill this in with what the
+              person has told you; otherwise leave it as &quot;Not given&quot;.
+            </p>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {fairness.map((field) => (
+                <div key={field.id} className="space-y-2">
+                  <Label htmlFor={`${idPrefix}-fairness-${field.id}`}>{field.name}</Label>
+                  <select
+                    id={`${idPrefix}-fairness-${field.id}`}
+                    name={`fairness:${field.id}`}
+                    className={selectClass}
+                    defaultValue={shown.fairness?.[field.id] ?? ""}
+                  >
+                    <option value="">Not given</option>
+                    {field.choices.map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ))}
+            </div>
+          </fieldset>
+        ) : null}
         <Button type="submit" aria-disabled={pending || undefined}>
           {pending ? "Saving…" : submitLabel}
         </Button>

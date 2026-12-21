@@ -123,7 +123,7 @@ describe.skipIf(!hasDb)("open API (database)", () => {
     expect(t.status).toBe(201);
     const created = await call(postPerson, "/people", writeKey, {
       method: "POST",
-      body: JSON.stringify({ name: "Kim Lee", email: mail("kim"), team: "sales", jobTitle: "Lead", orgId: other.orgId }),
+      body: JSON.stringify({ name: "Kim Lee", email: mail("kim"), team: "sales", jobTitle: "Lead", level: "Manager", location: "Leeds", orgId: other.orgId }),
     });
     expect(created.status).toBe(201);
     const { person } = await created.json();
@@ -132,7 +132,10 @@ describe.skipIf(!hasDb)("open API (database)", () => {
     expect((await call(postPerson, "/people", writeKey, { method: "POST", body: JSON.stringify({ name: "X", email: mail("x"), team: "Nope" }) })).status).toBe(422);
 
     const patched = await call(patchPerson, `/people/${person.id}`, writeKey, { method: "PATCH", body: JSON.stringify({ jobTitle: "Head of Sales" }) }, person.id);
-    expect((await patched.json()).person).toMatchObject({ name: "Kim Lee", jobTitle: "Head of Sales", team: "Sales" });
+    const patchedPerson = (await patched.json()).person;
+    // Level and location stay when not sent; fairness fields are never in the API.
+    expect(patchedPerson).toMatchObject({ name: "Kim Lee", jobTitle: "Head of Sales", team: "Sales", level: "Manager", location: "Leeds" });
+    expect(Object.keys(patchedPerson).sort()).toEqual(["code", "email", "id", "jobTitle", "level", "location", "name", "team", "teamId"]);
 
     // The other organization's key sees none of it.
     const otherKey = await createApiKey(db, other, { name: "Other", scope: "read_write" });

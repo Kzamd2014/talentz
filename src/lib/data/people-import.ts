@@ -11,9 +11,9 @@
  * Like the rest of the people list, this never touches survey invites,
  * responses or answers, and sends nothing to anyone.
  */
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import type { Db } from "@/db";
-import { managerTeam, organization, person, team, user } from "@/db/schema";
+import { fairnessField, fairnessValue, managerTeam, organization, person, team, user } from "@/db/schema";
 import type { ImportRow } from "@/lib/people/csv";
 import { newCodes } from "./pseudonyms";
 
@@ -23,7 +23,7 @@ export type ImportChange = {
   /** Who: their name, or their code in pseudonymous mode. */
   label: string;
   line: number;
-  fields: ("name" | "team" | "jobTitle")[];
+  fields: ("name" | "team" | "jobTitle" | "level" | "location" | "fairness")[];
 };
 export type ImportPlan = {
   adds: { line: number; name: string; teamName: string | null }[];
@@ -65,7 +65,16 @@ const lower = (s: string) => s.toLowerCase();
 async function plan(tx: Tx | Db, orgId: string, rows: ImportRow[], opts: ImportOptions): Promise<ImportPlan & { internal: Internal }> {
   const [people, teams, managers] = await Promise.all([
     tx
-      .select({ id: person.id, name: person.name, email: person.email, code: person.code, teamId: person.teamId, jobTitle: person.jobTitle })
+      .select({
+        id: person.id,
+        name: person.name,
+        email: person.email,
+        code: person.code,
+        teamId: person.teamId,
+        jobTitle: person.jobTitle,
+        level: person.level,
+        location: person.location,
+      })
       .from(person)
       .where(eq(person.orgId, orgId)),
     tx.select({ id: team.id, name: team.name }).from(team).where(eq(team.orgId, orgId)),
@@ -75,6 +84,15 @@ async function plan(tx: Tx | Db, orgId: string, rows: ImportRow[], opts: ImportO
       .where(and(eq(user.organizationId, orgId), eq(user.organizationRole, "manager"))),
   ]);
   const byEmail = new Map(people.map((p) => [p.email, p]));
+  // Fairness values now held, person id to field id to value (only this organization's fields).
+  const held = new Map<string, Record<string, string>>();
+  if (rows.some((r) => Object.keys(r.fairness).length)) {
+    const values = await tx
+      .select({ personId: fairnessValue.personId, fieldId: fairnessValue.fieldId, value: fairnessValue.value })
+      .from(fairnessValue)
+      .innerJoin(fairnessField, and(eq(fairnessField.id, fairnessValue.fieldId), eq(fairnessField.orgId, orgId)));
+    for (const v of values) held.set(v.personId, { ...(held.get(v.personId) ?? {}), [v.fieldId]: v.value });
+  }
   const teamByName = new Map(teams.map((t) => [lower(t.name), t]));
   const teamName = new Map(teams.map((t) => [t.id, t.name]));
   // In pseudonymous mode, a code shown beside a line of the file would link it to that line's email.
@@ -123,6 +141,12 @@ async function plan(tx: Tx | Db, orgId: string, rows: ImportRow[], opts: ImportO
       fields.push("team");
     }
     if (row.jobTitle && row.jobTitle !== known.jobTitle) fields.push("jobTitle");
+    // In pseudonymous mode a repeatable preview would show whether a guess matches what is held for a known
+    // line, so these are always written, never compared.
+    if (row.level && (opts.pseudonymous || row.level !== known.level)) fields.push("level");
+    if (row.location && (opts.pseudonymous || row.location !== known.location)) fields.push("location");
+    const fair = Object.entries(row.fairness);
+    if (fair.length && (opts.pseudonymous || fair.some(([id, v]) => held.get(known.id)?.[id] !== v))) fields.push("fairness");
     if (fields.length) {
       result.changes.push({ label: label(known, row.line), line: row.line, fields });
       internal.updates.push({ id: known.id, row, fields });
@@ -191,6 +215,22 @@ type Internal = {
 };
 
 /** What the file would change. Changes nothing. */
+/** Write fairness values from the file: only this organization's fields, only their choices (the file was checked against them). */
+async function setFairness(tx: Tx, orgId: string, items: { personId: string; values: Record<string, string> }[]) {
+  const wanted = items.filter((i) => Object.keys(i.values).length);
+  if (!wanted.length) return;
+  const fields = await tx.select({ id: fairnessField.id, choices: fairnessField.choices }).from(fairnessField).where(eq(fairnessField.orgId, orgId));
+  const byId = new Map(fields.map((f) => [f.id, f.choices]));
+  const rows = wanted.flatMap((i) =>
+    Object.entries(i.values).flatMap(([fieldId, value]) => (byId.get(fieldId)?.includes(value) ? [{ fieldId, personId: i.personId, value }] : [])),
+  );
+  if (rows.length)
+    await tx
+      .insert(fairnessValue)
+      .values(rows)
+      .onConflictDoUpdate({ target: [fairnessValue.fieldId, fairnessValue.personId], set: { value: sql`excluded.value` } });
+}
+
 export async function planImport(db: Db, orgId: string, rows: ImportRow[], opts: Omit<ImportOptions, "pseudonymous">): Promise<ImportPlan | null> {
   const [org] = await db.select({ pseudonymous: organization.pseudonymous }).from(organization).where(eq(organization.id, orgId));
   if (!org) return null;
@@ -226,8 +266,26 @@ export async function applyImport(
     const teamId = (name: string | null) => (name ? (teamIds.get(lower(name)) ?? null) : null);
     if (internal.inserts.length) {
       const codes = await newCodes(tx, orgId, "person", internal.inserts.length);
-      await tx.insert(person).values(
-        internal.inserts.map((r, i) => ({ orgId, code: codes[i], name: r.name, email: r.email, jobTitle: r.jobTitle, teamId: teamId(r.teamName) })),
+      const added = await tx
+        .insert(person)
+        .values(
+          internal.inserts.map((r, i) => ({
+            orgId,
+            code: codes[i],
+            name: r.name,
+            email: r.email,
+            jobTitle: r.jobTitle,
+            level: r.level ?? null,
+            location: r.location ?? null,
+            teamId: teamId(r.teamName),
+          })),
+        )
+        .returning({ id: person.id, email: person.email });
+      const idOf = new Map(added.map((a) => [a.email, a.id]));
+      await setFairness(
+        tx,
+        orgId,
+        internal.inserts.map((r) => ({ personId: idOf.get(r.email)!, values: r.fairness })),
       );
     }
     for (const u of internal.updates) {
@@ -236,10 +294,17 @@ export async function applyImport(
         .set({
           ...(u.fields.includes("name") ? { name: u.row.name } : {}),
           ...(u.fields.includes("jobTitle") ? { jobTitle: u.row.jobTitle } : {}),
+          ...(u.fields.includes("level") ? { level: u.row.level } : {}),
+          ...(u.fields.includes("location") ? { location: u.row.location } : {}),
           ...(u.fields.includes("team") ? { teamId: teamId(u.row.teamName) } : {}),
         })
         .where(and(eq(person.id, u.id), eq(person.orgId, orgId)));
     }
+    await setFairness(
+      tx,
+      orgId,
+      internal.updates.filter((u) => u.fields.includes("fairness")).map((u) => ({ personId: u.id, values: u.row.fairness })),
+    );
     const links = (internal.managerLinks ?? []).flatMap((l) => {
       const id = teamId(l.team);
       return id ? [{ teamId: id, userId: l.userId }] : [];

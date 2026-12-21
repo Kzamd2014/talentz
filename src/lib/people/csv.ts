@@ -6,7 +6,7 @@
  */
 import { PEOPLE_LIMITS, validatePerson } from "./validate";
 
-export const IMPORT_FIELDS = ["name", "email", "team", "jobTitle", "managerEmail"] as const;
+export const IMPORT_FIELDS = ["name", "email", "team", "jobTitle", "level", "location", "managerEmail"] as const;
 export type ImportField = (typeof IMPORT_FIELDS)[number];
 /** Column index for each field, or null when the file has no such column. */
 export type ColumnMap = Record<ImportField, number | null>;
@@ -16,6 +16,8 @@ export const IMPORT_FIELD_LABELS: Record<ImportField, string> = {
   email: "Work email",
   team: "Team",
   jobTitle: "Job title",
+  level: "Level",
+  location: "Location",
   managerEmail: "Manager's email",
 };
 
@@ -66,14 +68,16 @@ const HEADER_HINTS: Record<ImportField, RegExp> = {
   name: /^(full |display |employee |preferred )?name$/i,
   team: /^(team|department|dept|group|unit|business unit|function)( name)?$/i,
   jobTitle: /^(job |position |role )?(title|position|role)$/i,
+  level: /^(job |career )?(level|grade)$/i,
+  location: /^(work )?(location|office|site|city)$/i,
 };
 
 /** Suggest which column holds each field, from the header names. */
 export function guessColumns(header: string[]): ColumnMap {
-  const map: ColumnMap = { name: null, email: null, team: null, jobTitle: null, managerEmail: null };
+  const map: ColumnMap = { name: null, email: null, team: null, jobTitle: null, level: null, location: null, managerEmail: null };
   const used = new Set<number>();
   // Manager's email first, so "Manager email" isn't taken as the person's email.
-  for (const field of ["managerEmail", "email", "name", "team", "jobTitle"] as const) {
+  for (const field of ["managerEmail", "email", "name", "team", "jobTitle", "level", "location"] as const) {
     const index = header.findIndex((h, i) => !used.has(i) && HEADER_HINTS[field].test(h.trim()));
     if (index >= 0) {
       map[field] = index;
@@ -105,8 +109,16 @@ export type ImportRow = {
   email: string;
   teamName: string | null;
   jobTitle: string | null;
+  /** Left out when the file has no level or location column: what is there stays. */
+  level?: string | null;
+  location?: string | null;
   managerEmail: string | null;
+  /** Fairness field id to one of its choices, for the fields matched to a column. Blank cells are left out. */
+  fairness: Record<string, string>;
 };
+
+/** An owner-made fairness field matched to a column of the file (or not). */
+export type FairnessColumn = { id: string; name: string; choices: string[]; column: number | null };
 export type ImportProblem = { line: number; reason: string };
 
 const squash = (s: string) => s.replace(/\s+/g, " ").trim();
@@ -116,7 +128,7 @@ const EMAIL = /^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]+$/;
  * Check each row of the file against the column map. Bad rows are reported
  * by line and left out; nothing else is changed.
  */
-export function readImportRows(rows: string[][], map: ColumnMap) {
+export function readImportRows(rows: string[][], map: ColumnMap, fairness: FairnessColumn[] = []) {
   const people: ImportRow[] = [];
   const problems: ImportProblem[] = [];
   const seen = new Set<string>();
@@ -125,7 +137,13 @@ export function readImportRows(rows: string[][], map: ColumnMap) {
     if (index === 0) continue; // header
     const line = index + 1;
     if (row.every((f) => f.trim() === "")) continue;
-    const checked = validatePerson({ name: cell(row, map.name), email: cell(row, map.email).replace(/^<|>$/g, ""), jobTitle: cell(row, map.jobTitle) });
+    const checked = validatePerson({
+      name: cell(row, map.name),
+      email: cell(row, map.email).replace(/^<|>$/g, ""),
+      jobTitle: cell(row, map.jobTitle),
+      level: map.level === null ? undefined : cell(row, map.level),
+      location: map.location === null ? undefined : cell(row, map.location),
+    });
     if (!checked.ok) {
       problems.push({ line, reason: Object.values(checked.errors).join(" ") });
       continue;
@@ -140,6 +158,22 @@ export function readImportRows(rows: string[][], map: ColumnMap) {
       problems.push({ line, reason: "The manager's email isn't a valid email address." });
       continue;
     }
+    const values: Record<string, string> = {};
+    let bad = "";
+    for (const f of fairness) {
+      const typed = squash(cell(row, f.column));
+      if (f.column === null || !typed) continue;
+      const choice = f.choices.find((c) => c.toLowerCase() === typed.toLowerCase());
+      if (!choice) {
+        bad = `"${typed.slice(0, 40)}" isn't one of the choices for ${f.name}.`;
+        break;
+      }
+      values[f.id] = choice;
+    }
+    if (bad) {
+      problems.push({ line, reason: bad });
+      continue;
+    }
     if (seen.has(checked.person.email)) {
       problems.push({ line, reason: "This email appears earlier in the file." });
       continue;
@@ -150,8 +184,11 @@ export function readImportRows(rows: string[][], map: ColumnMap) {
       name: checked.person.name,
       email: checked.person.email,
       jobTitle: checked.person.jobTitle,
+      ...("level" in checked.person ? { level: checked.person.level } : {}),
+      ...("location" in checked.person ? { location: checked.person.location } : {}),
       teamName: teamName || null,
       managerEmail: managerEmail || null,
+      fairness: values,
     });
   }
   return { people, problems };

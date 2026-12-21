@@ -262,6 +262,10 @@ export const activityAction = pgEnum("activity_action", [
   // Slack or Teams channel messages (Release 5). Never the message, the address or a person.
   "channel_settings_changed",
   "channel_post_failed",
+  // Optional fairness fields (Release 5). The subject is the field's name; never a value or a person.
+  "fairness_field_added",
+  "fairness_field_changed",
+  "fairness_field_removed",
 ]);
 
 export const activity = pgTable("activity", {
@@ -728,6 +732,9 @@ export const person = pgTable(
     code: text("code").notNull(),
     teamId: uuid("team_id").references(() => team.id, { onDelete: "set null" }),
     jobTitle: text("job_title"),
+    /** Release 5 fairness check: free text, such as "Manager" or "Leeds". */
+    level: text("level"),
+    location: text("location"),
     createdAt: createdAt(),
   },
   (t) => [
@@ -735,6 +742,40 @@ export const person = pgTable(
     unique("person_org_code").on(t.orgId, t.code),
     index("person_team").on(t.teamId),
   ],
+);
+
+/**
+ * Optional fairness fields (Release 5): up to three per organization, made
+ * by an owner, with their own choices (for example gender or age band). Off
+ * unless an owner adds one. Never in the open API, never sent to AI, never
+ * shown to managers. Removing a field deletes every value.
+ */
+export const fairnessField = pgTable(
+  "fairness_field",
+  {
+    id: id(),
+    orgId: uuid("org_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    choices: jsonb("choices").$type<string[]>().notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [unique("fairness_field_org_name").on(t.orgId, t.name)],
+);
+
+export const fairnessValue = pgTable(
+  "fairness_value",
+  {
+    fieldId: uuid("field_id")
+      .notNull()
+      .references(() => fairnessField.id, { onDelete: "cascade" }),
+    personId: uuid("person_id")
+      .notNull()
+      .references(() => person.id, { onDelete: "cascade" }),
+    value: text("value").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.fieldId, t.personId] }), index("fairness_value_person").on(t.personId)],
 );
 
 // --- Development plans (V3) -----------------------------------------------

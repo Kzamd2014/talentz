@@ -4,6 +4,7 @@
  * in the survey code reads these tables. Every function takes the signed-in
  * user's organization and only touches rows in it.
  */
+import { getPersonFairness, listFairnessFields } from "./fairness-fields";
 import { and, asc, count, eq, inArray, ne, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import { movesForExport } from "./calibration";
@@ -29,6 +30,8 @@ export type Person = {
   code: string;
   pseudonymous: boolean;
   jobTitle: string | null;
+  level: string | null;
+  location: string | null;
   teamId: string | null;
   teamName: string | null;
 };
@@ -172,6 +175,8 @@ const personFields = {
   code: person.code,
   pseudonymous: organization.pseudonymous,
   jobTitle: person.jobTitle,
+  level: person.level,
+  location: person.location,
   teamId: person.teamId,
   teamName: team.name,
 };
@@ -197,9 +202,9 @@ export async function getPerson(db: Db, orgId: string, personId: string): Promis
   return row ?? null;
 }
 
-export type PersonInput = { name: string; email: string; jobTitle: string | null; teamId: string | null };
+export type PersonInput = { name: string; email: string; jobTitle: string | null; teamId: string | null; level?: string | null; location?: string | null };
 /** For an edit: a null name or email keeps what is there (pseudonymous mode doesn't show them). */
-export type PersonUpdate = { name: string | null; email: string | null; jobTitle: string | null; teamId: string | null };
+export type PersonUpdate = { name: string | null; email: string | null; jobTitle: string | null; teamId: string | null; level?: string | null; location?: string | null };
 export type PersonResult = { ok: true; id: string; code: string } | { ok: false; reason: "not-found" | "email-taken" | "no-team" };
 
 /** True when the team is in this organization (or no team was chosen). */
@@ -237,6 +242,8 @@ export async function updatePerson(db: Db, orgId: string, personId: string, inpu
       .set({
         jobTitle: input.jobTitle,
         teamId: input.teamId,
+        ...(input.level !== undefined ? { level: input.level } : {}),
+        ...(input.location !== undefined ? { location: input.location } : {}),
         ...(input.name ? { name: input.name } : {}),
         ...(input.email ? { email: input.email } : {}),
       })
@@ -250,7 +257,9 @@ export type PersonExport = {
   about: string;
   exportedAt: string;
   organization: string;
-  person: { name: string; email: string; team: string | null; jobTitle: string | null; addedOn: string };
+  person: { name: string; email: string; team: string | null; jobTitle: string | null; level: string | null; location: string | null; addedOn: string };
+  /** Optional fairness fields the organization keeps, such as an age band. */
+  fairnessFields: { field: string; value: string }[];
   developmentPlans: Awaited<ReturnType<typeof plansForExport>>;
   /** 360 cohorts they are in, such as a leadership program, by name. */
   cohorts: string[];
@@ -261,6 +270,12 @@ export type PersonExport = {
   /** Key roles they hold, and roles they're named as a possible successor for. */
   succession: Awaited<ReturnType<typeof successionForExport>>;
 };
+
+async function fairnessForExport(db: Db, orgId: string, personId: string) {
+  const fields = await listFairnessFields(db, orgId);
+  const values = await getPersonFairness(db, orgId, personId);
+  return fields.flatMap((f) => (values[f.id] ? [{ field: f.name, value: values[f.id] }] : []));
+}
 
 /**
  * What Talentz holds about one person on the people list, for them to have.
@@ -274,6 +289,8 @@ export async function exportPerson(db: Db, orgId: string, personId: string, now 
       name: person.name,
       email: person.email,
       jobTitle: person.jobTitle,
+      level: person.level,
+      location: person.location,
       createdAt: person.createdAt,
       team: team.name,
       org: organization.name,
@@ -288,7 +305,16 @@ export async function exportPerson(db: Db, orgId: string, personId: string, now 
       "What Talentz holds about you on this organization's people list. Survey answers are not included: they are stored without names or email addresses, so they can't be traced to you. Your email address may also be on survey invitations, which are deleted a set time after each survey closes.",
     exportedAt: now.toISOString(),
     organization: row.org,
-    person: { name: row.name, email: row.email, team: row.team, jobTitle: row.jobTitle, addedOn: row.createdAt.toISOString().slice(0, 10) },
+    person: {
+      name: row.name,
+      email: row.email,
+      team: row.team,
+      jobTitle: row.jobTitle,
+      level: row.level,
+      location: row.location,
+      addedOn: row.createdAt.toISOString().slice(0, 10),
+    },
+    fairnessFields: await fairnessForExport(db, orgId, personId),
     developmentPlans: await plansForExport(db, orgId, personId),
     cohorts: (
       await db

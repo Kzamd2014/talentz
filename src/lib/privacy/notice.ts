@@ -72,10 +72,12 @@ export function surveyNotice(orgName: string, settings: PrivacySettings, options
  * The notice that opens each development plan page. Unlike surveys, a plan is
  * about the person by name; it says so, who can see it, and how long it is kept.
  */
+const listWords = (words: string[]) => (words.length < 2 ? words.join("") : `${words.slice(0, -1).join(", ")} and ${words[words.length - 1]}`);
+
 export function planNotice(
   orgName: string,
   settings: PrivacySettings,
-  options: { planMonths: number; sharesPlacement?: boolean },
+  options: { planMonths: number; sharesPlacement?: boolean; fairnessFields?: string[] },
 ): NoticeSection[] {
   const sections: NoticeSection[] = [
     {
@@ -98,6 +100,16 @@ export function planNotice(
             heading: "Talent reviews",
             paragraphs: [
               `${orgName} also shows you where you were placed in its last finished talent review, on performance and growth potential. That placement is kept by the people team, not in this plan.`,
+            ],
+          },
+        ]
+      : []),
+    ...(options.fairnessFields?.length
+      ? [
+          {
+            heading: "Fairness checks",
+            paragraphs: [
+              `${orgName} may also record your ${listWords(options.fairnessFields.map((f) => f.toLowerCase()))} on its people list, only to check that talent decisions are fair across groups. These are not part of this plan. The people who run Talentz at ${orgName} can see them on your record, and you get them in a copy of your data. Your manager never sees them, and in any report they only appear as totals for groups of 5 or more people.`,
             ],
           },
         ]

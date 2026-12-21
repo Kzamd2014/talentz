@@ -19,6 +19,8 @@ export async function POST(request: Request) {
       name: read.person.name!,
       email: read.person.email!,
       jobTitle: read.person.jobTitle,
+      level: read.person.level ?? null,
+      location: read.person.location ?? null,
       teamId: read.teamId ?? null,
     });
     if (!result.ok) return apiError(result.reason === "email-taken" ? 409 : 422, result.reason === "email-taken" ? "Someone on the list already has this email." : "That team no longer exists.");

@@ -44,6 +44,8 @@ components:
         name: { type: string, description: "Their name, or their code in pseudonymous mode." }
         email: { type: [string, "null"], description: "Null in pseudonymous mode." }
         jobTitle: { type: [string, "null"] }
+        level: { type: [string, "null"], description: "For example Manager or Director." }
+        location: { type: [string, "null"] }
         teamId: { type: [string, "null"], format: uuid }
         team: { type: [string, "null"] }
     PersonInput:
@@ -52,6 +54,8 @@ components:
         name: { type: string, maxLength: 100 }
         email: { type: string, format: email }
         jobTitle: { type: [string, "null"], maxLength: 100 }
+        level: { type: [string, "null"], maxLength: 60, description: "Left as it is when not sent." }
+        location: { type: [string, "null"], maxLength: 60, description: "Left as it is when not sent." }
         team: { type: [string, "null"], description: "A team name (ignoring case) that already exists, or null for no team." }
     Team:
       type: object
