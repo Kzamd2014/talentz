@@ -8,7 +8,7 @@ import { afterAll, beforeAll, describe, expect, it, onTestFinished } from "vites
 import { createDb } from "@/db";
 import { assessment, draftAnswer, invite, organization, rateLimit, response } from "@/db/schema";
 import type { Answers } from "@/lib/survey/answers";
-import { addCodes, getCodeCounts, MAX_CODES_AT_ONCE, withdrawUnusedCodes } from "./access-codes";
+import { addCodes, getCodeCounts, MAX_CODES_AT_ONCE, replaceUnusedCodes, withdrawUnusedCodes } from "./access-codes";
 import { changeAssessmentStatus } from "./assessments";
 import { createAssessment, listTemplates } from "./builder";
 import { codeEntryBlocked, MAX_CODE_LOOKUPS, MAX_WRONG_CODES, recordCodeTry, recordWrongCode, WRONG_CODE_WINDOW_MS } from "./code-attempts";
@@ -133,6 +133,24 @@ describe.skipIf(!hasDb)("access codes (database)", () => {
     expect(await withdrawUnusedCodes(db, orgA, id)).toBe(3);
     expect(await getCodeCounts(db, orgA, id)).toEqual({ codes: 1, used: 1 });
     for (const c of made.codes.slice(1)) expect(await lookUpLink(db, c)).toEqual({ state: "invalid" });
+  });
+
+  it("makes a new sheet for a lost one: unused codes stop working and the same number, group by group, are made again", async () => {
+    const id = await survey();
+    const night = await addCodes(db, orgA, id, 3, "Night");
+    const day = await addCodes(db, orgA, id, 2);
+    if (!night.ok || !day.ok) throw new Error("expected codes");
+    expect((await submitResponse(db, night.codes[0], await fullAnswers(id))).ok).toBe(true);
+    expect(await replaceUnusedCodes(db, orgB, id)).toEqual({ ok: false, reason: "not-found" });
+    const fresh = await replaceUnusedCodes(db, orgA, id);
+    if (!fresh.ok) throw new Error("expected a new sheet");
+    expect(fresh.codes.map((c) => c.group).sort()).toEqual(["Night", "Night", null, null].sort());
+    for (const c of [...night.codes.slice(1), ...day.codes]) expect(await lookUpLink(db, c)).toEqual({ state: "invalid" });
+    for (const c of fresh.codes) expect(await lookUpLink(db, c.code)).toMatchObject({ state: "open" });
+    expect(await getCodeCounts(db, orgA, id)).toEqual({ codes: 5, used: 1 });
+    // Nothing unused left after everyone answers: nothing to replace.
+    for (const c of fresh.codes) await submitResponse(db, c.code, await fullAnswers(id));
+    expect(await replaceUnusedCodes(db, orgA, id)).toEqual({ ok: false, reason: "none" });
   });
 
   it("deletes code hashes with invite links after the survey closes", async () => {

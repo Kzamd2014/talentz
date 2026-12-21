@@ -102,3 +102,41 @@ export async function withdrawUnusedCodes(db: Db, orgId: string, assessmentId: s
     return gone.length;
   });
 }
+
+export type ReplaceResult =
+  | { ok: false; reason: "not-found" | "closed" | "none" }
+  | { ok: true; codes: { code: string; group: string | null }[] };
+
+/**
+ * A new sheet for a lost or spoiled one: every unused code is withdrawn and
+ * the same number made again, group by group. Used codes stay, only to be
+ * counted. The new codes are returned once, for printing.
+ */
+export async function replaceUnusedCodes(db: Db, orgId: string, assessmentId: string): Promise<ReplaceResult> {
+  const [a] = await db
+    .select({ status: assessment.status, invitesDeletedAt: assessment.invitesDeletedAt })
+    .from(assessment)
+    .where(and(eq(assessment.orgId, orgId), eq(assessment.id, assessmentId)));
+  if (!a) return { ok: false, reason: "not-found" };
+  if (a.status === "closed" || a.invitesDeletedAt) return { ok: false, reason: "closed" };
+  const groups = await db.transaction(async (tx) => {
+    await tx.select({ id: assessment.id }).from(assessment).where(eq(assessment.id, assessmentId)).for("update");
+    const gone = await tx
+      .delete(invite)
+      .where(and(eq(invite.assessmentId, assessmentId), eq(invite.kind, "code"), eq(invite.used, false)))
+      .returning({ groupTag: invite.groupTag });
+    const counts = new Map<string | null, number>();
+    for (const g of gone) counts.set(g.groupTag, (counts.get(g.groupTag) ?? 0) + 1);
+    return counts;
+  });
+  if (groups.size === 0) return { ok: false, reason: "none" };
+  const codes: { code: string; group: string | null }[] = [];
+  for (const [group, n] of groups) {
+    for (let left = n; left > 0; left -= MAX_CODES_AT_ONCE) {
+      const made = await addCodes(db, orgId, assessmentId, Math.min(left, MAX_CODES_AT_ONCE), group);
+      if (!made.ok) return { ok: false, reason: made.reason === "not-found" ? "not-found" : "closed" };
+      codes.push(...made.codes.map((code) => ({ code, group })));
+    }
+  }
+  return { ok: true, codes };
+}

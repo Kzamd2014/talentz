@@ -2,17 +2,26 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as codes from "@/lib/data/access-codes";
 import * as activity from "@/lib/data/activity";
 import { DB, expectRedirect, form, ID, signIn, signOut } from "@/test/actions";
-import { addCodesAction, withdrawCodesAction } from "./code-actions";
+import { addCodesAction, replaceCodesAction, withdrawCodesAction } from "./code-actions";
 
 vi.mock("next/cache", async () => (await import("@/test/actions")).cacheMock);
 vi.mock("next/navigation", async () => (await import("@/test/actions")).navigationMock);
 vi.mock("@/db", async () => (await import("@/test/actions")).dbMock);
 vi.mock("@/lib/auth/session", async () => (await import("@/test/actions")).sessionMock);
 vi.mock("@/lib/data/activity", () => ({ recordActivity: vi.fn() }));
-vi.mock("@/lib/data/access-codes", () => ({ addCodes: vi.fn(), withdrawUnusedCodes: vi.fn(), MAX_CODES: 2000, MAX_CODES_AT_ONCE: 200 }));
+vi.mock("@/lib/data/access-codes", () => ({ addCodes: vi.fn(), replaceUnusedCodes: vi.fn(), withdrawUnusedCodes: vi.fn(), MAX_CODES: 2000, MAX_CODES_AT_ONCE: 200 }));
+vi.mock("@/lib/data/assessments", () => ({ getAssessment: vi.fn(async () => ({ name: "Warehouse pulse" })) }));
+vi.mock("@/lib/invites/code-sheet", () => ({
+  codeSheet: vi.fn(async (surveyName: string, codes: { code: string; group: string | null }[]) => ({
+    surveyName,
+    entry: "talentz.test/code",
+    cards: codes.map((c) => ({ ...c, qr: "<svg/>" })),
+  })),
+}));
 
 const add = vi.mocked(codes.addCodes);
 const withdraw = vi.mocked(codes.withdrawUnusedCodes);
+const replace = vi.mocked(codes.replaceUnusedCodes);
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -24,6 +33,8 @@ describe("access code actions", () => {
     signOut();
     await expectRedirect(addCodesAction(ID, {}, form({ count: "5" })), "/sign-in");
     await expectRedirect(withdrawCodesAction(ID), "/sign-in");
+    await expectRedirect(replaceCodesAction(ID), "/sign-in");
+    expect(replace).not.toHaveBeenCalled();
     expect(add).not.toHaveBeenCalled();
     expect(withdraw).not.toHaveBeenCalled();
   });
@@ -34,9 +45,11 @@ describe("access code actions", () => {
     expect(add).not.toHaveBeenCalled();
   });
 
-  it("make codes in the practitioner's organization, show them once and record it without them", async () => {
+  it("make codes in the practitioner's organization, show them once as cards and record it without them", async () => {
     add.mockResolvedValue({ ok: true, codes: ["K7MQ2-XR4TB"] });
-    expect(await addCodesAction(ID, {}, form({ count: "1", group: "Night" }))).toEqual({ codes: ["K7MQ2-XR4TB"] });
+    expect(await addCodesAction(ID, {}, form({ count: "1", group: "Night" }))).toEqual({
+      sheet: { surveyName: "Warehouse pulse", entry: "talentz.test/code", cards: [{ code: "K7MQ2-XR4TB", group: "Night", qr: "<svg/>" }] },
+    });
     expect(add).toHaveBeenCalledWith(DB, "org-a", ID, 1, "Night");
     expect(activity.recordActivity).toHaveBeenCalledWith(DB, expect.anything(), "access_codes_added", { assessmentId: ID });
     expect(JSON.stringify(vi.mocked(activity.recordActivity).mock.calls)).not.toContain("K7MQ2");
@@ -48,6 +61,16 @@ describe("access code actions", () => {
     add.mockResolvedValue({ ok: false, reason: "bad-count" });
     expect(await addCodesAction(ID, {}, form({ count: "999" }))).toEqual({ error: "Choose between 1 and 200 codes." });
     expect(activity.recordActivity).not.toHaveBeenCalled();
+  });
+
+  it("make a new sheet for a lost one, in the practitioner's organization", async () => {
+    replace.mockResolvedValue({ ok: true, codes: [{ code: "K7MQ2-XR4TB", group: null }] });
+    const result = await replaceCodesAction(ID);
+    expect(result.sheet?.cards.map((c) => c.code)).toEqual(["K7MQ2-XR4TB"]);
+    expect(replace).toHaveBeenCalledWith(DB, "org-a", ID);
+    replace.mockResolvedValue({ ok: false, reason: "none" });
+    expect(await replaceCodesAction(ID)).toEqual({ error: "There are no unused codes to replace." });
+    expect(await replaceCodesAction("x")).toEqual({ error: "This assessment no longer exists." });
   });
 
   it("withdraw unused codes and say how many", async () => {

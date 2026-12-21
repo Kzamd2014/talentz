@@ -3,14 +3,16 @@
 import { revalidatePath } from "next/cache";
 import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
-import { addCodes, MAX_CODES, MAX_CODES_AT_ONCE, withdrawUnusedCodes } from "@/lib/data/access-codes";
+import { addCodes, MAX_CODES, MAX_CODES_AT_ONCE, replaceUnusedCodes, withdrawUnusedCodes } from "@/lib/data/access-codes";
 import { recordActivity } from "@/lib/data/activity";
+import { getAssessment } from "@/lib/data/assessments";
 import { isUuid } from "@/lib/ids";
+import { codeSheet, type CodeSheet } from "@/lib/invites/code-sheet";
 
 export type CodesState = {
   error?: string;
-  /** The new codes, shown once. Talentz keeps only their hashes. */
-  codes?: string[];
+  /** The new codes as printable cards, shown once. Talentz keeps only their hashes. */
+  sheet?: CodeSheet;
   withdrawn?: number;
 };
 
@@ -25,7 +27,10 @@ const REFUSED = {
   "feedback-360": "360 feedback raters are chosen by name, so they always get an email link.",
   "too-many": `A survey can have at most ${MAX_CODES} codes. Withdraw unused ones first.`,
   "bad-count": `Choose between 1 and ${MAX_CODES_AT_ONCE} codes.`,
+  none: "There are no unused codes to replace.",
 } as const;
+
+const surveyName = async (orgId: string, assessmentId: string) => (await getAssessment(getDb(), orgId, assessmentId))?.name ?? "";
 
 /** Make access codes for people without email. */
 export async function addCodesAction(assessmentId: string, _previous: CodesState, formData: FormData): Promise<CodesState> {
@@ -37,7 +42,25 @@ export async function addCodesAction(assessmentId: string, _previous: CodesState
   if (!result.ok) return { error: REFUSED[result.reason] };
   await recordActivity(getDb(), practitioner, "access_codes_added", { assessmentId });
   paths(assessmentId);
-  return { codes: result.codes };
+  const batchGroup = group.trim().slice(0, 80) || null;
+  return {
+    sheet: await codeSheet(
+      await surveyName(practitioner.orgId, assessmentId),
+      result.codes.map((code) => ({ code, group: batchGroup })),
+    ),
+  };
+}
+
+/** A new sheet for a lost one: unused codes are withdrawn and the same number made again. */
+export async function replaceCodesAction(assessmentId: string): Promise<CodesState> {
+  const practitioner = await requirePractitioner();
+  if (!isUuid(String(assessmentId))) return { error: REFUSED["not-found"] };
+  const result = await replaceUnusedCodes(getDb(), practitioner.orgId, assessmentId);
+  if (!result.ok) return { error: REFUSED[result.reason] };
+  await recordActivity(getDb(), practitioner, "access_codes_withdrawn", { assessmentId });
+  await recordActivity(getDb(), practitioner, "access_codes_added", { assessmentId });
+  paths(assessmentId);
+  return { sheet: await codeSheet(await surveyName(practitioner.orgId, assessmentId), result.codes) };
 }
 
 /** Withdraw every unused code, for lost or spare cards. */

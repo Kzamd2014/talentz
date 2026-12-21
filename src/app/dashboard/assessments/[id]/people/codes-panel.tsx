@@ -4,7 +4,8 @@ import { useActionState, useEffect, useRef, useState, useTransition } from "reac
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { addCodesAction, type CodesState, withdrawCodesAction } from "../code-actions";
+import { addCodesAction, type CodesState, replaceCodesAction, withdrawCodesAction } from "../code-actions";
+import { CodeSheetPrint, printCodeSheet } from "./code-sheet";
 
 /**
  * Access codes for people without email. The new codes are shown once, here,
@@ -29,14 +30,20 @@ export function CodesPanel({
   const [withdrawing, startWithdraw] = useTransition();
   const [confirming, setConfirming] = useState(false);
   const [withdrawn, setWithdrawn] = useState<CodesState | null>(null);
-  const [copiedFor, setCopiedFor] = useState<string[] | null>(null);
-  const copied = copiedFor !== null && copiedFor === state.codes;
+  // A replacement sheet, when one was made after the last batch.
+  const [replaced, setReplaced] = useState<CodesState | null>(null);
+  const [replacing, startReplace] = useTransition();
+  const [confirmingReplace, setConfirmingReplace] = useState(false);
+  const sheet = replaced?.sheet ?? state.sheet;
+  const newCodes = sheet?.cards.map((c) => c.code);
+  const [copiedFor, setCopiedFor] = useState<unknown>(null);
+  const copied = copiedFor !== null && copiedFor === sheet;
   const shown = useRef<HTMLDivElement>(null);
   const unused = codes - used;
 
   useEffect(() => {
-    if (state.codes?.length) shown.current?.focus();
-  }, [state]);
+    if (sheet) shown.current?.focus();
+  }, [sheet]);
 
   return (
     <div className="space-y-4" data-testid="codes-panel">
@@ -49,7 +56,7 @@ export function CodesPanel({
         {codes === 0 ? "No codes yet." : `${codes} ${codes === 1 ? "code" : "codes"}, ${used} used.`}
       </p>
 
-      {state.codes?.length ? (
+      {sheet && newCodes ? (
         <div
           ref={shown}
           tabIndex={-1}
@@ -58,28 +65,42 @@ export function CodesPanel({
           data-testid="new-codes"
         >
           <p className="text-sm font-medium">
-            {state.codes.length} new {state.codes.length === 1 ? "code" : "codes"}. Copy or print them now: they
-            won&apos;t be shown again.
+            {newCodes.length} new {newCodes.length === 1 ? "code" : "codes"}. Print them now: they won&apos;t be shown
+            again. If the sheet is lost, make a new one below.
           </p>
           <ul className="grid grid-cols-2 gap-2 font-mono text-sm sm:grid-cols-4" aria-label="New access codes">
-            {state.codes.map((c) => (
+            {newCodes.map((c) => (
               <li key={c} className="rounded border bg-card px-2 py-1 text-center">
                 {c}
               </li>
             ))}
           </ul>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={async () => {
-              await navigator.clipboard.writeText(state.codes!.join("\n"));
-              setCopiedFor(state.codes!);
-            }}
-          >
-            {copied ? "Copied" : "Copy all codes"}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" size="sm" onClick={printCodeSheet}>
+              Print code cards
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={async () => {
+                await navigator.clipboard.writeText(newCodes.join("\n"));
+                setCopiedFor(sheet);
+              }}
+            >
+              {copied ? "Copied" : "Copy all codes"}
+            </Button>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Ten cards to a page, A4 or Letter, each with a QR code that opens the survey. Cut along the dashed lines.
+          </p>
+          <CodeSheetPrint sheet={sheet} />
         </div>
+      ) : null}
+      {replaced?.error ? (
+        <p role="alert" className="text-sm text-destructive">
+          {replaced.error}
+        </p>
       ) : null}
       {state.error ? (
         <p role="alert" className="text-sm text-destructive">
@@ -132,10 +153,40 @@ export function CodesPanel({
                 Cancel
               </Button>
             </div>
+          ) : confirmingReplace ? (
+            <div className="flex flex-wrap items-center gap-3" role="group" aria-label="New sheet for unused codes">
+              <p className="text-sm">
+                Make a new sheet? The {unused} unused {unused === 1 ? "code stops" : "codes stop"} working and the same
+                number of new ones are made.
+              </p>
+              <Button
+                type="button"
+                size="sm"
+                disabled={replacing}
+                onClick={() =>
+                  startReplace(async () => {
+                    setReplaced(await replaceCodesAction(assessmentId));
+                    setConfirmingReplace(false);
+                  })
+                }
+              >
+                {replacing ? "Making a new sheet…" : "Make a new sheet"}
+              </Button>
+              <Button type="button" variant="ghost" size="sm" onClick={() => setConfirmingReplace(false)}>
+                Cancel
+              </Button>
+            </div>
           ) : (
-            <Button type="button" variant="outline" size="sm" onClick={() => setConfirming(true)}>
-              Withdraw unused codes
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              {canAdd ? (
+                <Button type="button" variant="outline" size="sm" onClick={() => setConfirmingReplace(true)}>
+                  Lost the sheet? Make a new one
+                </Button>
+              ) : null}
+              <Button type="button" variant="outline" size="sm" onClick={() => setConfirming(true)}>
+                Withdraw unused codes
+              </Button>
+            </div>
           )}
         </div>
       ) : null}
