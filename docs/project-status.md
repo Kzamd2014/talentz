@@ -7,6 +7,7 @@ Release 4 build started Dec 17, 2026 (docs/release-4-plan.md).
 Release 3 complete as 3.0.0 (development plans, manager view, privacy groundwork; docs/v3-plan.md, issues #69-#81), pending the GitHub release. Release 2 (2.0.0) released on GitHub (Dec 13, 2026).
 
 ## Done
+- Sign-in bot check fix (Dec 21, 2026): after the Turnstile keys went into Vercel, the demo showed "The security check didn't load". The keys and the demo address check out (the widget loads on talentz-orcin.vercel.app); the form now waits for Cloudflare's retry before showing the error, and shows Cloudflare's error code when it does.
 - Optional Google and Microsoft sign-in, and an optional Cloudflare Turnstile bot check on the email sign-in form (Dec 19, 2026). To turn them on for the demo, Kelly adds the keys in Vercel (README steps); until then the sign-in page looks as before. Not yet tried against real Google, Microsoft or Cloudflare accounts (this environment can't reach them); the callback is tested with a faked Google token endpoint.
 - Demo buttons named by role ("Try it as a talent practitioner" / "Try it as a manager") with a line on what each sees, after tester confusion; tour video re-recorded to match (Dec 18, 2026).
 - Tour video re-recorded with Release 4 scenes (360 feedback, talent reviews, succession), 2 min 9 s (Dec 18, 2026). Kelly watches it before merge.

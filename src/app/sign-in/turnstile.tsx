@@ -35,6 +35,17 @@ function loadTurnstile(): Promise<TurnstileApi> {
 }
 
 /**
+ * Whether a Turnstile error should be shown now. Set-up errors (wrong key,
+ * site not allowed: 110xxx) and load failures won't fix themselves, so they
+ * show at once. Others usually pass when Turnstile retries on its own, so they
+ * show only once a retry has failed too.
+ */
+export function shouldReportTurnstileError(code: string | undefined, errorsSoFar: number): boolean {
+  if (!code || /^(100|110|200)/.test(code)) return true;
+  return errorsSoFar >= 2;
+}
+
+/**
  * Cloudflare's bot check. It adds a hidden `cf-turnstile-response` field to the
  * form it sits in, and usually needs nothing from the person. A new token is
  * fetched whenever `resetKey` changes, because each token works only once.
@@ -43,20 +54,27 @@ export function Turnstile({
   siteKey,
   resetKey,
   onLoadError,
+  onReady,
 }: {
   siteKey: string;
   resetKey: unknown;
-  onLoadError?: () => void;
+  /** Called with Cloudflare's error code (when there is one) once the check has failed for good. */
+  onLoadError?: (code?: string) => void;
+  /** Called when the check has passed, so an earlier error can be cleared. */
+  onReady?: () => void;
 }) {
   const reportLoadError = useRef(onLoadError);
+  const reportReady = useRef(onReady);
   useEffect(() => {
     reportLoadError.current = onLoadError;
-  }, [onLoadError]);
+    reportReady.current = onReady;
+  }, [onLoadError, onReady]);
   const container = useRef<HTMLDivElement>(null);
   const widget = useRef<{ api: TurnstileApi; id: string } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
+    let errors = 0;
     loadTurnstile()
       .then((api) => {
         if (cancelled || !container.current) return;
@@ -65,7 +83,16 @@ export function Turnstile({
           action: TURNSTILE_SIGN_IN_ACTION,
           size: "flexible",
           appearance: "interaction-only",
-          "error-callback": () => reportLoadError.current?.(),
+          theme: "light",
+          callback: () => reportReady.current?.(),
+          "error-callback": (code?: string | number) => {
+            errors += 1;
+            const text = code === undefined ? undefined : String(code);
+            // Logged so a failure can be looked up in Cloudflare's error code list.
+            console.warn(`Cloudflare Turnstile error ${text ?? "(no code)"}`);
+            if (shouldReportTurnstileError(text, errors)) reportLoadError.current?.(text);
+            return true;
+          },
         });
         widget.current = { api, id };
       })

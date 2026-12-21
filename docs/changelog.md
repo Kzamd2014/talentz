@@ -9,6 +9,7 @@ All notable changes to Talentz. Updated on every merge.
 - Optional bot check on the email sign-in form (Cloudflare Turnstile, `TURNSTILE_SITE_KEY`/`TURNSTILE_SECRET_KEY`), so scripts can't use the form to flood strangers with sign-in emails or use up the email account's daily limit. Usually invisible to real people; off unless both keys are set; recommended for the public demo.
 
 ### Changed
+- Sign-in bot check: a passing hiccup no longer shows "The security check didn't load" straight away. Talentz now waits for Cloudflare's own retry, clears the message once the check passes, and adds Cloudflare's error code to the message (and the browser console) when it does fail, so the cause can be looked up. The check uses its light look to match the page.
 - Sign-in can only be started from the sign-in page: Better Auth's web endpoints for starting a magic-link or Google/Microsoft sign-in now answer 404, so the bot check can't be skipped.
 - Home page demo: the two demo buttons are named by role, "Try it as a talent practitioner" and "Try it as a manager", each with a line under it saying what that person sees (a tester couldn't tell "Try the demo" and "Try it as a manager" apart). The tour video's voice and captions use the new name.
 - Home page tour video re-recorded for Release 4 (about two minutes): new scenes for 360 feedback, talent reviews with the 9-box grid, and succession; the manager scene mentions talent reviews. Captions and transcript updated to match.
