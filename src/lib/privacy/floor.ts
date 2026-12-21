@@ -33,6 +33,13 @@ export const ANONYMITY_FLOOR = 5;
 /** True only when a set of responses may be shown. */
 export const passesFloor = (responses: number) => responses >= ANONYMITY_FLOOR;
 
+/**
+ * Whether enough new responses have come in since figures were last published
+ * to publish new ones. Today the same number as the floor, but a different
+ * rule: it paces share-link refreshes, so it must not change if passesFloor does.
+ */
+export const enoughNewToRepublish = (newResponses: number) => newResponses >= ANONYMITY_FLOOR;
+
 /** A manager who rated may take their own rating out of a figure, so it needs one more than the floor. */
 export const passesFloorWithManager = (rated: number) => rated >= ANONYMITY_FLOOR + 1;
 
@@ -84,7 +91,8 @@ export function setsToShow<K extends string>(
  * Which group breakdowns can be shown. A group is shown only with at least the
  * floor in responses, and the responses left out of shown groups (small groups
  * plus untagged responses) must be none or at least the floor too. If needed,
- * the smallest shown groups are withheld until that holds.
+ * the smallest shown groups are withheld until that holds. A survey has no
+ * manager, so the manager count is always 0 here on purpose.
  */
 export function groupsToShow(groupSizes: Map<string | null, number>): Set<string> {
   const candidates = [...groupSizes]

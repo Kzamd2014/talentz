@@ -28,6 +28,9 @@ function sourceFiles(dir: string): string[] {
   });
 }
 
+/** Drop block comments and `//` comments, but not a `//` inside a string such as a URL (no whitespace or start of line before it). */
+const withoutComments = (text: string) => text.replace(/\/\*[\s\S]*?\*\/|(^|\s)\/\/.*$/gm, "$1");
+
 const files = sourceFiles(root).map((f) => [relative(".", f).replaceAll("\\", "/"), readFileSync(f, "utf8")] as const);
 
 describe("the anonymity floor lives in one module", () => {
@@ -35,13 +38,21 @@ describe("the anonymity floor lives in one module", () => {
 
   it("nothing outside floor.ts compares a count against the floor or does arithmetic with it", () => {
     const compares = /(?:[<>]=?|[+\-*/]|===?|!==?)\s*ANONYMITY_FLOOR\b|\bANONYMITY_FLOOR\s*(?:[<>]=?|[+\-*/]|===?|!==?)/;
-    const offenders = files.filter(([path, text]) => path !== FLOOR_MODULE && compares.test(text.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, ""))).map(([path]) => path);
+    const offenders = files.filter(([path, text]) => path !== FLOOR_MODULE && compares.test(withoutComments(text))).map(([path]) => path);
     expect(offenders).toEqual([]);
   });
 
   it("only a few files import the number itself", () => {
-    const importers = files.filter(([, text]) => /\bANONYMITY_FLOOR\b/.test(text.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, ""))).map(([path]) => path);
+    const importers = files.filter(([, text]) => /\bANONYMITY_FLOOR\b/.test(withoutComments(text))).map(([path]) => path);
     expect(importers.filter((p) => !MAY_IMPORT.has(p))).toEqual([]);
+  });
+
+  it("readers and the API don't hard-code the floor as a bare 5", () => {
+    // `< 5` and `>= 5` are the shapes a floor check takes; `<= 5` is left alone because ratings run 1 to 5.
+    const bare = /(?:<(?!=)|>=)\s*5\b/;
+    const readers = files.filter(([path]) => /^src\/lib\/(data|api)\//.test(path));
+    const offenders = readers.filter(([, text]) => bare.test(withoutComments(text))).map(([path]) => path);
+    expect(offenders).toEqual([]);
   });
 
   it("the old copies of the rule are gone from scoring", () => {

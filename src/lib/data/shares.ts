@@ -21,7 +21,7 @@ import type { Db } from "@/db";
 import { assessment, organization, reportShare, reportShareSnapshot } from "@/db/schema";
 import { hashToken, looksLikeToken, newToken } from "@/lib/invites/token";
 import { reportSummary, type SummaryPart } from "@/lib/report/summary";
-import { countFor, mayReplace, passesFloor } from "@/lib/privacy/floor";
+import { countFor, enoughNewToRepublish, mayReplace } from "@/lib/privacy/floor";
 import { byLargestGap } from "@/lib/scoring/score";
 import { getAiThemes } from "./ai";
 import { getSavedPlan } from "./plan";
@@ -203,7 +203,7 @@ export async function getSharedReport(db: Db, token: string, now = new Date()): 
     .select({ responses: reportShareSnapshot.responses, content: reportShareSnapshot.content })
     .from(reportShareSnapshot)
     .where(eq(reportShareSnapshot.assessmentId, assessmentId));
-  if (!published || passesFloor(results.responses - published.responses)) {
+  if (!published || enoughNewToRepublish(results.responses - published.responses)) {
     const figures = await sharedFigures(db, orgId, assessmentId, share.round, results);
     if (!published) {
       await db
