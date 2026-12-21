@@ -104,6 +104,7 @@ Release 3 complete as 3.0.0 (development plans, manager view, privacy groundwork
 - Release 3 task 12 (issue #80): demo and docs: sample teams, manager and an unshared plan; "Try it as a manager" in the demo; README walkthroughs and privacy section (Dec 14, 2026).
 
 ## Next
+- Release 5 (docs/release-5-plan.md): impact dashboard, fairness check, and reach everyone (access codes for people without email, optional Slack or Teams reminders). Kelly chose all three on Dec 21, 2026; plan drafted for Kelly's review, build waits for approval. Task 1 folds in floor refactor PR 2 of 2 and the live-results gap.
 - Floor refactor PR 2 of 2: merge the three "load, score, group, withhold" loaders in `results.ts`, `feedback-results.ts` and `team-results.ts`, and merge the duplicated freeze and snapshot code in `getResults` and `get360Results`.
 - Publish the v4.0.0 GitHub release (Kelly, prefilled link) and Kelly's stage 2 and 3 practitioner checks in the demo.
 - Release 4 (docs/release-4-plan.md): 360 feedback (with reruns and cohort roll-ups), 9-box talent reviews with calibration, succession, and people import with an open API. Plan drafted Dec 14, 2026, advanced additions Dec 15; Kelly approved it Dec 17 and the build is under way; the 360 statements and 9-box wording were approved as drafted.
@@ -119,6 +120,8 @@ Release 3 complete as 3.0.0 (development plans, manager view, privacy groundwork
 - Kelly: have someone who has never seen Talentz run a change in the demo (set up a change, run a readiness round, map stakeholders, record adoption, share the report) without help.
 
 ## Where we left off
+Dec 21, 2026: Release 5 plan drafted (docs/release-5-plan.md) with 15 task issues; waiting for Kelly's approval and the decisions listed under "Before coding starts".
+
 The anonymity floor refactor is half done: PR 1 puts every floor rule in `src/lib/privacy/floor.ts`, with no visible change. PR 2 is next (merging the three results loaders and the duplicated freeze code). Release 4 itself is built; Kelly still publishes v4.0.0.
 
 Earlier:
