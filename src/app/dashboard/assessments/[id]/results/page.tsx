@@ -26,7 +26,7 @@ import { ResultsExplorer } from "./explorer";
 import { SharePanel } from "./share-panel";
 import { listShares } from "@/lib/data/shares";
 import { isDemo } from "@/lib/demo";
-import { FrozenNote } from "./frozen-note";
+import { BehindNote, FrozenNote } from "./frozen-note";
 import { PrintButton } from "./print-button";
 import { GapChart } from "@/components/report/gap-chart";
 import { ScoreDial } from "@/components/report/score-dial";
@@ -168,6 +168,7 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
         answers are left out of scores.
       </p>
       {results.frozenAt ? <FrozenNote frozenAt={results.frozenAt} /> : null}
+      {results.behind ? <BehindNote behind={results.behind} frozen={Boolean(results.frozenAt)} /> : null}
 
       <section aria-labelledby="overview-heading" className="space-y-4">
         <h2 id="overview-heading" className="text-xl font-semibold">

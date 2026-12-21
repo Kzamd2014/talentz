@@ -244,7 +244,8 @@ export async function getSharedReport(db: Db, token: string, now = new Date()): 
     })),
     expiresAt,
     closed,
-    behind: results.responses > snapshot.responses,
+    // Responses not yet in the page's own figures count too.
+    behind: results.responses + (results.behind ?? 0) > snapshot.responses,
   };
 }
 

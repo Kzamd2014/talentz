@@ -159,6 +159,142 @@ describe.skipIf(!hasDb)("results and the anonymity floor (database)", () => {
     }
   });
 
+  it("moves an open survey's figures on only in steps of 5 new responses, so one new answer can't be read", async () => {
+    const { id, items } = await newAssessment();
+    await changeAssessmentStatus(db, orgA, id, "open");
+    for (let n = 0; n < 5; n++) await addResponse(id, items, 4, "Ops");
+    const first = await getResults(db, orgA, id);
+    if (first.state !== "ready") throw new Error("expected ready");
+    expect(first.frozenAt).toBeUndefined();
+    expect(first.scores.overall.mean).toBe(4);
+
+    // One more person answers with a very different rating: the page before
+    // and after is identical apart from saying one response is waiting.
+    await addResponse(id, items, 1, "Ops");
+    const after = await getResults(db, orgA, id);
+    if (after.state !== "ready") throw new Error("expected ready");
+    const { behind, ...figures } = after;
+    expect(behind).toBe(1);
+    expect(figures).toEqual(first);
+    expect(JSON.stringify(after)).not.toContain("Secret note 1-");
+
+    // Up to 4 new answers still change nothing.
+    for (let n = 0; n < 3; n++) await addResponse(id, items, 1, "Ops");
+    const four = await getResults(db, orgA, id);
+    if (four.state !== "ready") throw new Error("expected ready");
+    expect(four).toMatchObject({ responses: 5, behind: 4 });
+    expect(four.scores).toEqual(first.scores);
+
+    // The 5th new answer moves the figures on, with every response in them.
+    await addResponse(id, items, 1, "Ops");
+    const ten = await getResults(db, orgA, id);
+    if (ten.state !== "ready") throw new Error("expected ready");
+    expect(ten.responses).toBe(10);
+    expect(ten.behind).toBeUndefined();
+    expect(ten.scores.overall.mean).toBe(2.5);
+
+    // Closing freezes what was last shown unless it can safely move on: 1 more is held back.
+    await addResponse(id, items, 5, "Ops");
+    await changeAssessmentStatus(db, orgA, id, "close");
+    const closed = await getResults(db, orgA, id);
+    if (closed.state !== "ready") throw new Error("expected ready");
+    expect(closed.frozenAt).toBeDefined();
+    expect(closed).toMatchObject({ responses: 10, behind: 1 });
+    expect(closed.scores).toEqual(ten.scores);
+  });
+
+  it("holds an open survey's figures when 5 new responses would move a shown group by only 1 to 4", async () => {
+    const { id, items } = await newAssessment();
+    await changeAssessmentStatus(db, orgA, id, "open");
+    for (let n = 0; n < 5; n++) await addResponse(id, items, 4, "Ops");
+    for (let n = 0; n < 5; n++) await addResponse(id, items, 2, "Sales");
+    const first = await getResults(db, orgA, id);
+    if (first.state !== "ready") throw new Error("expected ready");
+    expect(first.groups.filter((g) => g.shown)).toHaveLength(2);
+
+    // 5 new: 1 in Ops, 4 in Sales. The total moved by 5 but Ops only by 1.
+    await addResponse(id, items, 1, "Ops");
+    for (let n = 0; n < 4; n++) await addResponse(id, items, 5, "Sales");
+    const after = await getResults(db, orgA, id);
+    if (after.state !== "ready") throw new Error("expected ready");
+    expect(after).toMatchObject({ responses: 10, behind: 5 });
+    expect(after.groups).toEqual(first.groups);
+  });
+
+  it("holds an open survey's group that was shown, hidden, then shown again, until it moved by 5 since anyone saw it", async () => {
+    const { id, items } = await newAssessment();
+    await changeAssessmentStatus(db, orgA, id, "open");
+    for (let n = 0; n < 5; n++) await addResponse(id, items, 4, "Ops");
+    for (let n = 0; n < 6; n++) await addResponse(id, items, 2, "Sales");
+    const first = await getResults(db, orgA, id);
+    if (first.state !== "ready") throw new Error("expected ready");
+    expect(first.groups.filter((g) => g.shown).map((g) => g.name)).toEqual(["Ops", "Sales"]);
+
+    // 1 Ops and 4 untagged: Ops (now 6) is withheld so the 4 can't be worked out.
+    await addResponse(id, items, 1, "Ops");
+    for (let n = 0; n < 4; n++) await addResponse(id, items, 3, null);
+    const second = await getResults(db, orgA, id);
+    if (second.state !== "ready") throw new Error("expected ready");
+    expect(second.responses).toBe(16);
+    expect(second.groups.filter((g) => g.shown).map((g) => g.name)).toEqual(["Sales"]);
+
+    // 5 more untagged would show Ops again at 6: one more than anyone saw. Held.
+    for (let n = 0; n < 5; n++) await addResponse(id, items, 3, null);
+    const third = await getResults(db, orgA, id);
+    if (third.state !== "ready") throw new Error("expected ready");
+    expect(third).toMatchObject({ responses: 16, behind: 5 });
+    expect(third.groups).toEqual(second.groups);
+  });
+
+  it("holds an open survey's figures when 5 new responses move one statement's ratings by only 1 to 4", async () => {
+    const { id, items } = await newAssessment();
+    await changeAssessmentStatus(db, orgA, id, "open");
+    for (let n = 0; n < 5; n++) await addResponse(id, items, 4, null);
+    const first = await getResults(db, orgA, id);
+    if (first.state !== "ready") throw new Error("expected ready");
+    // 5 new responses, 4 of them "Don't know" on the first statement: it moves by 1 rating.
+    const target = items.find((i) => i.type === "rating")!;
+    for (let n = 0; n < 5; n++) {
+      const [r] = await db.insert(response).values({ assessmentId: id, groupTag: null, submittedOn: "2026-12-12" }).returning();
+      await db.insert(answer).values(
+        items.map((i) =>
+          i.id === target.id && n < 4
+            ? { responseId: r.id, itemId: i.id, rating: null, dontKnow: true, comment: null }
+            : { responseId: r.id, itemId: i.id, rating: i.type === "rating" ? 1 : null, dontKnow: false, comment: null },
+        ),
+      );
+    }
+    const after = await getResults(db, orgA, id);
+    if (after.state !== "ready") throw new Error("expected ready");
+    expect(after).toMatchObject({ responses: 5, behind: 5 });
+    expect(after.scores).toEqual(first.scores);
+  });
+
+  it("never stores figures over ones a reader stored after it read", async () => {
+    const { id, items } = await newAssessment();
+    await changeAssessmentStatus(db, orgA, id, "open");
+    for (let n = 0; n < 5; n++) await addResponse(id, items, 4, null);
+    const [before] = await db.select().from(assessment).where(eq(assessment.id, id));
+    await getResults(db, orgA, id);
+    const { storeSnapshot } = await import("./response-data");
+    // A close that read the row before the open reader stored its figures can't freeze over them.
+    const stale = { frozenAt: before.resultsFrozenAt, frozen: before.frozenResults };
+    expect(await storeSnapshot(db, id, stale, { version: 2, results: {} }, new Date())).toBe(false);
+    expect(await storeSnapshot(db, id, stale, { version: 2, results: {} }, null)).toBe(false);
+  });
+
+  it("never returns the server-only counts or response ids", async () => {
+    const { id, items } = await newAssessment();
+    for (let n = 0; n < 5; n++) await addResponse(id, items, 4, "Ops");
+    const results = await getResults(db, orgA, id);
+    const [row] = await db.select().from(assessment).where(eq(assessment.id, id));
+    expect(row.frozenResults?.included).toHaveLength(5);
+    const json = JSON.stringify(results);
+    expect(json).not.toContain("included");
+    expect(json).not.toContain("seen");
+    for (const responseId of row.frozenResults!.included!) expect(json).not.toContain(responseId);
+  });
+
   it("never returns another organization's results", async () => {
     const { id, items } = await newAssessment();
     for (let n = 0; n < 5; n++) await addResponse(id, items, 3, null);

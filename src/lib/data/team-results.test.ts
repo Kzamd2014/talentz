@@ -156,6 +156,25 @@ describe.skipIf(!hasDb)("manager team results (database)", () => {
     expect(view.teams[0].change?.overall).toMatchObject({ before: 4, after: 5 });
   });
 
+  it("works a team out from only the responses in the frozen overall figures", async () => {
+    const { id, items } = await newAssessment();
+    const m = await newManager(orgA, [{ name: "Sales", tags: ["sales"] }]);
+    await addResponses(id, items, 5, 4, "Sales");
+    await addResponses(id, items, 5, 4, null);
+    // The practitioner looks while it is open: these figures are shown.
+    const { getResults } = await import("./results");
+    expect(await getResults(db, orgA, id)).toMatchObject({ state: "ready", responses: 10 });
+    // One late Sales response with a very different rating, then the close.
+    await addResponses(id, items, 1, 1, "Sales");
+    await close(id);
+    expect(await getResults(db, orgA, id)).toMatchObject({ responses: 10, behind: 1 });
+    const view = await getTeamResults(db, orgA, m.id, id);
+    if (view.state !== "ready") throw new Error("expected ready");
+    const sales = view.teams.find((t) => t.teamId === m.teamIds[0]);
+    // The late answer is in neither, so comparing them gives nothing away.
+    expect(sales).toMatchObject({ state: "ready", overall: 4 });
+  });
+
   it("lists finished assessments that show one of the manager's teams, and nothing for other managers or organizations", async () => {
     const { id, items } = await newAssessment();
     await addResponses(id, items, 5, 4, "Legal");

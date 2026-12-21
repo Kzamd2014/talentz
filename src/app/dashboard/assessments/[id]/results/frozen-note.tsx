@@ -13,3 +13,19 @@ export function FrozenNote({ frozenAt }: { frozenAt: string }) {
     </p>
   );
 }
+
+/**
+ * Figures move only in steps of 5 new responses (getResults), so up to 4
+ * newer responses can be left out. Say so, and why.
+ */
+export function BehindNote({ behind, frozen }: { behind: number; frozen: boolean }) {
+  const these = behind === 1 ? "1 newer response isn't" : `${behind} newer responses aren't`;
+  return (
+    <p className="text-sm text-muted-foreground" data-testid="results-behind">
+      {these} in these figures yet.{" "}
+      {frozen
+        ? "To protect people's anonymity, figures only move on by 5 or more responses at a time, so they would show only if the assessment is reopened and enough people answer."
+        : "To protect people's anonymity, figures only move on once 5 or more new responses are in, so nobody can compare the page before and after one person answers."}
+    </p>
+  );
+}
