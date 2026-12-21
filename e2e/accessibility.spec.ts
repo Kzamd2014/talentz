@@ -25,7 +25,8 @@ test("every page passes the accessibility check", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Sign in with Google" })).toBeVisible();
   await expectAccessible(page, "sign-in");
   await page.goto("/sign-in?error=access_denied");
-  await expect(page.getByRole("alert")).toBeVisible();
+  // Next adds its own empty role="alert" route announcer once the page hydrates, so name ours.
+  await expect(page.getByRole("alert").filter({ hasText: "Sign-in was cancelled" })).toBeVisible();
   await expectAccessible(page, "sign-in after a cancelled Google or Microsoft sign-in");
   await page.goto("/sign-in/link-expired");
   await expectAccessible(page, "link expired");
