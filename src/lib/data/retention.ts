@@ -18,6 +18,7 @@
  */
 import { and, eq, inArray, isNotNull, lte, ne, notLike, or, sql } from "drizzle-orm";
 import type { Db } from "@/db";
+import { saveMonthlyBenchSnapshot } from "./impact";
 import {
   activity,
   aiThemes,
@@ -214,6 +215,12 @@ export async function runRetention(db: Db, now = new Date()) {
     } catch (error) {
       // One organization's problem shouldn't stop the others.
       console.error("Retention cleanup failed for an organization", error instanceof Error ? error.message : error);
+    }
+    try {
+      // Bench strength over time for the impact dashboard: counts only, once a month.
+      await saveMonthlyBenchSnapshot(db, org.id, now);
+    } catch (error) {
+      console.error("Bench snapshot failed for an organization", error instanceof Error ? error.message : error);
     }
   }
   return totals;

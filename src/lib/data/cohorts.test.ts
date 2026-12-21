@@ -7,7 +7,7 @@
 import { eq, inArray } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 import { createDb } from "@/db";
-import { answer, assessment, item, managerTeam, organization, person, response, team, user } from "@/db/schema";
+import { answer, assessment, cohortView, item, managerTeam, organization, person, response, team, user } from "@/db/schema";
 import { changeAssessmentStatus } from "./assessments";
 import {
   createCohort,
@@ -140,6 +140,17 @@ describe.skipIf(!hasDb)("cohort roll-ups (database)", () => {
     for (const p of all) expect(text).not.toContain(p);
     expect(text).not.toContain("P a0");
     expect(r.change).toEqual({ state: "none" });
+  });
+
+  it("reads only already-shown roll-ups with onlyShown, logging nothing (impact dashboard)", async () => {
+    const o = await org("only-shown");
+    const base = await people(o, "x", [2, 3, 4, 4, 5]);
+    const a = await createCohort(db, o.orgId, { name: "A", personIds: base.map((p) => p.personId) });
+    if (!a.ok) throw new Error();
+    expect((await getCohortRollup(db, o.orgId, a.id, { onlyShown: true })).state).toBe("withheld");
+    expect(await db.select().from(cohortView).where(eq(cohortView.orgId, o.orgId))).toHaveLength(0);
+    expect((await getCohortRollup(db, o.orgId, a.id)).state).toBe("ready");
+    expect((await getCohortRollup(db, o.orgId, a.id, { onlyShown: true })).state).toBe("ready");
   });
 
   it("never shows two roll-ups that differ by 1-4 people, even after one is deleted", async () => {
