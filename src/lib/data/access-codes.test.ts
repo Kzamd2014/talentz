@@ -4,7 +4,7 @@
  * surveys only, withdrawn in bulk, deleted by retention, wrong tries limited.
  */
 import { eq, inArray } from "drizzle-orm";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, onTestFinished } from "vitest";
 import { createDb } from "@/db";
 import { assessment, draftAnswer, invite, organization, rateLimit, response } from "@/db/schema";
 import type { Answers } from "@/lib/survey/answers";
@@ -150,6 +150,12 @@ describe.skipIf(!hasDb)("access codes (database)", () => {
   });
 
   it("blocks an address after 10 wrong codes, for 15 minutes", async () => {
+    // Browser tests turn the limit off with AUTH_RATE_LIMIT=off; this test needs it on.
+    const setting = process.env.AUTH_RATE_LIMIT;
+    delete process.env.AUTH_RATE_LIMIT;
+    onTestFinished(() => {
+      if (setting !== undefined) process.env.AUTH_RATE_LIMIT = setting;
+    });
     const ip = `203.0.113.${Math.floor(Math.random() * 250)}-${crypto.randomUUID()}`;
     ips.push(ip);
     const now = Date.now();

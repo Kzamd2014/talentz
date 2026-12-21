@@ -11,10 +11,10 @@ import { codeEntryBlocked, recordCodeTry } from "@/lib/data/code-attempts";
 import { lookUpLink } from "@/lib/data/survey";
 import { formatCode, normalizeCode } from "@/lib/invites/code";
 import { clientIp } from "@/lib/turnstile";
+import { TOO_MANY_TRIES } from "./messages";
 
 export type CodeState = { error?: string; code?: string };
 
-export const TOO_MANY_TRIES = "Too many codes were tried from here. Please wait 15 minutes, then try again.";
 
 export async function enterCodeAction(_previous: CodeState, formData: FormData): Promise<CodeState> {
   const typed = String(formData.get("code") ?? "").slice(0, 40);

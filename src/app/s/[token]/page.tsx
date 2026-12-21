@@ -9,6 +9,7 @@ import { codeEntryBlocked, recordCodeTry } from "@/lib/data/code-attempts";
 import { getDraftAnswers, getSurveySections, lookUpLink } from "@/lib/data/survey";
 import { looksLikeCode } from "@/lib/invites/code";
 import { clientIp } from "@/lib/turnstile";
+import { TOO_MANY_TRIES } from "@/app/code/messages";
 import { SurveyForm } from "./survey-form";
 import { SurveyHeader } from "./survey-header";
 
@@ -35,7 +36,7 @@ async function Survey({ params }: { params: Promise<{ token: string }> }) {
   const code = looksLikeCode(token);
   const ip = code ? clientIp(await headers()) : undefined;
   if (code && (await codeEntryBlocked(getDb(), ip))) {
-    return <CenteredCard title="Too many tries" description="Too many codes were tried from here. Please wait 15 minutes, then try again." />;
+    return <CenteredCard title="Too many tries" description={TOO_MANY_TRIES} />;
   }
   const link = await lookUpLink(getDb(), token);
   if (code) await recordCodeTry(getDb(), ip, link.state === "invalid");

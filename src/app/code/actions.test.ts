@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as attempts from "@/lib/data/code-attempts";
 import * as survey from "@/lib/data/survey";
 import { DB, expectRedirect, form, sessionMock } from "@/test/actions";
-import { enterCodeAction, TOO_MANY_TRIES } from "./actions";
+import { enterCodeAction } from "./actions";
+import { TOO_MANY_TRIES } from "./messages";
 
 vi.mock("next/navigation", async () => (await import("@/test/actions")).navigationMock);
 vi.mock("next/headers", () => ({ headers: vi.fn(async () => new Headers({ "x-forwarded-for": "203.0.113.9" })) }));
