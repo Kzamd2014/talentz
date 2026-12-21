@@ -166,3 +166,65 @@
     break-after: avoid;
   }
 }
+
+/* Access code cards (Release 5): hidden on screen, the only thing printed while body has .printing-codes. */
+#code-sheet {
+  display: none;
+}
+@media print {
+  body.printing-codes > *:not(#code-sheet) {
+    display: none !important;
+  }
+  body.printing-codes {
+    display: block;
+  }
+  body.printing-codes #code-sheet {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    color: #000;
+    font-size: 9.5pt;
+    line-height: 1.3;
+  }
+  #code-sheet .code-card {
+    box-sizing: border-box;
+    height: 48mm;
+    padding: 5mm;
+    border: 1px dashed #777;
+    display: flex;
+    gap: 4mm;
+    align-items: center;
+    break-inside: avoid;
+  }
+  #code-sheet .code-card-text {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 1.2mm;
+  }
+  #code-sheet .code-card-survey {
+    font-weight: 600;
+  }
+  #code-sheet .code-card-label {
+    font-size: 8pt;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  #code-sheet .code-card-code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 15pt;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+  }
+  #code-sheet .code-card-privacy {
+    font-size: 8pt;
+  }
+  #code-sheet .code-card-qr {
+    width: 26mm;
+    height: 26mm;
+    flex: none;
+  }
+  #code-sheet .code-card-qr svg {
+    width: 100%;
+    height: 100%;
+  }
+}

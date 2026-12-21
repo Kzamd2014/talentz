@@ -59,3 +59,51 @@ test("make access codes, answer with one on a phone, and see counts only", async
   await expect(page.getByTestId("codes-withdrawn")).toHaveText("2 codes withdrawn.");
   await expect(page.getByTestId("code-counts")).toHaveText("1 code, 1 used.");
 });
+
+test("print the code cards: ten to a page on A4 and Letter, each with a QR code, nothing else", async ({ page }) => {
+  await signUp(page, uniqueEmail("code-sheet"), "Sheet Co");
+  await page.goto("/dashboard/assessments/new");
+  await page.getByRole("radio", { name: /Engagement pulse/ }).check();
+  await page.getByLabel("Assessment name").fill("Depot pulse");
+  await page.getByRole("button", { name: "Create draft" }).click();
+  await expect(page).toHaveURL(/\/questions$/);
+  await page.getByRole("link", { name: "People and links" }).click();
+  await expect(page).toHaveURL(/\/people$/);
+  await page.getByLabel("How many codes").fill("12");
+  await page.getByRole("button", { name: "Add codes" }).click();
+  await expect(page.getByTestId("new-codes")).toContainText("12 new codes");
+  await expect(page.getByRole("button", { name: "Print code cards" })).toBeVisible();
+  const codes = await page.getByTestId("new-codes").getByRole("listitem").allTextContents();
+
+  // On screen the sheet is hidden; printing shows it alone.
+  await expect(page.getByTestId("code-sheet")).toBeHidden();
+  await page.evaluate(() => document.body.classList.add("printing-codes"));
+  await page.emulateMedia({ media: "print" });
+  const sheet = page.getByTestId("code-sheet");
+  await expect(sheet).toBeVisible();
+  await expect(sheet.locator(".code-card")).toHaveCount(12);
+  await expect(sheet.locator(".code-card svg")).toHaveCount(12);
+  for (const code of codes) await expect(sheet).toContainText(code);
+  await expect(sheet.locator(".code-card").first()).toContainText("Depot pulse");
+  await expect(sheet.locator(".code-card").first()).toContainText("Nobody can see which card you got.");
+  await expect(sheet.locator(".code-card").first()).toContainText(/\/code/);
+  await expect(page.getByRole("heading", { name: "Access codes" })).toBeHidden();
+  for (const format of ["A4", "Letter"] as const) {
+    const pdf = await page.pdf({ format, printBackground: true });
+    const pages = pdf.toString("latin1").match(/\/Type\s*\/Page[^s]/g) ?? [];
+    expect(pages, format).toHaveLength(2);
+  }
+  await page.emulateMedia({ media: "screen" });
+  await page.evaluate(() => document.body.classList.remove("printing-codes"));
+
+  // A lost sheet: a new one replaces every unused code.
+  await page.getByRole("button", { name: "Lost the sheet? Make a new one" }).click();
+  await page.getByRole("button", { name: "Make a new sheet" }).click();
+  await expect(page.getByRole("button", { name: "Lost the sheet? Make a new one" })).toBeVisible();
+  await expect(async () => {
+    const fresh = await page.getByTestId("new-codes").getByRole("listitem").allTextContents();
+    expect(fresh).toHaveLength(12);
+    expect(fresh.some((c) => codes.includes(c))).toBe(false);
+  }).toPass();
+  await expect(page.getByTestId("code-counts")).toHaveText("12 codes, 0 used.");
+});

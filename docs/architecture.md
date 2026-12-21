@@ -113,6 +113,7 @@ Deleting an organization deletes everything under it.
   - Nothing is saved part way for a code (`viaCode`): no drafts, no "finish later".
   - A card holder can see whether their card was used. Every code look-up is rate-limited per address (60 in 15 minutes, 10 wrong ones; `src/lib/data/code-attempts.ts`, hashed address in `rate_limit`), so a whole stack can't be checked quickly.
   - The address comes from `X-Forwarded-For`. Vercel sets it; a self-host exposed directly to the internet should sit behind a proxy that overwrites it, or a guesser can change it per try (50 bits still makes guessing hopeless).
+- Printable cards (task 3): new codes come back as a sheet (`src/lib/invites/code-sheet.ts`) with a QR code per card, made on the server as an SVG by the MIT-licensed `qrcode` package (no outside service). The sheet is a portal on `<body>` that only prints while the body has `.printing-codes` (globals.css): ten 48 mm cards a page, two columns, dashed cut lines, on A4 or Letter. Shown once; "Make a new sheet" withdraws every unused code and makes the same number again, group by group (`replaceUnusedCodes`).
 - A survey answered only through codes has no invite emails, so AI redaction relies on its general name and contact-detail rules alone.
 
 ## Answering a survey
