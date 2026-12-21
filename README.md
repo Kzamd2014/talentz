@@ -13,6 +13,7 @@ Talentz helps talent practitioners diagnose their teams and show the impact of t
 The last 10 pull requests merged into `main`, added automatically when each one merges. The full list is in [docs/changelog.md](docs/changelog.md).
 
 <!-- recent-changes:start -->
+- 2026-12-21: Weekly dependency updates (Dec 21) ([#173](https://github.com/Kzamd2014/talentz/pull/173))
 - 2026-12-21: Move the anonymity floor rules into one module ([#170](https://github.com/Kzamd2014/talentz/pull/170))
 - 2026-12-21: Name the sign-in alert in the accessibility test ([#171](https://github.com/Kzamd2014/talentz/pull/171))
 - 2026-12-21: Sign-in bot check: wait for Cloudflare's retry and show its error code ([#169](https://github.com/Kzamd2014/talentz/pull/169))
@@ -22,7 +23,6 @@ The last 10 pull requests merged into `main`, added automatically when each one 
 - 2026-12-17: Demo: manager name in header and sample proposal in practitioner calibration ([#165](https://github.com/Kzamd2014/talentz/pull/165))
 - 2026-12-17: Release 4 security review, release check and version 4.0.0 (#133, #134) ([#164](https://github.com/Kzamd2014/talentz/pull/164))
 - 2026-12-17: Release 4 demo and docs, and open API reads for 360s, reviews and succession (#132) ([#163](https://github.com/Kzamd2014/talentz/pull/163))
-- 2026-12-17: AI drafting for 360 summaries and 9-box next steps (#131) ([#162](https://github.com/Kzamd2014/talentz/pull/162))
 <!-- recent-changes:end -->
 
 ## What it does
