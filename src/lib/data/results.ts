@@ -13,25 +13,16 @@
  *   passed), its results are frozen: the first read stores a snapshot and
  *   every later read returns it, with `frozenAt`. Reopening keeps the
  *   snapshot: its figures stay until new answers can replace them without
- *   singling anyone out (safeToUpdate).
+ *   singling anyone out (mayReplace).
  */
 import { and, asc, count, eq, isNull } from "drizzle-orm";
 import type { Db } from "@/db";
 import { answer, assessment, competency, type FrozenResults, item, response, template } from "@/db/schema";
-import {
-  ANONYMITY_FLOOR,
-  groupsToShow,
-  isRating,
-  safeToUpdate,
-  type Scores,
-  type ScoringAnswer,
-  type ScoringResponse,
-  score,
-  statementsToWithhold,
-} from "@/lib/scoring/score";
+import { ANONYMITY_FLOOR, discloseGroups, type GroupFigures, mayReplace, passesFloor } from "@/lib/privacy/floor";
+import type { Scores, ScoringAnswer, ScoringResponse } from "@/lib/scoring/score";
 import { type Theme, themeComments } from "@/lib/themes/keywords";
 
-export type GroupResult = { name: string; shown: true; scores: Scores } | { name: string; shown: false };
+export type GroupResult = GroupFigures;
 
 export type Comment = { itemId: string; question: string; text: string };
 
@@ -60,9 +51,6 @@ export type Results =
       groups: GroupResult[];
       items: { id: string; text: string; competencyId: string | null }[];
     };
-
-/** The single guard: true only when a set of responses may be shown. */
-export const passesFloor = (responses: number) => responses >= ANONYMITY_FLOOR;
 
 /**
  * Bump when the shape of Results or how they are worked out changes, so older
@@ -139,7 +127,7 @@ async function currentResults(db: Db, owned: Owned & { frozen: FrozenResults | n
   const results = await computeResults(db, owned);
   const held = owned.frozen?.version === RESULTS_VERSION ? (owned.frozen.results as Shown) : null;
   if (held?.state !== "ready" || results.state !== "ready") return results;
-  return safeToUpdate(figureCounts(held), figureCounts(results)) ? results : { ...held, name: owned.name };
+  return mayReplace(figureCounts(held), figureCounts(results)) ? results : { ...held, name: owned.name };
 }
 
 /**
@@ -193,35 +181,7 @@ async function computeResults(db: Db, owned: Owned): Promise<Shown> {
   const scoring: ScoringResponse[] = responses.map((r) => ({ groupTag: r.groupTag, answers: byResponse.get(r.id)! }));
 
   const competencies = comps.map((c) => ({ ...c, targetLevel: c.targetLevel === null ? null : Number(c.targetLevel) }));
-  const scoreSet = (set: ScoringResponse[]) => score(competencies, items, set, ANONYMITY_FLOOR);
-
-  const sizes = new Map<string | null, number>();
-  for (const r of scoring) sizes.set(r.groupTag, (sizes.get(r.groupTag) ?? 0) + 1);
-  const shown = groupsToShow(sizes);
-  // Per statement, leave out ratings that could be worked out by subtraction (see statementsToWithhold).
-  const isRated = (a: ScoringAnswer) => !a.dontKnow && isRating(a.rating);
-  const ratedIn = (set: ScoringResponse[]) => {
-    const counts = new Map<string, number>();
-    for (const r of set) for (const a of r.answers) if (isRated(a)) counts.set(a.itemId, (counts.get(a.itemId) ?? 0) + 1);
-    return counts;
-  };
-  const ratingIds = items.filter((i) => i.type === "rating").map((i) => i.id);
-  const withheld = statementsToWithhold(
-    ratingIds,
-    ratedIn(scoring),
-    new Map([...shown].map((g) => [g, ratedIn(scoring.filter((r) => r.groupTag === g))])),
-  );
-  const groups: GroupResult[] = [...sizes.keys()]
-    .filter((g): g is string => g !== null)
-    .sort((a, b) => a.localeCompare(b))
-    .map((name) => {
-      if (!shown.has(name)) return { name, shown: false };
-      const leaveOut = withheld.get(name)!;
-      const set = scoring
-        .filter((r) => r.groupTag === name)
-        .map((r) => ({ ...r, answers: r.answers.filter((a) => !leaveOut.has(a.itemId)) }));
-      return { name, shown: true, scores: scoreSet(set) };
-    });
+  const { scores, groups } = discloseGroups(competencies, items, scoring);
 
   const questionText = new Map(items.map((i) => [i.id, i.text]));
   const order = new Map(items.map((i, n) => [i.id, n]));
@@ -235,7 +195,7 @@ async function computeResults(db: Db, owned: Owned): Promise<Shown> {
     name: owned.name,
     sectionLabel: owned.kind === "competency" ? "competency" : owned.kind === "pulse" ? "theme" : "section",
     responses: total,
-    scores: scoreSet(scoring),
+    scores,
     comments,
     themes: themeComments(comments),
     groups,

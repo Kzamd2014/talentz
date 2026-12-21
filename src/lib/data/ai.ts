@@ -12,9 +12,10 @@ import { decryptSecret, encryptSecret } from "@/lib/ai/crypto";
 import { type AiClient, type AiProvider, type AiSettings, clientFor } from "@/lib/ai/provider";
 import { namesFromEmails } from "@/lib/ai/redact";
 import { type AiSettingsInput, validateAiSettings } from "@/lib/ai/settings";
+import { passesFloor } from "@/lib/privacy/floor";
 import { type AiTheme, draftPlanWithAi, writeThemes } from "@/lib/ai/write";
 import { getPlan } from "./plan";
-import { getResults, passesFloor } from "./results";
+import { getResults } from "./results";
 
 /** What the settings page may show. Never includes the key. */
 export type AiSettingsView = { provider: AiProvider | null; baseUrl: string | null; model: string | null; hasKey: boolean };

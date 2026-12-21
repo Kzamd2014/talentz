@@ -14,9 +14,6 @@
  *   when everyone else chose "Don't know").
  */
 
-/** Results built from fewer responses than this are never shown. */
-export const ANONYMITY_FLOOR = 5;
-
 export type ScoringItem = { id: string; competencyId: string | null; type: "rating" | "comment" };
 export type ScoringCompetency = { id: string; name: string; targetLevel: number | null };
 export type ScoringAnswer = { itemId: string; rating: number | null; dontKnow: boolean; comment: string | null };
@@ -145,82 +142,6 @@ export function byLargestGap(competencies: CompetencyScore[]): CompetencyScore[]
   return competencies
     .filter((c) => c.gap !== null)
     .sort((a, b) => b.gap! - a.gap! || a.name.localeCompare(b.name));
-}
-
-/**
- * Which group breakdowns can be shown. A group is shown only with at least
- * ANONYMITY_FLOOR responses. Also, the responses left out of shown groups
- * (small groups plus untagged responses) must be none or at least the floor
- * too; otherwise they could be worked out by subtracting the shown groups
- * from the overall result. If needed, the smallest shown groups are withheld
- * until that holds.
- */
-export function groupsToShow(groupSizes: Map<string | null, number>): Set<string> {
-  const total = [...groupSizes.values()].reduce((a, b) => a + b, 0);
-  const shown = [...groupSizes.entries()]
-    .filter((e): e is [string, number] => e[0] !== null && e[1] >= ANONYMITY_FLOOR)
-    .sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0]));
-  let leftOver = total - shown.reduce((n, [, size]) => n + size, 0);
-  while (leftOver > 0 && leftOver < ANONYMITY_FLOOR && shown.length > 0) {
-    leftOver += shown.shift()![1];
-  }
-  // A single shown group covering everyone repeats the overall result; that's fine.
-  return new Set(shown.map(([name]) => name));
-}
-
-/** How many responses a set of figures was built from: in total, and per group shown. */
-export type FigureCounts = { total: number; groups: Map<string, number> };
-
-/**
- * Whether new figures may replace ones someone has already seen. The total,
- * each group shown both times, and everyone outside those groups must each
- * have moved by 0 or by at least ANONYMITY_FLOOR. Otherwise comparing the two,
- * or subtracting one part from another, could single out a few people.
- */
-export function safeToUpdate(before: FigureCounts, after: FigureCounts): boolean {
-  const safe = (moved: number) => moved === 0 || Math.abs(moved) >= ANONYMITY_FLOOR;
-  let restBefore = before.total;
-  let restAfter = after.total;
-  for (const [name, now] of after.groups) {
-    const then = before.groups.get(name);
-    if (then === undefined) continue;
-    if (!safe(now - then)) return false;
-    restBefore -= then;
-    restAfter -= now;
-  }
-  return safe(after.total - before.total) && safe(restAfter - restBefore);
-}
-
-/**
- * Which statements to leave out of each shown group's figures. Groups that
- * pass the floor overall can still have few ratings on one statement (others
- * chose "Don't know" or skipped it), and a group's section average can stand
- * in for a statement's score. So, per statement, the same rule as
- * groupsToShow: a group counts only with at least ANONYMITY_FLOOR ratings, and
- * the ratings left out of counted groups must be none or at least the floor,
- * or they could be worked out from the everyone figure; if needed the smallest
- * counted groups are left out until that holds. Returns, per group, the
- * statement ids to leave out.
- */
-export function statementsToWithhold(
-  itemIds: string[],
-  totalRated: Map<string, number>,
-  groupRated: Map<string, Map<string, number>>,
-): Map<string, Set<string>> {
-  const withheld = new Map([...groupRated.keys()].map((g) => [g, new Set<string>()]));
-  for (const itemId of itemIds) {
-    const counted = [...groupRated.entries()]
-      .map(([g, rated]) => [g, rated.get(itemId) ?? 0] as const)
-      .filter(([, n]) => n >= ANONYMITY_FLOOR)
-      .sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0]));
-    let leftOver = (totalRated.get(itemId) ?? 0) - counted.reduce((n, [, size]) => n + size, 0);
-    while (leftOver > 0 && leftOver < ANONYMITY_FLOOR && counted.length > 0) {
-      leftOver += counted.shift()![1];
-    }
-    const keep = new Set(counted.map(([g]) => g));
-    for (const [g, set] of withheld) if (!keep.has(g)) set.add(itemId);
-  }
-  return withheld;
 }
 
 export type ChangeRow = { name: string; before: number | null; after: number | null; change: number | null };

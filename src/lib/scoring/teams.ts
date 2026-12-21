@@ -21,33 +21,15 @@
  * floor, or the rest, which is too. The same is done per statement, counting
  * ratings instead of responses.
  */
-import { ANONYMITY_FLOOR, groupsToShow, isRating, type ScoringAnswer, type ScoringResponse, statementsToWithhold } from "./score";
+import { groupsToShow, piecesToShow, ratedPerStatement as ratedIn, statementsToWithhold } from "@/lib/privacy/floor";
+import type { ScoringResponse } from "./score";
 
 export type TeamSpec = { id: string; tags: string[] };
 export type TeamVisibility = { shown: Set<string>; withheld: Map<string, Set<string>>; members: Map<string, ScoringResponse[]> };
 
 const norm = (tag: string) => tag.trim().toLowerCase();
 
-/**
- * New pieces to show, given the total and the pieces already known: each at
- * least the floor, and the left-over none or at least the floor (smallest
- * withheld first).
- */
-export function piecesToShow(total: number, known: number, pieces: Map<string, number>): Set<string> {
-  const shown = [...pieces].filter(([, n]) => n >= ANONYMITY_FLOOR).sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0]));
-  let leftOver = total - known - shown.reduce((n, [, size]) => n + size, 0);
-  while (leftOver > 0 && leftOver < ANONYMITY_FLOOR && shown.length > 0) leftOver += shown.shift()![1];
-  return new Set(shown.map(([k]) => k));
-}
-
 export function teamsToShow(responses: ScoringResponse[], teams: TeamSpec[], ratingIds: string[]): TeamVisibility {
-  const isRated = (a: ScoringAnswer) => !a.dontKnow && isRating(a.rating);
-  const ratedIn = (set: ScoringResponse[]) => {
-    const counts = new Map<string, number>();
-    for (const r of set) for (const a of r.answers) if (isRated(a)) counts.set(a.itemId, (counts.get(a.itemId) ?? 0) + 1);
-    return counts;
-  };
-
   // The organization's own group rules, as in getResults.
   const groupSizes = new Map<string | null, number>();
   for (const r of responses) groupSizes.set(r.groupTag, (groupSizes.get(r.groupTag) ?? 0) + 1);
