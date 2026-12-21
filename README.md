@@ -13,6 +13,7 @@ Talentz helps talent practitioners diagnose their teams and show the impact of t
 The last 10 pull requests merged into `main`, added automatically when each one merges. The full list is in [docs/changelog.md](docs/changelog.md).
 
 <!-- recent-changes:start -->
+- 2026-12-21: Sign-in bot check: wait for Cloudflare's retry and show its error code ([#169](https://github.com/Kzamd2014/talentz/pull/169))
 - 2026-12-19: Add optional Google and Microsoft sign-in, and a bot check on the email form ([#168](https://github.com/Kzamd2014/talentz/pull/168))
 - 2026-12-19: Name the demo buttons by role, with what each person sees ([#167](https://github.com/Kzamd2014/talentz/pull/167))
 - 2026-12-18: Tour video: add Release 4 scenes ([#166](https://github.com/Kzamd2014/talentz/pull/166))
@@ -22,7 +23,6 @@ The last 10 pull requests merged into `main`, added automatically when each one 
 - 2026-12-17: AI drafting for 360 summaries and 9-box next steps (#131) ([#162](https://github.com/Kzamd2014/talentz/pull/162))
 - 2026-12-17: Talent data settings and sharing with the person (#130) ([#161](https://github.com/Kzamd2014/talentz/pull/161))
 - 2026-12-17: Key roles and succession (#129) ([#160](https://github.com/Kzamd2014/talentz/pull/160))
-- 2026-12-17: 9-box grid and review report (#128) ([#159](https://github.com/Kzamd2014/talentz/pull/159))
 <!-- recent-changes:end -->
 
 ## What it does
