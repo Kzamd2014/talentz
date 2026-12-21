@@ -3,10 +3,11 @@
 Updated at the end of every session.
 
 ## Current phase
-Release 4 build started Dec 17, 2026 (docs/release-4-plan.md).
+Release 5 build started Dec 21, 2026 (docs/release-5-plan.md, issues #175-#189). Release 4 built as 4.0.0 (Dec 17, 2026).
 Release 3 complete as 3.0.0 (development plans, manager view, privacy groundwork; docs/v3-plan.md, issues #69-#81), pending the GitHub release. Release 2 (2.0.0) released on GitHub (Dec 13, 2026).
 
 ## Done
+- Release 5 task 1 (#175): floor refactor PR 2 of 2 (one loader of responses for surveys, 360s and team views; one snapshot writer) and the known limit closed: an open survey's figures move only in steps of 5 new responses, checked against every count anyone has seen (Dec 21, 2026). No Dependabot updates were open; only `@types/node` majors are held back, as before. Trade-off: a survey closed 1 to 4 responses after the figures were last viewed freezes without those responses; the page says so.
 - Anonymity floor refactor, PR 1 of 2 (Dec 20, 2026): the floor rules moved into one module, `src/lib/privacy/floor.ts`, replacing four copies of the group-hiding loop and about 15 inline checks, with a guard test and a new GLOSSARY.md. No visible change, no schema change. Anonymity review passed; database tests ran only in CI, not locally.
 - Sign-in bot check fix (Dec 21, 2026): after the Turnstile keys went into Vercel, the demo showed "The security check didn't load". The keys and the demo address check out (the widget loads on talentz-orcin.vercel.app); the form now waits for Cloudflare's retry before showing the error, and shows Cloudflare's error code when it does.
 - Optional Google and Microsoft sign-in, and an optional Cloudflare Turnstile bot check on the email sign-in form (Dec 19, 2026). To turn them on for the demo, Kelly adds the keys in Vercel (README steps); until then the sign-in page looks as before. Not yet tried against real Google, Microsoft or Cloudflare accounts (this environment can't reach them); the callback is tested with a faked Google token endpoint.

@@ -18,13 +18,14 @@
  * other teams. Every function takes the manager's own user id and
  * organization id from the session.
  */
-import { and, asc, eq, inArray, isNotNull, ne, sql } from "drizzle-orm";
+import { and, asc, eq, isNotNull, ne, sql } from "drizzle-orm";
 import type { Db } from "@/db";
-import { answer, assessment, competency, type FrozenTeamResults, item, managerTeam, response, team } from "@/db/schema";
+import { assessment, type FrozenTeamResults, managerTeam, team } from "@/db/schema";
 import { countFor, safeShift, scoreShown } from "@/lib/privacy/floor";
-import { type ChangeRow, compareScores, type Scores, type ScoringResponse } from "@/lib/scoring/score";
+import { type ChangeRow, compareScores, type Scores } from "@/lib/scoring/score";
 import { teamsToShow } from "@/lib/scoring/teams";
 import { themeComments } from "@/lib/themes/keywords";
+import { loadResponses } from "./response-data";
 import { getResults } from "./results";
 
 export type ManagerTeam = { id: string; name: string; tags: string[] };
@@ -112,7 +113,7 @@ export async function teamSnapshot(db: Db, orgId: string, assessmentId: string):
   if (overall.state !== "ready" || !overall.frozenAt) return null;
   const base = { name: overall.name, sectionLabel: overall.sectionLabel };
   const [row] = await db
-    .select({ frozenAt: assessment.resultsFrozenAt, stored: assessment.frozenTeamResults })
+    .select({ frozenAt: assessment.resultsFrozenAt, stored: assessment.frozenTeamResults, overall: assessment.frozenResults })
     .from(assessment)
     .where(and(eq(assessment.orgId, orgId), eq(assessment.id, assessmentId), isNotNull(assessment.resultsFrozenAt)));
   if (!row?.frozenAt) return null;
@@ -126,6 +127,9 @@ export async function teamSnapshot(db: Db, orgId: string, assessmentId: string):
     db,
     assessmentId,
     allTeams.map((t) => ({ id: t.id, tags: previous?.[t.id]?.tags ?? t.tags })),
+    // Only the responses in the frozen overall figures: those can leave out up
+    // to 4 late ones, and a team counting them would give those away.
+    row.overall?.included,
   );
   const teams: Record<string, StoredTeam> = {};
   for (const [id, now] of Object.entries(fresh)) {
@@ -155,36 +159,19 @@ function figuresOf(teams: Record<string, StoredTeam>): Snapshot["teams"] {
 }
 
 /** Each team's figures from the responses as they are now. */
-async function computeTeams(db: Db, assessmentId: string, teams: { id: string; tags: string[] }[]): Promise<Record<string, StoredTeam>> {
-  const comps = await db
-    .select({ id: competency.id, name: competency.name, targetLevel: competency.targetLevel })
-    .from(competency)
-    .where(eq(competency.assessmentId, assessmentId))
-    .orderBy(asc(competency.position));
-  const items = await db
-    .select({ id: item.id, type: item.type, competencyId: item.competencyId })
-    .from(item)
-    .where(eq(item.assessmentId, assessmentId))
-    .orderBy(asc(item.position));
-  const responses = await db.select({ id: response.id, groupTag: response.groupTag }).from(response).where(eq(response.assessmentId, assessmentId));
-  const answers = responses.length
-    ? await db
-        .select({ responseId: answer.responseId, itemId: answer.itemId, rating: answer.rating, dontKnow: answer.dontKnow, comment: answer.comment })
-        .from(answer)
-        .where(
-          inArray(
-            answer.responseId,
-            responses.map((r) => r.id),
-          ),
-        )
-    : [];
-  const byResponse = new Map(responses.map((r) => [r.id, [] as ScoringResponse["answers"]]));
-  for (const { responseId, ...a } of answers) byResponse.get(responseId)?.push(a);
-  const scoring: ScoringResponse[] = responses.map((r) => ({ groupTag: r.groupTag, answers: byResponse.get(r.id)! }));
+async function computeTeams(
+  db: Db,
+  assessmentId: string,
+  teams: { id: string; tags: string[] }[],
+  included?: string[],
+): Promise<Record<string, StoredTeam>> {
+  const loaded = await loadResponses(db, assessmentId);
+  const { competencies, items } = loaded;
+  const only = included ? new Set(included) : null;
+  const scoring = only ? loaded.responses.filter((r) => only.has(r.id)) : loaded.responses;
 
   const ratingIds = items.filter((i) => i.type === "rating").map((i) => i.id);
   const visible = teamsToShow(scoring, teams, ratingIds);
-  const competencies = comps.map((c) => ({ ...c, targetLevel: c.targetLevel === null ? null : Number(c.targetLevel) }));
   const result: Record<string, StoredTeam> = {};
   for (const t of teams) {
     const tags = new Set(t.tags.map((tag) => tag.trim().toLowerCase()));

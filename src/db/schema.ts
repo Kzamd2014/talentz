@@ -459,7 +459,18 @@ export const assessment = pgTable("assessment", {
 });
 
 /** A results snapshot. `version` changes when the shape of results changes. */
-export type FrozenResults = { version: number; results: unknown };
+export type FrozenResults = {
+  version: number;
+  results: unknown;
+  /**
+   * Server-only, never returned: every count anyone has been shown for this
+   * assessment, at the last time it was shown (total, each group, ratings per
+   * statement), so figures only move on when each moved by 0 or the floor.
+   */
+  seen?: Record<string, number>;
+  /** Server-only, never returned: the responses the figures were worked out from, so team views use the same ones. */
+  included?: string[];
+};
 export type FrozenTeamResults = { version: number; frozenAt: string; teams: Record<string, unknown> };
 
 /** A competency (competency templates) or theme (pulse templates). */

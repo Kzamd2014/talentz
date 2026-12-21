@@ -14,13 +14,19 @@
  *   every later read returns it, with `frozenAt`. Reopening keeps the
  *   snapshot: its figures stay until new answers can replace them without
  *   singling anyone out (mayReplace).
+ * - While an assessment is open, figures move only in steps: once shown, they
+ *   stay until 5 or more new responses have come in and every shown group has
+ *   moved by 0 or 5 or more (the share-link rule). So comparing the page
+ *   before and after one person answers shows nothing about their answers.
+ *   The figures last shown are stored in the same snapshot column, unfrozen.
  */
-import { and, asc, count, eq, isNull } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { Db } from "@/db";
-import { answer, assessment, competency, type FrozenResults, item, response, template } from "@/db/schema";
-import { ANONYMITY_FLOOR, discloseGroups, type GroupFigures, mayReplace, passesFloor } from "@/lib/privacy/floor";
-import type { Scores, ScoringAnswer, ScoringResponse } from "@/lib/scoring/score";
+import { assessment, type FrozenResults, template } from "@/db/schema";
+import { ANONYMITY_FLOOR, discloseGroups, enoughNewToRepublish, type GroupFigures, mayReplace, passesFloor, safeShift } from "@/lib/privacy/floor";
+import type { Scores } from "@/lib/scoring/score";
 import { type Theme, themeComments } from "@/lib/themes/keywords";
+import { countResponses, freezeTime, isFinished, loadResponses, storeSnapshot } from "./response-data";
 
 export type GroupResult = GroupFigures;
 
@@ -49,6 +55,11 @@ export type Results =
       /** Keyword themes from all comments (no AI). */
       themes: Theme[];
       groups: GroupResult[];
+      /**
+       * Responses that came in after these figures were shown, not counted in
+       * them yet: they show once there are 5 or more of them. Absent when 0.
+       */
+      behind?: number;
       items: { id: string; text: string; competencyId: string | null }[];
     };
 
@@ -59,8 +70,17 @@ export type Results =
  */
 export const RESULTS_VERSION = 2;
 
-type Owned = { id: string; name: string; kind: "competency" | "pulse" | null };
+type Owned = {
+  id: string;
+  name: string;
+  kind: "competency" | "pulse" | null;
+  status: string;
+  closeAt: Date | null;
+  frozenAt: Date | null;
+  frozen: FrozenResults | null;
+};
 type Shown = Exclude<Results, { state: "not-found" }>;
+type Ready = Extract<Shown, { state: "ready" }>;
 
 export async function getResults(db: Db, orgId: string, assessmentId: string): Promise<Results> {
   const [owned] = await db
@@ -83,51 +103,110 @@ export async function getResults(db: Db, orgId: string, assessmentId: string): P
   if (!owned || owned.assessmentKind === "feedback_360") return { state: "not-found" };
 
   const now = new Date();
-  const finished = owned.status === "closed" || (owned.status === "open" && owned.closeAt !== null && owned.closeAt <= now);
-  if (!finished) return currentResults(db, owned);
+  if (!isFinished(owned, now)) {
+    const { results, fresh, snapshot } = await currentResults(db, owned);
+    // Store what is shown now, so the next read compares against it.
+    if (fresh && results.state === "ready") {
+      if (!(await storeSnapshot(db, owned.id, owned, snapshot, null))) return getResults(db, orgId, assessmentId);
+    }
+    return results;
+  }
 
   // The name is the practitioner's label and may be changed; the figures may not.
   if (owned.frozen?.version === RESULTS_VERSION && owned.frozenAt) {
     return { ...(owned.frozen.results as Shown), name: owned.name, frozenAt: owned.frozenAt.toISOString() };
   }
-  let results = await currentResults(db, owned);
+  const current = await currentResults(db, owned);
+  let { results } = current;
   // Retention may have deleted the comments since an older snapshot was taken:
   // keep that snapshot's comments and themes rather than lose them.
   if (owned.frozen && owned.commentsDeletedAt && results.state === "ready") {
-    const old = owned.frozen.results as Partial<Extract<Shown, { state: "ready" }>>;
+    const old = owned.frozen.results as Partial<Ready>;
     results = { ...results, comments: old.comments ?? [], themes: old.themes ?? [] };
   }
-  // A close date that passed counts from that date; a manual close from now.
-  const frozenAt = owned.frozenAt ?? (owned.status === "open" && owned.closeAt ? owned.closeAt : now);
-  const snapshot: FrozenResults = { version: RESULTS_VERSION, results };
+  const frozenAt = freezeTime(owned, now);
+  const snapshot: FrozenResults = { ...current.snapshot, results };
   // Only the first reader stores it, so two at once can't disagree.
-  const [stored] = await db
-    .update(assessment)
-    .set({ frozenResults: snapshot, resultsFrozenAt: frozenAt })
-    .where(
-      owned.frozenAt
-        ? and(eq(assessment.id, owned.id), eq(assessment.resultsFrozenAt, owned.frozenAt))
-        : and(eq(assessment.id, owned.id), isNull(assessment.resultsFrozenAt)),
-    )
-    .returning({ id: assessment.id });
-  if (!stored) return getResults(db, orgId, assessmentId);
+  if (!(await storeSnapshot(db, owned.id, owned, snapshot, frozenAt))) return getResults(db, orgId, assessmentId);
   return { ...results, frozenAt: frozenAt.toISOString() };
 }
 
-const figureCounts = (r: Extract<Shown, { state: "ready" }>) => ({
+const figureCounts = (r: Ready) => ({
   total: r.responses,
   groups: new Map(r.groups.flatMap((g) => (g.shown ? [[g.name, g.scores.responses] as const] : []))),
 });
 
+/** Ratings per statement, for everyone and each shown group. */
+const ratedCounts = (r: Ready, itemId: string) => ({
+  total: rated(r.scores, itemId),
+  groups: new Map(r.groups.flatMap((g) => (g.shown ? [[g.name, rated(g.scores, itemId)] as const] : []))),
+});
+const rated = (scores: Scores, itemId: string) =>
+  scores.competencies.flatMap((c) => c.items).find((i) => i.itemId === itemId)?.rated ?? 0;
+
+/** Every count a reader of these figures is shown: the total, each shown group, and ratings per statement overall and per shown group. */
+export function shownCounts(r: Ready): Record<string, number> {
+  const out: Record<string, number> = { total: r.responses };
+  const add = (prefix: string, scores: Scores) => {
+    for (const c of scores.competencies) for (const i of c.items) out[`${prefix}item:${i.itemId}`] = i.rated;
+  };
+  add("", r.scores);
+  for (const g of r.groups) {
+    if (!g.shown) continue;
+    out[`group:${g.name}`] = g.scores.responses;
+    add(`group:${g.name}|`, g.scores);
+  }
+  return out;
+}
+
 /**
- * Results as they are now, unless this survey was closed before and too few
- * answers have changed since: then the figures from that close stay.
+ * Whether figures worked out now may replace ones already shown:
+ * - 5 or more new responses since the figures shown last;
+ * - the total, each group shown both times and everyone outside them each
+ *   moved by 0 or 5 or more, and the same for each statement's ratings
+ *   (mayReplace);
+ * - every count shown now moved by 0 or 5 or more since it was last shown,
+ *   even if it was hidden in between (`seen`): a group shown at 5, hidden,
+ *   then shown at 6 would give one person's ratings.
  */
-async function currentResults(db: Db, owned: Owned & { frozen: FrozenResults | null }): Promise<Shown> {
-  const results = await computeResults(db, owned);
-  const held = owned.frozen?.version === RESULTS_VERSION ? (owned.frozen.results as Shown) : null;
-  if (held?.state !== "ready" || results.state !== "ready") return results;
-  return mayReplace(figureCounts(held), figureCounts(results)) ? results : { ...held, name: owned.name };
+export function mayShowNew(before: Ready, after: Ready, seen: Record<string, number> = shownCounts(before)): boolean {
+  if (!enoughNewToRepublish(after.responses - before.responses)) return false;
+  if (!mayReplace(figureCounts(before), figureCounts(after))) return false;
+  if (!after.items.every((i) => mayReplace(ratedCounts(before, i.id), ratedCounts(after, i.id)))) return false;
+  return Object.entries(shownCounts(after)).every(([key, n]) => seen[key] === undefined || safeShift(n - seen[key]));
+}
+
+/**
+ * Results as they are now (`fresh`), unless figures were shown before (while
+ * open, or at an earlier close) and too few answers have come in since: then
+ * those figures stay, with how many responses they leave out. `snapshot` is
+ * what to store: the figures, every count shown so far, and the responses
+ * they were worked out from (both server-only).
+ */
+async function currentResults(db: Db, owned: Owned): Promise<{ results: Shown; fresh: boolean; snapshot: FrozenResults }> {
+  const { results, included } = await computeResults(db, owned);
+  const stored = owned.frozen;
+  const held = stored?.version === RESULTS_VERSION ? (stored.results as Shown) : null;
+  const seen = stored?.seen ?? (held?.state === "ready" ? shownCounts(held) : {});
+  const fresh = (): { results: Shown; fresh: boolean; snapshot: FrozenResults } => ({
+    results,
+    fresh: true,
+    snapshot: {
+      version: RESULTS_VERSION,
+      results,
+      ...(results.state === "ready" ? { seen: { ...seen, ...shownCounts(results) }, included } : {}),
+    },
+  });
+  if (held?.state !== "ready" || results.state !== "ready") return fresh();
+  if (mayShowNew(held, results, seen)) return fresh();
+  const behind = results.responses - held.responses;
+  const figures: Ready = { ...held, name: owned.name };
+  delete figures.behind;
+  return {
+    results: behind > 0 ? { ...figures, behind } : figures,
+    fresh: false,
+    snapshot: { version: RESULTS_VERSION, results: held, seen, ...(stored?.included ? { included: stored.included } : {}) },
+  };
 }
 
 /**
@@ -144,44 +223,14 @@ export async function unfreezeResults(db: Db, assessmentId: string) {
 }
 
 /** Results from the responses as they are now. */
-async function computeResults(db: Db, owned: Owned): Promise<Shown> {
-  const assessmentId = owned.id;
+async function computeResults(db: Db, owned: Owned): Promise<{ results: Shown; included: string[] }> {
+  const counted = await countResponses(db, owned.id);
+  if (!passesFloor(counted)) return { results: { state: "locked", name: owned.name, responses: counted, needed: ANONYMITY_FLOOR }, included: [] };
 
-  const [{ total }] = await db.select({ total: count() }).from(response).where(eq(response.assessmentId, assessmentId));
-  if (!passesFloor(total)) return { state: "locked", name: owned.name, responses: total, needed: ANONYMITY_FLOOR };
-
-  const comps = await db
-    .select({ id: competency.id, name: competency.name, targetLevel: competency.targetLevel })
-    .from(competency)
-    .where(eq(competency.assessmentId, assessmentId))
-    .orderBy(asc(competency.position));
-  const items = await db
-    .select({ id: item.id, text: item.text, type: item.type, competencyId: item.competencyId })
-    .from(item)
-    .where(eq(item.assessmentId, assessmentId))
-    .orderBy(asc(item.position));
-  const responses = await db
-    .select({ id: response.id, groupTag: response.groupTag })
-    .from(response)
-    .where(eq(response.assessmentId, assessmentId));
-  const answers = await db
-    .select({
-      responseId: answer.responseId,
-      itemId: answer.itemId,
-      rating: answer.rating,
-      dontKnow: answer.dontKnow,
-      comment: answer.comment,
-    })
-    .from(answer)
-    .innerJoin(response, eq(response.id, answer.responseId))
-    .where(eq(response.assessmentId, assessmentId));
-
-  const byResponse = new Map<string, ScoringAnswer[]>(responses.map((r) => [r.id, []]));
-  for (const { responseId, ...a } of answers) byResponse.get(responseId)?.push(a);
-  const scoring: ScoringResponse[] = responses.map((r) => ({ groupTag: r.groupTag, answers: byResponse.get(r.id)! }));
-
-  const competencies = comps.map((c) => ({ ...c, targetLevel: c.targetLevel === null ? null : Number(c.targetLevel) }));
-  const { scores, groups } = discloseGroups(competencies, items, scoring);
+  const { competencies, items, responses, answers } = await loadResponses(db, owned.id);
+  // Count what was loaded: a response submitted after the count is in the figures too.
+  const total = responses.length;
+  const { scores, groups } = discloseGroups(competencies, items, responses);
 
   const questionText = new Map(items.map((i) => [i.id, i.text]));
   const order = new Map(items.map((i, n) => [i.id, n]));
@@ -190,7 +239,7 @@ async function computeResults(db: Db, owned: Owned): Promise<Shown> {
     .map((a) => ({ itemId: a.itemId, question: questionText.get(a.itemId) ?? "", text: a.comment! }))
     .sort((a, b) => order.get(a.itemId)! - order.get(b.itemId)! || a.text.localeCompare(b.text));
 
-  return {
+  const results: Shown = {
     state: "ready",
     name: owned.name,
     sectionLabel: owned.kind === "competency" ? "competency" : owned.kind === "pulse" ? "theme" : "section",
@@ -201,4 +250,5 @@ async function computeResults(db: Db, owned: Owned): Promise<Shown> {
     groups,
     items: items.filter((i) => i.type === "rating").map(({ id, text, competencyId }) => ({ id, text, competencyId })),
   };
+  return { results, included: responses.map((r) => r.id) };
 }

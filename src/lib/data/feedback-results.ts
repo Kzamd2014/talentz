@@ -28,13 +28,14 @@
  *   (responses and per-statement ratings, in total, per set and outside the
  *   sets) has moved by 0 or 5+ (safeToReplace, via mayReplace).
  */
-import { and, asc, count, eq, isNull } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { Db } from "@/db";
-import { answer, assessment, competency, type FrozenResults, item, response, selfRating } from "@/db/schema";
+import { assessment, type FrozenResults, selfRating } from "@/db/schema";
 import { RATER_GROUP_LABELS, type RaterGroup, readRaterGroup } from "@/lib/feedback/groups";
 import { ANONYMITY_FLOOR, countFor, discloseRaters, mayReplace, passesFloor } from "@/lib/privacy/floor";
-import { type Scores, type ScoringAnswer, score } from "@/lib/scoring/score";
+import { type Scores, score } from "@/lib/scoring/score";
 import { themeComments } from "@/lib/themes/keywords";
+import { countResponses, freezeTime, isFinished, loadResponses, storeSnapshot } from "./response-data";
 
 /** Groups that may show on their own. The manager and Others never do. */
 export const OWN_GROUPS = ["peer", "direct_report"] as const satisfies readonly RaterGroup[];
@@ -107,28 +108,17 @@ export async function get360Results(db: Db, orgId: string, assessmentId: string)
   const held = frozen?.kind === SNAPSHOT_KIND && frozen.version === FEEDBACK_RESULTS_VERSION ? (frozen.results as Shown) : null;
 
   const now = new Date();
-  const finished = owned.status === "closed" || (owned.status === "open" && owned.closeAt !== null && owned.closeAt <= now);
   // No figures while answers can still come in: comparing views between two
   // answers would give the latest rater's ratings, the manager's included.
-  if (!finished) {
-    const [{ total }] = await db.select({ total: count() }).from(response).where(eq(response.assessmentId, owned.id));
-    return { state: "locked", name: owned.name, responses: total, needed: ANONYMITY_FLOOR, open: true };
+  if (!isFinished(owned, now)) {
+    return { state: "locked", name: owned.name, responses: await countResponses(db, owned.id), needed: ANONYMITY_FLOOR, open: true };
   }
   if (held && owned.frozenAt) return { ...held, name: owned.name, frozenAt: owned.frozenAt.toISOString() };
 
   const results = await current(db, owned, held);
-  const frozenAt = owned.frozenAt ?? (owned.status === "open" && owned.closeAt ? owned.closeAt : now);
+  const frozenAt = freezeTime(owned, now);
   const snapshot: Snapshot = { kind: SNAPSHOT_KIND, version: FEEDBACK_RESULTS_VERSION, results };
-  const [stored] = await db
-    .update(assessment)
-    .set({ frozenResults: snapshot, resultsFrozenAt: frozenAt })
-    .where(
-      owned.frozenAt
-        ? and(eq(assessment.id, owned.id), eq(assessment.resultsFrozenAt, owned.frozenAt))
-        : and(eq(assessment.id, owned.id), isNull(assessment.resultsFrozenAt)),
-    )
-    .returning({ id: assessment.id });
-  if (!stored) return get360Results(db, orgId, assessmentId);
+  if (!(await storeSnapshot(db, owned.id, owned, snapshot, frozenAt))) return get360Results(db, orgId, assessmentId);
   return { ...results, frozenAt: frozenAt.toISOString() };
 }
 
@@ -170,38 +160,18 @@ async function current(db: Db, owned: { id: string; name: string }, held: Shown 
 
 async function compute(db: Db, owned: { id: string; name: string }): Promise<Shown> {
   const assessmentId = owned.id;
-  const [{ total }] = await db.select({ total: count() }).from(response).where(eq(response.assessmentId, assessmentId));
-  if (!passesFloor(total)) return { state: "locked", name: owned.name, responses: total, needed: ANONYMITY_FLOOR };
+  const counted = await countResponses(db, assessmentId);
+  if (!passesFloor(counted)) return { state: "locked", name: owned.name, responses: counted, needed: ANONYMITY_FLOOR };
 
-  const comps = await db
-    .select({ id: competency.id, name: competency.name, targetLevel: competency.targetLevel })
-    .from(competency)
-    .where(eq(competency.assessmentId, assessmentId))
-    .orderBy(asc(competency.position));
-  const items = await db
-    .select({ id: item.id, text: item.text, type: item.type, competencyId: item.competencyId })
-    .from(item)
-    .where(eq(item.assessmentId, assessmentId))
-    .orderBy(asc(item.position));
-  const responses = await db
-    .select({ id: response.id, groupTag: response.groupTag })
-    .from(response)
-    .where(eq(response.assessmentId, assessmentId));
-  const answers = await db
-    .select({ responseId: answer.responseId, itemId: answer.itemId, rating: answer.rating, dontKnow: answer.dontKnow, comment: answer.comment })
-    .from(answer)
-    .innerJoin(response, eq(response.id, answer.responseId))
-    .where(eq(response.assessmentId, assessmentId));
+  const { competencies, items, responses, answers } = await loadResponses(db, assessmentId);
+  // Count what was loaded, so the count always matches the figures.
+  const total = responses.length;
   const own = await db
     .select({ itemId: selfRating.itemId, rating: selfRating.rating, dontKnow: selfRating.dontKnow })
     .from(selfRating)
     .where(eq(selfRating.assessmentId, assessmentId));
 
-  const competencies = comps.map((c) => ({ ...c, targetLevel: c.targetLevel === null ? null : Number(c.targetLevel) }));
-  const byResponse = new Map<string, ScoringAnswer[]>(responses.map((r) => [r.id, []]));
-  for (const { responseId, ...a } of answers) byResponse.get(responseId)?.push(a);
-
-  const raters = responses.map((r) => ({ set: setFor(r.groupTag), manager: isManager(r.groupTag), answers: byResponse.get(r.id)! }));
+  const raters = responses.map((r) => ({ set: setFor(r.groupTag), manager: isManager(r.groupTag), answers: r.answers }));
   const figures = discloseRaters({ competencies, items, raters, keys: [...OWN_GROUPS, OTHER_RATERS], notAlone: OTHER_RATERS });
   const groups: FeedbackGroup[] = figures.groups.map(({ key, scores }) => ({
     key,
