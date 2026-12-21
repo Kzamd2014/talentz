@@ -77,15 +77,19 @@ test("readiness view for a change, with the floor kept across rounds", async ({ 
   await expect(page.getByTestId("heatmap-key")).toContainText("Not ready yet (under 3)");
   await expectAccessible(page);
 
-  // At 6 with a group of 1, Sales could be worked out by subtraction, so both are withheld.
+  // One more answer doesn't move the figures while the survey is open: they move only in steps of 5.
   await addResponses(baseline, [{ rating: 4, group: "Ops" }]);
+  await page.goto(`/dashboard/assessments/${baseline}/readiness`);
+  await expect(page.getByTestId("readiness-summary")).toContainText("5 people answered.");
+  // At 10 with a group of 1, Sales could be worked out by subtraction, so both are withheld.
+  await addResponses(baseline, [1, 2, 3, 4].map(() => ({ rating: 2, group: "Sales" })));
   // Mid-point at 4: the step stays withheld.
   await addResponses(midpoint, [1, 2, 3, 4].map(() => ({ rating: 4, group: "Ops" })));
   await page.goto(`/dashboard/assessments/${baseline}/readiness`);
   await page.getByRole("link", { name: "Readiness" }).waitFor();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Readiness: CRM baseline");
-  await expect(page.getByTestId("readiness-summary")).toContainText("6 people answered.");
-  await expect(page.getByTestId("readiness-summary")).toContainText("not ready yet (2.33 of 5)");
+  await expect(page.getByTestId("readiness-summary")).toContainText("10 people answered.");
+  await expect(page.getByTestId("readiness-summary")).toContainText("not ready yet (2.20 of 5)");
   await expect(page.getByTestId("readiness-table")).toContainText("Not ready yet");
   await expect(heatmap.getByRole("row", { name: /Sales/ })).toContainText("Withheld to protect anonymity");
   await expect(heatmap.getByRole("row", { name: /Ops/ })).toContainText("Withheld to protect anonymity");
@@ -101,7 +105,7 @@ test("readiness view for a change, with the floor kept across rounds", async ({ 
     await expect(heatmap.getByRole("row", { name: new RegExp(group) }).getByRole("cell").first()).toHaveText("4.00, ready");
   }
   const step = page.getByTestId("readiness-step");
-  await expect(step.getByRole("row", { name: /Overall/ })).toContainText("2.334.00+1.67");
+  await expect(step.getByRole("row", { name: /Overall/ })).toContainText("2.204.00+1.80");
   await expectAccessible(page);
 
   // Keyboard users reach the print button and can scroll the wide tables.
