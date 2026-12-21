@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SignInForm } from "./sign-in-form";
 
@@ -77,5 +77,40 @@ describe("SignInForm", () => {
     };
     render(<SignInForm providers={["google"]} turnstileSiteKey="site-key" />);
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(/security check didn't load.*sign in with an account above/));
+  });
+
+  it("names Cloudflare's code when the site isn't set up for the check", async () => {
+    window.turnstile = {
+      render: vi.fn((_el: HTMLElement, options: Record<string, unknown>) => {
+        (options["error-callback"] as (code: string) => void)("110200");
+        return "w";
+      }),
+      reset: vi.fn(),
+      remove: vi.fn(),
+    };
+    render(<SignInForm providers={[]} turnstileSiteKey="site-key" />);
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(/didn't load.*Error code 110200/));
+  });
+
+  it("waits for Cloudflare's own retry before calling a passing hiccup a failure", async () => {
+    let options: Record<string, unknown> = {};
+    window.turnstile = {
+      render: vi.fn((_el: HTMLElement, o: Record<string, unknown>) => {
+        options = o;
+        return "w";
+      }),
+      reset: vi.fn(),
+      remove: vi.fn(),
+    };
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    render(<SignInForm providers={[]} turnstileSiteKey="site-key" />);
+    await waitFor(() => expect(options["error-callback"]).toBeDefined());
+    const fail = options["error-callback"] as (code: string) => boolean;
+    act(() => void fail("300030"));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    act(() => void fail("300030"));
+    expect(screen.getByRole("alert")).toHaveTextContent(/Error code 300030/);
+    act(() => (options.callback as (token: string) => void)("token"));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 });

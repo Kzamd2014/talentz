@@ -27,7 +27,7 @@ export function SignInForm({
   const [providerPending, startProvider] = useTransition();
   const [chosen, setChosen] = useState<SocialProvider | null>(null);
   const [startError, setStartError] = useState<{ message: string } | undefined>();
-  const [checkFailed, setCheckFailed] = useState(false);
+  const [checkFailed, setCheckFailed] = useState<{ code?: string } | null>(null);
   const notice = startError?.message ?? providerError;
   const noticeRef = useRef<HTMLParagraphElement>(null);
   const busy = pending || providerPending;
@@ -118,12 +118,18 @@ export function SignInForm({
           )}
         </div>
         {turnstileSiteKey ? (
-          <Turnstile siteKey={turnstileSiteKey} resetKey={state} onLoadError={() => setCheckFailed(true)} />
+          <Turnstile
+            siteKey={turnstileSiteKey}
+            resetKey={state}
+            onLoadError={(code) => setCheckFailed({ code })}
+            onReady={() => setCheckFailed(null)}
+          />
         ) : null}
         {checkFailed ? (
           <p role="alert" className="text-sm text-destructive">
             The security check didn&apos;t load, so we can&apos;t send an email link. Check your connection, try another browser
             {providers.length > 0 ? ", or sign in with an account above" : ""}.
+            {checkFailed.code ? ` (Error code ${checkFailed.code}.)` : null}
           </p>
         ) : null}
         {state.formError ? (
