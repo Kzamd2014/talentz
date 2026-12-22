@@ -149,7 +149,7 @@ export async function deleteCohort(db: Db, orgId: string, cohortId: string) {
 
 // --- The roll-up --------------------------------------------------------------
 
-type Counted = {
+export type Counted = {
   personId: string;
   teamId: string | null;
   /** The 360 and when its figures were frozen, for the view log. */
@@ -166,7 +166,20 @@ async function counted(db: Db, orgId: string, cohortId: string): Promise<{ membe
     .from(cohortMember)
     .innerJoin(person, and(eq(person.id, cohortMember.personId), eq(person.orgId, orgId)))
     .where(eq(cohortMember.cohortId, cohortId));
-  if (!members.length) return { members: 0, people: [] };
+  return { members: members.length, people: await latestReports(db, orgId, members) };
+}
+
+/**
+ * Each person's latest closed 360 that has a report (read through
+ * get360Results, so every figure already passed the 360 rules), with the
+ * person's own ratings for the fairness check. Practitioners only.
+ */
+export async function latestReports(
+  db: Db,
+  orgId: string,
+  members: { id: string; teamId: string | null }[],
+): Promise<(Counted & { self: Scores | null })[]> {
+  if (!members.length) return [];
   const all360s = await db
     .select({ id: assessment.id, personId: assessment.subjectPersonId, parentId: assessment.parentAssessmentId })
     .from(assessment)
@@ -182,7 +195,7 @@ async function counted(db: Db, orgId: string, cohortId: string): Promise<{ membe
       ),
     )
     .orderBy(desc(assessment.round), desc(assessment.createdAt));
-  const people: Counted[] = [];
+  const people: (Counted & { self: Scores | null })[] = [];
   for (const m of members) {
     for (const a of all360s.filter((x) => x.personId === m.id)) {
       const r = await get360Results(db, orgId, a.id);
@@ -192,11 +205,11 @@ async function counted(db: Db, orgId: string, cohortId: string): Promise<{ membe
         const p = await get360Results(db, orgId, a.parentId);
         if (p.state === "ready") before = { key: keyOf(a.parentId, p.frozenAt), scores: p.all };
       }
-      people.push({ personId: m.id, teamId: m.teamId, key: keyOf(a.id, r.frozenAt), scores: r.all, before });
+      people.push({ personId: m.id, teamId: m.teamId, key: keyOf(a.id, r.frozenAt), scores: r.all, before, self: r.self });
       break;
     }
   }
-  return { members: members.length, people };
+  return people;
 }
 
 function sd(values: number[]): number | null {
@@ -267,7 +280,7 @@ export function cellsSafe(sets: string[][]): boolean {
  * they are logged). Scores and change share one log: a change reveals both
  * its later and its earlier rounds' totals, so both go in as sets.
  */
-async function mayShow(db: Db, orgId: string, sets: string[][], record = true): Promise<boolean> {
+export async function mayShow(db: Db, orgId: string, sets: string[][], record = true): Promise<boolean> {
   const sortedSets = sets.map((keys) => [...new Set(keys)].sort());
   return db.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`cohort_view:${orgId}`}))`);

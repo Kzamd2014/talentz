@@ -7,6 +7,7 @@ Release 5 build started Dec 21, 2026 (docs/release-5-plan.md, issues #175-#189).
 Release 3 complete as 3.0.0 (development plans, manager view, privacy groundwork; docs/v3-plan.md, issues #69-#81), pending the GitHub release. Release 2 (2.0.0) released on GitHub (Dec 13, 2026).
 
 ## Done
+- Release 5 task 10 (#184): 360 fairness check (`src/lib/data/fairness-360.ts`, `/dashboard/feedback/fairness`), flag rule 0.5+ gap with 8+ each side, Kelly-approved wording (Dec 22, 2026). Rows go through the cohort view log (`mayShow`), shared with cohort and manager roll-ups. Kelly chose closed reviews only for the task 9 check (Dec 22).
 - Release 5 task 9 (#183): fairness check on closed talent reviews (`src/lib/data/fairness-check.ts`, `comparisonGroups` and `measureShown` in floor.ts), activity value `fairness_check_viewed` (migration 0040) (Dec 21, 2026). Anonymity review changes: closed reviews only (live figures during calibration would show one moved person's groups), and measures with fewer than 5 people in or out aren't broken down.
 - Release 5 task 8 (#182): level, location and up to three owner-made fairness fields, with a guard test keeping them out of the API, AI and manager pages (Dec 21, 2026). Built ahead of tasks 6 and 7 while the impact wording waits for Kelly.
 - Release 5 task 5 (#179): impact figures over time (`src/lib/data/impact.ts`, `bench_snapshot` table), frozen floor-passing snapshots only (Dec 21, 2026). Task 6 (the dashboard page) waits for Kelly's approval of the drafted wording (/mnt/project-files/release-5/impact-wording-draft.md).

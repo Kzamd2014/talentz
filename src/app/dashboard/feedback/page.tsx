@@ -31,6 +31,9 @@ export default function FeedbackPage() {
           <Link href="/dashboard/feedback/cohorts" className={buttonVariants({ variant: "outline" })}>
             Cohort roll-ups
           </Link>
+          <Link href="/dashboard/feedback/fairness" className={buttonVariants({ variant: "outline" })}>
+            Fairness check
+          </Link>
         </div>
       </header>
       <Suspense fallback={<PageSkeleton />}>
