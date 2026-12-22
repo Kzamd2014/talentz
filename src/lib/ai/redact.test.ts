@@ -13,6 +13,11 @@ describe("redact", () => {
     );
   });
 
+  it("removes both words of a full name", () => {
+    expect(redact("Ask about Jordan Lee today")).toBe("Ask about [name] [name] today");
+    expect(redact("about Mary Jane Watson today")).toBe("about [name] [name] [name] today");
+  });
+
   it("keeps sentence starts, common words and acronyms", () => {
     expect(redact("On Monday I asked HR and IT. They said OK")).toBe("On Monday I asked HR and IT. They said OK");
   });

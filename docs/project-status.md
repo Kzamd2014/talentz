@@ -7,6 +7,7 @@ Release 5 build started Dec 21, 2026 (docs/release-5-plan.md, issues #175-#189).
 Release 3 complete as 3.0.0 (development plans, manager view, privacy groundwork; docs/v3-plan.md, issues #69-#81), pending the GitHub release. Release 2 (2.0.0) released on GitHub (Dec 13, 2026).
 
 ## Done
+- Release 5 task 12 (#186): optional AI impact summary (`src/lib/data/impact-summary.ts`), whatMoved sentences for everyone only, no cohorts/reviews, titles redacted with the org's people's names; no AI with a team chosen (Dec 22, 2026). Also fixed redact() missing alternate words of multi-word names.
 - Release 5 task 7 (#181): impact share links (`impact_share` table, `/i/[token]`, snapshot at share time, visits counted), print view, and `/manager/impact` built from team results only (Dec 22, 2026). Anonymity review: 360 cohorts and talent reviews left out of links (subtraction by leaders who know some 360s; review shares change when people are removed); bench strength only with 5+ key roles. Stage 2 ready to try once task 13 adds a year of sample data.
 - Release 5 task 6 (#180): impact dashboard page `/dashboard/impact` with approved wording (`src/lib/impact/wording.ts`), practitioner-only, reads getImpact only (Dec 22, 2026). Kelly approved the wording Dec 22. 
 - Release 5 task 11 (#185): print view of both fairness checks (same data, no share link; the fairness guard keeps share paths away from fairness readers) (Dec 22, 2026). Stage 3 ready to try once PRs merge: run the checks on demo data (task 13 adds sample fairness fields with a gap worth a look).

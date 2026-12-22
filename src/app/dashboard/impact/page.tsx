@@ -6,11 +6,13 @@ import { PrintPageButton } from "@/components/print-page-button";
 import { Button } from "@/components/ui/button";
 import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
+import { getAiSettingsView } from "@/lib/data/ai";
 import { getImpact } from "@/lib/data/impact";
 import { listImpactShares } from "@/lib/data/impact-share";
 import { periodFor, PERIODS, periodStart } from "@/lib/impact/periods";
 import { EMPTY_NOTE, hasChange, HIDDEN_NOTE } from "@/lib/impact/wording";
 import { ImpactSharePanel } from "./share-panel";
+import { ImpactSummaryDraft } from "./summary-draft";
 
 export const metadata: Metadata = { title: "Impact · Talentz" };
 
@@ -39,8 +41,9 @@ async function Impact({ searchParams }: { searchParams: Promise<Record<string, s
   const chosenGroup = group && impact.groups.includes(group) ? group : null;
   const series = impact.series;
   const anyChange = series.some(hasChange);
-  const shares = await listImpactShares(getDb(), practitioner.orgId);
+  const [shares, ai] = await Promise.all([listImpactShares(getDb(), practitioner.orgId), getAiSettingsView(getDb(), practitioner.orgId)]);
   const changeName = changeId ? impact.changes.find((c) => c.id === changeId)?.name : undefined;
+  const choice = { period: period.value, changeId: changeName ? changeId : null, group: chosenGroup };
   const choiceText = [period.label, changeName ?? "All change projects", chosenGroup ?? "Everyone"].join(" · ");
 
   return (
@@ -120,11 +123,15 @@ async function Impact({ searchParams }: { searchParams: Promise<Record<string, s
           <p className="max-w-prose">{EMPTY_NOTE}</p>
         </section>
       ) : (
-        <ImpactView series={series} />
+        <>
+          {/* Without an AI key, or for one team, the "What moved" sentences below are the summary: a team's figures never go to AI. */}
+          {ai.hasKey && !chosenGroup ? <ImpactSummaryDraft choice={choice} /> : null}
+          <ImpactView series={series} />
+        </>
       )}
 
       <ImpactSharePanel
-        choice={{ period: period.value, changeId: changeName ? changeId : null, group: chosenGroup }}
+        choice={choice}
         choiceText={choiceText}
         canShare={anyChange}
         now={nowIso()}
