@@ -46,6 +46,11 @@ async function Cohort({ params }: { params: Promise<{ cohortId: string }> }) {
           {rollup.state === "ready" ? <PrintPageButton label="Save as PDF" /> : null}
         </div>
         <p className="text-muted-foreground">360 roll-up for {c.members.length === 1 ? "1 person" : `${c.members.length} people`}.</p>
+        <p className="text-sm print:hidden">
+          <Link href={`/dashboard/feedback/fairness?cohort=${c.id}`} className={`font-medium ${linkClass}`}>
+            Fairness check for this cohort
+          </Link>
+        </p>
       </div>
       <CohortRollupView rollup={rollup} />
       <section aria-labelledby="edit-cohort-heading" className="space-y-4 print:hidden">

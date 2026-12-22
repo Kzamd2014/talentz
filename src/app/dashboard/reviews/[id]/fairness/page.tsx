@@ -146,8 +146,9 @@ function Grouping({
       </h2>
       {g.rows ? (
         <div
+          role="region"
           tabIndex={0}
-          aria-labelledby={headingId}
+          aria-label={`${title}: table`}
           className="overflow-x-auto rounded-lg border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           <table className="w-full text-sm">

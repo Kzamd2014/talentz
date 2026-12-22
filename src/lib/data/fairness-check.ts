@@ -307,6 +307,7 @@ export async function logFairnessView(
   actor: Actor,
   reviewName: string,
   now = new Date(),
+  action: "fairness_check_viewed" | "fairness_360_viewed" = "fairness_check_viewed",
 ) {
   const since = new Date(now.getTime() - LOG_EVERY_MS);
   const [recent] = await db
@@ -316,7 +317,7 @@ export async function logFairnessView(
       and(
         eq(activity.organizationId, actor.orgId),
         eq(activity.userId, actor.userId),
-        eq(activity.action, "fairness_check_viewed"),
+        eq(activity.action, action),
         eq(activity.subject, reviewName),
         gt(activity.createdAt, since),
       ),
@@ -324,7 +325,7 @@ export async function logFairnessView(
     .orderBy(desc(activity.createdAt))
     .limit(1);
   if (!recent)
-    await recordActivity(db, actor, "fairness_check_viewed", {
+    await recordActivity(db, actor, action, {
       text: reviewName,
     });
 }

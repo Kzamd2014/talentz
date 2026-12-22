@@ -23,6 +23,7 @@ const MAY_READ = new Set([
   "src/app/dashboard/settings/actions.ts",
   "src/app/dashboard/settings/fairness-fields-form.tsx",
   "src/lib/data/fairness-check.ts", // totals for groups of 5+ only (comparisonGroups)
+  "src/lib/data/fairness-360.ts", // averages for groups of 5+ only, through the cohort view log
 ]);
 
 /** Never, whatever is added above. */
@@ -42,7 +43,7 @@ const NEVER = [
 ];
 
 /** Functions of allowed modules that hand fairness values on. Files on a NEVER path may not import them. */
-const CARRIERS = ["exportPerson", "fairnessValuesFor", "getPersonFairness", "planImport", "applyImport", "getFairnessCheck", "groupingRows"];
+const CARRIERS = ["exportPerson", "fairnessValuesFor", "getPersonFairness", "planImport", "applyImport", "getFairnessCheck", "groupingRows", "getFairness360", "rows360"];
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {

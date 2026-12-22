@@ -116,7 +116,7 @@ Done when:
 - Turning a field off deletes its values after a confirmation (test).
 
 ### 9. Fairness check for talent reviews and succession
-On a talent review and in calibration: for each grouping (team, level, location, each fairness field), the share of people in high-potential and high-performance boxes for each group against everyone else, and the share of named successors. Groups under 5 people fold into "Other". Information only: it never blocks or moves anything.
+On a talent review and in calibration: for each grouping (team, level, location, each fairness field), the share of people in high-potential and high-performance boxes for each group against everyone else, and the share of named successors. Groups under 5 people fold into "Other". Information only: it never blocks or moves anything. Kelly chose (Dec 22, 2026): closed reviews only, since live figures during calibration would show one moved person's groups.
 
 Done when:
 - No group under 5 people is shown, and the subtraction rule holds (tests).
