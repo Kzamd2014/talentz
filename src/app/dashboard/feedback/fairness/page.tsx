@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { PageSkeleton } from "@/components/page-skeleton";
+import { PrintPageButton } from "@/components/print-page-button";
 import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
 import { type Grouping360, type Reason, type Row360, getFairness360 } from "@/lib/data/fairness-360";
@@ -10,6 +11,8 @@ import { logFairnessView } from "@/lib/data/fairness-check";
 import { isUuid } from "@/lib/ids";
 
 export const metadata: Metadata = { title: "360 fairness check · Talentz" };
+
+const printedOn = () => new Date().toLocaleDateString("en", { dateStyle: "long" });
 
 const linkClass = "underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
@@ -54,10 +57,17 @@ async function Fairness360({ searchParams }: { searchParams: Promise<Record<stri
   return (
     <div className="space-y-8">
       <div className="space-y-3">
-        <Link href={check.scope ? `/dashboard/feedback/cohorts/${check.scope.cohortId}` : "/dashboard/feedback"} className={`text-sm ${linkClass}`}>
+        <Link href={check.scope ? `/dashboard/feedback/cohorts/${check.scope.cohortId}` : "/dashboard/feedback"} className={`text-sm print:hidden ${linkClass}`}>
           Back to {check.scope ? check.scope.name : "360 feedback"}
         </Link>
-        <h1 className="text-3xl font-semibold">360 fairness check: {check.scope ? check.scope.name : "whole organization"}</h1>
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <h1 className="text-3xl font-semibold">360 fairness check: {check.scope ? check.scope.name : "whole organization"}</h1>
+          {anyRows ? <PrintPageButton label="Print or save as PDF" /> : null}
+        </div>
+        <p className="hidden text-sm print:block" data-testid="print-note">
+          Fairness summary printed from Talentz on {printedOn()}. For the meeting only: it has no share link. Groups of fewer than 5 are
+          combined and nobody is named.
+        </p>
         <p className="max-w-prose text-muted-foreground">
           For each way of grouping the people rated, this compares their average 360 score from all raters, and the gap between how they rated
           themselves and how their raters did, with everyone else. It uses each person&apos;s latest finished 360 with a report.

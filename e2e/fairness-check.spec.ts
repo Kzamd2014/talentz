@@ -64,6 +64,14 @@ test("the fairness check compares groups of 5 or more, combines small ones, wait
   // Earlier pages stay cached in the DOM, so check the check's own sections.
   for (const section of await page.getByTestId("fairness-grouping").all()) await expect(section).not.toContainText("Fair Person");
   await expectAccessible(page);
+  // A printable summary for the meeting, with no share link.
+  await expect(page.getByRole("button", { name: "Print or save as PDF" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /share/i })).toHaveCount(0);
+  await page.emulateMedia({ media: "print" });
+  await expect(page.getByTestId("print-note")).toContainText("For the meeting only: it has no share link.");
+  await expect(page.getByRole("link", { name: "Back to Year-end" })).toBeHidden();
+  await page.emulateMedia({ media: "screen" });
+  await expect(page.getByTestId("print-note")).toBeHidden();
   // On a narrow screen the tables scroll inside a box that can take keyboard focus.
   await page.setViewportSize({ width: 320, height: 800 });
   await expectAccessible(page);
