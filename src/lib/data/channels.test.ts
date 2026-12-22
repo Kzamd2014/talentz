@@ -7,7 +7,7 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, onTestFinished, vi } from "vitest";
 import { createDb } from "@/db";
-import { activity, assessment, organization, response } from "@/db/schema";
+import { activity, assessment, organization, response, person } from "@/db/schema";
 import { addCodes } from "./access-codes";
 import { createAssessment, listTemplates } from "./builder";
 import {
@@ -164,6 +164,13 @@ describe.skipIf(!hasDb)("channel messages (database)", () => {
     const raw = code.replace("-", "");
     for (const p of posts) expect(p.text.toUpperCase().replace(/[^A-Z0-9]/g, "")).not.toContain(raw);
     expect(posts).toHaveLength(4);
+  });
+
+  it("takes people's names out of a survey's name before posting", async () => {
+    await db.insert(person).values({ orgId: orgA, name: "Jordan Lee", email: `jl-${crypto.randomUUID()}@channels.test`, code: `P-${crypto.randomUUID().slice(0, 6)}` });
+    const id = await survey(orgA, "Pulse for Jordan Lee's team");
+    expect(await previewTeamMessage(db, orgA, id, "opening")).toContain('"Pulse for someone someone\'s team"');
+    expect(await previewTeamMessage(db, orgA, id, "opening")).not.toMatch(/Jordan|Lee/);
   });
 
   it("counts check-ins without names, and posts nothing for none", async () => {

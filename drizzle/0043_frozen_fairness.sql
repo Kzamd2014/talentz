@@ -1,0 +1,1 @@
+ALTER TABLE "talent_review" ADD COLUMN "frozen_fairness" jsonb;
