@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { PageSkeleton } from "@/components/page-skeleton";
+import { PrintPageButton } from "@/components/print-page-button";
 import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
 import {
@@ -14,6 +15,8 @@ import {
 import { isUuid } from "@/lib/ids";
 
 export const metadata: Metadata = { title: "Fairness check · Talentz" };
+
+const printedOn = () => new Date().toLocaleDateString("en", { dateStyle: "long" });
 
 const linkClass =
   "underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
@@ -51,13 +54,20 @@ async function Fairness({ params }: { params: Promise<{ id: string }> }) {
       <div className="space-y-3">
         <Link
           href={`/dashboard/reviews/${check.reviewId}`}
-          className={`text-sm ${linkClass}`}
+          className={`text-sm print:hidden ${linkClass}`}
         >
           Back to {check.reviewName}
         </Link>
-        <h1 className="text-3xl font-semibold">
-          Fairness check: {check.reviewName}
-        </h1>
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <h1 className="text-3xl font-semibold">
+            Fairness check: {check.reviewName}
+          </h1>
+          {check.overall ? <PrintPageButton label="Print or save as PDF" /> : null}
+        </div>
+        <p className="hidden text-sm print:block" data-testid="print-note">
+          Fairness summary printed from Talentz on {printedOn()}. For the meeting only: it has no share link. Groups of fewer than 5 are
+          combined and nobody is named.
+        </p>
         <p className="max-w-prose text-muted-foreground">
           For each way of grouping people, this compares three shares with
           everyone else in the review: people in high-potential boxes, people in
