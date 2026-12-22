@@ -13,6 +13,7 @@ Talentz helps talent practitioners diagnose their teams and show the impact of t
 The last 10 pull requests merged into `main`, added automatically when each one merges. The full list is in [docs/changelog.md](docs/changelog.md).
 
 <!-- recent-changes:start -->
+- 2026-12-22: Add 360 fairness check with worth-a-look flags (Release 5 task 10) ([#197](https://github.com/Kzamd2014/talentz/pull/197))
 - 2026-12-21: Add fairness check for talent reviews (Release 5 task 9) ([#196](https://github.com/Kzamd2014/talentz/pull/196))
 - 2026-12-21: Add level, location and optional fairness fields (Release 5 task 8) ([#195](https://github.com/Kzamd2014/talentz/pull/195))
 - 2026-12-21: Add impact figures over time (Release 5 task 5) ([#194](https://github.com/Kzamd2014/talentz/pull/194))
@@ -22,7 +23,6 @@ The last 10 pull requests merged into `main`, added automatically when each one 
 - 2026-12-21: Release 5 task 1: one results loader, open survey figures move in steps of 5 ([#190](https://github.com/Kzamd2014/talentz/pull/190))
 - 2026-12-21: Weekly dependency updates (Dec 21) ([#173](https://github.com/Kzamd2014/talentz/pull/173))
 - 2026-12-21: Move the anonymity floor rules into one module ([#170](https://github.com/Kzamd2014/talentz/pull/170))
-- 2026-12-21: Name the sign-in alert in the accessibility test ([#171](https://github.com/Kzamd2014/talentz/pull/171))
 <!-- recent-changes:end -->
 
 ## What it does
