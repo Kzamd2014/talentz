@@ -160,7 +160,7 @@ describe.skipIf(!hasDb)("impact figures (database)", () => {
 
     const impact = await getImpact(db, orgA);
     expect(impact.series.find((s) => s.kind === "review")).toMatchObject({ points: [{ label: "Mid-year", value: 0.67 }] });
-    expect(impact.series.find((s) => s.kind === "bench")).toMatchObject({ target: 2, points: [{ value: 1 }] });
+    expect(impact.series.find((s) => s.kind === "bench")).toMatchObject({ target: 2, noSuccessor: 1, points: [{ value: 1 }] });
     const [snap] = await db.select().from(benchSnapshot).where(eq(benchSnapshot.orgId, orgA));
     expect(snap).toMatchObject({ roles: 2, readyNow: 1, noSuccessor: 1 });
 

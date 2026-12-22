@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { ClipboardList, House, ListChecks, Menu, Grid3x3, Network,
-  MessagesSquare, Plus, Route, Settings, Users, X, type LucideIcon } from "lucide-react";
+  MessagesSquare, Plus, Route, Settings, TrendingUp, Users, X, type LucideIcon } from "lucide-react";
 import { Wordmark } from "@/components/brand";
 import { cn } from "@/lib/utils";
 
@@ -21,6 +21,12 @@ const MAIN: NavItem[] = [
     label: "Home",
     icon: House,
     current: (p) => p === "/dashboard",
+  },
+  {
+    href: "/dashboard/impact",
+    label: "Impact",
+    icon: TrendingUp,
+    current: (p) => p.startsWith("/dashboard/impact"),
   },
   {
     href: "/dashboard/assessments",

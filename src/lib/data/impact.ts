@@ -59,6 +59,8 @@ export type ImpactSeries = {
   points: ImpactPoint[];
   /** Survey competencies (themes) by round, where the survey has them. */
   parts?: { name: string; points: ImpactPoint[] }[];
+  /** Bench strength: key roles with no successor named, at the latest snapshot. */
+  noSuccessor?: number;
 };
 
 export type ImpactFilter = { from?: Date | null; to?: Date | null; changeId?: string | null; group?: string | null };
@@ -301,7 +303,7 @@ export async function getImpact(db: Db, orgId: string, filter: ImpactFilter = {}
         .map((s) => ({ sourceId: s.id, label: s.takenAt.toISOString().slice(0, 10), at: s.takenAt.toISOString(), value: s.readyNow }));
       if (benchPoints.length) {
         const last = snaps[snaps.length - 1];
-        series.push({ key: "bench", kind: "bench", title: "Key roles with a successor ready now", unit: "roles", href: "/dashboard/succession", changeId: null, target: last.roles, points: benchPoints });
+        series.push({ key: "bench", kind: "bench", title: "Key roles with a successor ready now", unit: "roles", href: "/dashboard/succession", changeId: null, target: last.roles, noSuccessor: last.noSuccessor, points: benchPoints });
       }
     }
   }
