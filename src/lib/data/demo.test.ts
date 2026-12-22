@@ -28,6 +28,11 @@ import { get360Comparison } from "./reruns";
 import { listManagerRoles, listRoles } from "./succession";
 import { getGrid } from "./talent-grid";
 import { getManagerReview, getReview, listManagerReviews, listReviews } from "./talent-reviews";
+import { sampleCodes, sampleEarlierReview, sampleFairnessField, sampleQuarterlyPulse, sampleSecondChange } from "@/db/sample-data";
+import { getCodeCounts } from "./access-codes";
+import { getFairnessCheck } from "./fairness-check";
+import { getImpact } from "./impact";
+import { getTeamImpact } from "./team-impact";
 
 const hasDb = Boolean(process.env.DATABASE_URL);
 
@@ -42,7 +47,7 @@ describe.skipIf(!hasDb)("demo organizations (database)", () => {
     if (orgIds.length) await db.delete(organization).where(inArray(organization.id, orgIds));
     await db.delete(user).where(inArray(user.id, userIds));
     await client.end();
-  });
+  }, 60_000);
 
   async function demoUser(createdAt = new Date()) {
     const id = crypto.randomUUID();
@@ -58,9 +63,10 @@ describe.skipIf(!hasDb)("demo organizations (database)", () => {
     const [a] = await db.select().from(assessment).where(and(eq(assessment.orgId, orgId), eq(assessment.name, sampleAssessmentName)));
     const results = await getResults(db, orgId, a.id);
     expect(results.state).toBe("ready");
-    expect(results.state === "ready" && results.responses).toBe(7);
+    // 7 by email link and 4 by access code.
+    expect(results.state === "ready" && results.responses).toBe(11);
     // The dashboard list counts the same responses.
-    expect((await listAssessments(db, orgId)).find((x) => x.id === a.id)?.responses).toBe(7);
+    expect((await listAssessments(db, orgId)).find((x) => x.id === a.id)?.responses).toBe(11);
     expect((await getSavedPlan(db, orgId, a.id))?.content.items.length).toBeGreaterThan(0);
     expect(await recentDemoCount(db)).toBe(before + 1);
   });
@@ -94,7 +100,7 @@ describe.skipIf(!hasDb)("demo organizations (database)", () => {
     const results = await getTeamResults(db, orgId, me, surveys[0].id);
     expect(results).toMatchObject({ state: "ready", teams: [{ name: "Operations", state: "ready" }] });
     // The change, with one action owned by the manager and no stakeholder data.
-    const [c] = await listTeamChanges(db, orgId, me);
+    const c = (await listTeamChanges(db, orgId, me)).find((x) => x.name === sampleChange.name)!;
     const view = (await getTeamChange(db, orgId, me, c.id))!;
     expect(view.teams[0].rounds[0]).toMatchObject({ label: "Baseline", state: "ready" });
     expect(view.actions).toHaveLength(1);
@@ -167,7 +173,7 @@ describe.skipIf(!hasDb)("demo organizations (database)", () => {
     expect(await db.select().from(organization).where(eq(organization.id, oldOrg))).toEqual([]);
     expect(await db.select({ id: user.id }).from(user).where(inArray(user.id, [freshId, realId]))).toHaveLength(2);
   });
-  it("gives a visitor 360s with reruns, a cohort, two talent reviews with calibration, and a succession plan", async () => {
+  it("gives a visitor 360s with reruns, a cohort, three talent reviews (one being calibrated), and a succession plan", async () => {
     await syncBundledTemplates(db);
     const orgId = await setUpDemoOrg(db, await demoUser());
     const threeSixties = await list360s(db, orgId);
@@ -186,6 +192,7 @@ describe.skipIf(!hasDb)("demo organizations (database)", () => {
     expect(reviews.map((r) => [r.name, r.status])).toEqual([
       [sampleReviews.second.name, "open"],
       [sampleReviews.first.name, "closed"],
+      [sampleEarlierReview.name, "closed"],
     ]);
     expect(await listMoves(db, orgId, reviews[0].id)).toHaveLength(sampleReviews.moves.length);
     // Calibration shows the sample manager's proposal, though this demo has no manager account.
@@ -211,5 +218,41 @@ describe.skipIf(!hasDb)("demo organizations (database)", () => {
     const cohorts = await listManagerCohorts(db, orgId, userId);
     expect(cohorts).toHaveLength(1);
     expect((await getManagerCohortRollup(db, orgId, userId, cohorts[0].id)).state).toBe("ready");
+  });
+
+  it("gives a visitor a year of impact, a used code sheet and a fairness gap worth a look", async () => {
+    await syncBundledTemplates(db);
+    const orgId = await setUpDemoOrg(db, await demoUser());
+    const impact = await getImpact(db, orgId, {});
+    const pulse = impact.series.find((s) => s.kind === "survey" && s.title === sampleQuarterlyPulse.name);
+    expect(pulse?.points).toHaveLength(sampleQuarterlyPulse.rounds.length);
+    expect(pulse!.points[pulse!.points.length - 1].value).toBeGreaterThan(pulse!.points[0].value);
+    expect(impact.series.filter((s) => s.kind === "readiness").map((s) => [s.title, s.points.length])).toEqual(
+      expect.arrayContaining([[sampleSecondChange.change.name, 2], [sampleChange.name, 1]]),
+    );
+    expect(impact.series.find((s) => s.kind === "adoption" && s.title === sampleSecondChange.measure.name)?.points).toHaveLength(sampleSecondChange.values.length);
+    expect(impact.series.find((s) => s.kind === "review")?.points.length).toBeGreaterThanOrEqual(2);
+    expect(impact.series.find((s) => s.kind === "bench")?.points.length).toBeGreaterThanOrEqual(12);
+    expect(impact.groups).toEqual(expect.arrayContaining(["Operations", "Sales"]));
+
+    const [teamPulse] = await db.select({ id: assessment.id }).from(assessment).where(and(eq(assessment.orgId, orgId), eq(assessment.name, sampleAssessmentName)));
+    expect(await getCodeCounts(db, orgId, teamPulse.id)).toEqual({ codes: sampleCodes.made, used: sampleCodes.used });
+
+    const earlier = (await listReviews(db, orgId)).find((r) => r.name === sampleEarlierReview.name)!;
+    const check = await getFairnessCheck(db, orgId, earlier.id);
+    const pattern = check?.groupings.find((g) => g.name === sampleFairnessField.name);
+    expect(pattern?.rows?.map((r) => [r.group, r.people, r.shares.highPotential])).toEqual([
+      ["Full time", 5, 80],
+      ["Part time", 5, 20],
+    ]);
+  });
+
+  it("shows the sample manager their team over time", async () => {
+    await syncBundledTemplates(db);
+    const userId = await demoUser();
+    const orgId = await setUpDemoOrg(db, userId, "manager");
+    const [ops] = await getTeamImpact(db, orgId, userId, {});
+    expect(ops.name).toBe("Operations");
+    expect(ops.series.find((s) => s.title === sampleQuarterlyPulse.name)?.points).toHaveLength(sampleQuarterlyPulse.rounds.length);
   });
 });

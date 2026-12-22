@@ -1,6 +1,6 @@
 /**
  * Load sample data: one sample organization with an engagement pulse that
- * already has responses, a change with two readiness rounds, teams with a sample manager, two development plans, and the Release 4 talent sample (360s, a cohort, talent reviews, succession). Re-running replaces the sample organization (and
+ * already has responses, a change with two readiness rounds, teams with a sample manager, two development plans, the Release 4 talent sample (360s, a cohort, talent reviews, succession), and the Release 5 sample (a year of impact, access codes, a fairness field). Re-running replaces the sample organization (and
  * everything in it) but touches nothing else.
  *
  * Run with: npm run db:seed
@@ -8,8 +8,9 @@
 import { eq } from "drizzle-orm";
 import { syncBundledTemplates } from "../templates/sync";
 import { createDb } from "./index";
-import { sampleAssessmentName, sampleChange, sampleManager, sampleRespondents } from "./sample-data";
+import { sampleAssessmentName, sampleChange, sampleCodes, sampleManager, sampleRespondents } from "./sample-data";
 import { loadSampleAssessment, loadSampleChange, loadSampleTeams } from "./sample-org";
+import { loadSampleRelease5 } from "./sample-release5";
 import { loadSampleTalent } from "./sample-talent";
 import { organization } from "./schema";
 
@@ -26,10 +27,11 @@ async function main() {
     await loadSampleChange(db, SAMPLE_ORG_ID);
     const managerId = await loadSampleTeams(db, SAMPLE_ORG_ID, { manager: "sample-account" });
     await loadSampleTalent(db, SAMPLE_ORG_ID, { managerId });
+    await loadSampleRelease5(db, SAMPLE_ORG_ID);
 
     const responded = sampleRespondents.filter((p) => p.responded).length;
     console.log(
-      `Sample data loaded: "${sampleAssessmentName}" with ${responded} responses from ${sampleRespondents.length} invites, the change "${sampleChange.name}" with two readiness rounds, two teams, two development plans (one shared with the sample manager), 360s with reruns for a leadership program cohort, two talent reviews and a succession plan. Sign in as the manager with ${sampleManager.email} (the link arrives in Mailpit).`,
+      `Sample data loaded: "${sampleAssessmentName}" with ${responded} responses from ${sampleRespondents.length} invites and ${sampleCodes.used} by access code, the change "${sampleChange.name}" with two readiness rounds, two teams, two development plans (one shared with the sample manager), 360s with reruns for a leadership program cohort, three talent reviews (one with a fairness gap worth a look), a succession plan, a year of quarterly pulses and a second change for the impact page, and a used sheet of access codes. Sign in as the manager with ${sampleManager.email} (the link arrives in Mailpit).`,
     );
   } finally {
     await client.end();

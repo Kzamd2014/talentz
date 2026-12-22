@@ -79,6 +79,16 @@ Release 4 adds talent reviews (plan: [docs/release-4-plan.md](docs/release-4-pla
 - **People import and an open API.** Load people and teams from an HR export, and read or update them from your own systems.
 - **Optional AI drafting** of a 360 summary and of actions for a 9-box next step, never with names, notes or comments.
 
+### New in Release 5
+
+Release 5 shows what changed and reaches everyone (plan: [docs/release-5-plan.md](docs/release-5-plan.md)):
+
+- **Impact dashboard.** What moved over time across surveys, change readiness, adoption, 360 cohorts, talent reviews and succession, in plain sentences, charts and tables. Print it, share a read-only link with leaders, and managers see their own teams over time.
+- **Fairness checks** for closed talent reviews and for 360s: whether any group of 5 or more people (by team, level, location or a field you add) is placed or rated differently, with "worth a look" notes. Information only; it never names anyone or changes a placement.
+- **People without email** answer with printed access codes, one per person, with a QR code on each card.
+- **Slack and Teams reminders** in a team channel, never with a link, a code or a name.
+- **Optional AI summary** of what moved, from the figures already shown.
+
 The full product spec is in [docs/spec.md](docs/spec.md).
 
 ## Running a change
@@ -139,6 +149,40 @@ In the demo, open **Succession** to see three key roles with their bench.
 2. **Name successors** from the People list as ready now, ready in 1-2 years or ready in 3+ years, with a private note.
 3. **Check bench strength.** The summary lists roles with no one ready now. Managers see roles on their own teams: their own people by name and only a count of anyone else.
 
+## Showing impact
+
+In the demo, open **Impact**: a quarterly pulse run four times over the year, two changes, adoption, talent reviews and bench strength.
+
+1. **Choose what to show.** Pick a period, a change project and a team. A team's figures come only from rounds where that team was already shown (5 or more people, and not workable out from the others).
+2. **Read what moved.** Headline cards and plain sentences lead with the biggest change, each linking to where it comes from. Each measure has a chart, a written summary and a table. With your own AI key, **Write a summary** turns the sentences into a few paragraphs.
+3. **Print it** with **Print or save as PDF**; the printout says what it shows.
+4. **Share with leaders.** **Make link** gives a read-only link to the figures as they are now, for 7, 30 or 90 days. It shows surveys, readiness, adoption and succession (with 5 or more key roles), never 360 cohorts, talent reviews, names or comments, and doesn't change later. You see how often it was opened and can turn it off.
+5. **Managers** see **Your teams over time** from their home page: their own teams' survey results, round by round.
+
+## Fairness checks
+
+In the demo, open **Talent reviews**, then **Year-end talent review 2025** and **Fairness check**. The sample's "Working pattern" field shows a gap worth a look.
+
+1. **Record groups.** People can have a level and a location. Owners can add up to three fields of their own in **Settings** (such as working pattern, gender or an age band); they are off until added, never shown to managers, never in the API and never sent to AI.
+2. **Check a closed review.** For each grouping, the share of people in high-potential boxes, in high-performance boxes and named as successors, each against everyone else. Groups under 5 are combined into Other, and nothing names anyone.
+3. **Check 360s** from **360 feedback** or a cohort: average ratings and self-ratings by group, flagged "worth a look" only for a gap of 0.5 or more with 8 or more people on each side.
+4. **Take it to the meeting** with **Print or save as PDF**. It has no share link.
+
+## People without email
+
+In the demo, open **Team pulse (sample)**, then **People and links**: 10 printed codes, 4 used.
+
+1. **Add codes.** Choose **Add codes** and how many (up to 200 at a time), optionally all in one group such as a site or shift.
+2. **Print the cards** (ten to a page) and hand them out at random. Nobody, including you, can see which card anyone got.
+3. **People answer** by typing their code at the short address on the card, or scanning its QR code. Each code works once.
+4. **Watch the count.** You see how many codes were used, never which. Withdraw unused codes, or make a fresh sheet if one is lost.
+
+## Slack and Teams reminders
+
+1. **Connect a channel.** In **Settings**, an owner pastes an incoming webhook address from Slack or Teams (no app or paid plan needed) and sends a test message.
+2. **Turn it on per survey.** On a team survey's **People and links**, tick **Also remind in the team channel** and **Preview the messages** first. The demo shows the preview but posts nothing.
+3. **What gets posted:** when a survey opens, with each reminder and the day before it closes. Messages never include a link, a code, a name or a figure; people use the link in their email or the code on their card.
+
 ## Importing people and using the API
 
 - **Import:** on **People**, choose **Import a CSV file**. Match the columns (name, email, team, job title, level, location, manager's email, and any fairness fields), check the preview of adds, changes and people not in the file, then confirm. Nothing is saved before that, and importing the same file again changes nothing. A [sample file](public/samples/people-sample.csv) shows the layout.
@@ -152,6 +196,9 @@ In the demo, open **Succession** to see three key roles with their bench.
 - **Retention:** owners choose how long survey emails and links, comments and closed plans are kept. A daily cleanup deletes them after that. A person's data can be downloaded before they are removed.
 - **360 feedback:** raters are anonymous, the person is named. Nothing shows until 5 or more raters answer and the 360 closes, rater groups only with 5 or more, and comment themes, never comments. The report is seen by the person and your practitioners, and by their manager only if the person shares it. Cohorts show combined figures for 5 or more people, never one person's.
 - **Talent reviews and succession:** named, and seen by owners and practitioners. Managers see and propose placements only for their own teams, never another team's notes or proposals, and only a count of other teams' successors. The person sees their own placement only if an owner turns that on. There are no flight-risk fields. Talent data is in a person's data download and deleted when they are removed; placements are also deleted after the retention period an owner sets.
+- **Impact:** only figures that already passed the 5-response floor, from finished rounds. Leader links keep the figures from the day they were made and leave out 360 cohorts and talent reviews; managers see only their own teams.
+- **Fairness fields and checks:** optional fields are off by default, added by owners, seen only by owners and practitioners, in the person's data download and deleted with them. Checks compare groups of 5 or more and never name anyone.
+- **Access codes and channels:** codes are stored only as hashes and never tied to names. Channel messages never carry a link, code, name or figure.
 - **AI and the API** follow the same rules: AI drafts never receive names, notes or comments, and the API never returns invites, raters, answers or comments.
 - Every survey and plan shows a plain-language notice with your privacy contact.
 
