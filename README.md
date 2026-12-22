@@ -13,6 +13,7 @@ Talentz helps talent practitioners diagnose their teams and show the impact of t
 The last 10 pull requests merged into `main`, added automatically when each one merges. The full list is in [docs/changelog.md](docs/changelog.md).
 
 <!-- recent-changes:start -->
+- 2026-12-22: Share impact with leaders and managers (Release 5 task 7) ([#200](https://github.com/Kzamd2014/talentz/pull/200))
 - 2026-12-22: Add the impact dashboard page (Release 5 task 6) ([#199](https://github.com/Kzamd2014/talentz/pull/199))
 - 2026-12-22: Add printable fairness summary (Release 5 task 11) ([#198](https://github.com/Kzamd2014/talentz/pull/198))
 - 2026-12-22: Add 360 fairness check with worth-a-look flags (Release 5 task 10) ([#197](https://github.com/Kzamd2014/talentz/pull/197))
@@ -22,7 +23,6 @@ The last 10 pull requests merged into `main`, added automatically when each one 
 - 2026-12-21: Release 5 task 4: optional Slack and Teams reminders ([#193](https://github.com/Kzamd2014/talentz/pull/193))
 - 2026-12-21: Release 5 task 3: printable code cards with QR codes ([#192](https://github.com/Kzamd2014/talentz/pull/192))
 - 2026-12-21: Release 5 task 2: access codes for people without email ([#191](https://github.com/Kzamd2014/talentz/pull/191))
-- 2026-12-21: Release 5 task 1: one results loader, open survey figures move in steps of 5 ([#190](https://github.com/Kzamd2014/talentz/pull/190))
 <!-- recent-changes:end -->
 
 ## What it does
