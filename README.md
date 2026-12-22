@@ -13,6 +13,7 @@ Talentz helps talent practitioners diagnose their teams and show the impact of t
 The last 10 pull requests merged into `main`, added automatically when each one merges. The full list is in [docs/changelog.md](docs/changelog.md).
 
 <!-- recent-changes:start -->
+- 2026-12-22: Release 5 check and version 5.0.0 (Release 5 task 15) ([#204](https://github.com/Kzamd2014/talentz/pull/204))
 - 2026-12-22: Release 5 security review and fixes (Release 5 task 14) ([#203](https://github.com/Kzamd2014/talentz/pull/203))
 - 2026-12-22: Add Release 5 sample data and walkthroughs (Release 5 task 13) ([#202](https://github.com/Kzamd2014/talentz/pull/202))
 - 2026-12-22: Add an optional AI summary to the impact page (Release 5 task 12) ([#201](https://github.com/Kzamd2014/talentz/pull/201))
@@ -22,7 +23,6 @@ The last 10 pull requests merged into `main`, added automatically when each one 
 - 2026-12-22: Add 360 fairness check with worth-a-look flags (Release 5 task 10) ([#197](https://github.com/Kzamd2014/talentz/pull/197))
 - 2026-12-21: Add fairness check for talent reviews (Release 5 task 9) ([#196](https://github.com/Kzamd2014/talentz/pull/196))
 - 2026-12-21: Add level, location and optional fairness fields (Release 5 task 8) ([#195](https://github.com/Kzamd2014/talentz/pull/195))
-- 2026-12-21: Add impact figures over time (Release 5 task 5) ([#194](https://github.com/Kzamd2014/talentz/pull/194))
 <!-- recent-changes:end -->
 
 ## What it does
