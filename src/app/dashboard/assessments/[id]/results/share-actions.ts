@@ -9,7 +9,7 @@ import { isDemo } from "@/lib/demo";
 import { isUuid } from "@/lib/ids";
 import { reportShareUrl } from "@/lib/invites/token";
 
-export type ShareState = { error?: string; labelError?: string; url?: string; label?: string; expiresAt?: string; made?: number };
+import type { ShareState } from "@/components/share/share-panel";
 
 const ERRORS = {
   "not-found": "This assessment no longer exists.",

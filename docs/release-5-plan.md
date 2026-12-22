@@ -103,6 +103,8 @@ Done when:
 - Pseudonymous mode applies to the report and the link (test).
 - A manager sees only their own teams, with the floor and subtraction rules (tests).
 
+As built (Dec 22, 2026): links use their own `impact_share` table and carry surveys, readiness, adoption and bench strength (5+ key roles) only; 360 cohorts and talent reviews stay on the dashboard after the anonymity review. No `impact_view` log was needed, since no figure combines groups or teams (docs/architecture.md).
+
 Stage 2 is ready to try when: Kelly can open the impact dashboard in the demo, see a year of sample change, print it and share a link.
 
 ## Stage 3: Fairness check

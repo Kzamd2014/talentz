@@ -270,6 +270,9 @@ export const activityAction = pgEnum("activity_action", [
   "fairness_check_viewed",
   // Opening the 360 fairness check. The subject is the cohort's name or "the whole organization"; never a group or a person.
   "fairness_360_viewed",
+  // Impact share links (Release 5). The subject is the link's label.
+  "impact_shared",
+  "impact_share_turned_off",
 ]);
 
 export const activity = pgTable("activity", {
@@ -972,6 +975,37 @@ export const reportShareSnapshot = pgTable("report_share_snapshot", {
   content: jsonb("content").$type<Record<string, unknown>>().notNull(),
   publishedAt: timestamp("published_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/**
+ * A read-only link to the impact dashboard, for leaders (Release 5 task 7).
+ * Like report links, only a hash of the token is kept, and a link works until
+ * its expiry date or until it is turned off. It shows `content`: the impact
+ * figures as they were when the link was made (src/lib/data/impact-share.ts),
+ * never live ones. Figures only: no names, comments or links to the dashboard.
+ */
+export const impactShare = pgTable(
+  "impact_share",
+  {
+    id: id(),
+    orgId: uuid("org_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    tokenHash: text("token_hash").notNull().unique(),
+    /** Who the link is for, in the practitioner's words, e.g. "Leadership team". */
+    label: text("label").notNull(),
+    /** What was chosen when the link was made, in words, e.g. "Last 12 months · Everyone". */
+    filterText: text("filter_text").notNull(),
+    content: jsonb("content").$type<Record<string, unknown>>().notNull(),
+    createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    turnedOffAt: timestamp("turned_off_at", { withTimezone: true }),
+    lastOpenedAt: timestamp("last_opened_at", { withTimezone: true }),
+    /** Times opened, counted at most once a minute. */
+    views: integer("views").notNull().default(0),
+  },
+  (t) => [index("impact_share_org_idx").on(t.orgId)],
+);
 
 // --- Open API (Release 4) -----------------------------------------------------
 
