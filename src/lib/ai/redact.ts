@@ -49,12 +49,17 @@ export function redact(text: string, knownNames: string[] = []): string {
     out = out.replace(pattern, NAME);
   }
 
-  // Capitalized words that don't start a sentence.
-  out = out.replace(/([^\s]?)(\s+)([A-Z][a-z]+(?:'s)?)\b/g, (match, before: string, space: string, word: string) => {
-    if (/[.!?:;"“(]$/.test(before) || before === "") return match;
-    const bare = word.replace(/'s$/, "").toLowerCase();
-    if (COMMON.has(bare)) return match;
-    return `${before}${space}${NAME}${word.endsWith("'s") ? "'s" : ""}`;
-  });
+  // Capitalized words that don't start a sentence. Until nothing changes, since
+  // a match uses up the letter before the next word ("Mary Jane Watson").
+  let previous = "";
+  while (previous !== out) {
+    previous = out;
+    out = out.replace(/([^\s]?)(\s+)([A-Z][a-z]+(?:'s)?)\b/g, (match, before: string, space: string, word: string) => {
+      if (/[.!?:;"“(]$/.test(before) || before === "") return match;
+      const bare = word.replace(/'s$/, "").toLowerCase();
+      if (COMMON.has(bare)) return match;
+      return `${before}${space}${NAME}${word.endsWith("'s") ? "'s" : ""}`;
+    });
+  }
   return out;
 }

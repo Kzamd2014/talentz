@@ -24,9 +24,12 @@ test.beforeAll(async () => {
         res.writeHead(503).end("overloaded");
         return;
       }
+      const wantsImpact = body.includes("what changed in an organization");
       const wantsChangePlan = body.includes("plan an organizational change");
       const wantsPlan = body.includes("action plan");
-      const content = wantsChangePlan
+      const content = wantsImpact
+        ? { paragraphs: ["App use climbed steadily and is close to target."] }
+        : wantsChangePlan
         ? { items: [{ stage: "prepare", title: "Meet Stakeholder 1 early", detail: "Influence there is very high and support is low." }] }
         : wantsPlan
         ? { items: [{ title: "Share weekly priorities", detail: "Clarity is the largest gap. Start a short weekly check-in." }] }
@@ -194,5 +197,50 @@ test("a change plan can be drafted with AI, sending no stakeholder names, and fa
   await page.getByRole("button", { name: "Draft with AI" }).click();
   await expect(page.getByTestId("change-plan-status")).toContainText("the plan without AI is shown");
   await expect(page.getByTestId("change-plan-item").filter({ has: page.locator('input[value="Win support from Priya Shah"]') })).toHaveCount(1);
+  mode = "ok";
+});
+
+test("the impact page can add an AI summary of what moved, sending only the shown sentences", async ({ page }) => {
+  const owner = uniqueEmail("ai-impact");
+  await signUp(page, owner, "AI Impact Co");
+  const sql = db();
+  try {
+    const [{ organization_id: orgId }] = await sql`select organization_id from "user" where email = ${owner}`;
+    const [c] = await sql`insert into change (org_id, name, start_date) values (${orgId}, 'New rota', '2026-06-01') returning id`;
+    const [m] = await sql`insert into adoption_measure (org_id, change_id, name, unit, target) values (${orgId}, ${c.id}, 'App use', '%', 80) returning id`;
+    const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10);
+    await sql`insert into adoption_value (measure_id, recorded_on, value) values (${m.id}, ${daysAgo(90)}, 40), (${m.id}, ${daysAgo(20)}, 75)`;
+  } finally {
+    await sql.end();
+  }
+  // No key: the plain sentences are the summary.
+  await page.goto("/dashboard/impact");
+  await expect(page.getByTestId("impact-moved")).toContainText("App use");
+  await expect(page.getByRole("button", { name: "Write a summary" })).toHaveCount(0);
+
+  await page.goto("/dashboard/settings");
+  await page.locator("#ai-provider").selectOption("openai-compatible");
+  await page.locator("#ai-base-url").fill(baseUrl);
+  await page.locator("#ai-model").fill("fake-model");
+  await page.locator("#ai-key").fill("sk-fake-key-123456");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByRole("status").filter({ hasText: "won't be shown again" })).toBeVisible();
+
+  mode = "ok";
+  requests.length = 0;
+  await page.goto("/dashboard/impact");
+  await page.getByRole("button", { name: "Write a summary" }).click();
+  await expect(page.getByTestId("impact-summary")).toContainText("App use climbed steadily and is close to target.");
+  await expect(page.getByTestId("impact-summary")).toContainText("Written by your AI provider");
+  const sent = requests.join("\n");
+  expect(sent).toContain("75% against a target of 80%");
+  expect(sent).not.toContain(owner);
+  await expectAccessible(page);
+
+  // A failing AI falls back to Talentz's own sentences.
+  mode = "fail";
+  await page.getByRole("button", { name: "Write it again" }).click();
+  await expect(page.getByTestId("impact-summary")).toContainText("The AI couldn't help just now");
+  await expect(page.getByTestId("impact-summary")).toContainText("App use is at 75%");
   mode = "ok";
 });

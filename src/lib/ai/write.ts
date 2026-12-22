@@ -346,3 +346,26 @@ export async function suggestForNextStepWithAi(client: AiClient, step: string, t
   if (!actions.length) throw new AiError("The AI answer had no usable actions.");
   return actions;
 }
+
+// --- Release 5: impact "What moved" summary ---------------------------------------
+
+export const MAX_IMPACT_PARAGRAPHS = 3;
+
+const IMPACT_SYSTEM =
+  "You write a short, plain-language summary of what changed in an organization over time, for a people team to share with its leaders. " +
+  "Use only the sentences you are given: don't add figures, causes, names or advice. Lead with the biggest change. Be calm and specific, with no jargon. " +
+  `Write ${MAX_IMPACT_PARAGRAPHS} short paragraphs at most. Survey scores are averages on a 1 to 5 scale. Some words were replaced with [name]; never try to work out what they were.`;
+
+/** The impact sentences are the only thing sent: figures already on the dashboard, with titles redacted. */
+export function impactSummaryPrompt(lines: string[]): string {
+  return ["What moved:", ...lines.map((l) => `- ${l.replace(/\s+/g, " ").trim().slice(0, 300)}`)].join("\n");
+}
+
+/** An AI-written impact summary, checked; throws if unusable. */
+export async function summarizeImpactWithAi(client: AiClient, lines: string[], timeoutMs = AI_TIMEOUT_MS): Promise<string[]> {
+  const answer = await ask(client, IMPACT_SYSTEM, impactSummaryPrompt(lines), SUMMARY_SCHEMA, timeoutMs);
+  const raw = isRecord(answer) && Array.isArray(answer.paragraphs) ? answer.paragraphs : [];
+  const paragraphs = raw.map((p) => str(p, 800)).filter(Boolean).slice(0, MAX_IMPACT_PARAGRAPHS);
+  if (!paragraphs.length) throw new AiError("The AI answer had no summary.");
+  return paragraphs;
+}
