@@ -50,12 +50,19 @@ describe("release notes from the changelog", () => {
     expect(notes).not.toContain("Release 3: development plans");
   });
 
-  it("finds the 4.0.0 section, matching the package version", () => {
+  it("finds the released 4.0.0 section in the real changelog", () => {
     const real = readFileSync("docs/changelog.md", "utf8");
-    const { version } = JSON.parse(readFileSync("package.json", "utf8"));
-    expect(version).toBe("4.0.0");
-    const notes = releaseNotes(real, `v${version}`);
+    const notes = releaseNotes(real, "v4.0.0");
     expect(notes).toContain("Release 4: talent reviews");
     expect(notes).not.toContain("A guided tour video");
+  });
+
+  it("finds the 5.0.0 section, matching the package version", () => {
+    const real = readFileSync("docs/changelog.md", "utf8");
+    const { version } = JSON.parse(readFileSync("package.json", "utf8"));
+    expect(version).toBe("5.0.0");
+    const notes = releaseNotes(real, `v${version}`);
+    expect(notes).toContain("Release 5: impact, fairness and reaching everyone");
+    expect(notes).not.toContain("Release 4: talent reviews");
   });
 });

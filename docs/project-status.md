@@ -3,10 +3,11 @@
 Updated at the end of every session.
 
 ## Current phase
-Release 5 build started Dec 21, 2026 (docs/release-5-plan.md, issues #175-#189). Release 4 built as 4.0.0 (Dec 17, 2026).
+Release 5 built as 5.0.0 (Dec 22, 2026; docs/release-5-plan.md, issues #175-#189), pending the GitHub release. Release 4 built as 4.0.0 (Dec 17, 2026).
 Release 3 complete as 3.0.0 (development plans, manager view, privacy groundwork; docs/v3-plan.md, issues #69-#81), pending the GitHub release. Release 2 (2.0.0) released on GitHub (Dec 13, 2026).
 
 ## Done
+- Release 5 task 15 (#189): release check, version 5.0.0 (Dec 22, 2026). The accessibility release check now also visits the impact page, the 360 fairness check, the access code page and a broken impact link; every Release 5 page passes axe in its own browser test too. Release 5 is built; Kelly publishes v5.0.0 from the prefilled link.
 - Release 5 task 14 (#188): Release 5 section in docs/security-review.md (Dec 22, 2026). Fixes: fairness check all-or-none shares held back per grouping and frozen at close (`talent_review.frozen_fairness`, migration 0043); people's names out of channel messages; code-try keys HMAC'd and pruned daily. Known limits written up (X-Forwarded-For trust when self-hosted without a proxy, plain SHA-256 code hashes).
 - Release 5 task 13 (#187): `src/db/sample-release5.ts` (loadSampleRelease5, after loadSampleTalent in seed and demo), demo channel preview, README walkthroughs (Dec 22, 2026). Rounds are frozen at their dates by opening with a past close date and reading getResults. Stage 2 and 3 ready to try in the demo once merged.
 - Release 5 task 12 (#186): optional AI impact summary (`src/lib/data/impact-summary.ts`), whatMoved sentences for everyone only, no cohorts/reviews, titles redacted with the org's people's names; no AI with a team chosen (Dec 22, 2026). Also fixed redact() missing alternate words of multi-word names.
@@ -118,8 +119,9 @@ Release 3 complete as 3.0.0 (development plans, manager view, privacy groundwork
 - Release 3 task 12 (issue #80): demo and docs: sample teams, manager and an unshared plan; "Try it as a manager" in the demo; README walkthroughs and privacy section (Dec 14, 2026).
 
 ## Next
-- Release 5 (docs/release-5-plan.md): impact dashboard, fairness check, and reach everyone (access codes for people without email, optional Slack or Teams reminders). Kelly chose all three on Dec 21, 2026; plan drafted for Kelly's review, build waits for approval. Task 1 folds in floor refactor PR 2 of 2 and the live-results gap.
-- Floor refactor PR 2 of 2: merge the three "load, score, group, withhold" loaders in `results.ts`, `feedback-results.ts` and `team-results.ts`, and merge the duplicated freeze and snapshot code in `getResults` and `get360Results`.
+- Kelly: publish the v5.0.0 GitHub release from the prefilled link (/mnt/project-files/release/v5.0.0-release-link.txt).
+- Kelly or a practitioner who has never seen Talentz: in the demo, print access codes, build an impact report and share it, and run a fairness check, without help (Release 5's "done when").
+- Not yet tried against real Slack or Teams webhooks (this environment can't reach them).
 - Publish the v4.0.0 GitHub release (Kelly, prefilled link) and Kelly's stage 2 and 3 practitioner checks in the demo.
 - Release 4 (docs/release-4-plan.md): 360 feedback (with reruns and cohort roll-ups), 9-box talent reviews with calibration, succession, and people import with an open API. Plan drafted Dec 14, 2026, advanced additions Dec 15; Kelly approved it Dec 17 and the build is under way; the 360 statements and 9-box wording were approved as drafted.
 - Kelly: publish Release 3.0.0 from the prefilled link once the release check PR merges.
@@ -134,9 +136,7 @@ Release 3 complete as 3.0.0 (development plans, manager view, privacy groundwork
 - Kelly: have someone who has never seen Talentz run a change in the demo (set up a change, run a readiness round, map stakeholders, record adoption, share the report) without help.
 
 ## Where we left off
-Dec 21, 2026: Release 5 plan drafted (docs/release-5-plan.md) with 15 task issues (#175-#189, in task order); waiting for Kelly's approval and the decisions listed under "Before coding starts".
-
-The anonymity floor refactor is half done: PR 1 puts every floor rule in `src/lib/privacy/floor.ts`, with no visible change. PR 2 is next (merging the three results loaders and the duplicated freeze code). Release 4 itself is built; Kelly still publishes v4.0.0.
+Dec 22, 2026: Release 5 is built (tasks 1-15, PRs 190-204) as version 5.0.0: impact over time with leader links and managers' team trends, fairness checks for talent reviews and 360s, access codes for people without email, Slack and Teams reminders, and an optional AI impact summary. The floor refactor is finished (task 1). Next: Kelly publishes v5.0.0 and v4.0.0, and tries Release 5 in the demo.
 
 Earlier:
 Release 4 tasks 1 to 15 are built; the open API also reads 360s, talent reviews and succession, and the demo has Release 4 sample data for Kelly's stage 2 and 3 checks. Tasks 16 (security review) and 17 (release check, version 4.0.0) are done: Release 4 is built. Next: Kelly publishes v4.0.0 and does the practitioner checks in the demo. Release 3.0.0 still awaits publishing on GitHub.
