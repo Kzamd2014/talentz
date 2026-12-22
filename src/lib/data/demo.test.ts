@@ -36,7 +36,8 @@ import { getTeamImpact } from "./team-impact";
 
 const hasDb = Boolean(process.env.DATABASE_URL);
 
-describe.skipIf(!hasDb)("demo organizations (database)", () => {
+// Each test makes a whole demo organization, which takes several seconds on a busy CI runner.
+describe.skipIf(!hasDb)("demo organizations (database)", { timeout: 60_000 }, () => {
   const { db, client } = hasDb ? createDb() : ({} as ReturnType<typeof createDb>);
   const userIds: string[] = [];
 
