@@ -18,6 +18,7 @@
  */
 import { and, eq, inArray, isNotNull, lte, ne, notLike, or, sql } from "drizzle-orm";
 import type { Db } from "@/db";
+import { pruneCodeTries } from "./code-attempts";
 import { saveMonthlyBenchSnapshot } from "./impact";
 import {
   activity,
@@ -222,6 +223,12 @@ export async function runRetention(db: Db, now = new Date()) {
     } catch (error) {
       console.error("Bench snapshot failed for an organization", error instanceof Error ? error.message : error);
     }
+  }
+  try {
+    // Access code look-up counts are only needed for their 15-minute window.
+    await pruneCodeTries(db, now.getTime());
+  } catch (error) {
+    console.error("Code look-up cleanup failed", error instanceof Error ? error.message : error);
   }
   return totals;
 }

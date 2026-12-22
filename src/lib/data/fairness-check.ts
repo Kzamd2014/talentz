@@ -18,7 +18,7 @@
  * or more outside it (measureShown), or its rows would place the few people
  * in it. Names are never returned. Opening it is logged by review name only.
  */
-import { and, desc, eq, gt, inArray } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNull, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import {
   activity,
@@ -132,33 +132,38 @@ export function groupingRows<T extends Member>(
   );
   if (!plan) return null;
   const shown = new Set(plan.shown);
-  const rows: FairnessRow[] = plan.shown.map((g) => {
-    const inGroup = byGroup.get(g) ?? [];
-    return {
-      group: g,
-      other: false,
-      people: inGroup.length,
-      shares: sharesOf(inGroup, shownSet),
-      rest: sharesOf(
-        members.filter((m) => groupOf(m) !== g),
-        shownSet,
-      ),
-    };
-  });
+  const sides = plan.shown.map((g) => ({
+    group: g,
+    other: false,
+    members: byGroup.get(g) ?? [],
+    rest: members.filter((m) => groupOf(m) !== g),
+  }));
   if (plan.other > 0) {
-    const inOther = members.filter((m) => !shown.has(groupOf(m)));
-    rows.push({
+    sides.push({
       group: OTHER,
       other: true,
-      people: inOther.length,
-      shares: sharesOf(inOther, shownSet),
-      rest: sharesOf(
-        members.filter((m) => shown.has(groupOf(m))),
-        shownSet,
-      ),
+      members: members.filter((m) => !shown.has(groupOf(m))),
+      rest: members.filter((m) => shown.has(groupOf(m))),
     });
   }
-  return rows;
+  // A share of 0% or 100% on either side says something about every person
+  // in it (people in the meeting know who is high potential), and one row's
+  // "everyone else" is the other rows, so such a measure is held back for
+  // the whole grouping.
+  const allOrNone = (list: Member[], m: Measure) => {
+    const n = list.filter((x) => x[KEY[m]]).length;
+    return n === 0 || n === list.length;
+  };
+  const measures = new Set(
+    [...shownSet].filter((m) => !sides.some((side) => allOrNone(side.members, m) || allOrNone(side.rest, m))),
+  );
+  return sides.map((side) => ({
+    group: side.group,
+    other: side.other,
+    people: side.members.length,
+    shares: sharesOf(side.members, measures),
+    rest: sharesOf(side.rest, measures),
+  }));
 }
 
 function grouping<T extends Member>(
@@ -185,6 +190,8 @@ export async function getFairnessCheck(
       id: talentReview.id,
       name: talentReview.name,
       status: talentReview.status,
+      closedAt: talentReview.closedAt,
+      frozen: talentReview.frozenFairness,
     })
     .from(talentReview)
     .where(and(eq(talentReview.orgId, orgId), eq(talentReview.id, reviewId)));
@@ -200,6 +207,29 @@ export async function getFairnessCheck(
       groupings: [],
     };
 
+  // Worked out once after closing and kept, so two readings can't be compared.
+  const closedAt = review.closedAt?.toISOString() ?? "";
+  if (review.frozen?.version === FROZEN_VERSION && review.frozen.closedAt === closedAt) {
+    return { ...(review.frozen.check as unknown as FairnessCheck), reviewId: review.id, reviewName: review.name };
+  }
+  const check = await workOutCheck(db, orgId, review);
+  const stored = await db
+    .update(talentReview)
+    .set({ frozenFairness: { version: FROZEN_VERSION, closedAt, check: check as unknown as Record<string, unknown> } })
+    .where(
+      and(
+        eq(talentReview.id, review.id),
+        review.frozen ? sql`${talentReview.frozenFairness} = ${JSON.stringify(review.frozen)}::jsonb` : isNull(talentReview.frozenFairness),
+      ),
+    )
+    .returning({ id: talentReview.id });
+  // Someone else stored it first: use theirs.
+  return stored.length ? check : getFairnessCheck(db, orgId, reviewId);
+}
+
+const FROZEN_VERSION = 1;
+
+async function workOutCheck(db: Db, orgId: string, review: { id: string; name: string }): Promise<FairnessCheck> {
   const rows = await db
     .select({
       personId: talentPlacement.personId,

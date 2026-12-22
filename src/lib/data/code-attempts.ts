@@ -8,11 +8,13 @@
  *   checking a whole stack quickly. A person answering uses about 3, so a
  *   shared tablet in a break room still takes many people in a row.
  * Kept in the database, like the sign-in limits, so the limit holds
- * across serverless instances. The address is stored only as a hash, and
- * nothing here touches invites or answers.
+ * across serverless instances. The address is stored only as a keyed hash
+ * (with the server's secret, so it can't be looked up from a list of
+ * addresses), rows are deleted by the daily cleanup once their window has
+ * passed, and nothing here touches invites or answers.
  */
-import { createHash } from "node:crypto";
-import { and, gt, inArray, sql } from "drizzle-orm";
+import { createHmac } from "node:crypto";
+import { and, gt, inArray, like, lt, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import { rateLimit } from "@/db/schema";
 
@@ -23,7 +25,19 @@ export const MAX_CODE_LOOKUPS = 60;
 export const WRONG_CODE_WINDOW_MS = 15 * 60 * 1000;
 
 const keyFor = (ip: string | undefined, kind: "wrong" | "any" = "wrong") =>
-  `access-code${kind === "any" ? "-any" : ""}:${createHash("sha256").update(ip ?? "unknown").digest("hex").slice(0, 32)}`;
+  `access-code${kind === "any" ? "-any" : ""}:${createHmac("sha256", process.env.BETTER_AUTH_SECRET || "talentz-code-tries")
+    .update(ip ?? "unknown")
+    .digest("hex")
+    .slice(0, 32)}`;
+
+/** Delete code look-up counts whose window has passed. Run by the daily cleanup. */
+export async function pruneCodeTries(db: Db, now = Date.now()): Promise<number> {
+  const gone = await db
+    .delete(rateLimit)
+    .where(and(like(rateLimit.key, "access-code%"), lt(rateLimit.lastRequest, now - WRONG_CODE_WINDOW_MS)))
+    .returning({ key: rateLimit.key });
+  return gone.length;
+}
 
 /** Whether this address has used up its wrong tries for now. */
 export async function codeEntryBlocked(db: Db, ip: string | undefined, now = Date.now()): Promise<boolean> {

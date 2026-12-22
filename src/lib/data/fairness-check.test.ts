@@ -39,6 +39,13 @@ describe("groupingRows", () => {
     expect(rows.map((r) => [r.group, r.people])).toEqual([["A", 5], ["B", 6], [OTHER, 5]]);
   });
 
+  it("holds a measure back for the whole grouping when any side has none or all of its people in it", () => {
+    const rows = groupingRows([...many(5, "A", 5), ...many(5, "B", 1), ...many(5, "C", 2)], (m) => m.g)!;
+    expect(rows.every((r) => r.shares.highPotential === null && r.rest.highPotential === null)).toBe(true);
+    const fine = groupingRows([...many(5, "A", 4), ...many(5, "B", 1), ...many(5, "C", 2)], (m) => m.g)!;
+    expect(fine.map((r) => r.shares.highPotential)).toEqual([80, 20, 40]);
+  });
+
   it("shows nothing when a small group could be worked out from the total", () => {
     expect(groupingRows([...many(6, "A"), ...many(4, "B")], (m) => m.g)).toBeNull();
     expect(groupingRows(many(12, "A"), (m) => m.g)).toBeNull();
@@ -104,8 +111,9 @@ describe.skipIf(!hasDb)("fairness check (database)", () => {
     expect(check.hidden).toEqual(["successors"]);
     const byName = Object.fromEntries(check.groupings.map((g) => [g.name, g]));
     expect(byName.Team.rows!.map((r) => [r.group, r.people])).toEqual([["Ops", 7], ["Sales", 5]]);
-    expect(byName.Team.rows![0].shares).toEqual({ highPotential: 86, highPerformance: 57, successors: null });
-    expect(byName.Team.rows![0].rest.highPotential).toBe(0);
+    // Nobody in Sales is high potential: 0% would say so of each of them, so high potential is held back for Team.
+    expect(byName.Team.rows![0].shares).toEqual({ highPotential: null, highPerformance: 57, successors: null });
+    expect(byName.Team.rows![0].rest.highPotential).toBeNull();
     // Junior 4 and Not recorded 2 combine into Other 6.
     expect(byName.Level.rows!.map((r) => [r.group, r.people, r.other])).toEqual([["Senior", 6, false], [OTHER, 6, true]]);
     expect(byName.Location).toMatchObject({ rows: null, reason: "none-recorded" });
@@ -117,6 +125,15 @@ describe.skipIf(!hasDb)("fairness check (database)", () => {
         expect(r.shares.successors).toBeNull();
       }
     expect(JSON.stringify(check)).not.toMatch(/Person \d|F-/);
+  });
+
+  it("keeps the figures worked out after closing, so later changes can't be compared", async () => {
+    const before = (await getFairnessCheck(db, orgA, reviewId))!;
+    // A leader leaves and someone's level changes.
+    const [someone] = await db.select({ id: talentPlacement.personId }).from(talentPlacement).where(eq(talentPlacement.reviewId, reviewId)).limit(1);
+    await db.update(person).set({ level: "Junior" }).where(eq(person.id, someone.id));
+    await db.delete(talentPlacement).where(and(eq(talentPlacement.reviewId, reviewId), eq(talentPlacement.personId, someone.id)));
+    expect(await getFairnessCheck(db, orgA, reviewId)).toEqual(before);
   });
 
   it("shows nothing while a review is open", async () => {

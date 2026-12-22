@@ -302,6 +302,13 @@
       "when": 1797910273529,
       "tag": "0042_impact_share",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1797912673078,
+      "tag": "0043_frozen_fairness",
+      "breakpoints": true
     }
   ]
 }

@@ -54,7 +54,9 @@ test("the fairness check compares groups of 5 or more, combines small ones, wait
   await expect(page.getByTestId("fairness-hidden")).toContainText("Not broken down: named successors.");
   const team = page.getByRole("region", { name: "By team" });
   await expect(team.getByRole("rowheader", { name: "Ops" })).toBeVisible();
-  await expect(team.getByRole("row", { name: /Ops/ })).toContainText("86%");
+  // Nobody in Sales is high potential, so high potential isn't broken down by team (0% would say so of each of them).
+  await expect(team.getByRole("row", { name: /Ops/ })).toContainText("57%");
+  await expect(team.getByRole("row", { name: /Ops/ })).not.toContainText("86%");
   await expect(team.getByRole("columnheader", { name: "Named successors" })).toHaveCount(0);
   const level = page.getByRole("region", { name: "By level" });
   await expect(level.getByRole("rowheader", { name: "Other (smaller groups combined)" })).toBeVisible();

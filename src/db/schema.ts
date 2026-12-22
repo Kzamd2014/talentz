@@ -1157,6 +1157,12 @@ export const talentReview = pgTable(
     /** Calibration (task 10): managers in the meeting see every person in the review, not only their own teams. */
     sharedView: boolean("shared_view").notNull().default(false),
     closedAt: timestamp("closed_at", { withTimezone: true }),
+    /**
+     * The fairness check as first worked out after the review closed (Release 5).
+     * Figures only, no names. Kept so that later changes (a leaver removed, a
+     * level or fairness value edited) can't be compared with an earlier printout.
+     */
+    frozenFairness: jsonb("frozen_fairness").$type<{ version: number; closedAt: string; check: Record<string, unknown> }>(),
     createdAt: createdAt(),
   },
   (t) => [index("talent_review_org").on(t.orgId)],

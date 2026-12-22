@@ -15,7 +15,7 @@
  */
 import { and, eq, gt, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
 import type { Db } from "@/db";
-import { activity, assessment, invite, organization } from "@/db/schema";
+import { activity, assessment, invite, organization, person } from "@/db/schema";
 import { decryptSecret, encryptSecret } from "@/lib/ai/crypto";
 import { practitionerNotice, type TeamMessageKind, teamMessage } from "@/lib/channels/messages";
 import { type ChannelKind, checkWebhookUrl, maskWebhookUrl, type PostResult, postToChannel, WEBHOOK_HELP } from "@/lib/channels/webhook";
@@ -152,6 +152,21 @@ async function post(db: Db, orgId: string, target: Target, text: string, poster:
  * ("ENGAGEMENT"), so every 10-character run of the name is looked up
  * against stored code hashes; on a match the whole name is dropped.
  */
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
+ * A name with the organization's people's names taken out (each part of 3
+ * letters or more, whole words, any case), so a survey called "Pulse for
+ * Jordan Lee's team" never posts Jordan's name to a channel.
+ */
+async function withoutPeople(db: Db, orgId: string, name: string): Promise<string> {
+  const rows = await db.select({ name: person.name }).from(person).where(eq(person.orgId, orgId));
+  const parts = [...new Set(rows.flatMap((r) => r.name.split(/[^\p{L}'-]+/u)).map((w) => w.replace(/'s$/i, "")).filter((w) => w.length >= 3))];
+  if (!parts.length) return name;
+  const pattern = new RegExp(`(?<![\\p{L}])(?:${parts.map(escapeRe).join("|")})(?![\\p{L}])`, "giu");
+  return name.replace(pattern, "someone");
+}
+
 async function withoutRealCodes(db: Db, orgId: string, name: string): Promise<string> {
   const chars = name.replace(/[^A-Za-z0-9]/g, "").toUpperCase().slice(0, 200);
   const hashes = new Set<string>();
@@ -203,7 +218,11 @@ async function ownedSurvey(db: Db, orgId: string, assessmentId: string): Promise
     .innerJoin(organization, eq(organization.id, assessment.orgId))
     .where(and(eq(assessment.orgId, orgId), eq(assessment.id, assessmentId)));
   if (!row) return null;
-  return { ...row, name: await withoutRealCodes(db, orgId, row.name), orgName: await withoutRealCodes(db, orgId, row.orgName) };
+  return {
+    ...row,
+    name: await withoutPeople(db, orgId, await withoutRealCodes(db, orgId, row.name)),
+    orgName: await withoutPeople(db, orgId, await withoutRealCodes(db, orgId, row.orgName)),
+  };
 }
 
 /** The message a survey would post, for the preview. Null if it isn't a team survey. */
@@ -239,7 +258,7 @@ export async function postClosedNotice(db: Db, orgId: string, assessmentId: stri
     .where(and(eq(assessment.orgId, orgId), eq(assessment.id, assessmentId), eq(assessment.kind, "survey"), isNull(assessment.channelClosedNoticeAt)))
     .returning({ name: assessment.name });
   if (!claimed) return null;
-  claimed.name = await withoutRealCodes(db, orgId, claimed.name);
+  claimed.name = await withoutPeople(db, orgId, await withoutRealCodes(db, orgId, claimed.name));
   const resultsReady = passesFloor(await countResponses(db, assessmentId));
   return post(db, orgId, "practitioners", practitionerNotice("closed", { surveyName: claimed.name, resultsReady }), poster);
 }
