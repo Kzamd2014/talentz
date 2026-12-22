@@ -116,6 +116,11 @@ test("every page passes the accessibility check", async ({ page }) => {
   await expectAccessible(page, "settings");
   await page.goto("/dashboard/people");
   await expectAccessible(page, "people and teams");
+  // Release 5 pages a new practitioner reaches from the menu.
+  await page.goto("/dashboard/impact");
+  await expectAccessible(page, "impact over time");
+  await page.goto("/dashboard/feedback/fairness");
+  await expectAccessible(page, "360 fairness check");
 
   // A link that doesn't work, as a respondent sees it.
   await page.goto(`/s/${"x".repeat(43)}`);
@@ -124,4 +129,10 @@ test("every page passes the accessibility check", async ({ page }) => {
   // A colleague invite link that doesn't work.
   await page.goto(`/join/${"x".repeat(43)}`);
   await expectAccessible(page, "broken colleague invite");
+
+  // The access code page, as someone without email meets it, and a leader's impact link that doesn't work.
+  await page.goto("/code");
+  await expectAccessible(page, "access code");
+  await page.goto(`/i/${"x".repeat(43)}`);
+  await expectAccessible(page, "broken impact link");
 });
