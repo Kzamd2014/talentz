@@ -46,7 +46,8 @@ async function People({ params }: { params: Promise<{ id: string }> }) {
   const codeCounts = feedback ? null : await getCodeCounts(db, practitioner.orgId, id);
   // Team channel reminders: team surveys only, once an owner has set up a team channel, never in the demo.
   const channel = feedback || isDemo() ? null : await getChannelSettings(db, practitioner.orgId);
-  const channelService = channel?.kind && channel.team ? (channel.kind === "slack" ? "Slack" : "Teams") : null;
+  // The demo can't post anywhere, but shows the messages a team channel would get.
+  const channelService = isDemo() && !feedback ? "Slack" : channel?.kind && channel.team ? (channel.kind === "slack" ? "Slack" : "Teams") : null;
 
   return (
     <div className="space-y-10">
@@ -88,7 +89,7 @@ async function People({ params }: { params: Promise<{ id: string }> }) {
           <h2 id="channel-heading" className="text-xl font-semibold">
             Team channel
           </h2>
-          <ChannelPanel assessmentId={id} on={a.channelReminders} service={channelService} />
+          <ChannelPanel assessmentId={id} on={a.channelReminders} service={channelService} demo={isDemo()} />
         </section>
       ) : null}
 

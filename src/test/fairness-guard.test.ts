@@ -24,6 +24,7 @@ const MAY_READ = new Set([
   "src/app/dashboard/settings/fairness-fields-form.tsx",
   "src/lib/data/fairness-check.ts", // totals for groups of 5+ only (comparisonGroups)
   "src/lib/data/fairness-360.ts", // averages for groups of 5+ only, through the cohort view log
+  "src/db/sample-release5.ts", // writes the sample field's made-up values for the demo
 ]);
 
 /** Never, whatever is added above. */

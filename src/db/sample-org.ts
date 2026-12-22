@@ -116,7 +116,7 @@ export async function loadSampleAssessment(
 }
 
 /** Submitted responses, one per group tag, rated around each theme's typical score. */
-async function addSampleResponses(
+export async function addSampleResponses(
   db: Db,
   assessmentId: string,
   groups: string[],

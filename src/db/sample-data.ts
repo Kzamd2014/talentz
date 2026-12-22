@@ -341,3 +341,77 @@ export const sampleRoles = [
   },
   { title: "Quality lead", team: "Operations", holder: "Eli Navarro", successors: [] },
 ] as const;
+
+// --- Release 5 sample: a year of impact, access codes, fairness -------------------
+
+/** A pulse run every quarter for a year, rising slowly. Days ago each round closed, and the lift on typicalScores. */
+export const sampleQuarterlyPulse = {
+  name: "Quarterly pulse (sample)",
+  rounds: [
+    { daysAgo: 330, lift: -0.3 },
+    { daysAgo: 240, lift: -0.15 },
+    { daysAgo: 150, lift: 0.05 },
+    { daysAgo: 60, lift: 0.3 },
+  ],
+  /** Respondents per round: both teams pass the floor, so managers see their team over time. */
+  groups: [...Array<string>(6).fill("Operations"), ...Array<string>(6).fill("Sales")],
+};
+
+/** A second change, with two closed readiness rounds and one adoption measure. */
+export const sampleSecondChange = {
+  change: {
+    name: "Hybrid working (sample)",
+    description: "Two office days a week, with desks booked through the app.",
+    startDate: "2026-01-15",
+    goLiveDate: "2026-04-01",
+  },
+  rounds: [
+    { label: "Before", daysAgo: 300, lift: -0.4 },
+    { label: "After", daysAgo: 120, lift: 0.35 },
+  ],
+  measure: { name: "Desks booked through the app", unit: "%", target: 70 },
+  /** Monthly values, oldest first, ending last month. */
+  values: [12, 25, 38, 47, 55, 59, 63, 66],
+};
+
+/** An optional fairness field and each sample person's value (5 and 5, so both groups can be compared). */
+export const sampleFairnessField = {
+  name: "Working pattern",
+  choices: "Full time\nPart time",
+  values: {
+    "Alex Morgan": "Full time",
+    "Casey Brooks": "Full time",
+    "Eli Navarro": "Full time",
+    "Fatima Rahman": "Full time",
+    "Kofi Mensah": "Full time",
+    "Jordan Lee": "Part time",
+    "Priya Shah": "Part time",
+    "Dana Whitfield": "Part time",
+    "Grace Kim": "Part time",
+    "Hugo Martin": "Part time",
+  } as Record<string, string>,
+};
+
+/**
+ * Last year's closed talent review: 5 of 10 people in high-potential boxes,
+ * 4 of them full time, so the fairness check has a gap worth a look.
+ */
+export const sampleEarlierReview = {
+  name: "Year-end talent review 2025",
+  daysAgo: 350,
+  placements: {
+    "Alex Morgan": ["high", "high"],
+    "Casey Brooks": ["medium", "high"],
+    "Eli Navarro": ["medium", "high"],
+    "Fatima Rahman": ["high", "high"],
+    "Kofi Mensah": ["high", "medium"],
+    "Jordan Lee": ["medium", "high"],
+    "Priya Shah": ["medium", "low"],
+    "Dana Whitfield": ["low", "medium"],
+    "Grace Kim": ["medium", "medium"],
+    "Hugo Martin": ["low", "low"],
+  } as Record<string, ["low" | "medium" | "high", "low" | "medium" | "high"]>,
+};
+
+/** Printed access codes on the sample pulse: how many, and how many were used. */
+export const sampleCodes = { made: 10, used: 4, group: "Operations" };
