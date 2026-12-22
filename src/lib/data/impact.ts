@@ -18,7 +18,9 @@
  * - Practitioners only. `group` is one group a snapshot showed. Before any
  *   audience other than practitioners (managers, share links) or any filter
  *   that combines groups or teams, add the subtraction check and a view log
- *   (planned for tasks 6 and 7); don't reuse this as it is.
+ *   (planned for tasks 6 and 7); don't reuse this as it is. Share links
+ *   use it through impact-share.ts, which keeps only what a practitioner may
+ *   pass on; managers get team-impact.ts, built from their team results.
  * - Talent review and succession figures are counts the practitioner sees
  *   by name elsewhere; bench strength history is counts only.
  * Every function takes the practitioner's organization id.

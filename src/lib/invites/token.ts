@@ -35,6 +35,11 @@ export function reportShareUrl(token: string): string {
   return `${appUrl()}/r/${token}`;
 }
 
+/** A read-only link to the impact figures, for leaders. */
+export function impactShareUrl(token: string): string {
+  return `${appUrl()}/i/${token}`;
+}
+
 /** The person's own 360 feedback page. */
 export function feedbackUrl(token: string): string {
   return `${appUrl()}/f/${token}`;

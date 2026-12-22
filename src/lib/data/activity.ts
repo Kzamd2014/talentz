@@ -107,4 +107,6 @@ export const ACTIVITY_WORDS: Record<ActivityAction, string> = {
   fairness_field_removed: "removed the fairness field, and its values,",
   fairness_check_viewed: "looked at the fairness check for the talent review",
   fairness_360_viewed: "looked at the 360 fairness check for",
+  impact_shared: "made an impact link for",
+  impact_share_turned_off: "turned off the impact link for",
 };

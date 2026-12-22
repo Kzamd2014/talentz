@@ -80,6 +80,13 @@ async function ManagerHome() {
             ) : (
               <p className="text-sm text-muted-foreground">No finished survey has results for your teams yet. Results show here once a survey has finished.</p>
             )}
+            {surveys.length ? (
+              <p className="text-sm">
+                <Link href="/manager/impact" className={linkClass}>
+                  See your teams over time
+                </Link>
+              </p>
+            ) : null}
           </section>
           <section aria-labelledby="plans-heading" className="space-y-3">
             <h2 id="plans-heading" className="text-2xl font-semibold">
