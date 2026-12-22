@@ -63,7 +63,8 @@ describe("SignInForm", () => {
     fireEvent.click(screen.getByRole("button", { name: "Email me a sign-in link" }));
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(/check that you're a person/));
     expect(screen.getByLabelText("Work email")).not.toHaveAttribute("aria-invalid");
-    expect(window.turnstile.reset).toHaveBeenCalledWith("w");
+    // The widget resets in an effect after the message renders, so wait for it too.
+    await waitFor(() => expect(window.turnstile?.reset).toHaveBeenCalledWith("w"));
   });
 
   it("says so when the bot check can't load", async () => {
