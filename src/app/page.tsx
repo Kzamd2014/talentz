@@ -169,7 +169,7 @@ function HowItWorks() {
           not yet validated.{" "}
           <a
             href={RESEARCH_URL}
-            className="rounded-sm underline underline-offset-4 hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+            className="underline underline-offset-4 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             Read what the research says
           </a>

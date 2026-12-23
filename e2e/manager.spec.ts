@@ -78,6 +78,7 @@ test("a manager sees their own teams' results above the floor, never comments or
   const sales = them.getByTestId("team-result").filter({ has: them.getByRole("heading", { name: "Sales team" }) });
   const ops = them.getByTestId("team-result").filter({ has: them.getByRole("heading", { name: "Ops team" }) });
   await expect(sales.getByTestId("team-overall")).toContainText("4.00");
+  await expect(page.getByTestId("results-limits")).toContainText("not benchmarks");
   await expect(sales.getByTestId("team-themes")).toContainText("Workload and time");
   await expect(sales.getByRole("cell", { name: /below|above|On target|No target/ }).first()).toBeVisible();
   await expect(ops.getByTestId("team-not-enough")).toHaveText("Not enough responses yet.");

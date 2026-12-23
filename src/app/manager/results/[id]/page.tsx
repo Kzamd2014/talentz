@@ -47,6 +47,7 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
   if (!isUuid(id)) notFound();
   const view = await getTeamResults(getDb(), manager.orgId, manager.userId, id);
   if (view.state === "not-found") notFound();
+  const published = await usesPublishedQuestions(getDb(), manager.orgId, id);
   return (
     <>
       <header className="space-y-2">
@@ -55,9 +56,6 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
           Your teams&apos; results. Comments are never shown, only their main themes, and nothing here says who answered. Scores are
           out of 5. The target is the score your organization is aiming for.
         </p>
-        <p className="max-w-2xl text-sm text-muted-foreground" data-testid="results-limits">
-          {resultsLimits(await usesPublishedQuestions(getDb(), manager.orgId, id))}
-        </p>
       </header>
       {view.state === "not-enough" ? (
         <p className="rounded-lg border bg-muted/40 p-4" data-testid="results-not-enough">
@@ -65,6 +63,9 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
         </p>
       ) : (
         <div className="space-y-6">
+          <p className="max-w-2xl text-sm text-muted-foreground" data-testid="results-limits">
+            {resultsLimits(published)}
+          </p>
           {view.teams.map((t) => (
             <TeamCard key={t.teamId} team={t} />
           ))}

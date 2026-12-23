@@ -74,6 +74,7 @@ test("share a live read-only report with leaders, then turn it off", async ({ pa
   await leader.reload();
   await expect(leader.getByRole("heading", { level: 1, name: "Autumn pulse" })).toBeVisible();
   await expect(leader.getByTestId("shared-summary")).toContainText("6 people answered.");
+  await expect(leader.getByTestId("results-limits")).toContainText("not benchmarks");
   await expect(leader.getByTestId("shared-scores")).toContainText("4.00");
   await expect(leader.getByTestId("shared-themes")).toBeVisible();
   await expect(leader.getByTestId("updated-at")).toContainText("Checks for new figures every minute.");

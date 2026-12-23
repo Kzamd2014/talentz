@@ -75,6 +75,7 @@ test("a practitioner starts a 360, adds raters, and the person suggests one who 
 
   await page.goto("/dashboard/feedback");
   await expect(page.getByTestId("feedback-table")).toContainText("Kim Lee");
+  await expect(page.getByTestId("feedback-limits")).toContainText("feedback for development");
 });
 
 test("a rater answers about the person on a phone, and the person rates themselves", async ({ page, browser }) => {

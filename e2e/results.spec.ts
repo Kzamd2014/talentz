@@ -231,6 +231,7 @@ test("closing freezes the report, and a reopen moves it on only after 5 more ans
   await page.goto(`/dashboard/assessments/${id}/results`);
   await expect(page.getByTestId("results-frozen")).toContainText("Results frozen on");
   await expect(page.getByTestId("report-summary")).toContainText("5 people");
+  await expect(page.getByTestId("results-limits")).toContainText("haven't been validated");
   await expectAccessible(page);
 
   await page.goto(`/dashboard/assessments/${id}`);
