@@ -5,6 +5,7 @@ All notable changes to Talentz. Updated on every merge.
 ## Unreleased
 
 ### Changed
+- Home page tour video remade as a livelier cut of about a minute and a half: it opens with results, moves in on what the voice is talking about, shows short bold phrases, and animates the key moments (scores counting up, bars and lines drawing in, names moving on the 9-box grid from last review's box to this one's). The music now changes with each section. Same captions and transcript as before, with gentle motion and no flashing. `npm run video` draws it frame by frame from the demo's real pages (`scripts/explainer/scenes.ts` says what happens).
 - Home page tour video re-recorded for Release 5: new scenes for access codes with Slack and Teams reminders, fairness checks, and the impact page with its link for leaders. The tour no longer says how long it is, gray loading placeholders no longer show between pages, and the mouse pointer shows again. Captions and transcript updated to match.
 
 ## 5.0.0 (2026-12-22)
