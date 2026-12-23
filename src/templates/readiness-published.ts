@@ -17,7 +17,7 @@ const ORIC = "People who work here";
  * - AIM and IAM: Weiner BJ et al. (2017). Implementation Science 12:108.
  *   doi:10.1186/s13012-017-0635-3. CC BY 4.0.
  *
- * See docs/assessment-research.md for the evidence and its limits.
+ * See docs/published-questions.md for the evidence and its limits.
  */
 export const readinessPublished: BundledTemplate = {
   key: PUBLISHED_READINESS_KEY,

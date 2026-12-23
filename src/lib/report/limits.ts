@@ -1,12 +1,12 @@
 /**
  * Plain words on what results can and can't tell you, shown where someone
  * picks a template or acts on a result. Drafted with Kelly (Dec 22, 2026).
- * The evidence behind them is in docs/assessment-research.md.
+ * Where the questions come from is in docs/published-questions.md.
  */
-export const RESEARCH_URL = "https://github.com/Kzamd2014/talentz/blob/main/docs/assessment-research.md";
+export const QUESTIONS_URL = "https://github.com/Kzamd2014/talentz/blob/main/docs/published-questions.md";
 
 export const TEMPLATE_LIMITS =
-  "These are starter templates. The topics appear in published research, but unless a template says its questions are published, the statements were written for Talentz and haven't been tested for reliability or validity. Edit them to fit your team.";
+  "These are starter templates. Unless a template says its questions are published, the statements were written for Talentz and haven't been tested for reliability or validity. Edit them to fit your team.";
 
 const TARGETS = "The targets are starting points you can change, not benchmarks from other organizations.";
 

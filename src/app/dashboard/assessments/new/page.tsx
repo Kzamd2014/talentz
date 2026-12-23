@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { RESEARCH_URL, TEMPLATE_LIMITS } from "@/lib/report/limits";
+import { QUESTIONS_URL, TEMPLATE_LIMITS } from "@/lib/report/limits";
 import { Suspense } from "react";
 import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
@@ -23,10 +23,10 @@ export default function NewAssessmentPage({ searchParams }: PageProps<"/dashboar
         <p className="text-sm text-muted-foreground" data-testid="template-limits">
           {TEMPLATE_LIMITS}{" "}
           <a
-            href={RESEARCH_URL}
+            href={QUESTIONS_URL}
             className="underline underline-offset-4 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
-            What the research says
+            Where the questions come from
           </a>
         </p>
       </div>

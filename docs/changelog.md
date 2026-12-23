@@ -6,7 +6,7 @@ All notable changes to Talentz. Updated on every merge.
 
 ### Added
 - "Readiness for change, published questions": a second change readiness template with 18 statements used word for word from openly licensed research scales (ORIC, AIM and IAM), with credit. It gets the Readiness view like the first one, which is unchanged.
-- docs/assessment-research.md: the published research behind each template theme, how strong each match is, credits for the published questions, and what is still untested.
+- docs/published-questions.md: where the template questions come from, with credits, licenses and evidence for the published ones.
 
 ### Changed
 - Plain notes on what results can and can't tell you, on the template picker, survey results, leader and manager reports, readiness, the change report, 360 reports, talent reviews, the home page and the README: Talentz's own statements haven't been validated, targets aren't benchmarks, and 360s and 9-box placements shouldn't decide things about people on their own. A survey that keeps the published statements exactly gets its own wording.
