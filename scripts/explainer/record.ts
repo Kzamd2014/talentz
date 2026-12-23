@@ -106,6 +106,26 @@ function pointerScript() {
   else draw();
 }
 
+/**
+ * Reports when a page's gray loading placeholder comes and goes, so those
+ * frames can be left out and the page before stays on screen instead.
+ */
+function loadingScript() {
+  let last: boolean | null = null;
+  const report = (window as unknown as { explainerLoading: (on: boolean, at: number) => void }).explainerLoading;
+  const check = () => {
+    const on = [...document.querySelectorAll('[data-testid="page-skeleton"]')].some((el) => el.checkVisibility());
+    if (on !== last) report((last = on), Date.now() / 1000);
+  };
+  // As soon as the page changes: a busy page can paint a placeholder well before its next frame callback.
+  new MutationObserver(check).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ["style", "hidden", "class"] });
+  const everyFrame = () => {
+    check();
+    requestAnimationFrame(everyFrame);
+  };
+  requestAnimationFrame(everyFrame);
+}
+
 const MARK =
   '<svg viewBox="0 0 32 32" width="64" height="64" aria-hidden="true"><line x1="8.5" y1="23.5" x2="19.1" y2="12.9" stroke="#b08cf5" stroke-width="3" stroke-linecap="round"/><circle cx="8.5" cy="23.5" r="5" fill="#b08cf5"/><circle cx="23" cy="9" r="5.5" fill="none" stroke="#f08a3e" stroke-width="3"/></svg>';
 
@@ -237,6 +257,15 @@ const SCENES: Record<string, (c: Ctx) => Promise<void>> = {
   async invite({ page }) {
     await click(page, page.getByRole("link", { name: "People and links" }));
     await page.waitForURL("**/people");
+    await visible(page.getByTestId("codes-panel")).waitFor();
+    // The page shows this computer's address; a real install shows its own.
+    await page.getByTestId("codes-panel").filter({ visible: true }).evaluate((el) => {
+      const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      while (walk.nextNode()) {
+        const node = walk.currentNode;
+        if (node.nodeValue?.includes("localhost")) node.nodeValue = node.nodeValue.replace(/localhost(:\d+)?/, "talentz.example.com");
+      }
+    });
     await sleep(500);
     const box = visible(page.getByLabel("Paste email addresses"));
     await scrollTo(box, "center");
@@ -248,6 +277,16 @@ const SCENES: Record<string, (c: Ctx) => Promise<void>> = {
     await visible(page.getByTestId("add-summary")).waitFor();
     await sleep(500);
     await scrollTo(page.getByRole("heading", { name: /^Invited/ }));
+  },
+  async reach({ page }) {
+    await scrollTo(page.getByRole("heading", { name: "Access codes" }));
+    await click(page, page.getByRole("button", { name: "Add codes" }));
+    await visible(page.getByTestId("new-codes")).waitFor();
+    await pointAt(page, page.getByRole("button", { name: "Print code cards" }));
+    await sleep(900);
+    await scrollTo(page.getByRole("heading", { name: "Team channel" }));
+    await click(page, page.getByRole("button", { name: "Preview the messages" }));
+    await visible(page.getByTestId("channel-preview")).waitFor();
   },
   async survey({ page, links }) {
     await go(page, `${links.sample}/preview`);
@@ -316,6 +355,20 @@ const SCENES: Record<string, (c: Ctx) => Promise<void>> = {
     await sleep(1500);
     await scrollTo(page.getByRole("heading", { name: "Suggested next steps" }));
   },
+  async fairness({ page }) {
+    await click(page, page.getByRole("navigation").getByRole("link", { name: "Talent reviews" }));
+    await page.waitForURL("**/dashboard/reviews");
+    await click(page, page.getByRole("link", { name: "Year-end talent review 2025" }));
+    await page.waitForURL("**/reviews/*");
+    await click(page, page.getByRole("link", { name: "Fairness check" }));
+    await page.waitForURL("**/fairness");
+    await sleep(700);
+    await scrollTo(page.getByRole("heading", { name: "By Working pattern" }), "center");
+    await sleep(3000);
+    await click(page, page.getByRole("navigation").getByRole("link", { name: "360 feedback" }));
+    await page.waitForURL("**/dashboard/feedback");
+    await pointAt(page, page.getByRole("main").getByRole("link", { name: "Fairness check" }));
+  },
   async succession({ page }) {
     await click(page, page.getByRole("navigation").getByRole("link", { name: "Succession" }));
     await page.waitForURL("**/dashboard/succession");
@@ -323,6 +376,18 @@ const SCENES: Record<string, (c: Ctx) => Promise<void>> = {
     await click(page, page.getByRole("link", { name: "Operations manager" }));
     await page.waitForURL("**/succession/*");
     await sleep(800);
+  },
+  async impact({ page }) {
+    await click(page, page.getByRole("navigation").getByRole("link", { name: "Impact" }));
+    await page.waitForURL("**/dashboard/impact");
+    await sleep(2000);
+    await scrollTo(page.getByRole("heading", { name: "Over time" }));
+    await sleep(1500);
+    await scrollTo(page.getByRole("heading", { name: "Share with leaders" }));
+    const label = visible(page.getByLabel("Who is it for?"));
+    await click(page, label);
+    await label.pressSequentially("Leadership team", { delay: 50 });
+    await pointAt(page, page.getByRole("button", { name: "Make link" }));
   },
   async manager({ page }) {
     await page.context().clearCookies();
@@ -350,14 +415,21 @@ async function record(voice: Record<string, number>) {
     process.env.PLAYWRIGHT_CHROMIUM_PATH ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH } : {},
   );
   const context = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: SCALE, reducedMotion: "no-preference" });
+  const loading: { on: boolean; at: number }[] = [];
+  await context.exposeFunction("explainerLoading", (on: boolean, at: number) => void loading.push({ on, at }));
+  // tsx wraps named functions in a __name() helper, which a page doesn't have:
+  // without this, the scripts below stop at once with "__name is not defined".
+  await context.addInitScript("globalThis.__name ??= (f) => f;");
+  await context.addInitScript(loadingScript);
   await context.addInitScript(pointerScript);
   const page = await context.newPage();
+  page.on("pageerror", (e) => console.warn(`  Page error: ${e.message}`));
   await go(page, "/");
   await page.evaluate(() => document.fonts.ready);
   await showCard(
     page,
     headline("Find out how your team is really doing, then show what changed.") +
-      subline("A tour in about two minutes"),
+      subline("Take the tour"),
   );
   await sleep(500);
 
@@ -401,7 +473,13 @@ async function record(voice: Record<string, number>) {
   const end = Date.now() / 1000;
   await cdp.send("Page.stopScreencast");
   await browser.close();
-  return { frames, start, end, timeline };
+  // Leave out frames painted while a placeholder was up (and just before it was noticed).
+  const waiting = (t: number) => {
+    const next = loading.findIndex((l) => l.at > t);
+    const now = next === -1 ? loading.at(-1) : loading[next - 1];
+    return Boolean(now?.on) || (next !== -1 && loading[next].on && loading[next].at - t < 0.05);
+  };
+  return { frames: frames.filter((f) => !waiting(f.time)), start, end, timeline };
 }
 
 function encode({ frames, start, end, timeline }: Awaited<ReturnType<typeof record>>) {

@@ -1,6 +1,6 @@
 # Explainer video
 
-The home page has a tour of Talentz of about two minutes: a screen
+The home page has a tour of Talentz of under three minutes: a screen
 recording of the demo with a synthetic spoken guide, quiet background music,
 closed captions and a transcript. It is made by a script, so it can be made again whenever the app
 or the words change.
@@ -8,9 +8,11 @@ or the words change.
 ## What it covers
 
 Title card, starting the demo, the home page, creating an assessment from a
-template, adding people, what people see in the survey, results (scores
-against targets, gaps, comment themes, the 5-answer floor), the action plan,
-running it again to show change, the manager view, and an end card.
+template, adding people, access codes and Slack or Teams reminders, what people
+see in the survey, results (scores against targets, gaps, comment themes, the
+5-answer floor), the action plan, running it again to show change, 360
+feedback, talent reviews, fairness checks, succession, the impact page, the
+manager view, and an end card.
 
 ## Files
 

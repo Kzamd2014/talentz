@@ -4,6 +4,9 @@ All notable changes to Talentz. Updated on every merge.
 
 ## Unreleased
 
+### Changed
+- Home page tour video re-recorded for Release 5: new scenes for access codes with Slack and Teams reminders, fairness checks, and the impact page with its link for leaders. The tour no longer says how long it is, gray loading placeholders no longer show between pages, and the mouse pointer shows again. Captions and transcript updated to match.
+
 ## 5.0.0 (2026-12-22)
 Release 5: impact, fairness and reaching everyone. An impact dashboard that shows what moved over time, with printouts, read-only leader links and managers' own team trends; fairness checks for talent reviews and 360s; printed access codes for people without email; optional Slack and Teams reminders; and an optional AI summary, all under the same anonymity rules.
 

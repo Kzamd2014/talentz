@@ -22,7 +22,7 @@ export const EXPLAINER_SCENES: ExplainerScene[] = [
     id: "intro",
     title: "Introduction",
     narration:
-      "Talentz is a free, open-source change tool for talent practitioners. Here is how it works, in about two minutes.",
+      "Talentz is a free, open-source change tool for talent practitioners. Here is how it works.",
     onScreen:
       "A dark green title card with the Talentz logo: \"Find out how your team is really doing, then show what changed.\"",
   },
@@ -39,7 +39,7 @@ export const EXPLAINER_SCENES: ExplainerScene[] = [
     title: "Your home page",
     narration: "Your home page lists your assessments and change projects, with a few places to start.",
     onScreen:
-      "The home page lists three sample assessments and a sample change project, under a \"Start here\" box with three suggested first steps.",
+      "A \"Start here\" box with three suggested first steps, above a list of sample assessments and change projects.",
   },
   {
     id: "create",
@@ -58,6 +58,14 @@ export const EXPLAINER_SCENES: ExplainerScene[] = [
       "The People and links tab. Three email addresses, each with a group (Sales or Operations), are pasted in and added. The invited list shows them as \"Not sent yet\".",
   },
   {
+    id: "reach",
+    title: "Reach everyone",
+    narration:
+      "For people without email, print access codes and hand them out. And if your team uses Slack or Teams, reminders can go there too.",
+    onScreen:
+      "Further down the same page, the pointer selects Add codes and a set of new access codes appears with a \"Print code cards\" button. Then, under Team channel, \"Preview the messages\" shows the exact words a Slack or Teams channel would get.",
+  },
+  {
     id: "survey",
     title: "What people see",
     narration:
@@ -71,7 +79,7 @@ export const EXPLAINER_SCENES: ExplainerScene[] = [
     narration:
       "Once at least five people answer, the results open. You see scores against your targets, the biggest gaps, and comments grouped into themes. With fewer than five answers, results stay hidden to protect people.",
     onScreen:
-      "The results report for the sample team pulse: a dark cover with an overall score of 3.35 out of 5, a gap chart of each theme's score against its target, and comment themes such as \"Clarity and priorities\".",
+      "The results report for the sample team pulse: a dark cover with an overall score of 3.36 out of 5, a gap chart of each theme's score against its target, and comment themes such as \"Clarity and priorities\".",
   },
   {
     id: "plan",
@@ -106,12 +114,28 @@ export const EXPLAINER_SCENES: ExplainerScene[] = [
       "The Talent reviews page. The pointer opens the Year-end talent review 2026 and then its 9-box grid, with names in boxes such as \"Ready for more\" and \"Growing fast\", followed by a count of who moved up since the mid-year review.",
   },
   {
+    id: "fairness",
+    title: "Fairness checks",
+    narration:
+      "Once a review closes, a fairness check compares groups, such as full time and part time. There is one for 360s too. Small groups are combined and nobody is named. A gap is a reason to ask questions, not proof of bias.",
+    onScreen:
+      "The closed Year-end talent review 2025 and its fairness check. By working pattern, 80% of full-time people were placed as high potential, compared with 20% of part-time people. Then the pointer rests on the Fairness check button on the 360 feedback page.",
+  },
+  {
     id: "succession",
     title: "Succession",
     narration:
       "Succession lists your key roles, who could step in, and how ready they are, so you can see where the bench is thin.",
     onScreen:
       "The Succession page: a summary saying two of three key roles have no one ready now, and a table of roles with their holder and bench strength. The pointer opens Operations manager, showing two successors and how ready each is.",
+  },
+  {
+    id: "impact",
+    title: "Show your impact",
+    narration:
+      "The Impact page shows what changed over time, across your surveys, change projects, talent reviews and succession. Choose a period or a team, then make a read-only link to share the trends with your leaders.",
+    onScreen:
+      "The Impact page: headline cards, a \"What moved\" list in plain sentences, and a chart of the quarterly pulse rising from 3.01 to 3.70 over four rounds. Then the \"Share with leaders\" form, where the pointer types \"Leadership team\" and rests on Make link.",
   },
   {
     id: "manager",
