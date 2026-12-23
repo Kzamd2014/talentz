@@ -8,6 +8,7 @@ import Image from "next/image";
 import teamWorkshop from "@/assets/photos/team-workshop.webp";
 import { isDemo } from "@/lib/demo";
 import { ClipboardList, Link2, MessagesSquare } from "lucide-react";
+import { RESEARCH_URL } from "@/lib/report/limits";
 import { DemoButton } from "./demo/demo-button";
 import { HeroReport } from "@/components/home/hero-report";
 import { WatchTourLink } from "@/components/home/tour-button";
@@ -163,6 +164,16 @@ function HowItWorks() {
           </ol>
           <HeroPicture />
         </div>
+        <p className="mt-10 max-w-3xl text-sm text-muted-foreground" data-testid="template-limits">
+          Open templates, honest about their limits: topics matched to published research, Talentz&apos;s own statements
+          not yet validated.{" "}
+          <a
+            href={RESEARCH_URL}
+            className="rounded-sm underline underline-offset-4 hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+          >
+            Read what the research says
+          </a>
+        </p>
       </div>
     </section>
   );

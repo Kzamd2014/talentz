@@ -4,6 +4,7 @@ import { OTHER_RATERS_LABEL } from "@/lib/data/feedback-results";
 import type { FeedbackReport as Report } from "@/lib/feedback/report";
 import { firstName, personalize } from "@/lib/feedback/groups";
 import { formatGap } from "@/lib/report/gap";
+import { FEEDBACK_LIMITS } from "@/lib/report/limits";
 
 const fmt = (n: number | null | undefined) => (n === null || n === undefined ? "–" : n.toFixed(2));
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -40,6 +41,9 @@ export function FeedbackReport({
 
   return (
     <div className="space-y-10">
+      <p className="text-sm text-muted-foreground" data-testid="feedback-limits">
+        {FEEDBACK_LIMITS}
+      </p>
       <section aria-labelledby="report-summary-heading" className="print-keep space-y-4" data-testid="feedback-summary">
         <h2 id="report-summary-heading" className="text-xl font-semibold">
           In short

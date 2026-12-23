@@ -66,3 +66,33 @@ describe("the leadership 360 set", () => {
     expect(set.content.commentQuestions.every((q) => q.includes("{name}"))).toBe(true);
   });
 });
+
+describe("the published readiness questions", () => {
+  const set = bundledTemplates.find((t) => t.key === "readiness-published")!;
+  it("keep the published wording exactly: 10 ORIC, 4 AIM and 4 IAM statements", () => {
+    // Evidence belongs to the exact words. Change these only if the published source is corrected.
+    expect(set.content.competencies.map((c) => c.items.map((i) => i.text))).toEqual([
+      [
+        "People who work here are committed to implementing this change.",
+        "People who work here are determined to implement this change.",
+        "People who work here are motivated to implement this change.",
+        "People who work here will do whatever it takes to implement this change.",
+        "People who work here want to implement this change.",
+      ],
+      [
+        "People who work here feel confident that they can manage the politics of implementing this change.",
+        "People who work here feel confident that the organization can support people as they adjust to this change.",
+        "People who work here feel confident that they can coordinate tasks so that implementation goes smoothly.",
+        "People who work here feel confident that they can keep track of progress in implementing this change.",
+        "People who work here feel confident that they can handle the challenges that might arise in implementing this change.",
+      ],
+      ["This change meets my approval.", "This change is appealing to me.", "I like this change.", "I welcome this change."],
+      ["This change seems fitting.", "This change seems suitable.", "This change seems applicable.", "This change seems like a good match."],
+    ]);
+  });
+
+  it("credit the authors and their licenses", () => {
+    expect(set.license).toContain("Shea et al., 2014, CC BY 2.0");
+    expect(set.license).toContain("Weiner et al., 2017, CC BY 4.0");
+  });
+});

@@ -93,7 +93,7 @@ Deleting an organization deletes everything under it.
 - Session reads sit inside `<Suspense>` because Cache Components is on: pages prerender a static shell and the signed-in parts stream in.
 
 ## Templates and the builder
-- Bundled templates live in code (`src/templates/`, CC BY 4.0, original wording): a leadership competency set (6 competencies x 4 statements) an engagement pulse (4 themes x 3 statements) and a change readiness template (key `change-readiness`, 5 themes, 19 statements, Capacity target 3.5, the rest 4). `npm run db:migrate` upserts them into `template` by `key`.
+- Bundled templates live in code (`src/templates/`, CC BY 4.0, original wording): a leadership competency set (6 competencies x 4 statements) an engagement pulse (4 themes x 3 statements) and a change readiness template (key `change-readiness`, 5 themes, 19 statements, Capacity target 3.5, the rest 4). A second readiness template (key `readiness-published`, 4 themes, 18 statements) uses published, openly licensed questions word for word (`src/templates/readiness-published.ts`; credits and evidence in `docs/assessment-research.md`). `npm run db:migrate` upserts them into `template` by `key`.
 - Creating an assessment copies the template's sections and questions into `competency` and `item` rows, so editing an assessment never changes the template.
 - The builder (`/dashboard/assessments/[id]`) edits a draft in the browser and saves it in one go. The server re-validates everything (`src/lib/builder/draft.ts`) and replaces the draft's sections and questions in one transaction (`src/lib/data/builder.ts`). Only drafts can be edited.
 - Rating statements belong to a competency or theme; open questions have no competency. Every rating uses the 1-5 scale with "Don't know" on by default.
@@ -241,7 +241,8 @@ Deleting an organization deletes everything under it.
 - The stakeholder map (grid plus names and positions only) is returned only when `report_shows_map` is on ("Include the map in the report", `setReportShowsMap`). While it is off, stakeholder-tagged plan actions are dropped, and so is any action that mentions someone on the map by name (`reportPlan`); with it on, they are shown without details or owners.
 
 ## Readiness view
-- `/dashboard/assessments/[id]/readiness`, with a Readiness tab shown only when `hasReadinessView` (`src/lib/data/readiness.ts`) finds the assessment is in a change or built from the template with key `change-readiness`.
+- `/dashboard/assessments/[id]/readiness`, with a Readiness tab shown only when `hasReadinessView` (`src/lib/data/readiness.ts`) finds the assessment is in a change or built from a template with key `change-readiness` or `readiness-published`.
+- What results can and can't tell you: the wording lives in `src/lib/report/limits.ts` and shows on the template picker, results, leader and manager reports, readiness, change report, 360 reports and talent reviews. `usesPublishedQuestions` (`src/lib/data/question-source.ts`) picks the results wording: true only while a survey keeps the published statements exactly; it reads questions, never answers.
 - `readinessView` (`src/lib/readiness/view.ts`) turns `getResults` into overall readiness (Ready 4 and up, Getting there 3 to 4, Not ready yet under 3), areas lowest first with score, target and gap, and a group heatmap. Hidden groups stay hidden, so the floor and the subtraction check carry over.
 - `getReadinessOverTime` loads each round of the change through `getResults` and gives the movement between consecutive rounds, withheld unless both rounds have at least 5 responses.
 

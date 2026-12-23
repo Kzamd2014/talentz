@@ -27,7 +27,8 @@ The last 10 pull requests merged into `main`, added automatically when each one 
 
 ## What it does
 
-- Start from a template (a leadership competency set, a short engagement pulse or a change readiness check) or build your own assessment.
+- Start from a template (a leadership competency set, a short engagement pulse or a change readiness check in two versions) or build your own assessment.
+- Open templates, honest about their limits: topics matched to published research, Talentz's own statements not yet validated. See [docs/assessment-research.md](docs/assessment-research.md).
 - Send respondents private links. They answer without creating an account.
 - Protect anonymity: group results stay hidden until at least 5 people respond.
 - Score results and show gaps automatically.
@@ -345,4 +346,4 @@ The dotted line to AI is used only when an organization adds its own API key, an
 ## License
 
 - Code: [MIT](LICENSE)
-- Bundled assessment templates: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- Bundled assessment templates: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), except the statements in "Readiness for change, published questions": ORIC (Shea et al., 2014, [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/)) and AIM and IAM (Weiner et al., 2017, CC BY 4.0). Credits are in [docs/assessment-research.md](docs/assessment-research.md)

@@ -12,7 +12,9 @@ import { get360Results } from "@/lib/data/feedback-results";
 import { get360 } from "@/lib/data/feedback";
 import { FeedbackResultsView } from "./feedback-results-view";
 import { getExploreData } from "@/lib/data/explore";
+import { usesPublishedQuestions } from "@/lib/data/question-source";
 import { hasReadinessView } from "@/lib/data/readiness";
+import { resultsLimits } from "@/lib/report/limits";
 import { type Comparison, get360Comparison, getComparison } from "@/lib/data/reruns";
 import { planFor360 } from "@/lib/data/feedback-report";
 import { isUuid } from "@/lib/ids";
@@ -107,13 +109,14 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
   }
 
   const { scores, sectionLabel: label, groups } = results;
-  const [plan, comparison, ai, aiThemes, readiness, explore] = await Promise.all([
+  const [plan, comparison, ai, aiThemes, readiness, explore, published] = await Promise.all([
     getSavedPlan(getDb(), practitioner.orgId, id),
     getComparison(getDb(), practitioner.orgId, id),
     getAiSettingsView(getDb(), practitioner.orgId),
     getAiThemes(getDb(), practitioner.orgId, id, results.responses),
     hasReadinessView(getDb(), practitioner.orgId, id),
     getExploreData(getDb(), practitioner.orgId, id, results),
+    usesPublishedQuestions(getDb(), practitioner.orgId, id),
   ]);
   const comps = scores.competencies.filter((c) => c.items.length > 0);
   const gaps = byLargestGap(comps);
@@ -166,6 +169,9 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
       <p className="text-sm text-muted-foreground">
         Scores are averages on a 1 to 5 scale, where 5 is &ldquo;Strongly agree&rdquo;. &ldquo;Don&apos;t know&rdquo;
         answers are left out of scores.
+      </p>
+      <p className="text-sm text-muted-foreground" data-testid="results-limits">
+        {resultsLimits(published)}
       </p>
       {results.frozenAt ? <FrozenNote frozenAt={results.frozenAt} /> : null}
       {results.behind ? <BehindNote behind={results.behind} frozen={Boolean(results.frozenAt)} /> : null}

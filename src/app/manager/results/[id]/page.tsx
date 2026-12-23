@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { usesPublishedQuestions } from "@/lib/data/question-source";
+import { resultsLimits } from "@/lib/report/limits";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -52,6 +54,9 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
         <p className="max-w-2xl text-sm text-muted-foreground">
           Your teams&apos; results. Comments are never shown, only their main themes, and nothing here says who answered. Scores are
           out of 5. The target is the score your organization is aiming for.
+        </p>
+        <p className="max-w-2xl text-sm text-muted-foreground" data-testid="results-limits">
+          {resultsLimits(await usesPublishedQuestions(getDb(), manager.orgId, id))}
         </p>
       </header>
       {view.state === "not-enough" ? (

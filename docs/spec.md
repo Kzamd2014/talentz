@@ -32,6 +32,7 @@ A practitioner can set up an assessment, collect responses from a team and get a
 - Bundled templates (CC BY 4.0, written for Talentz):
   - Leadership competency set
   - Engagement pulse, 10 to 15 items
+  - Readiness for change, published questions (statements from ORIC, AIM and IAM under their own CC BY licenses)
 - Edit items: rating questions (1 to 5 scale, optional "Don't know") grouped into competencies or themes, plus optional open-comment questions.
 - For competency assessments, set a target level per competency (used for gap analysis).
 - Save as draft; templates are copied, so editing never changes the original.

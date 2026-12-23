@@ -4,7 +4,12 @@ All notable changes to Talentz. Updated on every merge.
 
 ## Unreleased
 
+### Added
+- "Readiness for change, published questions": a second change readiness template with 18 statements used word for word from openly licensed research scales (ORIC, AIM and IAM), with credit. It gets the Readiness view like the first one, which is unchanged.
+- docs/assessment-research.md: the published research behind each template theme, how strong each match is, credits for the published questions, and what is still untested.
+
 ### Changed
+- Plain notes on what results can and can't tell you, on the template picker, survey results, leader and manager reports, readiness, the change report, 360 reports, talent reviews, the home page and the README: Talentz's own statements haven't been validated, targets aren't benchmarks, and 360s and 9-box placements shouldn't decide things about people on their own. A survey that keeps the published statements exactly gets its own wording.
 - Home page tour video remade as a livelier cut of about a minute and a half: it opens with results, moves in on what the voice is talking about, shows short bold phrases, and animates the key moments (scores counting up, bars and lines drawing in, names moving on the 9-box grid from last review's box to this one's). The music now changes with each section. Same captions and transcript as before, with gentle motion and no flashing. `npm run video` draws it frame by frame from the demo's real pages (`scripts/explainer/scenes.ts` says what happens).
 - Home page tour video re-recorded for Release 5: new scenes for access codes with Slack and Teams reminders, fairness checks, and the impact page with its link for leaders. The tour no longer says how long it is, gray loading placeholders no longer show between pages, and the mouse pointer shows again. Captions and transcript updated to match.
 

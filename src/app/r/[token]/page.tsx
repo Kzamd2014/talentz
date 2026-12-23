@@ -8,6 +8,7 @@ import { ScoreDial } from "@/components/report/score-dial";
 import { getDb } from "@/db";
 import { getSharedReport, type SharedReport } from "@/lib/data/shares";
 import { formatGap } from "@/lib/report/gap";
+import { resultsLimits } from "@/lib/report/limits";
 import { LiveRefresh } from "./live-refresh";
 
 export const metadata: Metadata = {
@@ -127,6 +128,9 @@ function Ready({ report: r }: { report: Extract<SharedReport, { state: "ready" }
           : r.closed
             ? "The survey has closed, so these figures are final."
             : "The survey is still open. These figures change only after every 5 more responses, so that no one's answers can be worked out by comparing them."}
+      </p>
+      <p className="text-sm text-muted-foreground" data-testid="results-limits">
+        {resultsLimits(r.publishedQuestions)}
       </p>
 
       <section aria-labelledby="scores-heading" className="space-y-4">
