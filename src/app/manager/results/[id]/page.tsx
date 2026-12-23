@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { usesPublishedQuestions } from "@/lib/data/question-source";
+import { resultsLimits } from "@/lib/report/limits";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -45,6 +47,7 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
   if (!isUuid(id)) notFound();
   const view = await getTeamResults(getDb(), manager.orgId, manager.userId, id);
   if (view.state === "not-found") notFound();
+  const published = await usesPublishedQuestions(getDb(), manager.orgId, id);
   return (
     <>
       <header className="space-y-2">
@@ -60,6 +63,9 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
         </p>
       ) : (
         <div className="space-y-6">
+          <p className="max-w-2xl text-sm text-muted-foreground" data-testid="results-limits">
+            {resultsLimits(published)}
+          </p>
           {view.teams.map((t) => (
             <TeamCard key={t.teamId} team={t} />
           ))}

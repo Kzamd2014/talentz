@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { QUESTIONS_URL, TEMPLATE_LIMITS } from "@/lib/report/limits";
 import { Suspense } from "react";
 import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
@@ -18,6 +19,15 @@ export default function NewAssessmentPage({ searchParams }: PageProps<"/dashboar
         <h1 className="text-3xl font-semibold">New assessment</h1>
         <p className="text-sm text-muted-foreground">
           Start from a template and adjust it, or build your own. You can change everything before you send it.
+        </p>
+        <p className="text-sm text-muted-foreground" data-testid="template-limits">
+          {TEMPLATE_LIMITS}{" "}
+          <a
+            href={QUESTIONS_URL}
+            className="underline underline-offset-4 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            Where the questions come from
+          </a>
         </p>
       </div>
       <Suspense fallback={<p className="text-sm text-muted-foreground">Loading templates…</p>}>

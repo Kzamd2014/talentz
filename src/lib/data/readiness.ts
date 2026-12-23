@@ -7,18 +7,19 @@ import { and, asc, eq } from "drizzle-orm";
 import type { Db } from "@/db";
 import { assessment, template } from "@/db/schema";
 import { type ChangeRow, compareScores } from "@/lib/scoring/score";
+import { PUBLISHED_READINESS_KEY } from "@/templates/readiness-published";
 import { getResults } from "./results";
 
 export const READINESS_TEMPLATE_KEY = "change-readiness";
 
-/** Whether to offer the readiness view: built from the readiness template, or part of a change. */
+/** Whether to offer the readiness view: built from a readiness template, or part of a change. */
 export async function hasReadinessView(db: Db, orgId: string, assessmentId: string) {
   const [row] = await db
     .select({ changeId: assessment.changeId, key: template.key })
     .from(assessment)
     .leftJoin(template, eq(template.id, assessment.templateId))
     .where(and(eq(assessment.orgId, orgId), eq(assessment.id, assessmentId)));
-  return Boolean(row && (row.changeId || row.key === READINESS_TEMPLATE_KEY));
+  return Boolean(row && (row.changeId || row.key === READINESS_TEMPLATE_KEY || row.key === PUBLISHED_READINESS_KEY));
 }
 
 export type Round =

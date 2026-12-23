@@ -138,3 +138,17 @@ test("the change readiness template is in the builder and gets the readiness vie
   await expect(page.getByTestId("readiness-rounds")).toHaveCount(0);
   await expectAccessible(page);
 });
+
+test("the picker says what templates are, and the published questions get the readiness view", async ({ page }) => {
+  await signUp(page, uniqueEmail("readiness-published"), "Published Co");
+  await page.goto("/dashboard/assessments/new");
+  await expect(page.getByTestId("template-limits")).toContainText("haven't been tested for reliability or validity");
+  await page.getByRole("radio", { name: /published questions/ }).check();
+  await expect(page.locator("main")).toContainText("Shea et al., 2014, CC BY 2.0");
+  await page.getByLabel("Assessment name").fill("Published check");
+  await expectAccessible(page);
+  await page.getByRole("button", { name: "Create draft" }).click();
+  await expect(page).toHaveURL(/\/questions$/);
+  await expect(page.locator("main")).toContainText("People who work here are committed to implementing this change.");
+  await expect(page.getByRole("link", { name: "Readiness" })).toBeVisible();
+});

@@ -37,7 +37,7 @@ export function NewAssessmentForm({
           <label
             key={o.value}
             className={cn(
-              "flex cursor-pointer gap-3 rounded-xl border bg-card p-5 shadow-sm focus-within:ring-[3px] focus-within:ring-ring/50",
+              "flex cursor-pointer gap-3 rounded-xl border bg-card p-5 shadow-sm focus-within:ring-[3px] focus-within:ring-ring",
               source === o.value && "border-primary",
             )}
           >
@@ -47,12 +47,16 @@ export function NewAssessmentForm({
               value={o.value}
               checked={source === o.value}
               onChange={() => setSource(o.value)}
+              aria-labelledby={`source-${o.value}-title`}
+              aria-describedby={
+                [o.description && `source-${o.value}-about`, o.license && `source-${o.value}-license`].filter(Boolean).join(" ") || undefined
+              }
               className="mt-1 size-4 accent-primary"
             />
             <span className="space-y-1">
-              <span className="block font-medium">{o.title}</span>
-              {o.description ? <span className="block text-sm text-muted-foreground">{o.description}</span> : null}
-              {o.license ? <span className="block text-xs text-muted-foreground">License: {o.license}</span> : null}
+              <span id={`source-${o.value}-title`} className="block font-medium">{o.title}</span>
+              {o.description ? <span id={`source-${o.value}-about`} className="block text-sm text-muted-foreground">{o.description}</span> : null}
+              {o.license ? <span id={`source-${o.value}-license`} className="block text-xs text-muted-foreground">License: {o.license}</span> : null}
             </span>
           </label>
         ))}

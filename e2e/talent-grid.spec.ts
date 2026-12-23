@@ -45,6 +45,8 @@ test("the 9-box grid shows boxes, movement and a table, prints without notes by 
   await page.getByRole("link", { name: "See the 9-box grid and report" }).click();
   await expect(page.getByRole("heading", { name: "Year-end: 9-box grid", level: 1 })).toBeVisible();
   await expect(page.getByTestId("grid-summary")).toContainText("2 placed, 1 not placed");
+  // The review page just left stays hidden in the document, with its own copy of the note.
+  await expect(page.getByTestId("placement-limits").filter({ visible: true })).toContainText("not a test result");
   await expect(page.getByRole("heading", { name: /^Box 1, Ready for more/ })).toBeVisible();
   await expect(page.getByTestId("box-1")).toContainText("High performance, high potential");
   await expect(page.getByTestId("box-1")).toContainText("Ana Diaz");

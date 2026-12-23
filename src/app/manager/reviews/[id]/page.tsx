@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PLACEMENT_LIMITS } from "@/lib/report/limits";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -49,6 +50,7 @@ async function Review({ params }: { params: Promise<{ id: string }> }) {
               ? "Propose where each of your people sits on performance and potential. Your people team agrees the final placement."
               : "Your people team places everyone in this review. You can see the agreed placements for your people."}
         </p>
+        <p className="max-w-3xl text-sm text-muted-foreground" data-testid="placement-limits">{PLACEMENT_LIMITS}</p>
         {review.shared ? (
           <p className="text-sm font-medium" data-testid="shared-view-note">
             Shared view for the calibration meeting: you can see everyone in this review. You can only propose for your own people.

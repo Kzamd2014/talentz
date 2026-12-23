@@ -16,6 +16,7 @@ import {
 } from "@/lib/data/readiness";
 import { getResults } from "@/lib/data/results";
 import { isUuid } from "@/lib/ids";
+import { READINESS_LIMITS } from "@/lib/report/limits";
 import {
   readinessLevel,
   readinessView,
@@ -167,7 +168,7 @@ function ReadyView({
       </header>
       <p className="text-sm text-muted-foreground">
         Scores are averages on a 1 to 5 scale. 4 or more reads as ready, 3 to 4
-        as getting there, and under 3 as not ready yet.
+        as getting there, and under 3 as not ready yet. {READINESS_LIMITS}
       </p>
 
       <section aria-labelledby="dimensions-heading" className="space-y-4">

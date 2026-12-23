@@ -8,6 +8,7 @@ import Image from "next/image";
 import teamWorkshop from "@/assets/photos/team-workshop.webp";
 import { isDemo } from "@/lib/demo";
 import { ClipboardList, Link2, MessagesSquare } from "lucide-react";
+import { QUESTIONS_URL } from "@/lib/report/limits";
 import { DemoButton } from "./demo/demo-button";
 import { HeroReport } from "@/components/home/hero-report";
 import { WatchTourLink } from "@/components/home/tour-button";
@@ -163,6 +164,15 @@ function HowItWorks() {
           </ol>
           <HeroPicture />
         </div>
+        <p className="mt-10 max-w-3xl text-sm text-muted-foreground" data-testid="template-limits">
+          Open templates, honest about their limits: Talentz&apos;s own statements are not yet validated.{" "}
+          <a
+            href={QUESTIONS_URL}
+            className="underline underline-offset-4 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            See where the questions come from
+          </a>
+        </p>
       </div>
     </section>
   );

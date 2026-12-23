@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { READINESS_LIMITS } from "@/lib/report/limits";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -138,7 +139,7 @@ function ReadinessSection({ report }: { report: ChangeReport }) {
         <>
           <p className="text-sm text-muted-foreground">
             Scores are averages on a 1 to 5 scale. 4 or more reads as ready, 3 to 4 as getting there, and under 3 as not
-            ready yet.
+            ready yet. {READINESS_LIMITS}
           </p>
           <ReadinessRounds rounds={report.rounds} steps={report.steps} links={false} />
         </>

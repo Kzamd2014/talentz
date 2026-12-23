@@ -26,6 +26,7 @@ import { byLargestGap } from "@/lib/scoring/score";
 import { getAiThemes } from "./ai";
 import { getSavedPlan } from "./plan";
 import { getComparison } from "./reruns";
+import { usesPublishedQuestions } from "./question-source";
 import { getResults, type Results } from "./results";
 
 import { MAX_LABEL, MAX_LIVE_SHARES, SHARE_DAYS } from "./share-limits";
@@ -153,6 +154,8 @@ export type SharedReport =
       expiresAt: string;
       /** The survey has stopped taking answers. */
       closed: boolean;
+      /** The survey still asks the published readiness questions word for word. */
+      publishedQuestions: boolean;
       /** True when more responses have come in than the figures show yet. */
       behind: boolean;
     });
@@ -244,6 +247,7 @@ export async function getSharedReport(db: Db, token: string, now = new Date()): 
     })),
     expiresAt,
     closed,
+    publishedQuestions: await usesPublishedQuestions(db, share.orgId, assessmentId),
     // Responses not yet in the page's own figures count too.
     behind: results.responses + (results.behind ?? 0) > snapshot.responses,
   };

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PLACEMENT_LIMITS } from "@/lib/report/limits";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -68,6 +69,7 @@ async function GridView({
           Performance runs across, potential runs up. Potential means: {POTENTIAL_MEANING.toLowerCase()} A placement describes where someone is at
           this review, not who they are.
         </p>
+        <p className="max-w-3xl text-sm text-muted-foreground" data-testid="placement-limits">{PLACEMENT_LIMITS}</p>
         <div className="flex flex-wrap items-center gap-4 print:hidden">
           {grid.teams.length > 1 ? (
             <nav aria-label="Teams" className="flex flex-wrap gap-3 text-sm">
