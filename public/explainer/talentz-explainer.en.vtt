@@ -1,224 +1,116 @@
 WEBVTT
 
 1
-00:00:00.000 --> 00:00:04.319
+00:00:00.300 --> 00:00:01.854
+How is your team really doing?
+
+2
+00:00:01.854 --> 00:00:03.564
+And can you show what got better?
+
+3
+00:00:06.014 --> 00:00:10.288
 Talentz is a free, open-source
 change tool for talent practitioners.
 
-2
-00:00:04.319 --> 00:00:05.653
-Here is how it works.
-
-3
-00:00:06.353 --> 00:00:09.898
-On the demo site, choose Try
-it as a talent practitioner.
-
 4
-00:00:09.898 --> 00:00:13.692
-You get your own sample
-organization, and no email is needed.
+00:00:10.288 --> 00:00:11.860
+It helps you answer both.
 
 5
-00:00:14.394 --> 00:00:17.800
-Your home page lists your
-assessments and change projects,
+00:00:13.157 --> 00:00:16.485
+Start with a ready-made template,
+or write your own statements.
 
 6
-00:00:17.800 --> 00:00:19.386
-with a few places to start.
+00:00:17.443 --> 00:00:22.798
+Invite people by email, print access
+codes, or send reminders to Slack or Teams.
 
 7
-00:00:20.090 --> 00:00:24.290
-To set up an assessment, pick a
-template, such as the engagement pulse.
+00:00:23.871 --> 00:00:25.584
+People answer a short survey.
 
 8
-00:00:24.290 --> 00:00:26.302
-Give it a name and create a draft.
-
-9
-00:00:26.302 --> 00:00:29.733
-You can change any statement
-or target before you send it.
-
-10
-00:00:30.433 --> 00:00:31.655
-Next, add your team.
-
-11
-00:00:31.655 --> 00:00:35.809
-Paste their email addresses, with
-an optional group for each person.
-
-12
-00:00:35.809 --> 00:00:39.841
-Everyone gets their own private
-link, and nobody needs an account.
-
-13
-00:00:40.543 --> 00:00:44.428
-For people without email, print
-access codes and hand them out.
-
-14
-00:00:44.428 --> 00:00:48.436
-And if your team uses Slack or
-Teams, reminders can go there too.
-
-15
-00:00:49.137 --> 00:00:52.739
-This is what people see: a
-short survey in plain language.
-
-16
-00:00:52.739 --> 00:00:56.838
-Answers are combined, and nobody
+00:00:25.584 --> 00:00:29.482
+They need no account, and nobody
 can see which answers are theirs.
 
-17
-00:00:57.541 --> 00:01:00.641
-Once at least five people
-answer, the results open.
+9
+00:00:30.300 --> 00:00:33.630
+Once at least five people answer,
+you see the overall score,
 
-18
-00:01:00.641 --> 00:01:03.924
-You see scores against your
-targets, the biggest gaps,
+10
+00:00:33.630 --> 00:00:37.404
+the biggest gaps to your targets,
+and what people are talking about.
 
-19
-00:01:03.924 --> 00:01:05.930
-and comments grouped into themes.
+11
+00:00:38.157 --> 00:00:41.208
+Talentz drafts an action
+plan from the largest gaps,
 
-20
-00:01:05.930 --> 00:01:10.064
-With fewer than five answers, results
-stay hidden to protect people.
+12
+00:00:41.208 --> 00:00:43.085
+ready for you to edit and share.
 
-21
-00:01:10.768 --> 00:01:13.605
-The action plan starts
-from the largest gaps.
-
-22
-00:01:13.605 --> 00:01:17.765
-Edit it, then save the report as
-a PDF to share with your leaders.
-
-23
-00:01:18.466 --> 00:01:21.153
-Later, run it again
-with the same questions.
-
-24
-00:01:21.153 --> 00:01:26.039
-Talentz shows how the scores moved between
-rounds, so you can show what changed.
-
-25
-00:01:26.742 --> 00:01:28.265
-For leaders, run a 360.
-
-26
-00:01:28.265 --> 00:01:33.362
-Raters answer privately, and each group
-shows only with five or more answers.
-
-27
-00:01:33.362 --> 00:01:37.267
-The report sets the person's
+13
+00:00:43.871 --> 00:00:47.821
+For leaders, a 360 sets their
 own view beside their raters',
 
-28
-00:01:37.267 --> 00:01:40.246
+14
+00:00:47.821 --> 00:00:50.783
 and a second round shows
 how they have grown.
 
-29
-00:01:40.948 --> 00:01:45.558
+15
+00:00:51.729 --> 00:00:56.113
 Talent reviews place people on a nine-box
-grid of performance and potential.
+grid of performance and potential,
 
-30
-00:01:45.558 --> 00:01:49.865
-Calibrate the placements together,
-with a reason logged for every move,
+16
+00:00:56.113 --> 00:00:58.363
+and show who has moved since last time.
 
-31
-00:01:49.865 --> 00:01:54.900
-then see who moved since the last review
-and a suggested next step for each person.
+17
+00:00:59.586 --> 00:01:02.623
+A fairness check compares
+groups without naming anyone,
 
-32
-00:01:55.601 --> 00:01:59.507
-Once a review closes, a
-fairness check compares groups,
+18
+00:01:02.623 --> 00:01:04.556
+so you know which questions to ask.
 
-33
-00:01:59.507 --> 00:02:01.779
-such as full time and part time.
+19
+00:01:06.014 --> 00:01:10.217
+Succession shows which key roles have
+someone ready to step in, and which don't.
 
-34
-00:02:01.779 --> 00:02:03.625
-There is one for 360s too.
+20
+00:01:11.014 --> 00:01:15.052
+Then run it all again, and the Impact
+page shows what changed over time.
 
-35
-00:02:03.625 --> 00:02:06.892
-Small groups are combined
-and nobody is named.
+21
+00:01:15.052 --> 00:01:18.417
+Share the trends with your
+leaders through a read-only link.
 
-36
-00:02:06.892 --> 00:02:10.726
-A gap is a reason to ask
-questions, not proof of bias.
-
-37
-00:02:11.430 --> 00:02:14.131
-Succession lists your key
-roles, who could step in,
-
-38
-00:02:14.131 --> 00:02:17.467
-and how ready they are, so you
-can see where the bench is thin.
-
-39
-00:02:18.169 --> 00:02:20.978
-The Impact page shows
-what changed over time,
-
-40
-00:02:20.978 --> 00:02:25.224
-across your surveys, change projects,
-talent reviews and succession.
-
-41
-00:02:25.224 --> 00:02:30.406
-Choose a period or a team, then make a
-read-only link to share the trends with your
-
-42
-00:02:30.406 --> 00:02:30.905
-leaders.
-
-43
-00:02:31.605 --> 00:02:33.156
+22
+00:01:19.586 --> 00:01:21.051
 Managers can sign in too.
 
-44
-00:02:33.156 --> 00:02:37.623
-They see their own team's results,
-development plans and talent reviews,
+23
+00:01:21.051 --> 00:01:24.450
+They see their own team's
+results, and never who answered.
 
-45
-00:02:37.623 --> 00:02:39.050
-and never who answered.
-
-46
-00:02:39.751 --> 00:02:41.826
+24
+00:01:25.300 --> 00:01:27.402
 Talentz is free and open source.
 
-47
-00:02:41.826 --> 00:02:44.615
-Try the demo, or run
-it on your own server.
+25
+00:01:27.402 --> 00:01:28.649
+Try the demo today.

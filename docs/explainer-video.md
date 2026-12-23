@@ -1,27 +1,32 @@
 # Explainer video
 
-The home page has a tour of Talentz of under three minutes: a screen
-recording of the demo with a synthetic spoken guide, quiet background music,
-closed captions and a transcript. It is made by a script, so it can be made again whenever the app
-or the words change.
+The home page has a tour of Talentz of about a minute and a half: real pages of
+the demo with camera moves, short bold phrases and animated charts, a
+synthetic spoken guide, music that follows the scenes, closed captions and a
+transcript. It is made by a script, so it can be made again whenever the app or
+the words change.
 
 ## What it covers
 
-Title card, starting the demo, the home page, creating an assessment from a
-template, adding people, access codes and Slack or Teams reminders, what people
-see in the survey, results (scores against targets, gaps, comment themes, the
-5-answer floor), the action plan, running it again to show change, 360
-feedback, talent reviews, fairness checks, succession, the impact page, the
-manager view, and an end card.
+Four quick looks at results, a title card, starting from a template, inviting
+people (email, access codes, Slack or Teams), the survey, results, the action
+plan, 360 feedback, talent reviews, fairness checks, succession, the impact
+page, the manager view, and an end card.
+
+The pages, words and figures on screen are the demo's own. The script only
+animates how they arrive: scores count up, bars and lines draw in, and on the
+9-box grid names start in the box the page says they were in last time.
 
 ## Files
 
 | File | What it is |
 | --- | --- |
 | `src/content/explainer.ts` | The words the guide says, scene by scene. Also the transcript on the home page and the caption text. |
-| `scripts/explainer/record.ts` | What happens on screen in each scene, and the recording and encoding. |
+| `scripts/explainer/scenes.ts` | What each scene shows: pages, camera moves, what animates and when, and the mood of the music. |
+| `scripts/explainer/stage.ts` | How a moment of a scene is drawn, in the browser. |
+| `scripts/explainer/record.ts` | Puts it together: times scenes to the voice, draws every frame, encodes, writes captions and poster. |
 | `scripts/explainer/voice.py` | Makes the voice with [Kokoro](https://github.com/thewh1teagle/kokoro-onnx) (model Apache 2.0, library MIT). Runs offline on the CPU. |
-| `scripts/explainer/music.py` | Makes the background music from code: a calm original track, the same every time. It is part of Talentz (MIT), so there is no music licence or credit to track. |
+| `scripts/explainer/music.py` | Makes the background music from code: a calm original track that changes with the scenes, the same every time. It is part of Talentz (MIT), so there is no music licence or credit to track. |
 | `src/lib/explainer/captions.ts` | Turns the narration and its timing into WebVTT captions. |
 | `public/explainer/` | The video (MP4), captions (WebVTT) and poster image the home page uses. |
 | `src/components/home/tour-lightbox.tsx` | The pop-up player and transcript, opened by "Play the tour" on the home page. |
@@ -33,6 +38,7 @@ manager view, and an end card.
 - The captions are made from the same text the voice reads, and a unit test
   checks they match the script word for word.
 - A full transcript sits under the video in the pop-up, in a "Read the transcript" panel.
+- Motion is gentle: slow eased camera moves, soft fades and no flashing.
 - The browser's own player controls (keyboard-accessible). The video never
   plays by itself.
 - Soft background music sits about 20 dB under the voice and dips further
@@ -66,8 +72,10 @@ Settings, all optional: `EXPLAINER_URL` (default `http://localhost:3000`),
 - **Change the words:** edit `src/content/explainer.ts` and record again. Scenes
   last as long as their narration, so longer sentences mean a longer scene.
 - **Change what happens on screen:** edit the scene with the same id in
-  `scripts/explainer/record.ts`. If a scene's steps take longer than its voice,
-  the script warns; shorten the steps or add words.
+  `scripts/explainer/scenes.ts`. Times are seconds from the start of the scene.
+  Scenes end on a beat of the music, soon after their voice.
+- **Try a few scenes quickly:** `EXPLAINER_ONLY=results,talent npm run video`
+  writes a short video to `.cache/explainer/try/` and leaves the real one alone.
 - **Change the voice:** `VOICE` in `scripts/explainer/voice.py` (for example
   `af_bella`, `bf_emma`, `am_michael`).
 - Keep narration plain-language and original; never reuse wording from other
