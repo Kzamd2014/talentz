@@ -13,6 +13,7 @@ Talentz helps talent practitioners diagnose their teams and show the impact of t
 The last 10 pull requests merged into `main`, added automatically when each one merges. The full list is in [docs/changelog.md](docs/changelog.md).
 
 <!-- recent-changes:start -->
+- 2026-12-23: Publish the template research table and note the changed answer labels ([#208](https://github.com/Kzamd2014/talentz/pull/208))
 - 2026-12-23: Be plain about template limits and add published readiness questions ([#207](https://github.com/Kzamd2014/talentz/pull/207))
 - 2026-12-23: Make a livelier cut of the tour video ([#206](https://github.com/Kzamd2014/talentz/pull/206))
 - 2026-12-23: Re-record the tour video for Release 5 ([#205](https://github.com/Kzamd2014/talentz/pull/205))
@@ -22,7 +23,6 @@ The last 10 pull requests merged into `main`, added automatically when each one 
 - 2026-12-22: Add an optional AI summary to the impact page (Release 5 task 12) ([#201](https://github.com/Kzamd2014/talentz/pull/201))
 - 2026-12-22: Share impact with leaders and managers (Release 5 task 7) ([#200](https://github.com/Kzamd2014/talentz/pull/200))
 - 2026-12-22: Add the impact dashboard page (Release 5 task 6) ([#199](https://github.com/Kzamd2014/talentz/pull/199))
-- 2026-12-22: Add printable fairness summary (Release 5 task 11) ([#198](https://github.com/Kzamd2014/talentz/pull/198))
 <!-- recent-changes:end -->
 
 ## What it does
