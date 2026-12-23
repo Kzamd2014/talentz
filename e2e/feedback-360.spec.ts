@@ -75,7 +75,6 @@ test("a practitioner starts a 360, adds raters, and the person suggests one who 
 
   await page.goto("/dashboard/feedback");
   await expect(page.getByTestId("feedback-table")).toContainText("Kim Lee");
-  await expect(page.getByTestId("feedback-limits")).toContainText("feedback for development");
 });
 
 test("a rater answers about the person on a phone, and the person rates themselves", async ({ page, browser }) => {
@@ -196,6 +195,7 @@ test("once closed with 5 raters, the person reads their report, shares it, and t
   await expect(page.getByRole("heading", { name: "360 feedback for Kim Lee", level: 1 })).toBeVisible();
   await expect(page.getByTestId("feedback-table")).toContainText("Peers");
   await expect(page.getByTestId("feedback-table")).toContainText("Other raters");
+  await expect(page.getByTestId("feedback-limits")).toContainText("feedback for development");
   await expect(page.getByRole("button", { name: "Save as PDF" })).toBeVisible();
   // With no AI key, the summary is Talentz's own wording from the figures.
   await page.getByRole("button", { name: "Draft a summary" }).click();
