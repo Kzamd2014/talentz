@@ -13,7 +13,7 @@ const TARGETS = "The targets are starting points you can change, not benchmarks 
 export const RESULTS_LIMITS = `Use these results to start a conversation, not as a measurement on their own. The statements haven't been validated. ${TARGETS}`;
 
 /** For a survey that still has the published statements word for word. */
-export const PUBLISHED_RESULTS_LIMITS = `Use these results to start a conversation, not as a measurement on their own. The statements come from published research, tested mostly with health care and aid workers. They haven't been shown to predict outcomes. ${TARGETS} Sources: ORIC (Shea et al., 2014), AIM and IAM (Weiner et al., 2017).`;
+export const PUBLISHED_RESULTS_LIMITS = `Use these results to start a conversation, not as a measurement on their own. The statements come from published research, tested mostly with health care and aid workers. Talentz uses different answer labels, so their published reliability may not carry over, and they haven't been shown to predict outcomes. ${TARGETS} Sources: ORIC (Shea et al., 2014), AIM and IAM (Weiner et al., 2017).`;
 
 export const resultsLimits = (published: boolean) => (published ? PUBLISHED_RESULTS_LIMITS : RESULTS_LIMITS);
 

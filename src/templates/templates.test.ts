@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { PUBLISHED_RESULTS_LIMITS } from "@/lib/report/limits";
 import { bundledTemplates } from "./index";
 
 describe("bundled templates", () => {
@@ -94,5 +95,10 @@ describe("the published readiness questions", () => {
   it("credit the authors and their licenses", () => {
     expect(set.license).toContain("Shea et al., 2014, CC BY 2.0");
     expect(set.license).toContain("Weiner et al., 2017, CC BY 4.0");
+  });
+
+  it("say that Talentz's answer labels differ, where the template is picked and where results show", () => {
+    expect(set.description).toContain("Talentz uses its own answer labels");
+    expect(PUBLISHED_RESULTS_LIMITS).toContain("Talentz uses different answer labels");
   });
 });
