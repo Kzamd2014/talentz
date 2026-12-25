@@ -34,6 +34,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import type { ImpactSizes } from "../lib/affected/validate";
+import type { CommKind } from "../lib/comms/validate";
 
 const id = () => uuid("id").primaryKey().defaultRandom();
 const createdAt = () =>
@@ -506,6 +507,35 @@ export const changeImpact = pgTable(
     createdAt: createdAt(),
   },
   (t) => [uniqueIndex("change_impact_group").on(t.changeId, sql`lower(${t.group})`)],
+);
+
+/**
+ * A message or training session planned for a change: who it's for, what it
+ * says, who gives it, how and when. Typed or accepted by the practitioner.
+ */
+export const changeComm = pgTable(
+  "change_comm",
+  {
+    id: id(),
+    orgId: uuid("org_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    changeId: uuid("change_id")
+      .notNull()
+      .references(() => change.id, { onDelete: "cascade" }),
+    kind: text("kind").$type<CommKind>().notNull(),
+    /** A group, or "Everyone". */
+    audience: text("audience").notNull(),
+    title: text("title").notNull(),
+    sender: text("sender"),
+    channel: text("channel"),
+    onDate: date("on_date"),
+    body: text("body"),
+    /** The day it was marked done, or null while it's still to do. */
+    doneOn: date("done_on"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("change_comm_change").on(t.changeId, t.onDate)],
 );
 
 /** Each place a stakeholder has been put on the grid, so shifts show over time. */

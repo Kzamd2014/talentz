@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { checkDraft, CONCERN_WORDS, DRAFT_LIMITS, type Rehearsal, SAMPLE_DRAFT } from "@/lib/rehearsal/concerns";
+import { OFFLINE_KEPT, orOffline } from "@/lib/or-offline";
+import { saveCommBodyAction } from "../comms/actions";
 import { rehearseAction } from "./actions";
 
 const linkClass = "underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
@@ -14,8 +16,19 @@ type Run = { draft: string; rehearsal: Rehearsal; linesBefore: number | null };
 
 const lineCount = (n: number) => (n === 1 ? "1 line" : `${n} lines`);
 
-export function RehearsalForm({ changeId, aiEnabled }: { changeId: string; aiEnabled: boolean }) {
-  const [draft, setDraft] = useState("");
+export function RehearsalForm({
+  changeId,
+  aiEnabled,
+  planned,
+}: {
+  changeId: string;
+  aiEnabled: boolean;
+  /** The planned message this draft belongs to, if it was opened from one. */
+  planned?: { id: string; body: string };
+}) {
+  const [draft, setDraft] = useState(planned?.body ?? "");
+  // What the plan holds now, to know when there is something to save.
+  const [saved, setSaved] = useState(planned?.body ?? "");
   const [run, setRun] = useState<Run | null>(null);
   const [error, setError] = useState("");
   // Whether the error is about the draft itself, so only then is the box marked.
@@ -24,6 +37,7 @@ export function RehearsalForm({ changeId, aiEnabled }: { changeId: string; aiEna
   // The draft as it was before "Use this rewrite", so it can be put back.
   const [replaced, setReplaced] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  const [saving, setSaving] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const box = useRef<HTMLTextAreaElement>(null);
   const focusOn = useRef<"results" | "draft" | null>(null);
@@ -58,6 +72,26 @@ export function RehearsalForm({ changeId, aiEnabled }: { changeId: string; aiEna
       } else {
         setError(result.error ?? "Something went wrong. Try again.");
       }
+    });
+  };
+
+  const saveToPlan = () => {
+    if (pending || !planned) return;
+    setError("");
+    setBadDraft(false);
+    // Said each time, so a second save is announced too.
+    setStatus("Saving.");
+    setSaving(true);
+    const sent = draft;
+    start(async () => {
+      const result = await orOffline(saveCommBodyAction(changeId, planned.id, sent), { error: OFFLINE_KEPT });
+      setSaving(false);
+      if (result.error) {
+        setStatus("");
+        return setError(result.error);
+      }
+      setSaved(sent);
+      setStatus("Draft saved to your plan.");
     });
   };
 
@@ -96,8 +130,13 @@ export function RehearsalForm({ changeId, aiEnabled }: { changeId: string; aiEna
         ) : null}
         <div className="flex flex-wrap items-center gap-3">
           <Button type="submit" aria-disabled={pending || undefined} className="aria-disabled:opacity-60">
-            {pending ? "Rehearsing…" : run ? "Rehearse again" : "Rehearse"}
+            {pending && !saving ? "Rehearsing…" : run ? "Rehearse again" : "Rehearse"}
           </Button>
+          {planned ? (
+            <Button type="button" variant="outline" aria-disabled={pending || draft === saved || undefined} className="aria-disabled:opacity-60" onClick={() => draft !== saved && saveToPlan()}>
+              {saving ? "Saving…" : "Save draft to the plan"}
+            </Button>
+          ) : null}
           {!draft.trim() ? (
             <Button type="button" variant="outline" disabled={pending} onClick={() => replaceDraft(SAMPLE_DRAFT, "A made-up sample was added.", null)}>
               Try a made-up sample
