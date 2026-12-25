@@ -65,6 +65,11 @@ describe("validatePlan", () => {
     expect(validatePlan({ items: ["x"] }).ok).toBe(false);
   });
 
+  it("keeps an action's id, but not a repeated or odd one", () => {
+    const check = validatePlan({ items: [{ id: "a0", title: "A" }, { id: "a0", title: "B" }, { id: "<b>", title: "C" }] });
+    expect(check).toEqual({ ok: true, plan: { items: [{ id: "a0", title: "A" }, { title: "B" }, { title: "C" }] } });
+  });
+
   it("accepts an empty plan", () => {
     expect(validatePlan({ items: [] })).toEqual({ ok: true, plan: { items: [] } });
   });

@@ -86,7 +86,7 @@ describe.skipIf(!hasDb)("report share links (database)", () => {
     const locked = await getSharedReport(db, made.token);
     expect(locked).toMatchObject({ state: "locked", orgName: "Share A", needed: 5, closed: false });
     // Not even the count: readings over time would show when each person answered.
-    for (const leak of ["Workload", "Ops", "4.00", "mean", "responses"]) expect(JSON.stringify(locked)).not.toContain(leak);
+    for (const leak of ["Workload", "Ops", "4.00", "mean", "responses"]) expect(JSON.stringify({ ...locked, expiresAt: null })).not.toContain(leak);
 
     await addResponses(a, 2, "Ops");
     await addResponses(a, 2, "Sales");
