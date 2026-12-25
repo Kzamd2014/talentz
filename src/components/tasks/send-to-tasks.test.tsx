@@ -9,11 +9,13 @@ describe("SendToTasks", () => {
     expect(screen.getByRole("link", { name: "Download for Jira" })).toHaveAttribute("href", "/dashboard/task-files/jira/change-plan/abc");
     expect(screen.queryByTestId("tasks-left-out")).toBeNull();
   });
-  it("says how many actions about people are left out", () => {
-    const { rerender } = render(<SendToTasks kind="change-plan" id="abc" saved count={3} leftOut={1} />);
-    expect(screen.getByTestId("tasks-left-out")).toHaveTextContent("1 action about someone on the stakeholder map is left out");
-    rerender(<SendToTasks kind="change-plan" id="abc" saved count={0} leftOut={2} />);
-    expect(screen.getByTestId("tasks-left-out")).toHaveTextContent("2 actions about people on the stakeholder map are left out");
+  it("lists the actions that are left out", () => {
+    const { rerender } = render(<SendToTasks kind="change-plan" id="abc" saved count={3} leftOut={["Lunch with Priya"]} />);
+    expect(screen.getByTestId("tasks-left-out")).toHaveTextContent("1 action is left out");
+    expect(screen.getByText("Lunch with Priya")).toBeInTheDocument();
+    rerender(<SendToTasks kind="change-plan" id="abc" saved count={0} leftOut={["Lunch with Priya", "Meet Bo"]} />);
+    expect(screen.getByTestId("tasks-left-out")).toHaveTextContent("2 actions are left out");
+    expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Lunch with Priya", "Meet Bo"]);
     expect(screen.queryByRole("link")).toBeNull();
   });
   it("asks for a saved plan first", () => {

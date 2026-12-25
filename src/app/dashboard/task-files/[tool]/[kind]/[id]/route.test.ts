@@ -24,7 +24,7 @@ describe("a plan as a task file", () => {
   });
 
   it("downloads their own organization's plan in the tool's format", async () => {
-    vi.mocked(planTasks).mockResolvedValue({ tasks: [{ title: "Huddles" }], leftOut: 0 });
+    vi.mocked(planTasks).mockResolvedValue({ tasks: [{ title: "Huddles" }], leftOut: [] });
     const res = await get("jira", "change-plan", ID);
     expect(planTasks).toHaveBeenCalledWith(DB, "org-a", "change-plan", ID);
     expect(res.headers.get("content-type")).toBe("text/csv; charset=utf-8");
@@ -36,7 +36,7 @@ describe("a plan as a task file", () => {
   it("is not found for anything else, or when nothing can be sent", async () => {
     vi.mocked(planTasks).mockResolvedValue(null);
     expect((await get("asana", "action-plan", ID)).status).toBe(404);
-    vi.mocked(planTasks).mockResolvedValue({ tasks: [], leftOut: 2 });
+    vi.mocked(planTasks).mockResolvedValue({ tasks: [], leftOut: ["Coffee"] });
     expect((await get("asana", "change-plan", ID)).status).toBe(404);
     vi.mocked(planTasks).mockClear();
     expect((await get("planner", "action-plan", ID)).status).toBe(404);

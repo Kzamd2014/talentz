@@ -83,7 +83,7 @@ test("action plan: locked under 5, drafted, edited, saved and shown in the repor
   await expect(page.getByTestId("plan-status")).toHaveText("Priority 5 needs a title.");
   await page.getByRole("button", { name: "Remove priority 5" }).click();
   await page.getByRole("button", { name: "Save plan" }).click();
-  await expect(page.getByTestId("plan-status")).toHaveText("Plan saved. It now appears at the end of the report.");
+  await expect(page.getByTestId("plan-status")).toContainText("Plan saved. It now appears at the end of the report");
 
   // The saved plan comes back after a reload and appears in the report.
   await page.reload();

@@ -72,7 +72,7 @@ test("a change report keeps the floor, leaves the map out by default and prints"
   await page.goto(`${changeUrl}/plan`);
   await expect(page.getByTestId("private-action")).toBeVisible();
   await page.getByRole("button", { name: "Save plan" }).click();
-  await expect(page.getByTestId("change-plan-status")).toHaveText("Plan saved.");
+  await expect(page.getByTestId("change-plan-status")).toContainText("Plan saved.");
 
   await page.goto(changeUrl);
   await page.getByRole("link", { name: "Change report" }).click();

@@ -69,14 +69,16 @@ test("draft, edit and save a change plan with no AI key", async ({ page }) => {
   await expect(sustain.getByLabel("Action", { exact: true }).last()).toBeFocused();
   await page.keyboard.type("Celebrate the first month");
   await page.getByRole("button", { name: "Save plan" }).click();
-  await expect(page.getByTestId("change-plan-status")).toHaveText("Plan saved.");
+  await expect(page.getByTestId("change-plan-status")).toContainText("Plan saved.");
   await page.reload();
   await expect(page.getByTestId("change-plan-source")).toHaveText("Your saved plan.");
   await expect(sustain.getByLabel("Action", { exact: true }).last()).toHaveValue("Celebrate the first month");
   await expect(launch.getByTestId("change-plan-item")).toHaveCount(0);
 
   // The file for another tool leaves out the action about someone on the map.
-  await expect(page.getByTestId("tasks-left-out")).toContainText("1 action about someone on the stakeholder map is left out");
+  await expect(page.getByTestId("tasks-left-out")).toContainText("1 action is left out");
+  for (const name of ["Asana", "Jira"]) await page.getByText(`How to import into ${name}`).click();
+  await expectAccessible(page);
   const file = await (await page.request.get((await page.getByRole("link", { name: "Download for Jira" }).getAttribute("href"))!)).text();
   expect(file).toContain('"Celebrate the first month"');
   expect(file).not.toContain("Sales director");

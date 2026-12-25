@@ -5,7 +5,7 @@
 import { eq, inArray } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createDb } from "@/db";
-import { answer, item, organization, response } from "@/db/schema";
+import { answer, item, organization, response, stakeholder } from "@/db/schema";
 import { createAssessment, listTemplates } from "./builder";
 import { saveChangePlan } from "./change-plan";
 import { setReportShowsMap } from "./change-report";
@@ -53,7 +53,7 @@ describe.skipIf(!hasDb)("task files (database)", () => {
     const id = await pulseWith(5);
     expect(await planTasks(db, orgA, "action-plan", id)).toBeNull();
     await savePlan(db, orgA, id, { items: [{ title: "Agree priorities", owner: "Kim" }] });
-    expect(await planTasks(db, orgA, "action-plan", id)).toEqual({ tasks: [{ title: "Agree priorities", owner: "Kim" }], leftOut: 0 });
+    expect(await planTasks(db, orgA, "action-plan", id)).toEqual({ tasks: [{ title: "Agree priorities", owner: "Kim" }], leftOut: [] });
     expect(await planTasks(db, orgB, "action-plan", id)).toBeNull();
   });
 
@@ -65,7 +65,7 @@ describe.skipIf(!hasDb)("task files (database)", () => {
     const changeId = await changeWithPriya();
     expect(await planTasks(db, orgA, "change-plan", changeId)).toBeNull();
     await saveChangePlan(db, orgA, changeId, { items: [{ stage: "launch", title: "Huddles", due: "1 March 2027" }] });
-    expect(await planTasks(db, orgA, "change-plan", changeId)).toEqual({ tasks: [{ title: "Huddles", due: "1 March 2027", stage: "Launch" }], leftOut: 0 });
+    expect(await planTasks(db, orgA, "change-plan", changeId)).toEqual({ tasks: [{ title: "Huddles", due: "1 March 2027", stage: "Launch" }], leftOut: [] });
     expect(await planTasks(db, orgB, "change-plan", changeId)).toBeNull();
   });
 
@@ -79,15 +79,30 @@ describe.skipIf(!hasDb)("task files (database)", () => {
       ],
     });
     await setReportShowsMap(db, orgA, changeId, true);
-    expect(await planTasks(db, orgA, "change-plan", changeId)).toEqual({ tasks: [{ title: "Huddles", stage: "Launch" }], leftOut: 2 });
+    expect(await planTasks(db, orgA, "change-plan", changeId)).toEqual({ tasks: [{ title: "Huddles", stage: "Launch" }], leftOut: ["Win support", "Coffee with priya shah"] });
   });
 
-  it("matches names on the map in pseudonymous mode too", async () => {
+  /** The code the map gave Priya, as pseudonymous mode shows it. */
+  const codeOf = async (changeId: string) => (await db.select({ code: stakeholder.code }).from(stakeholder).where(eq(stakeholder.changeId, changeId)))[0].code;
+
+  it("catches a first name, a short name or a code typed by hand", async () => {
     const changeId = await changeWithPriya();
-    await saveChangePlan(db, orgA, changeId, { items: [{ stage: "prepare", title: "Coffee with Priya Shah" }, { stage: "launch", title: "Huddles" }] });
+    const code = await codeOf(changeId);
+    await createStakeholder(db, orgA, changeId, { name: "Bo", group: null, notes: null, influence: 3, support: 3, action: null, actionOwner: null });
+    const named = ["Coffee with Priya", "Meet Bo", `Coffee with ${code}`];
+    await saveChangePlan(db, orgA, changeId, { items: ["Huddles", ...named].map((title) => ({ stage: "launch", title })) });
+    expect(await planTasks(db, orgA, "change-plan", changeId)).toEqual({ tasks: [{ title: "Huddles", stage: "Launch" }], leftOut: named });
+  });
+
+  it("catches real names in pseudonymous mode too", async () => {
+    const changeId = await changeWithPriya();
+    const code = await codeOf(changeId);
+    await saveChangePlan(db, orgA, changeId, {
+      items: [{ stage: "prepare", title: "Coffee with Priya Shah" }, { stage: "prepare", title: "Lunch", detail: "With Priya" }, { stage: "launch", title: "Huddles" }],
+    });
     await db.update(organization).set({ pseudonymous: true }).where(eq(organization.id, orgA));
     try {
-      expect(await planTasks(db, orgA, "change-plan", changeId)).toEqual({ tasks: [{ title: "Huddles", stage: "Launch" }], leftOut: 1 });
+      expect(await planTasks(db, orgA, "change-plan", changeId)).toEqual({ tasks: [{ title: "Huddles", stage: "Launch" }], leftOut: [`Coffee with ${code}`, "Lunch"] });
     } finally {
       await db.update(organization).set({ pseudonymous: false }).where(eq(organization.id, orgA));
     }

@@ -154,7 +154,7 @@ Deleting an organization deletes everything under it.
 
 ## Plans in Asana and Jira
 - `/dashboard/task-files/[tool]/[kind]/[id]` turns a saved action plan or change plan into a CSV file in the tool's own import format (`src/lib/tasks/file.ts`). Nothing is sent to the tool.
-- `src/lib/data/task-files.ts` decides what may go in: an action plan goes through `getPlan`, so the anonymity floor holds, and a change plan goes through `reportPlan` with the stakeholder map always off, because a task tool is often open to the whole team. An action that names someone on the map only by part of their name isn't caught, as in the change report, so the page asks people to check first.
+- `src/lib/data/task-files.ts` decides what may go in: an action plan goes through `getPlan`, so the anonymity floor holds, and a change plan loses every action marked as about someone on the stakeholder map or using a word of their name or their code (`mentionsStakeholder`, as in the manager view), because a task tool is often open to the whole team. The page lists what was left out. An action that describes someone without naming them isn't caught, so the page asks people to check first.
 
 ## Staff directory connection (Release 6)
 - Optional, one per organization, owners only: `directory_connection` holds the provider, the provider's id for the organization, the encrypted lasting key (`src/lib/ai/crypto.ts`), chosen departments, who connected it and its status. Deleted on disconnect. It refers to no invite, response or answer.

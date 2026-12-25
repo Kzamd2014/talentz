@@ -96,6 +96,9 @@ export function ownedBy(owner: string | undefined, name: string, email: string) 
     .some((part) => mine.has(part));
 }
 
+/** Words in a role ("Head of the region") that name nobody. */
+const SMALL_WORDS = new Set(["the", "and", "for"]);
+
 /** Does this text mention anyone on the map: a whole word of their name (3+ letters) or their code? */
 export function mentionsStakeholder(text: string, map: { name: string; code: string }[]) {
   const words = new Set(norm(text).split(/[^\p{L}\p{N}]+/u).filter(Boolean));
@@ -106,7 +109,7 @@ export function mentionsStakeholder(text: string, map: { name: string; code: str
       lower.includes(norm(s.name)) ||
       norm(s.name)
         .split(/[^\p{L}\p{N}]+/u)
-        .some((part) => part.length >= 3 && words.has(part)),
+        .some((part) => part.length >= 3 && !SMALL_WORDS.has(part) && words.has(part)),
   );
 }
 

@@ -25,10 +25,10 @@ const TOOLS: { tool: TaskTool; name: string; steps: string[] }[] = [
 ];
 
 const summaryClass =
-  "inline-block cursor-pointer rounded-sm py-2 font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "w-fit cursor-pointer rounded-sm py-2 font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 /** Downloads a saved plan as a file Asana or Jira can import, with the steps for each. Hidden in print. */
-export function SendToTasks({ kind, id, saved, count, leftOut = 0 }: { kind: TaskPlan; id: string; saved: boolean; count: number; leftOut?: number }) {
+export function SendToTasks({ kind, id, saved, count, leftOut = [] }: { kind: TaskPlan; id: string; saved: boolean; count: number; leftOut?: string[] }) {
   return (
     <section aria-labelledby="send-to-tasks" className="max-w-3xl space-y-3 rounded-xl border bg-card p-5 text-sm shadow-sm print:hidden" data-testid="send-to-tasks">
       <h2 id="send-to-tasks" className="text-xl font-semibold">
@@ -50,14 +50,20 @@ export function SendToTasks({ kind, id, saved, count, leftOut = 0 }: { kind: Tas
               </p>
             </>
           ) : (
-            <p>There are no actions to download.</p>
+            <p>There is nothing to download yet.</p>
           )}
-          {leftOut > 0 ? (
-            <p data-testid="tasks-left-out">
-              {leftOut === 1
-                ? "1 action about someone on the stakeholder map is left out, because the map is private."
-                : `${leftOut} actions about people on the stakeholder map are left out, because the map is private.`}
-            </p>
+          {leftOut.length > 0 ? (
+            <div className="space-y-1" data-testid="tasks-left-out">
+              <p>
+                {leftOut.length === 1 ? "1 action is" : `${leftOut.length} actions are`} left out for being about someone on the private
+                stakeholder map, or using a word from their name:
+              </p>
+              <ul className="list-disc pl-5">
+                {leftOut.map((title, n) => (
+                  <li key={n}>{title}</li>
+                ))}
+              </ul>
+            </div>
           ) : null}
           {count > 0 ? (
             <>

@@ -28,6 +28,8 @@ describe("matching owners and stakeholder mentions", () => {
     expect(mentionsStakeholder("Ask Hale's team", map)).toBe(true);
     expect(mentionsStakeholder("Follow up on s-0142", map)).toBe(true);
     expect(mentionsStakeholder("Brief the ward leads", map)).toBe(false);
+    // Small words in a role aren't a name.
+    expect(mentionsStakeholder("Brief the ward leads", [{ name: "Head of the region", code: "S-0143" }])).toBe(false);
   });
 });
 
