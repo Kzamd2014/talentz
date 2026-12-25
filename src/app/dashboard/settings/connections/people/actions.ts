@@ -6,12 +6,10 @@ import { ONLY_OWNERS, requirePractitioner } from "@/lib/auth/session";
 import { recordActivity } from "@/lib/data/activity";
 import { applyDirectory, type DirectoryChoices, type DirectoryReview, reviewDirectory } from "@/lib/data/directory-people";
 import type { ImportSummary } from "@/lib/data/people-import";
-import { isDemo } from "@/lib/demo";
 import { READ_PROBLEMS } from "@/lib/directory/messages";
 import type { Department } from "@/lib/directory/rows";
 import { MAX_IMPORT_ROWS } from "@/lib/people/csv";
 
-const DEMO_OFF = "Connecting a staff directory is turned off in the demo.";
 const RELOAD = "Something was missing from that request. Reload the page and try again.";
 const MAX_DEPARTMENTS = 2000;
 
@@ -26,7 +24,6 @@ const strings = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string =>
 /** Read the staff directory and show what would change. With departments, save that choice first. */
 export async function reviewDirectoryAction(departments?: string[]): Promise<ReviewState> {
   const practitioner = await requirePractitioner();
-  if (isDemo()) return problem(DEMO_OFF);
   if (practitioner.role !== "owner") return problem(ONLY_OWNERS);
   const asked = departments as unknown;
   if (asked !== undefined && !(Array.isArray(asked) && asked.length <= MAX_DEPARTMENTS && asked.every((d) => typeof d === "string" && d.length <= 256))) {
@@ -50,7 +47,6 @@ export async function reviewDirectoryAction(departments?: string[]): Promise<Rev
 export async function applyDirectoryAction(choices: DirectoryChoices): Promise<ApplyState> {
   const practitioner = await requirePractitioner();
   const refused = (error: string, reconnect = false, changed = false) => ({ ...problem(error, reconnect), changed });
-  if (isDemo()) return refused(DEMO_OFF);
   if (practitioner.role !== "owner") return refused(ONLY_OWNERS);
   if (typeof choices?.fingerprint !== "string") return refused(RELOAD);
   const links: unknown[] = Array.isArray(choices.managerLinks) ? choices.managerLinks : [];

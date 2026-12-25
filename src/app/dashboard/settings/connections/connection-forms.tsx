@@ -32,7 +32,7 @@ export function DisconnectButton({ name }: { name: string }) {
       pendingLabel="Disconnecting…"
       run={disconnectDirectoryAction}
       doneFocusId="connections-heading"
-      doneMessage={`${name} is disconnected and the saved access is deleted.`}
+      doneMessage={`${name[0].toUpperCase()}${name.slice(1)} is disconnected and the saved access is deleted.`}
     />
   );
 }

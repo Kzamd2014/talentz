@@ -90,6 +90,13 @@ Release 5 shows what changed and reaches everyone (plan: [docs/release-5-plan.md
 - **Slack and Teams reminders** in a team channel, never with a link, a code or a name.
 - **Optional AI summary** of what moved, from the figures already shown.
 
+### New in Release 6
+
+Release 6 is about less setup and fewer missed dates (plan: [docs/release-6-plan.md](docs/release-6-plan.md)):
+
+- **Add to calendar** buttons for survey closing dates, development plan check-ins, talent reviews and go-live dates. They download a standard calendar file, with nothing to connect and no names, links or codes inside.
+- **Staff directory connection** (optional, Preview). An owner connects Microsoft 365 or Google Workspace, read-only, chooses departments, and checks every change before it is applied. A daily check says how many changes wait. See [Connect a staff directory](#connect-a-staff-directory).
+
 The full product spec is in [docs/spec.md](docs/spec.md).
 
 ## Running a change
@@ -187,6 +194,7 @@ In the demo, open **Team pulse (sample)**, then **People and links**: 10 printed
 ## Importing people and using the API
 
 - **Import:** on **People**, choose **Import a CSV file**. Match the columns (name, email, team, job title, level, location, manager's email, and any fairness fields), check the preview of adds, changes and people not in the file, then confirm. Nothing is saved before that, and importing the same file again changes nothing. A [sample file](public/samples/people-sample.csv) shows the layout.
+- **Staff directory:** an owner can connect Microsoft 365 or Google Workspace in **Settings > Connections**, then choose departments. Each department becomes a team. The preview lists who would be added, what would change and who may have left; leavers and managers' access to teams start unticked. Nothing is saved until you press **Apply**, and nobody is emailed. The demo has a made-up directory to try. Setup: [Connect a staff directory](#connect-a-staff-directory).
 - **API:** an owner creates a key in **Settings > API keys** (read only, or read and write for people and teams). The API reads people, teams, finished survey and 360 results, talent reviews and succession, under the same privacy rules as the app. See [docs/api.md](docs/api.md) and [docs/openapi.yaml](docs/openapi.yaml). The demo site has no API.
 
 ## Privacy for organizations
@@ -200,6 +208,7 @@ In the demo, open **Team pulse (sample)**, then **People and links**: 10 printed
 - **Impact:** only figures that already passed the 5-response floor, from finished rounds. Leader links keep the figures from the day they were made and leave out 360 cohorts and talent reviews; managers see only their own teams.
 - **Fairness fields and checks:** optional fields are off by default, added by owners, seen only by owners and practitioners, in the person's data download and deleted with them. Checks compare groups of 5 or more and never name anyone.
 - **Access codes and channels:** codes are stored only as hashes and never tied to names. Channel messages never carry a link, code, name or figure.
+- **Staff directory:** read-only, off unless an owner connects it, and never linked to surveys. Microsoft and Google give access to the whole staff list; Talentz keeps only people in the departments an owner chose: name, work email, department, job title, office location and the directory's own id for them. A manager's email is used only to suggest team access. It never asks for email, files, calendars, phone numbers or photos. The daily check stores how many changes there are, not who. Disconnecting deletes the saved access and the directory ids straight away; people already added stay.
 - **AI and the API** follow the same rules: AI drafts never receive names, notes or comments, and the API never returns invites, raters, answers or comments.
 - Every survey and plan shows a plain-language notice with your privacy contact.
 
@@ -271,6 +280,46 @@ Optional. Most people at work already have a Google or Microsoft account, so you
 
 On Vercel, add these under **Settings → Environment Variables** and redeploy. With Docker Compose, put them in the `.env` file next to `docker-compose.yml` and run `docker compose up -d`. Someone who already uses Talentz with email links keeps the same account when they sign in with Google or Microsoft using the same email address.
 
+### Connect a staff directory
+
+Optional, and a **Preview**: it has been tested with stand-ins for Microsoft and Google, not yet with a real organization, and no one outside the project has followed these steps yet. Please [open an issue](https://github.com/Kzamd2014/talentz/issues) if something doesn't match.
+
+This guide is for the IT administrator of your Microsoft 365 or Google Workspace organization. It connects your own organization's directory to your own copy of Talentz, which needs no review by Microsoft or Google. These are separate settings from [Sign in with Google or Microsoft](#sign-in-with-google-or-microsoft): make a new app, so a problem with one can't affect the other. Replace `https://talentz.yourcompany.com` with your `APP_URL`.
+
+**What Talentz asks for, and why**
+
+| | Permission | What it is for |
+|---|---|---|
+| Microsoft 365 | `User.Read.All` (delegated) | Read each person's name, email, department, job title, office and manager. The narrower `User.ReadBasic.All` leaves out department, job title and manager. |
+| Microsoft 365 | `offline_access` (delegated) | Keep access between visits, so Talentz can check for changes once a day. It opens no more data. |
+| Google Workspace | `admin.directory.user.readonly` | Read each person's name, email, department, job title, location and manager. |
+
+Both give access to the whole staff list; neither provider can limit it to some departments. Talentz can't change your directory, and refuses to connect if it is given more than this.
+
+**Microsoft 365**, in the [Microsoft Entra admin center](https://entra.microsoft.com/) (you need at least the Cloud Application Administrator role):
+1. Open **Entra ID > App registrations > New registration**. Name it "Talentz staff directory" and pick the **single tenant** option (your organization only).
+2. Add a redirect URI of type **Web**: `https://talentz.yourcompany.com/dashboard/settings/connections/callback/microsoft`.
+3. Open **API permissions > Add a permission > Microsoft Graph > Delegated permissions**, add `User.Read.All` and `offline_access`, then select **Grant admin consent**. Don't add anything else.
+4. Open **Certificates & secrets** and add a client secret. Note when it expires: the connection stops then, until you replace it.
+5. Set `DIRECTORY_MICROSOFT_CLIENT_ID` (the **Application (client) ID**), `DIRECTORY_MICROSOFT_CLIENT_SECRET` (the secret's **Value**) and `DIRECTORY_MICROSOFT_TENANT_ID` (the **Directory (tenant) ID**).
+
+**Google Workspace**, in the [Google Cloud console](https://console.cloud.google.com/) with an account in your organization:
+1. Create a project in your organization, open **APIs & Services > Library** and enable the **Admin SDK API**.
+2. Open **Google Auth Platform**. Under **Branding**, enter a name and a support email. Under **Audience**, choose **Internal**, so only your organization can use it. If it is left as an external app in testing, access ends after 7 days.
+3. Under **Data Access**, add the scope `https://www.googleapis.com/auth/admin.directory.user.readonly`.
+4. Under **Clients**, create an OAuth client of type **Web application** with the redirect URI `https://talentz.yourcompany.com/dashboard/settings/connections/callback/google`.
+5. Set `DIRECTORY_GOOGLE_CLIENT_ID` and `DIRECTORY_GOOGLE_CLIENT_SECRET`.
+
+On Vercel, add the settings under **Settings > Environment Variables** and redeploy. With Docker Compose, put them in the `.env` file next to `docker-compose.yml` and run `docker compose up -d`.
+
+**Connect.** An owner of your Talentz opens **Settings > Connections** and presses **Connect**. For Google, sign in with an administrator's account that can see users: other accounts get a list with people missing, so Talentz refuses them. Then choose **Choose departments and bring in people**.
+
+**Good to know**
+- Guests, and accounts that are suspended or turned off, are left out. Shared mailboxes and rooms are usually turned off; ones that look unclear are listed for the owner to decide.
+- Up to 5,000 people at a time. Choose fewer departments if you have more.
+- If the administrator who connected leaves or changes their password, access may end. Owners then see how to reconnect; the chosen departments are kept.
+- To end access, press **Disconnect** in Talentz. Then delete the app in Microsoft Entra, or check the person's connections in their Google Account.
+
 ### Bot check on the sign-in form
 
 Optional, and recommended for a site anyone can reach, such as a public demo. Without it, a script could use the sign-in form to send floods of sign-in emails to strangers and use up your email account's daily limit. Talentz can use [Cloudflare Turnstile](https://www.cloudflare.com/application-services/products/turnstile/), which is free and usually invisible to real people.
@@ -286,7 +335,7 @@ Talentz works fully without AI. To have AI write comment themes and draft action
 
 ### Public demo
 
-Setting `DEMO_MODE=on` turns a site into a public demo: visitors get **Try it as a talent practitioner** and **Try it as a manager** buttons that give each of them their own organization with sample data, without an email. Survey emails, colleague invites and AI settings are turned off, and demo data is deleted after a day. Don't turn this on for your real install.
+Setting `DEMO_MODE=on` turns a site into a public demo: visitors get **Try it as a talent practitioner** and **Try it as a manager** buttons that give each of them their own organization with sample data, without an email. Survey emails, colleague invites and AI settings are turned off, the staff directory is made up (nothing is sent to Microsoft or Google), and demo data is deleted after a day. Don't turn this on for your real install.
 
 ## Developing
 

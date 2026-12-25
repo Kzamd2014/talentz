@@ -161,6 +161,7 @@ Deleting an organization deletes everything under it.
 - Bringing people in (`src/lib/data/directory-people.ts`) uses the CSV import's own `plan` and `applyPlan`. People are matched by `person.directory_id`, then by email; the id is never shown, in the API or sent to AI, and is cleared on disconnect. Applying reads the directory again, rechecks the owner inside the locked transaction, and needs the keyed fingerprint of the preview the owner saw; if anything differs, nothing is written.
 - Pseudonymous mode: the preview uses the directory's names, never codes; people who may have left are counts only; and differing office locations aren't pointed out.
 - The daily check (`src/lib/data/directory-check.ts`) runs after everything else on the daily job: inside the app when self-hosted, on `/api/check-in-reminders` on Vercel. It claims each connection first (so two servers never read the same one, and one that is cut off goes to the back of the queue), reads three at a time and stores three numbers, a short reason if it failed, and a keyed fingerprint of what an owner decided to leave as it is.
+- In demo mode `openDirectory` returns the made-up directory in `src/lib/directory/demo.ts` before looking at any key, so the demo never calls a provider, whatever is stored or set.
 - Browser tests answer in Microsoft's place with `e2e/fake-directory.mjs`, loaded by Playwright only.
 
 ## Retention and deletion
