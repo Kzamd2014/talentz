@@ -15,6 +15,7 @@ Talentz helps talent practitioners diagnose their teams and show the impact of t
 The last 10 pull requests merged into `main`, added automatically when each one merges. The full list is in [docs/changelog.md](docs/changelog.md).
 
 <!-- recent-changes:start -->
+- 2026-12-25: Group a change project's pages, and catch up the changelog ([#278](https://github.com/Kzamd2014/talentz/pull/278))
 - 2026-12-25: Check sponsor support and change risk, and plan the gaps ([#276](https://github.com/Kzamd2014/talentz/pull/276))
 - 2026-12-25: Surveys that repeat every 1, 3 or 6 months ([#271](https://github.com/Kzamd2014/talentz/pull/271))
 - 2026-12-25: Managers: a talk guide for each team, with one agreed action to follow ([#269](https://github.com/Kzamd2014/talentz/pull/269))
@@ -24,7 +25,6 @@ The last 10 pull requests merged into `main`, added automatically when each one 
 - 2026-12-25: Messages and training: plan who hears what, when, and who practices ([#272](https://github.com/Kzamd2014/talentz/pull/272))
 - 2026-12-25: Group the sidebar links and close the phone menu on an outside tap ([#270](https://github.com/Kzamd2014/talentz/pull/270))
 - 2026-12-25: Ongoing surveys for joiners and leavers, with results in batches ([#261](https://github.com/Kzamd2014/talentz/pull/261))
-- 2026-12-25: Require company sign-in, and a full activity log for owners ([#266](https://github.com/Kzamd2014/talentz/pull/266))
 <!-- recent-changes:end -->
 
 ## What it does
