@@ -20,8 +20,8 @@ export default function ActionsPage({ searchParams }: PageProps<"/dashboard/acti
       <header className="space-y-3">
         <h1 className="text-3xl font-semibold">Actions</h1>
         <p className="max-w-2xl text-sm text-muted-foreground">
-          Every action from your saved survey and change plans, so you can see what&apos;s late and what&apos;s next. Change an owner or a due
-          date in the plan itself.
+          Every action from your saved survey and change plans, and the messages and training you planned, so you can see what&apos;s late
+          and what&apos;s next. Change a name or a date in the plan itself.
         </p>
         <PrintPageButton />
       </header>
@@ -41,11 +41,11 @@ async function Actions({ searchParams }: { searchParams: Promise<Record<string, 
       <div className="max-w-xl space-y-2 rounded-xl border bg-card p-6 shadow-sm" data-testid="no-actions">
         <h2 className="text-xl font-semibold">No actions yet</h2>
         <p className="text-sm">
-          Actions appear here once you save a plan. Open the action plan of a{" "}
+          Actions appear here once you save a plan, or plan messages and training for a change. Open the action plan of a{" "}
           <Link href="/dashboard/assessments" className={linkClass}>
             survey
           </Link>{" "}
-          with at least 5 responses, or the change plan of a{" "}
+          with at least 5 responses, or a{" "}
           <Link href="/dashboard/changes" className={linkClass}>
             change project
           </Link>

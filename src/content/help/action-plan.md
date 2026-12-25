@@ -22,7 +22,7 @@ Talentz drafts priorities from your largest gaps and the most common comment the
 
 ## Keep it up to date
 
-**Actions** in the menu lists every action from your saved survey and change plans: overdue first, then due soon, later and without a date. Change a **Status** there and it saves straight away. To change an owner or a due date, open the plan itself.
+**Actions** in the menu lists every action from your saved survey and change plans, and the [messages and training](messages-and-training.md) you planned: overdue first, then due soon, later and without a date. Change a **Status** there and it saves straight away. To change an owner or a due date, open the plan itself.
 
 **Home** tells you when something is overdue or due soon, and the report shows how many priorities are done.
 
