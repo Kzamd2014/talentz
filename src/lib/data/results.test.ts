@@ -405,4 +405,37 @@ describe.skipIf(!hasDb)("results and the anonymity floor (database)", () => {
     for (let n = 0; n < 4; n++) await addResponse(id, items, 1, "Ops");
     expect(await getResults(db, orgA, id)).toMatchObject({ responses: 10 });
   });
+
+  /** Responses whose Workload runs the other way to everything else. */
+  async function addMoods(assessmentId: string, items: (typeof item.$inferSelect)[], from: number, to: number) {
+    const people = await db
+      .insert(response)
+      .values(Array.from({ length: to - from }, (_, n) => ({ assessmentId, groupTag: n % 2 ? "Ops" : "Sales", submittedOn: "2026-12-12" })))
+      .returning();
+    const ratings = items.filter((i) => i.type === "rating");
+    const first = ratings[0].competencyId;
+    await db.insert(answer).values(
+      people.flatMap((r, n) => ratings.map((i) => ({ responseId: r.id, itemId: i.id, rating: i.competencyId === first ? 5 - ((from + n) % 5) : 1 + ((from + n) % 5), dontKnow: false }))),
+    );
+  }
+
+  it("shows which themes move together from 30 responses, in words, for everyone only", async () => {
+    const { id, items } = await newAssessment();
+    await addMoods(id, items, 0, 29);
+    const before = await getResults(db, orgA, id);
+    if (before?.state !== "ready") throw new Error("not ready");
+    expect(before.links).toEqual([]);
+
+    await addMoods(id, items, 29, 39);
+    const after = await getResults(db, orgA, id);
+    if (after?.state !== "ready") throw new Error("not ready");
+    expect(after.links!.length).toBeGreaterThan(0);
+    const first = items.find((i) => i.type === "rating")!.competencyId;
+    for (const link of after.links!) {
+      // Only the pair and a word: no figure to work backwards from.
+      expect(Object.keys(link).sort()).toEqual(["a", "b", "level"]);
+      expect(link.level).toBe([link.a, link.b].includes(first!) ? "opposite" : "close");
+    }
+    expect(JSON.stringify(after.groups)).not.toContain("level");
+  });
 });

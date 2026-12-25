@@ -12,6 +12,7 @@ import { sampleAssessmentName, sampleChange, sampleCodes, sampleManager, sampleR
 import { loadSampleAssessment, loadSampleChange, loadSampleTeams } from "./sample-org";
 import { loadSampleOverlap } from "./sample-overlap";
 import { loadSampleRelease5, loadSampleYear } from "./sample-release5";
+import { loadSampleSurvey } from "./sample-survey";
 import { loadSampleTalent } from "./sample-talent";
 import { organization } from "./schema";
 
@@ -31,10 +32,11 @@ async function main() {
     await loadSampleYear(db, SAMPLE_ORG_ID);
     await loadSampleRelease5(db, SAMPLE_ORG_ID);
     await loadSampleOverlap(db, SAMPLE_ORG_ID);
+    await loadSampleSurvey(db, SAMPLE_ORG_ID);
 
     const responded = sampleRespondents.filter((p) => p.responded).length;
     console.log(
-      `Sample data loaded: "${sampleAssessmentName}" with ${responded} responses from ${sampleRespondents.length} invites and ${sampleCodes.used} by access code, the change "${sampleChange.name}" with two readiness rounds, two teams, two development plans (one shared with the sample manager), 360s with reruns for a leadership program cohort, three talent reviews (one with a fairness gap worth a look), a succession plan, a year of quarterly pulses and a second change for the impact page, a used sheet of access codes, and two more changes that overlap. Sign in as the manager with ${sampleManager.email} (the link arrives in Mailpit).`,
+      `Sample data loaded: "${sampleAssessmentName}" with ${responded} responses from ${sampleRespondents.length} invites and ${sampleCodes.used} by access code, the change "${sampleChange.name}" with two readiness rounds, two teams, two development plans (one shared with the sample manager), 360s with reruns for a leadership program cohort, three talent reviews (one with a fairness gap worth a look), a succession plan, a year of quarterly pulses and a second change for the impact page, a used sheet of access codes, two more changes that overlap, and an employee survey with 48 responses. Sign in as the manager with ${sampleManager.email} (the link arrives in Mailpit).`,
     );
   } finally {
     await client.end();

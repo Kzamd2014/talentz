@@ -16,6 +16,9 @@
  *   the manager's, and what is left out may not be only the manager's.
  * - Figures someone has already seen are replaced only if every count moved by
  *   0 or at least the floor (mayReplace, safeShift).
+ * - Which themes move together is worked out for everyone only, never a
+ *   group, and only with LINKS_FLOOR people (enoughForLinks). No link rests on
+ *   fewer people than the floor (PEOPLE_A_LINK_SURVIVES).
  * - Shared audiences (API, share links, managers) get a theme count only at
  *   the floor or above (countFor).
  */
@@ -41,6 +44,12 @@ export const passesFloor = (responses: number) => responses >= ANONYMITY_FLOOR;
  * rule: it paces share-link refreshes, so it must not change if passesFloor does.
  */
 export const enoughNewToRepublish = (newResponses: number) => newResponses >= ANONYMITY_FLOOR;
+
+/** Fewer people than this can't say which themes move together: a few people's answers would decide it. */
+export const LINKS_FLOOR = 30;
+/** A link is named only if it would be with any this many people left out, so fewer than the floor can never decide it. */
+export const PEOPLE_A_LINK_SURVIVES = ANONYMITY_FLOOR - 1;
+export const enoughForLinks = (people: number) => people >= LINKS_FLOOR;
 
 /** A manager who rated may take their own rating out of a figure, so it needs one more than the floor. */
 export const passesFloorWithManager = (rated: number) => rated >= ANONYMITY_FLOOR + 1;
