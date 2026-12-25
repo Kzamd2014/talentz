@@ -15,6 +15,7 @@ Talentz helps talent practitioners diagnose their teams and show the impact of t
 The last 10 pull requests merged into `main`, added automatically when each one merges. The full list is in [docs/changelog.md](docs/changelog.md).
 
 <!-- recent-changes:start -->
+- 2026-12-25: Surveys in 7 languages, with Arabic right to left ([#241](https://github.com/Kzamd2014/talentz/pull/241))
 - 2026-12-25: Show which themes move with engagement ([#260](https://github.com/Kzamd2014/talentz/pull/260))
 - 2026-12-25: Vercel deploys only main, and skips README and docs changes ([#254](https://github.com/Kzamd2014/talentz/pull/254))
 - 2026-12-25: Role profiles, career paths and development plans from the gap ([#252](https://github.com/Kzamd2014/talentz/pull/252))
@@ -24,7 +25,6 @@ The last 10 pull requests merged into `main`, added automatically when each one 
 - 2026-12-25: Company sign-in: prove an email domain ([#238](https://github.com/Kzamd2014/talentz/pull/238))
 - 2026-12-25: Change load: show how big overlapping changes are ([#253](https://github.com/Kzamd2014/talentz/pull/253))
 - 2026-12-25: Ask a question: ways in from Home, results and change projects ([#250](https://github.com/Kzamd2014/talentz/pull/250))
-- 2026-12-25: Clear keyboard focus and error marks ([#249](https://github.com/Kzamd2014/talentz/pull/249))
 <!-- recent-changes:end -->
 
 ## What it does
