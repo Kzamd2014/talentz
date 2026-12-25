@@ -4,9 +4,10 @@ import { Suspense } from "react";
 import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
 import { getAssessmentForBuilder } from "@/lib/data/builder";
+import { LANGUAGES } from "@/lib/i18n/languages";
 import { isUuid } from "@/lib/ids";
 import Link from "next/link";
-import { Eye, Files } from "lucide-react";
+import { Eye, Files, Languages } from "lucide-react";
 import { Builder } from "./builder";
 import { QuestionList } from "./question-list";
 import { PageSkeleton } from "@/components/page-skeleton";
@@ -27,10 +28,21 @@ async function AssessmentEditor({ params }: { params: Promise<{ id: string }> })
   if (!isUuid(id)) notFound();
   const assessment = await getAssessmentForBuilder(getDb(), practitioner.orgId, id);
   if (!assessment) notFound();
+  // Team surveys only: 360s are in English for now.
+  const languageName = assessment.kind === "survey" ? LANGUAGES[assessment.language].english : null;
 
   return (
     <div className="space-y-4">
       <p className="flex flex-wrap justify-end gap-x-6 gap-y-2">
+        {languageName ? (
+          <Link
+            href={`/dashboard/assessments/${assessment.id}/languages`}
+            className="inline-flex items-center gap-1.5 text-sm font-medium underline underline-offset-4"
+          >
+            <Languages aria-hidden="true" className="size-4" />
+            Language: {languageName}
+          </Link>
+        ) : null}
         <Link
           href={`/dashboard/assessments/${assessment.id}/template`}
           className="inline-flex items-center gap-1.5 text-sm font-medium underline underline-offset-4"

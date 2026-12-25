@@ -1,0 +1,1 @@
+ALTER TABLE "assessment" ADD COLUMN "language" text DEFAULT 'en' NOT NULL;

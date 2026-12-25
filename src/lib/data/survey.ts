@@ -8,6 +8,7 @@ import { asc, eq, inArray, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import { answer, assessment, competency, draftAnswer, invite, item, organization, response } from "@/db/schema";
 import { type Answers, cleanAnswers, missingRatings, type SurveyItem } from "@/lib/survey/answers";
+import { type LanguageCode, toLanguage } from "@/lib/i18n/languages";
 import { linkHash } from "@/lib/invites/code";
 import { isAcceptingAnswers } from "./assessments";
 
@@ -20,6 +21,8 @@ export type LinkState =
       inviteId: string;
       assessmentId: string;
       assessmentName: string;
+      /** The language the questions are written in. */
+      language: LanguageCode;
       orgName: string;
       closeAt: Date | null;
       privacy: PrivacySettings;
@@ -46,6 +49,7 @@ export async function lookUpLink(db: Db, token: string, now = new Date()): Promi
       sentAt: invite.sentAt,
       assessmentId: assessment.id,
       assessmentName: assessment.name,
+      language: assessment.language,
       status: assessment.status,
       closeAt: assessment.closeAt,
       orgName: organization.name,
@@ -68,6 +72,7 @@ export async function lookUpLink(db: Db, token: string, now = new Date()): Promi
     inviteId: row.inviteId,
     assessmentId: row.assessmentId,
     assessmentName: row.assessmentName,
+    language: toLanguage(row.language),
     orgName: row.orgName,
     closeAt: row.closeAt,
     privacy: { contact: row.privacyContact, policyUrl: row.privacyPolicyUrl },
