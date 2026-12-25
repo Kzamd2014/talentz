@@ -3,6 +3,7 @@ import { engagementPulse } from "./engagement-pulse";
 import { leadershipCompetencies } from "./leadership";
 import { leadership360 } from "./leadership-360";
 import { readinessPublished } from "./readiness-published";
+import { trainingManagersSurvey, trainingProgramSurvey } from "./training";
 import type { BundledTemplate } from "./types";
 
 /**
@@ -10,6 +11,6 @@ import type { BundledTemplate } from "./types";
  * `npm run db:migrate` and copied again into every assessment made from it,
  * so editing an assessment never changes the template.
  */
-export const bundledTemplates: BundledTemplate[] = [leadershipCompetencies, engagementPulse, changeReadiness, readinessPublished, leadership360];
+export const bundledTemplates: BundledTemplate[] = [leadershipCompetencies, engagementPulse, changeReadiness, readinessPublished, leadership360, trainingProgramSurvey, trainingManagersSurvey];
 
 export type { BundledTemplate };

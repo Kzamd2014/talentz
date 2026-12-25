@@ -7,6 +7,7 @@ import { getAssessment, isAcceptingAnswers } from "@/lib/data/assessments";
 import { getCodeCounts } from "@/lib/data/access-codes";
 import { getInviteCounts } from "@/lib/data/invites";
 import { getAssessmentChange } from "@/lib/data/changes";
+import { getSurveyTraining } from "@/lib/data/training";
 import { hasReadinessView } from "@/lib/data/readiness";
 import { nextStep } from "@/lib/guide/next-step";
 import { ANONYMITY_FLOOR } from "@/lib/privacy/floor";
@@ -34,10 +35,11 @@ async function Overview({ params }: { params: Promise<{ id: string }> }) {
   const db = getDb();
   const a = await getAssessment(db, practitioner.orgId, id);
   if (!a) notFound();
-  const [emailCounts, codeCounts, inChange, readiness] = await Promise.all([
+  const [emailCounts, codeCounts, inChange, training, readiness] = await Promise.all([
     getInviteCounts(db, practitioner.orgId, id).then((c) => c!),
     getCodeCounts(db, practitioner.orgId, id).then((c) => c!),
     getAssessmentChange(db, practitioner.orgId, id),
+    getSurveyTraining(db, practitioner.orgId, id),
     hasReadinessView(db, practitioner.orgId, id),
   ]);
   // Access codes count as invited and sent: each one is handed out on a card.
@@ -74,6 +76,14 @@ async function Overview({ params }: { params: Promise<{ id: string }> }) {
             {inChange.roundLabel ? `${inChange.roundLabel} for the change ` : "Part of the change "}
             <Link href={`/dashboard/changes/${inChange.id}`} className="underline underline-offset-4">
               {inChange.name}
+            </Link>
+          </p>
+        ) : null}
+        {training ? (
+          <p className="text-sm text-muted-foreground" data-testid="training-link">
+            Part of the training program{" "}
+            <Link href={`/dashboard/training/${training.id}`} className="underline underline-offset-4">
+              {training.name}
             </Link>
           </p>
         ) : null}

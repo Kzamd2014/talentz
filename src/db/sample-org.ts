@@ -134,7 +134,7 @@ export async function loadSampleAssessment(
 export async function addSampleResponses(
   db: Db,
   assessmentId: string,
-  groups: string[],
+  groups: (string | null)[],
   scores: Record<string, number>,
   comments: string[][],
   random: () => number,
