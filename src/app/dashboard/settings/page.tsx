@@ -48,6 +48,7 @@ export default function SettingsPage() {
         <Talent />
         <Fairness />
         <Connections />
+        <CompanySignIn />
         <Channels />
         <AiSettings />
         <ApiKeys />
@@ -240,6 +241,34 @@ async function Connections() {
         </p>
       ) : (
         <p className="text-sm">Only an owner can connect it.</p>
+      )}
+    </section>
+  );
+}
+
+async function CompanySignIn() {
+  const practitioner = await requirePractitioner();
+  return (
+    <section aria-labelledby="company-sign-in-heading" className="max-w-2xl space-y-4 rounded-xl border bg-card p-6 shadow-sm">
+      <div className="space-y-2">
+        <h2 id="company-sign-in-heading" className="text-xl font-semibold">
+          Company sign-in (optional)
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          Let colleagues sign in with your organization&apos;s own service, such as Okta or Microsoft Entra ID.
+        </p>
+      </div>
+      {practitioner.role === "owner" ? (
+        <p className="text-sm">
+          <Link
+            href="/dashboard/settings/sign-in"
+            className="font-medium underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            Open company sign-in
+          </Link>
+        </p>
+      ) : (
+        <p className="text-sm">Only an owner can set it up.</p>
       )}
     </section>
   );

@@ -10,7 +10,7 @@
  */
 import { and, asc, count, eq, gt } from "drizzle-orm";
 import type { Db } from "@/db";
-import { colleagueInvite, managerTeam, organization, session, user } from "@/db/schema";
+import { colleagueInvite, companyIdentity, managerTeam, organization, session, user } from "@/db/schema";
 import { hashToken, looksLikeToken, newToken } from "@/lib/invites/token";
 
 /** How long a colleague invite works. */
@@ -189,25 +189,39 @@ export async function acceptColleagueInvite(db: Db, token: string): Promise<Acce
       .for("update");
     if (existing?.orgId && existing.orgId !== invite.organizationId) return { ok: false, reason: "other-org" } as const;
 
-    const userId = existing?.id ?? crypto.randomUUID();
-    if (!existing) {
-      await tx.insert(user).values({
-        id: userId,
-        name: "",
-        email: invite.email,
-        organizationId: invite.organizationId,
-        organizationRole: invite.role,
-      });
-    } else if (!existing.orgId) {
-      await tx
-        .update(user)
-        .set({ organizationId: invite.organizationId, organizationRole: invite.role, updatedAt: new Date() })
-        .where(eq(user.id, existing.id));
-    }
-    await tx.update(colleagueInvite).set({ accepted: true }).where(eq(colleagueInvite.id, invite.id));
+    const userId = await joinWithInvite(tx, invite, existing);
     const role: InvitableRole = invite.role === "manager" ? "manager" : "practitioner";
     return { ok: true, email: invite.email, orgId: invite.organizationId, userId, role } as const;
   });
+}
+
+/**
+ * Put the invited address in the organization, in the invited role, and use the
+ * invite up. The caller has checked the invite still works and that `existing`
+ * (the account at that address, if any) isn't in another organization.
+ */
+export async function joinWithInvite(
+  tx: Tx,
+  invite: typeof colleagueInvite.$inferSelect,
+  existing: { id: string; orgId: string | null } | undefined,
+): Promise<string> {
+  const userId = existing?.id ?? crypto.randomUUID();
+  if (!existing) {
+    await tx.insert(user).values({
+      id: userId,
+      name: "",
+      email: invite.email,
+      organizationId: invite.organizationId,
+      organizationRole: invite.role,
+    });
+  } else if (!existing.orgId) {
+    await tx
+      .update(user)
+      .set({ organizationId: invite.organizationId, organizationRole: invite.role, updatedAt: new Date() })
+      .where(eq(user.id, existing.id));
+  }
+  await tx.update(colleagueInvite).set({ accepted: true }).where(eq(colleagueInvite.id, invite.id));
+  return userId;
 }
 
 export type MemberChange = "ok" | "not-owner" | "not-found" | "self" | "last-owner" | "manager";
@@ -239,6 +253,8 @@ export async function removeColleague(db: Db, orgId: string, ownerId: string, ta
       .set({ organizationId: null, organizationRole: null, updatedAt: new Date() })
       .where(eq(user.id, targetId));
     await tx.delete(session).where(eq(session.userId, targetId));
+    // Coming back later starts from a new invite, not an old company sign-in link.
+    await tx.delete(companyIdentity).where(eq(companyIdentity.userId, targetId));
     // A removed manager no longer looks after any team here.
     await tx.delete(managerTeam).where(eq(managerTeam.userId, targetId));
     return "ok";

@@ -2,6 +2,8 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
 import { anonymous, magicLink } from "better-auth/plugins";
+import { createAuthEndpoint } from "better-auth/api";
+import { setSessionCookie } from "better-auth/cookies";
 import { getDb, schema } from "@/db";
 import { appUrl } from "@/lib/app-url";
 import { DEMO_EMAIL_DOMAIN } from "@/lib/demo";
@@ -33,6 +35,25 @@ export async function dropProviderTokens(account: Record<string, unknown>) {
   if (!tokenFields.some((field) => account[field] != null)) return;
   return { data: { accessToken: null, refreshToken: null, idToken: null, accessTokenExpiresAt: null, refreshTokenExpiresAt: null } };
 }
+
+/**
+ * Start a session for someone who came in through their organization's own
+ * sign-in service. Server only: it has no web address, and trusts its caller
+ * (the return route in src/app/sign-in/company) to have settled who they are.
+ */
+const companySession = () => ({
+  id: "company-session",
+  endpoints: {
+    createCompanySession: createAuthEndpoint.serverOnly({ method: "POST", requireHeaders: true, metadata: { $Infer: { body: {} as { userId: string; orgId: string } } } }, async (ctx) => {
+      const { userId, orgId } = ctx.body;
+      const found = userId && orgId ? await ctx.context.internalAdapter.findUserById(userId) : null;
+      if (!found) return ctx.json({ ok: false });
+      const session = await ctx.context.internalAdapter.createSession(found.id, false, { companyOrgId: orgId });
+      await setSessionCookie(ctx, { session, user: found });
+      return ctx.json({ ok: true });
+    }),
+  },
+});
 
 function createAuth() {
   return betterAuth({
@@ -77,6 +98,9 @@ function createAuth() {
         requireLocalEmailVerified: false,
       },
     },
+    session: {
+      additionalFields: { companyOrgId: { type: "string", required: false, input: false } },
+    },
     databaseHooks: {
       user: { create: { before: refuseUnconfirmedSocialSignUp } },
       account: { create: { before: dropProviderTokens }, update: { before: dropProviderTokens } },
@@ -97,6 +121,7 @@ function createAuth() {
       // Only the server calls it (src/app/demo/actions.ts, demo mode only);
       // the web endpoint is switched off below.
       anonymous({ emailDomainName: DEMO_EMAIL_DOMAIN }),
+      companySession(),
       // Lets server actions set and clear the session cookie. Keep last.
       nextCookies(),
     ],

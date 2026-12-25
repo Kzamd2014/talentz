@@ -7,14 +7,16 @@ vi.mock("next/navigation", async () => (await import("@/test/actions")).navigati
 vi.mock("next/headers", async () => (await import("@/test/actions")).headersMock);
 vi.mock("./config", () => ({ getAuth: () => ({ api: { getSession: async () => state.session } }) }));
 vi.mock("@/db", () => {
-  const chain = { select: () => chain, from: () => chain, leftJoin: () => chain, where: async () => (state.row ? [state.row] : []) };
+  const chain = { delete: () => ({ where: async () => {} }), select: () => chain, from: () => chain, leftJoin: () => chain, where: async () => (state.row ? [state.row] : []) };
   return { getDb: () => chain };
 });
 
 const row = { id: "user-a", email: "pat@org-a.test", name: "Pat", orgId: "org-a", orgName: "Org A", role: "owner" };
 
+const signedInSession = (session: { companyOrgId?: string; createdAt?: Date } = {}) => ({ user: { id: "user-a" }, session: { createdAt: new Date(), ...session } });
+
 beforeEach(() => {
-  state.session = { user: { id: "user-a" } };
+  state.session = signedInSession();
   state.row = row;
 });
 
@@ -22,7 +24,7 @@ describe("requirePractitioner", () => {
   it("sends signed-out visitors to sign-in and people without an organization to setup", async () => {
     state.session = null;
     await expectRedirect(requirePractitioner(), "/sign-in");
-    state.session = { user: { id: "user-a" } };
+    state.session = signedInSession();
     state.row = { ...row, orgId: null, orgName: null, role: null };
     await expectRedirect(requirePractitioner(), "/welcome");
   });
@@ -38,6 +40,21 @@ describe("requirePractitioner", () => {
   it("sends managers to the manager view, so no dashboard page or action runs for them", async () => {
     state.row = { ...row, role: "manager" };
     await expectRedirect(requirePractitioner(), "/manager");
+  });
+});
+
+describe("a company sign-in", () => {
+  it("counts for 24 hours from when it began, and only in its own organization", async () => {
+    const hoursAgo = (n: number) => new Date(Date.now() - n * 3_600_000);
+    state.session = signedInSession({ companyOrgId: "org-a", createdAt: hoursAgo(23) });
+    expect((await requirePractitioner()).orgId).toBe("org-a");
+    state.session = signedInSession({ companyOrgId: "org-a", createdAt: hoursAgo(24.1) });
+    await expectRedirect(requirePractitioner(), "/sign-in");
+    state.session = signedInSession({ companyOrgId: "org-b" });
+    await expectRedirect(requirePractitioner(), "/sign-in");
+    // Email links and Google or Microsoft sign-ins last as they always have.
+    state.session = signedInSession({ createdAt: hoursAgo(100) });
+    expect((await requirePractitioner()).orgId).toBe("org-a");
   });
 });
 
@@ -57,7 +74,7 @@ describe("requireManager", () => {
   it("sends signed-out visitors to sign-in and people without an organization to setup", async () => {
     state.session = null;
     await expectRedirect(requireManager(), "/sign-in");
-    state.session = { user: { id: "user-a" } };
+    state.session = signedInSession();
     state.row = { ...row, orgId: null, orgName: null, role: null };
     await expectRedirect(requireManager(), "/welcome");
   });

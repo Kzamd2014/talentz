@@ -293,6 +293,25 @@ Optional. Most people at work already have a Google or Microsoft account, so you
 
 On Vercel, add these under **Settings → Environment Variables** and redeploy. With Docker Compose, put them in the `.env` file next to `docker-compose.yml` and run `docker compose up -d`. Someone who already uses Talentz with email links keeps the same account when they sign in with Google or Microsoft using the same email address.
 
+### Company sign-in (Okta, Microsoft Entra ID and others)
+
+Optional, and a **Preview**: it has been tested with a stand-in service, not yet with a real one, and no one outside the project has followed these steps yet. Please [open an issue](https://github.com/Kzamd2014/talentz/issues) if something doesn't match.
+
+Colleagues sign in with your organization's own service instead of an email link. It works with services that offer **OpenID Connect** (Okta, Microsoft Entra ID, Google Workspace, Ping, OneLogin, JumpCloud, Keycloak and more). SAML isn't supported. There are no settings for whoever runs the server; an owner does it all in **Settings > Company sign-in**:
+
+1. **Prove your email domain.** Add the domain, then add the TXT record it shows to the domain's DNS and press **Check the record**. Keep the record: Talentz checks it once a day, and a domain whose record has been gone for 7 days stops counting.
+2. **Add Talentz to your service** as a web application that uses OpenID Connect, with the return address shown on the page. Then enter its address (issuer), client ID and client secret in Talentz.
+   - **Okta:** **Applications > Create App Integration > OIDC > Web Application**. The address is your Okta address, such as `https://example.okta.com`. Assign the people who may use Talentz.
+   - **Microsoft Entra ID:** **App registrations > New registration**, for your organization only, with a **Web** redirect URI. Under **Token configuration**, add the optional ID token claims `email`, `acct` and `xms_edov`. The last two let Talentz refuse guests and addresses your directory hasn't confirmed. The address is `https://login.microsoftonline.com/<directory (tenant) ID>/v2.0`.
+   - **Google Workspace:** an OAuth client of type **Web application**. The address is `https://accounts.google.com`. Only accounts in your own Workspace domain are accepted.
+3. **Try signing in** with your own work account, then **turn it on**. Colleagues choose **Use company sign-in** on the sign-in page.
+
+**Good to know**
+- It only opens accounts already in your Talentz, or for people an owner has invited. It never creates accounts for everyone at your domain.
+- A company sign-in lasts 24 hours. When someone leaves, close their account at your service and remove them in **Settings > Colleagues**.
+- Email links keep working, so a mistake in these settings can't lock anyone out.
+- If your service is on a private network and your Talentz is for one organization only, set `COMPANY_SIGN_IN_ALLOW_PRIVATE=on`. Never do that on a site others can sign up to.
+
 ### Connect a staff directory
 
 Optional, and a **Preview**: it has been tested with stand-ins for Microsoft and Google, not yet with a real organization, and no one outside the project has followed these steps yet. Please [open an issue](https://github.com/Kzamd2014/talentz/issues) if something doesn't match.
