@@ -5,14 +5,14 @@
  * that nothing else reaches a manager: counts, comments, invites, other
  * teams, other managers or other organizations.
  */
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createDb } from "@/db";
 import { answer, assessment, invite, item, managerTeam, organization, response, team, user } from "@/db/schema";
 import { addTranslation, getSurveyLanguages, saveTranslation } from "./translations";
 import { createAssessment, listTemplates } from "./builder";
 import { createRerun } from "./reruns";
-import { unfreezeResults } from "./results";
+import { getResults, unfreezeResults } from "./results";
 import { getTalkGuide } from "./talk-guide";
 import { getTeamResults, managerTeams, teamAssessments } from "./team-results";
 
@@ -404,5 +404,135 @@ describe.skipIf(!hasDb)("manager team results (database)", () => {
     await addResponses(id, items, 1, 4, "north");
     await close(id);
     expect(await getTeamResults(db, orgA, m.id, id)).toMatchObject({ teams: [{ state: "ready", overall: 3 }] });
+  });
+
+  it("withholds a team that could be set against what the open survey showed earlier", async () => {
+    const { id, items } = await newAssessment();
+    await db.update(assessment).set({ status: "open" }).where(eq(assessment.id, id));
+    await addResponses(id, items, 10, 4, "office");
+    await addResponses(id, items, 3, 3, "east");
+    await addResponses(id, items, 2, 3, "west");
+    await addResponses(id, items, 2, 1, "lab");
+    // Read while open: office shows, and the other 7 are what is left.
+    expect(await getResults(db, orgA, id)).toMatchObject({ state: "ready", responses: 17 });
+    await addResponses(id, items, 5, 5, "lab");
+    await close(id);
+    // East and west together are 5, but the earlier 7 minus them are 2 people.
+    const m = await newManager(orgA, [{ name: "Coast", tags: ["east", "west"] }]);
+    expect(await getTeamResults(db, orgA, m.id, id)).toMatchObject({ teams: [{ state: "not-enough" }] });
+  });
+
+  it("keeps a team's old figures after a reopen when one statement's ratings moved by only 1 to 4", async () => {
+    const { id, items } = await newAssessment();
+    await addResponses(id, items, 5, 4, "Pier");
+    await addResponses(id, items, 10, 3, null);
+    await close(id);
+    const m = await newManager(orgA, [{ name: "Pier", tags: ["pier"] }]);
+    expect(await getTeamResults(db, orgA, m.id, id)).toMatchObject({ teams: [{ state: "ready", overall: 4 }] });
+    await db.update(assessment).set({ status: "open" }).where(eq(assessment.id, id));
+    await unfreezeResults(db, id);
+    await addResponses(id, items, 5, 1, "Pier");
+    // The untagged people make up the total on the first statement, so the organization's figures move.
+    await addResponses(id, items, 5, 3, null);
+    const first = items.find((i) => i.type === "rating")!.id;
+    const late = await db.select({ id: response.id }).from(response).innerJoin(answer, eq(answer.responseId, response.id)).where(and(eq(response.assessmentId, id), eq(response.groupTag, "Pier"), eq(answer.itemId, first), eq(answer.rating, 1)));
+    await db.update(answer).set({ rating: null, dontKnow: true }).where(and(eq(answer.itemId, first), inArray(answer.responseId, late.slice(0, 4).map((r) => r.id))));
+    await close(id);
+    expect(await getTeamResults(db, orgA, m.id, id)).toMatchObject({ teams: [{ state: "ready", overall: 4 }] });
+  });
+
+  it("after a reopen, keeps a team's old figures when everyone outside it moved by only 1 to 4", async () => {
+    const { id, items } = await newAssessment();
+    await addResponses(id, items, 10, 4, "hq");
+    await addResponses(id, items, 3, 4, "r");
+    await addResponses(id, items, 2, 4, "s");
+    await addResponses(id, items, 10, 3, null);
+    await close(id);
+    const m = await newManager(orgA, [{ name: "Dock", tags: ["r", "s"] }]);
+    const state = async () => {
+      const view = await getTeamResults(db, orgA, m.id, id);
+      return view.state === "ready" && view.teams[0].state === "ready" ? view.teams[0].overall : null;
+    };
+    expect(await state()).toBe(4);
+    await db.update(assessment).set({ status: "open" }).where(eq(assessment.id, id));
+    await unfreezeResults(db, id);
+    await addResponses(id, items, 1, 1, "r");
+    await addResponses(id, items, 4, 1, "s");
+    await addResponses(id, items, 1, 1, null);
+    await close(id);
+    expect(await getResults(db, orgA, id)).toMatchObject({ responses: 31 });
+    expect(await state()).toBe(4);
+  });
+
+  it("never shows a survey group on its own once a team's figures have covered it together with others", async () => {
+    const { id, items } = await newAssessment();
+    await addResponses(id, items, 10, 4, "hq");
+    await addResponses(id, items, 4, 4, "coast-e");
+    await addResponses(id, items, 1, 4, "coast-w");
+    await addResponses(id, items, 10, 3, null);
+    await close(id);
+    const m = await newManager(orgA, [{ name: "Coast", tags: ["coast-e", "coast-w"] }]);
+    expect(await getTeamResults(db, orgA, m.id, id)).toMatchObject({ teams: [{ state: "ready", overall: 4 }] });
+    await db.update(assessment).set({ status: "open" }).where(eq(assessment.id, id));
+    await unfreezeResults(db, id);
+    await addResponses(id, items, 5, 2, "coast-e");
+    await addResponses(id, items, 1, 2, null);
+    await close(id);
+    const results = await getResults(db, orgA, id);
+    if (results.state !== "ready") throw new Error(results.state);
+    expect(results.responses).toBe(31);
+    expect(results.groups.filter((g) => g.shown).map((g) => g.name)).toEqual(["hq"]);
+  });
+
+  it("shows no new team for a survey closed before the history was kept, when earlier readings may be missing", async () => {
+    const { id, items } = await newAssessment();
+    await db.update(assessment).set({ status: "open" }).where(eq(assessment.id, id));
+    await addResponses(id, items, 10, 4, "o1");
+    await addResponses(id, items, 3, 3, "o2");
+    await addResponses(id, items, 2, 3, "o3");
+    await addResponses(id, items, 2, 1, "o4");
+    await getResults(db, orgA, id);
+    await addResponses(id, items, 5, 5, "o4");
+    await close(id);
+    await getResults(db, orgA, id);
+    const [row] = await db.select().from(assessment).where(eq(assessment.id, id));
+    const old = { ...row.frozenResults! };
+    delete old.history;
+    await db.update(assessment).set({ frozenResults: old }).where(eq(assessment.id, id));
+    const m = await newManager(orgA, [{ name: "Shore", tags: ["o2", "o3"] }, { name: "Base", tags: ["o1"] }]);
+    // A team the organization's results already show is fine.
+    expect(await getTeamResults(db, orgA, m.id, id)).toMatchObject({ teams: [{ state: "ready" }, { state: "not-enough" }] });
+  });
+
+  it("shows no team when nothing says which responses the overall figures counted and there are more now", async () => {
+    const { id, items } = await newAssessment();
+    await db.update(assessment).set({ status: "open" }).where(eq(assessment.id, id));
+    await addResponses(id, items, 10, 4, "p1");
+    await addResponses(id, items, 10, 3, null);
+    const results = await getResults(db, orgA, id);
+    await db.update(assessment).set({ frozenResults: { version: 2, results } }).where(eq(assessment.id, id));
+    await addResponses(id, items, 1, 1, "p1");
+    await close(id);
+    const m = await newManager(orgA, [{ name: "Pod", tags: ["p1"] }]);
+    expect(await getTeamResults(db, orgA, m.id, id)).toMatchObject({ teams: [{ state: "not-enough" }] });
+  });
+
+  it("keeps the results moving after a group once shown alone has shown inside a team", async () => {
+    const { id, items } = await newAssessment();
+    await db.update(assessment).set({ status: "open" }).where(eq(assessment.id, id));
+    await addResponses(id, items, 10, 4, "q1");
+    await addResponses(id, items, 5, 4, "q2");
+    await getResults(db, orgA, id);
+    await addResponses(id, items, 3, 4, "q2");
+    await addResponses(id, items, 2, 4, "q3");
+    const m = await newManager(orgA, [{ name: "Quay", tags: ["q2", "q3"] }]);
+    await close(id);
+    expect(await getTeamResults(db, orgA, m.id, id)).toMatchObject({ teams: [{ state: "ready" }] });
+    await db.update(assessment).set({ status: "open" }).where(eq(assessment.id, id));
+    await unfreezeResults(db, id);
+    for (const g of ["q1", "q2", "q3"]) await addResponses(id, items, 10, 3, g);
+    const after = await getResults(db, orgA, id);
+    expect(after).toMatchObject({ responses: 50 });
+    expect(after.state === "ready" && after.groups.filter((g) => g.shown).map((g) => g.name)).toEqual(["q1"]);
   });
 });

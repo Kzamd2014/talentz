@@ -122,6 +122,8 @@ export function freezeTime(a: { status: string; closeAt: Date | null; frozenAt: 
  * - Either way, when freezing for the first time or while open, the row must
  *   still hold the snapshot the caller read: an open reader may have shown
  *   newer figures since, and the new ones are checked against those.
+ * - Freezing for the first time also needs the assessment to have finished
+ *   still: someone may have moved its close date since the caller read it.
  */
 export async function storeSnapshot(
   db: Db,
@@ -137,10 +139,15 @@ export async function storeSnapshot(
     frozenAt && read.frozenAt
       ? and(eq(assessment.id, assessmentId), eq(assessment.resultsFrozenAt, read.frozenAt))
       : and(eq(assessment.id, assessmentId), isNull(assessment.resultsFrozenAt), sameSnapshot);
+  // Stored times can be finer than the milliseconds a caller read.
+  const finished =
+    frozenAt && !read.frozenAt
+      ? sql`(${assessment.status} = 'closed' or date_trunc('milliseconds', ${assessment.closeAt}) <= ${frozenAt.toISOString()}::timestamptz)`
+      : undefined;
   const stored = await db
     .update(assessment)
     .set(frozenAt ? { frozenResults: snapshot, resultsFrozenAt: frozenAt } : { frozenResults: snapshot })
-    .where(where)
+    .where(and(where, finished))
     .returning({ id: assessment.id });
   return stored.length > 0;
 }

@@ -42,7 +42,7 @@ In **Explore results** you can:
 - Compare with an earlier round, if there is one.
 - Open a theme to see its statements.
 
-Some groups are listed as hidden. Either fewer than 5 people in them answered, or showing them would let someone work out a smaller group's answers.
+Some groups are listed as hidden. Either fewer than 5 people in them answered, or showing them would let someone work out a smaller group's answers, sometimes by comparing with results you opened earlier. To see the most groups, wait until most people have answered before you open the results.
 
 ## See what moves with engagement
 

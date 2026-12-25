@@ -166,6 +166,9 @@ describe.skipIf(!hasDb)("ongoing surveys (database)", () => {
     const dates = await db.select({ on: response.submittedOn }).from(response).where(eq(response.assessmentId, id));
     expect(new Set(dates.map((d) => d.on))).toEqual(new Set(["2000-01-01"]));
     expect(JSON.stringify(second)).not.toContain("groupTag");
+    // Nothing stored says what each batch added.
+    const [row] = await db.select({ frozen: assessment.frozenResults }).from(assessment).where(eq(assessment.id, id));
+    expect(row.frozen).not.toHaveProperty("history");
   });
 
   it("hold a batch while one statement would move by fewer than 5 ratings", async () => {
