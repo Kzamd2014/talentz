@@ -102,7 +102,7 @@ export function ActionList({ actions, today, show }: { actions: PlanAction[]; to
                           <span className="sr-only"> {SOURCE_PAGE[a.source.kind]}</span>
                         </Link>
                       </p>
-                      {a.aboutStakeholder ? <p className="text-xs text-muted-foreground">About someone on the stakeholder map. Managers don&rsquo;t see it, and it&rsquo;s left out when you print.</p> : null}
+                      {a.aboutStakeholder ? <p className="text-xs text-muted-foreground">About the sponsor or someone on the stakeholder map. Managers don&rsquo;t see it, and it&rsquo;s left out when you print.</p> : null}
                       {a.source.kind === "team-action" ? (
                         <div className="print:hidden">
                           <ConfirmButton

@@ -1,12 +1,13 @@
 /**
  * Change plans without AI: actions by stage (prepare, launch, sustain),
  * drafted from a change's lowest readiness areas, its comment themes, the
- * stakeholders with high influence and low support, and adoption measures
- * behind target. Pure functions, shared by the server and tests.
+ * stakeholders with high influence and low support, clear gaps in the sponsor
+ * and risk checks, and adoption measures behind target. Pure functions, shared by the server and tests.
  */
 import type { ChangePlanContent, ChangePlanStage } from "@/db/schema";
 import { addDays } from "@/lib/dev-plans/check-ins";
 import { actionId } from "@/lib/plan/progress";
+import type { Gap } from "@/lib/checks/result";
 import { influenceWord, supportWord } from "@/lib/stakeholders/validate";
 
 export type ChangePlanItem = ChangePlanContent["items"][number];
@@ -19,6 +20,7 @@ export const CHANGE_PLAN_LIMITS = { title: 200, detail: 1000, owner: 100, due: 6
 const READINESS_ITEMS = 3;
 const THEME_ITEMS = 2;
 const STAKEHOLDER_ITEMS = 3;
+const CHECK_ITEMS = 3;
 const OTHER_THEME = "Other comments";
 
 export type ChangePlanInputs = {
@@ -33,6 +35,8 @@ export type ChangePlanInputs = {
   suggestions: Map<string, string[]>;
   stakeholders: { name: string; group: string | null; influence: number; support: number; action: string | null; actionOwner: string | null }[];
   adoption: { name: string; unit: string | null; target: number | null; latest: number | null }[];
+  /** Gaps in the sponsor and risk checks, clearest first. */
+  checks?: Gap[];
 };
 
 /** High influence and not yet on side. */
@@ -43,6 +47,9 @@ const num = (n: number, unit: string | null) => {
   const v = n.toLocaleString("en", { maximumFractionDigits: 2 });
   return unit === "%" ? `${v}%` : unit ? `${v} ${unit}` : v;
 };
+
+/** Actions in stage order, otherwise as they were. */
+export const byStage = <T extends { stage: ChangePlanStage }>(items: T[]): T[] => [...items].sort((a, b) => STAGES.indexOf(a.stage) - STAGES.indexOf(b.stage));
 
 /** Same inputs always give the same draft. */
 export function draftChangePlan(inputs: ChangePlanInputs): ChangePlanContent {
@@ -77,6 +84,9 @@ export function draftChangePlan(inputs: ChangePlanInputs): ChangePlanContent {
     });
   }
 
+  // The clear gaps in the sponsor and risk checks, at the stage each belongs to.
+  items.push(...(inputs.checks ?? []).filter((g) => g.weight === 2).slice(0, CHECK_ITEMS).map((g) => g.action));
+
   // Launch: answer what people said, and check readiness before go-live.
   for (const t of (inputs.readiness?.themes ?? []).filter((t) => t.name !== OTHER_THEME).slice(0, THEME_ITEMS)) {
     items.push({
@@ -106,7 +116,7 @@ export function draftChangePlan(inputs: ChangePlanInputs): ChangePlanContent {
     title: "Run a readiness round after go-live",
     detail: "Rerun the readiness check about six weeks after go-live to see what moved and what still needs support.",
   });
-  return { items };
+  return { items: byStage(items) };
 }
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -141,6 +151,5 @@ export function validateChangePlan(input: unknown): ChangePlanCheck {
     if (r.stakeholder === true) item.stakeholder = true;
     items.push(item);
   }
-  items.sort((a, b) => STAGES.indexOf(a.stage) - STAGES.indexOf(b.stage));
-  return { ok: true, plan: { items } };
+  return { ok: true, plan: { items: byStage(items) } };
 }

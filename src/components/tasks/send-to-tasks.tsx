@@ -55,7 +55,7 @@ export function SendToTasks({ kind, id, saved, count, leftOut = [] }: { kind: Ta
           {leftOut.length > 0 ? (
             <div className="space-y-1" data-testid="tasks-left-out">
               <p>
-                {leftOut.length === 1 ? "1 action is" : `${leftOut.length} actions are`} left out for being about someone on the private
+                {leftOut.length === 1 ? "1 action is" : `${leftOut.length} actions are`} left out for being about the sponsor or someone on the private
                 stakeholder map, or using a word from their name:
               </p>
               <ul className="list-disc pl-5">
