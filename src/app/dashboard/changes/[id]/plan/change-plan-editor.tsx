@@ -260,7 +260,16 @@ export function ChangePlanEditor({ changeId, initial, progress = {}, saved, aiEn
                         <div className="grid gap-3 sm:grid-cols-3">
                           <div className="space-y-1.5">
                             <Label htmlFor={`owner-${r.key}`}>Owner (optional)</Label>
-                            <Input id={`owner-${r.key}`} value={r.owner ?? ""} maxLength={CHANGE_PLAN_LIMITS.owner} onChange={(e) => update(r.key, { owner: e.target.value })} />
+                            <Input
+                              id={`owner-${r.key}`}
+                              value={r.owner ?? ""}
+                              maxLength={CHANGE_PLAN_LIMITS.owner}
+                              aria-describedby={`owner-hint-${r.key}`}
+                              onChange={(e) => update(r.key, { owner: e.target.value })}
+                            />
+                            <p id={`owner-hint-${r.key}`} className="text-xs text-muted-foreground">
+                              Use a manager&rsquo;s sign-in email so they can see and update it.
+                            </p>
                           </div>
                           <PlanTrackingFields
                             id={r.key}
