@@ -13,7 +13,7 @@ const selectClass =
 const linkClass = "underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 const SHOW = 50;
 
-const FIELD_WORDS = { name: "name", team: "team", jobTitle: "job title", level: "level", location: "location", fairness: "fairness fields" } as const;
+const FIELD_WORDS = { name: "name", email: "email address", team: "team", jobTitle: "job title", level: "level", location: "location", fairness: "fairness fields" } as const;
 const plural = (n: number, one: string, many: string) => `${n.toLocaleString("en")} ${n === 1 ? one : many}`;
 
 type Preview = PreviewState & { header?: string[]; map?: ColumnMap };

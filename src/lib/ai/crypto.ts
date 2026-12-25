@@ -4,7 +4,7 @@
  * needed. If that secret changes, saved keys can't be read and must be
  * entered again in Settings.
  */
-import { createCipheriv, createDecipheriv, hkdfSync, randomBytes } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHmac, hkdfSync, randomBytes } from "node:crypto";
 
 const VERSION = "v1";
 const DEV_SECRET = "talentz-development-only-secret";
@@ -20,6 +20,11 @@ function secret(): string {
 
 function key(from = secret()): Buffer {
   return Buffer.from(hkdfSync("sha256", from, "talentz", "talentz-ai-key", 32));
+}
+
+/** A keyed fingerprint: the same text gives the same one, and nobody without the secret can test a guess. */
+export function sealText(text: string): string {
+  return createHmac("sha256", Buffer.from(hkdfSync("sha256", secret(), "talentz", "talentz-fingerprint", 32))).update(text).digest("base64url");
 }
 
 /** Encrypt a short secret. The result is safe to store as text. */

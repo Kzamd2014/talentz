@@ -257,7 +257,7 @@ export type PersonExport = {
   about: string;
   exportedAt: string;
   organization: string;
-  person: { name: string; email: string; team: string | null; jobTitle: string | null; level: string | null; location: string | null; addedOn: string };
+  person: { name: string; email: string; team: string | null; jobTitle: string | null; level: string | null; location: string | null; matchedToStaffDirectory: boolean; addedOn: string };
   /** Optional fairness fields the organization keeps, such as an age band. */
   fairnessFields: { field: string; value: string }[];
   developmentPlans: Awaited<ReturnType<typeof plansForExport>>;
@@ -291,6 +291,7 @@ export async function exportPerson(db: Db, orgId: string, personId: string, now 
       jobTitle: person.jobTitle,
       level: person.level,
       location: person.location,
+      directoryId: person.directoryId,
       createdAt: person.createdAt,
       team: team.name,
       org: organization.name,
@@ -312,6 +313,7 @@ export async function exportPerson(db: Db, orgId: string, personId: string, now 
       jobTitle: row.jobTitle,
       level: row.level,
       location: row.location,
+      matchedToStaffDirectory: row.directoryId !== null,
       addedOn: row.createdAt.toISOString().slice(0, 10),
     },
     fairnessFields: await fairnessForExport(db, orgId, personId),

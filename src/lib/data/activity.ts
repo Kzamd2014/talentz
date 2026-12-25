@@ -111,4 +111,6 @@ export const ACTIVITY_WORDS: Record<ActivityAction, string> = {
   impact_share_turned_off: "turned off the impact link for",
   directory_connected: "connected the staff directory from",
   directory_disconnected: "disconnected the staff directory from",
+  directory_departments: "chose the staff directory departments to bring in:",
+  directory_applied: "brought in people from the staff directory:",
 };
