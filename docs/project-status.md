@@ -9,6 +9,7 @@ Release 3 complete as 3.0.0 (development plans, manager view, privacy groundwork
 
 ## Done
 - Talent pools (`/dashboard/succession/pools`, `src/lib/data/talent-pools.ts`, migration 0047), with two sample pools in the demo (Dec 25, 2026). Not yet looked at by a practitioner.
+- Change load across change projects (`/dashboard/changes/load`, `src/lib/changes/load.ts`, `src/lib/data/change-load.ts`; no schema change), with two overlapping sample changes in the demo (Dec 25, 2026). Not yet looked at by a practitioner. It counts changes, not the size of each one.
 - Change rehearsal at `/dashboard/changes/[id]/rehearsal` (Dec 25, 2026; no schema change). Not tried with a real AI provider yet, only a stand-in. Not built: comparing the guesses with the next pulse survey, which would need rehearsals to be saved.
 - Succession what-ifs (`/dashboard/succession/what-if`, `src/lib/succession/what-if.ts`), no new tables and nothing saved (Dec 25, 2026). Not yet looked at by a practitioner.
 - Template packs: Templates page, save an assessment as a template, download and import as a file (`src/lib/packs/`, `src/lib/data/template-library.ts`, docs/template-packs.md) (Dec 25, 2026). Part of Kelly's two-hour parallel build; not yet tried by a practitioner. A file with only suggested actions, without questions, isn't supported.

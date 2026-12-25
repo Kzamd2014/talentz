@@ -1,0 +1,73 @@
+import { describe, expect, it } from "vitest";
+import { type LoadChange, loadView } from "./load";
+
+const today = "2027-01-10";
+const c = (name: string, startDate: string, goLiveDate: string | null, groups: string[] = ["Sales"]): LoadChange => ({ id: name, name, startDate, goLiveDate, groups });
+
+describe("loadView", () => {
+  it("counts changes from their start until 30 days after go-live", () => {
+    const view = loadView([c("A", "2026-12-01", "2027-02-10")], today);
+    expect(view.months).toHaveLength(12);
+    expect(view.months[0]).toBe("2027-01-01");
+    // Feb 10 + 30 days is Mar 12.
+    expect(view.groups[0].months.slice(0, 4).map((m) => m.count)).toEqual([1, 1, 1, 0]);
+    expect(view.groups[0].months[1].goLives).toEqual(["A"]);
+    expect(view.groups[0].busiest).toBeNull();
+  });
+
+  it("finds each group's busiest time and puts the busiest group first", () => {
+    const view = loadView(
+      [
+        c("A", "2026-12-01", "2027-03-01", ["Sales", "Operations"]),
+        c("B", "2027-02-01", "2027-06-01", ["Operations"]),
+        c("C", "2027-02-15", "2027-05-01", ["operations "]),
+      ],
+      today,
+    );
+    expect(view.groups.map((g) => g.name)).toEqual(["Operations", "Sales"]);
+    expect(view.groups[0].busiest).toEqual({
+      changes: [{ id: "A", name: "A" }, { id: "B", name: "B" }, { id: "C", name: "C" }],
+      from: "2027-02-15",
+      to: "2027-03-31",
+    });
+  });
+
+  it("doesn't call changes in the same month an overlap when one ends before the next starts", () => {
+    const view = loadView([c("A", "2026-10-01", "2026-12-15"), c("B", "2027-01-20", "2027-04-01")], today);
+    expect(view.groups[0].months[0].count).toBe(1);
+    expect(view.groups[0].busiest).toBeNull();
+  });
+
+  it("leaves out changes that have settled and flags ones with no go-live date or groups", () => {
+    const view = loadView([c("Old", "2026-01-01", "2026-12-10"), c("Open", "2026-06-01", null), c("Nobody", "2027-02-01", "2027-03-01", [])], today);
+    expect(view.changes).toBe(2);
+    expect(view.withoutGoLive.map((x) => x.name)).toEqual(["Open"]);
+    expect(view.withoutGroups.map((x) => x.name)).toEqual(["Nobody"]);
+    expect(view.groups[0].months.every((m) => m.count === 1)).toBe(true);
+  });
+
+  it("leaves the end open when an overlap runs past the months shown", () => {
+    expect(loadView([c("A", "2026-06-01", null), c("B", "2026-07-01", null)], today).groups[0].busiest).toMatchObject({ from: today, to: null });
+  });
+
+  it("finds bunched go-lives once each, and the groups that share them", () => {
+    const view = loadView(
+      [
+        c("Past", "2026-11-01", "2027-01-05"),
+        c("A", "2026-12-01", "2027-02-01", ["Sales", "IT"]),
+        c("B", "2026-12-01", "2027-02-15", ["Sales"]),
+        c("C", "2026-12-01", "2027-03-03", ["IT"]),
+        c("D", "2026-12-01", "2027-04-03", ["IT"]),
+      ],
+      today,
+    );
+    // A to C is exactly 30 days; C to D is 31.
+    expect(view.bunches).toHaveLength(1);
+    expect(view.bunches[0]).toMatchObject({ days: 30, sharedGroups: ["IT", "Sales"] });
+    expect(view.bunches[0].goLives.map((g) => g.name)).toEqual(["A", "B", "C"]);
+  });
+
+  it("has nothing to say without changes", () => {
+    expect(loadView([], today)).toMatchObject({ groups: [], bunches: [], changes: 0 });
+  });
+});

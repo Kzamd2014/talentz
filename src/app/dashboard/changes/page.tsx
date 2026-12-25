@@ -12,9 +12,14 @@ export default function ChangesPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-3xl font-semibold">Change projects</h1>
-        <Button asChild variant="outline">
-          <Link href="/dashboard/changes/new">New change project</Link>
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant="outline">
+            <Link href="/dashboard/changes/load">See change load</Link>
+          </Button>
+          <Button asChild variant="outline">
+            <Link href="/dashboard/changes/new">New change project</Link>
+          </Button>
+        </div>
       </div>
       <Suspense fallback={<PageSkeleton />}>
         <ChangeList />

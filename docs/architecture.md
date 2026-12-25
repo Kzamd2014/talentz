@@ -243,6 +243,11 @@ Deleting an organization deletes everything under it.
 - `src/lib/data/changes.ts`: create, edit and delete a change; attach, label and detach assessments. Every query checks the organization for the change and for each assessment it touches. Deleting a change leaves its assessments on their own. A rerun of an assessment in a change joins the same change.
 - `/dashboard/changes/[id]` shows a timeline: the start date, each assessment (label, status, response count, the same count the dashboard shows) and the go-live date, in date order. The dashboard lists changes under its own heading, and an assessment's overview links to its change.
 
+## Change load
+- `/dashboard/changes/load` ("See change load" on Change projects), practitioners only, no table of its own. `getChangeLoad` (`src/lib/data/change-load.ts`) gathers each change's dates and affected groups; `loadView` (`src/lib/changes/load.ts`) does the date math: each group's most changes at once per month for 12 months, its busiest time, and go-lives within 30 days of each other. A change counts from its start until 30 days after go-live, or as still running with no go-live date.
+- Groups come from stakeholder groups and survey invite group tags, shown as the team a tag belongs to. Stakeholder names and responses are never read (a group with answers would give away counts under the floor), and 360 rater groups are left out.
+- The demo's two overlapping changes (`src/db/sample-overlap.ts`) are dated from the day they are loaded, so there is always an overlap to see.
+
 ## Stakeholder map
 - `src/lib/data/stakeholders.ts`: list (most influential first, with each one's previous position), create (records a move), update (records a move only when the grid position changes) and delete, all checked against the organization; input checks in `src/lib/stakeholders/validate.ts`. Migration `drizzle/0010_stakeholders.sql`.
 - `/dashboard/changes/[id]/stakeholders` shows a privacy note, an influence-by-support grid (hidden from screen readers) with a "Focus" corner (influence 4 or more, support 2 or less), a table with the same data and each last move, and an add form that places people with menus (keyboard only, no drag). `/dashboard/changes/[id]/stakeholders/[sid]/edit` edits or removes one after a confirmation.
