@@ -5,7 +5,7 @@
 import { randomUUID } from "node:crypto";
 import { and, asc, eq, isNull, or, sql } from "drizzle-orm";
 import type { Db } from "@/db";
-import { assessment, competency, item, template } from "@/db/schema";
+import { assessment, competency, item, template, type TemplateContent } from "@/db/schema";
 import type { AssessmentDraft } from "@/lib/builder/draft";
 import { type LanguageCode, toLanguage } from "@/lib/i18n/languages";
 
@@ -71,47 +71,52 @@ export async function createAssessment(
       })
       .returning({ id: assessment.id });
 
-    if (content) {
-      let position = 0;
-      const comps = content.competencies.length
-        ? await tx
-            .insert(competency)
-            .values(
-              content.competencies.map((c, index) => ({
-                assessmentId: created.id,
-                name: c.name,
-                description: c.description ?? null,
-                targetLevel: c.targetLevel === undefined ? null : String(c.targetLevel),
-                position: index,
-              })),
-            )
-            .returning({ id: competency.id, position: competency.position })
-        : [];
-      const idAt = new Map(comps.map((c) => [c.position, c.id]));
-      const items = [
-        ...content.competencies.flatMap((c, index) =>
-          c.items.map((it) => ({
-            assessmentId: created.id,
-            competencyId: idAt.get(index)!,
-            type: "rating" as const,
-            text: it.text,
-            allowDontKnow: it.allowDontKnow ?? true,
-            position: position++,
-          })),
-        ),
-        ...content.commentQuestions.map((text) => ({
-          assessmentId: created.id,
-          competencyId: null,
-          type: "comment" as const,
-          text,
-          allowDontKnow: false,
-          position: position++,
-        })),
-      ];
-      if (items.length) await tx.insert(item).values(items);
-    }
+    if (content) await insertContent(tx, created.id, content);
     return created.id;
   });
+}
+
+type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
+
+/** Write a template's sections, statements and open questions into a new, empty assessment. */
+export async function insertContent(tx: Tx, assessmentId: string, content: TemplateContent) {
+  let position = 0;
+  const comps = content.competencies.length
+    ? await tx
+        .insert(competency)
+        .values(
+          content.competencies.map((c, index) => ({
+            assessmentId,
+            name: c.name,
+            description: c.description ?? null,
+            targetLevel: c.targetLevel === undefined ? null : String(c.targetLevel),
+            position: index,
+          })),
+        )
+        .returning({ id: competency.id, position: competency.position })
+    : [];
+  const idAt = new Map(comps.map((c) => [c.position, c.id]));
+  const items = [
+    ...content.competencies.flatMap((c, index) =>
+      c.items.map((it) => ({
+        assessmentId,
+        competencyId: idAt.get(index)!,
+        type: "rating" as const,
+        text: it.text,
+        allowDontKnow: it.allowDontKnow ?? true,
+        position: position++,
+      })),
+    ),
+    ...content.commentQuestions.map((text) => ({
+      assessmentId,
+      competencyId: null,
+      type: "comment" as const,
+      text,
+      allowDontKnow: false,
+      position: position++,
+    })),
+  ];
+  if (items.length) await tx.insert(item).values(items);
 }
 
 export type AssessmentForBuilder = {

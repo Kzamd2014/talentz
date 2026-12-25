@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { expectRedirect } from "@/test/actions";
-import { requireManager, requirePractitioner } from "./session";
+import { getSignedInUser, requireManager, requirePractitioner } from "./session";
 
 const state = vi.hoisted(() => ({ session: null as unknown, row: undefined as unknown }));
 vi.mock("next/navigation", async () => (await import("@/test/actions")).navigationMock);
@@ -55,6 +55,20 @@ describe("a company sign-in", () => {
     // Email links and Google or Microsoft sign-ins last as they always have.
     state.session = signedInSession({ createdAt: hoursAgo(100) });
     expect((await requirePractitioner()).orgId).toBe("org-a");
+  });
+});
+
+describe("someone whose organization requires company sign-in", () => {
+  it("counts as signed out, and is told why, until they use it", async () => {
+    state.row = { ...row, role: "practitioner", mustUseCompany: true };
+    await expectRedirect(requirePractitioner(), "/sign-in?error=company_required");
+    await expectRedirect(requireManager(), "/sign-in?error=company_required");
+    expect(await getSignedInUser()).toBeNull();
+    state.session = signedInSession({ companyOrgId: "org-a" });
+    expect((await requirePractitioner()).userId).toBe("user-a");
+    // Another organization's service doesn't count.
+    state.session = signedInSession({ companyOrgId: "org-b" });
+    await expectRedirect(requirePractitioner(), "/sign-in");
   });
 });
 

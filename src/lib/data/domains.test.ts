@@ -56,10 +56,10 @@ describe.skipIf(!hasDb)("organization domains (database)", () => {
     expect(await verifyDomain(db, ana, d.id, found("talentz-verify=other", `x${d.recordValue}`))).toEqual({ ok: false, reason: "wrong-record" });
     expect((await listDomains(db, ana.orgId))[0].verifiedAt).toBeNull();
     const dns = found("v=spf1 -all", d.recordValue);
-    expect(await verifyDomain(db, ana, d.id, dns)).toEqual({ ok: true, domain: name, already: false });
+    expect(await verifyDomain(db, ana, d.id, dns)).toEqual({ ok: true, domain: name, already: false, required: false });
     expect(dns).toHaveBeenCalledWith(d.recordName);
     expect((await listDomains(db, ana.orgId))[0].verifiedAt).toBeInstanceOf(Date);
-    expect(await verifyDomain(db, ana, d.id, says({ state: "none" }))).toEqual({ ok: true, domain: name, already: true });
+    expect(await verifyDomain(db, ana, d.id, says({ state: "none" }))).toEqual({ ok: true, domain: name, already: true, required: false });
   });
 
   it("gives each organization its own record, and one organization's record proves nothing for another", async () => {

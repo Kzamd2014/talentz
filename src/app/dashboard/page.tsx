@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { DirectoryNotice } from "@/components/directory/directory-notice";
 import { ActionsNotice } from "./actions/actions-notice";
+import { TrainingNotice } from "./training/training-notice";
 import { AssessmentList, ChangeList, NewAssessmentButton } from "./lists";
 
 export const metadata: Metadata = { title: "Dashboard · Talentz" };
@@ -30,6 +31,9 @@ export default function DashboardPage() {
       </Suspense>
       <Suspense fallback={null}>
         <ActionsNotice />
+      </Suspense>
+      <Suspense fallback={null}>
+        <TrainingNotice />
       </Suspense>
       <section aria-labelledby="assessments-heading" className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-4">

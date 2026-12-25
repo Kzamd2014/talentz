@@ -11,10 +11,12 @@
 import type { Db } from "@/db";
 import type { CalendarEntry } from "@/lib/calendar/ics";
 import type { CalendarKind } from "@/lib/calendar/kinds";
+import { dueOn } from "@/lib/training/stages";
 import { getAssessment } from "./assessments";
 import { getChange } from "./changes";
 import { getPlan } from "./dev-plans";
 import { getTeamPlan } from "./manager-plans";
+import { getTraining } from "./training";
 import { getManagerReview, getReview } from "./talent-reviews";
 import { getTeamChange } from "./team-changes";
 
@@ -65,6 +67,10 @@ export async function practitionerEntry(db: Db, orgId: string, kind: CalendarKin
   }
   if (kind === "review") return review(await getReview(db, orgId, id));
   if (kind === "go-live") return goLive(id, await getChange(db, orgId, id));
+  if (kind === "training") {
+    const program = await getTraining(db, orgId, id);
+    return program ? { key: `training|${id}`, on: dueOn("later", program), title: `Send the later survey: ${program.name}`, description: DESCRIPTION } : null;
+  }
   const survey = await getAssessment(db, orgId, id);
   if (!survey?.closeAt || survey.status === "closed") return null;
   const closes = localTime(survey.closeAt, timeZone);
@@ -80,6 +86,6 @@ export async function managerEntry(db: Db, orgId: string, userId: string, kind: 
   if (kind === "check-in") return checkIn(id, await getTeamPlan(db, orgId, userId, id));
   if (kind === "review") return review(await getManagerReview(db, orgId, userId, id));
   if (kind === "go-live") return goLive(id, await getTeamChange(db, orgId, userId, id));
-  // Managers never see a survey that is still open.
+  // Managers never see a survey that is still open, or training programs.
   return null;
 }

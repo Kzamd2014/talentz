@@ -18,6 +18,7 @@ describe("DashboardNav", () => {
       ["Ask a question", "/dashboard/ask"],
       ["Assessments", "/dashboard/assessments"],
       ["Change projects", "/dashboard/changes"],
+      ["Training", "/dashboard/training"],
       ["Actions", "/dashboard/actions"],
       ["Roles and paths", "/dashboard/roles"],
       ["People", "/dashboard/people"],

@@ -59,6 +59,31 @@ export function signInEmail(to: string, url: string, minutesValid: number): Emai
   return { to, subject: "Your Talentz sign-in link", text, html };
 }
 
+/** Sent instead of a sign-in link to someone whose organization requires company sign-in. */
+export function companySignInEmail(to: string, url: string): Email {
+  const text = [
+    "Hello,",
+    "",
+    "Your organization asks you to sign in to Talentz with your work account, so we can't send you a sign-in link. Sign in here:",
+    url,
+    "",
+    "If that doesn't work, ask an owner of your organization's Talentz.",
+    "If you didn't ask to sign in, you can ignore this email.",
+  ].join("\n");
+
+  const safeUrl = escapeHtml(url);
+  const html = `<!doctype html>
+<html><body style="font-family: system-ui, sans-serif; color: #171717; line-height: 1.5;">
+  <p>Hello,</p>
+  <p>Your organization asks you to sign in to Talentz with your work account, so we can't send you a sign-in link.</p>
+  <p><a href="${safeUrl}" style="display: inline-block; background: #171717; color: #ffffff; padding: 10px 16px; border-radius: 6px; text-decoration: none;">Use company sign-in</a></p>
+  <p>Or copy this link into your browser:<br><a href="${safeUrl}">${safeUrl}</a></p>
+  <p>If that doesn't work, ask an owner of your organization's Talentz. If you didn't ask to sign in, you can ignore this email.</p>
+</body></html>`;
+
+  return { to, subject: "Sign in to Talentz with your work account", text, html };
+}
+
 /** The email a colleague receives when an owner invites them. */
 export function colleagueInviteEmail(opts: {
   to: string;

@@ -234,3 +234,28 @@ Done on December 25, 2026, after Release 6.0. It covers succession what-ifs (PR 
 - **A saved plan's wording is the practitioner's own.** Once a file is in Asana or Jira, that tool's access rules apply.
 - **Template files are cleaned, not guaranteed clean.** First names and team names are pointed out, not removed, and in pseudonymous mode they aren't pointed out. The practitioner sees the whole file first.
 - **Talent pools show development plan actions beside a readiness judgement.** The same people could already see both, but the notice a person reads on their plan doesn't mention talent pools or succession.
+
+# Review of company sign-in and the activity log
+
+Done on December 25, 2026, one independent reviewer (a separate Claude session) for each step, before each was merged. No person outside the project has reviewed it, and it hasn't been tried with a real Okta or Microsoft Entra ID. How it works is in docs/architecture.md, "Company sign-in (Preview)".
+
+## Checked and sound
+- **Between organizations:** a service is believed only about domains its own organization has proved, one organization at a time can hold a domain, and it never opens, makes or moves an account elsewhere. Someone new needs an owner's invite.
+- **The sign-in itself:** code flow with PKCE, state and nonce, the ID token's signature checked, a return address per organization, and an encrypted 10-minute cookie, so a return link does nothing in another browser or a second time.
+- **Requests to a service:** https only, no private addresses (checked on the address actually connected to), no redirects, with size and time limits. Nothing the service says is shown or logged.
+- **Requiring it** covers email links, Google, Microsoft and sessions already open, and is checked on every request. The sign-in page gives the same answer to everyone.
+- **The activity log** is owners only, limited to their organization, and every cell of the file goes through `csvCell`.
+
+## Fixed during review
+- An owner's change and a sign-in at the same moment could block each other. Both now lock the organization first.
+- Details from the service, and addresses in a failed activity entry, could reach the server log. Only the error's name does now.
+- A service that ended its reply early could leave a sign-in hanging.
+- An ended company session still worked on Better Auth's own addresses. It is now deleted.
+- Requiring company sign-in could come back by itself when a domain was proved again. It is now cleared when the last proved domain goes.
+
+## Known limits (accepted)
+- **A closed account can stay signed in for up to 24 hours.** Remove the person in Settings, Colleagues, to end it at once.
+- **Owners are left out of the requirement,** so an owner's mailbox is still a way in. That is the way back when a service breaks. With one owner whose mailbox is gone, nobody can lift it; the page suggests a second owner.
+- **Microsoft Entra ID** tells Talentz about guests and unconfirmed addresses only when its app includes the `acct` and `xms_edov` claims, which the setup steps ask for.
+- **A colleague's sign-in time is a weak hint.** Owners and practitioners can be invited to a survey too. Talentz stores only the day of a response, and managers' sign-ins aren't noted.
+- **SAML and automatic account removal (SCIM) aren't supported.**

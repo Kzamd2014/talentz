@@ -9,7 +9,7 @@
 import { randomBytes } from "node:crypto";
 import { and, asc, count, eq, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import type { Db } from "@/db";
-import { activity, organizationDomain } from "@/db/schema";
+import { activity, companyConnection, organization, organizationDomain } from "@/db/schema";
 import { isDemo } from "@/lib/demo";
 import { cleanDomain } from "@/lib/sso/domain";
 import { lookUpTxt, proofRecordName, type TxtResolver } from "@/lib/sso/dns";
@@ -53,7 +53,7 @@ export async function addDomain(db: Db, owner: Owner, raw: unknown): Promise<Add
 }
 
 export type VerifyDomainResult =
-  | { ok: true; domain: string; already: boolean }
+  | { ok: true; domain: string; already: boolean; /** Company sign-in is required, so it now is for people at this domain too. */ required: boolean }
   | { ok: false; reason: "not-owner" | "not-found" | "no-record" | "wrong-record" | "lookup-failed" | "taken" };
 
 /**
@@ -66,7 +66,7 @@ export async function verifyDomain(db: Db, owner: Owner, id: string, resolve: Tx
   const mine = and(eq(organizationDomain.id, id), eq(organizationDomain.orgId, owner.orgId));
   const [row] = await db.select().from(organizationDomain).where(mine);
   if (!row) return { ok: false, reason: "not-found" };
-  if (row.verifiedAt) return { ok: true, domain: row.domain, already: true };
+  if (row.verifiedAt) return { ok: true, domain: row.domain, already: true, required: false };
 
   // Looked up before the transaction, so a slow DNS server holds no locks.
   const found = await resolve(proofRecordName(row.domain));
@@ -85,7 +85,11 @@ export async function verifyDomain(db: Db, owner: Owner, id: string, resolve: Tx
           .where(and(mine, eq(organizationDomain.proof, row.proof)))
           .returning({ id: organizationDomain.id }),
       );
-      return updated.length ? ({ ok: true, domain: row.domain, already: false } as const) : ({ ok: false, reason: "not-found" } as const);
+      const [service] = await tx
+        .select({ required: companyConnection.required })
+        .from(companyConnection)
+        .where(and(eq(companyConnection.orgId, owner.orgId), eq(companyConnection.enabled, true)));
+      return updated.length ? ({ ok: true, domain: row.domain, already: false, required: service?.required === true } as const) : ({ ok: false, reason: "not-found" } as const);
     } catch (error) {
       if (isUniqueViolation(error)) return { ok: false, reason: "taken" } as const;
       throw error;
@@ -99,6 +103,18 @@ function isUniqueViolation(error: unknown): boolean {
   return e?.code === "23505" || e?.cause?.code === "23505";
 }
 
+type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
+
+/**
+ * With no proved domain left, requiring company sign-in reaches nobody and its
+ * setting is out of sight. Clear it, so proving a domain later can't bring it
+ * back unasked.
+ */
+async function liftWhenNoneLeft(tx: Tx, orgId: string) {
+  const left = await tx.$count(organizationDomain, and(eq(organizationDomain.orgId, orgId), isNotNull(organizationDomain.verifiedAt)));
+  if (!left) await tx.update(companyConnection).set({ required: false }).where(eq(companyConnection.orgId, orgId));
+}
+
 /** Take a domain off the list. Returns its name, or null when nothing was removed. */
 export async function removeDomain(db: Db, owner: Owner, id: string): Promise<string | null> {
   return db.transaction(async (tx) => {
@@ -107,6 +123,7 @@ export async function removeDomain(db: Db, owner: Owner, id: string): Promise<st
       .delete(organizationDomain)
       .where(and(eq(organizationDomain.id, id), eq(organizationDomain.orgId, owner.orgId)))
       .returning({ domain: organizationDomain.domain });
+    if (gone) await liftWhenNoneLeft(tx, owner.orgId);
     return gone?.domain ?? null;
   });
 }
@@ -159,8 +176,14 @@ export async function recheckDomains(
         await db.update(organizationDomain).set({ checkedAt: now, missingSince: since }).where(same);
         continue;
       }
-      const lapsed = await db.update(organizationDomain).set({ verifiedAt: null, checkedAt: now, missingSince: null }).where(same).returning({ id: organizationDomain.id });
-      if (!lapsed.length) continue;
+      const lapsed = await db.transaction(async (tx) => {
+        // The organization first, like an owner's changes, so the two take turns.
+        await tx.select({ id: organization.id }).from(organization).where(eq(organization.id, row.orgId)).for("update");
+        const gone = await tx.update(organizationDomain).set({ verifiedAt: null, checkedAt: now, missingSince: null }).where(same).returning({ id: organizationDomain.id });
+        if (gone.length) await liftWhenNoneLeft(tx, row.orgId);
+        return gone.length > 0;
+      });
+      if (!lapsed) continue;
       totals.lapsed++;
       await db.insert(activity).values({ organizationId: row.orgId, userId: null, actorEmail: "Talentz", action: "domain_lapsed", subject: row.domain });
     }

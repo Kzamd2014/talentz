@@ -2,9 +2,10 @@
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createDb } from "@/db";
-import { activity, answer, assessment, draftAnswer, invite, item, organization, response } from "@/db/schema";
+import { activity, answer, assessment, draftAnswer, invite, item, organization, response, trainingProgram } from "@/db/schema";
 import { parsePeople } from "@/lib/invites/parse";
 import { hashToken, newToken } from "@/lib/invites/token";
+import { createTraining, getTraining } from "./training";
 import { syncBundledTemplates } from "@/templates/sync";
 import { parsePack, serializePack } from "@/lib/packs/format";
 import { addCodes } from "./access-codes";
@@ -52,6 +53,14 @@ describe.skipIf(!hasDb)("ongoing surveys (database)", () => {
     expect(await changeAssessmentStatus(db, org, id, "open")).toBe("ok");
     return id;
   };
+
+  it("says nothing on a training page either, when one of its surveys stays open", async () => {
+    const id = await running();
+    await answers(id, new Date());
+    const program = await createTraining(db, org, { name: "Welcome day", goal: null, startsOn: "2027-01-04", endsOn: "2027-01-05", followUpDays: 60 });
+    await db.update(trainingProgram).set({ afterId: id }).where(eq(trainingProgram.id, program));
+    expect((await getTraining(db, org, program))!.surveys.after).toMatchObject({ id, responses: 0 });
+  });
 
   it("tells each person the day their own link runs out, and that no AI is used", async () => {
     const id = await running();

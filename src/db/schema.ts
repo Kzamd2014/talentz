@@ -267,6 +267,8 @@ export const companyConnection = pgTable("company_connection", {
   /** When an owner last completed a trial sign-in with these exact settings. */
   testedAt: timestamp("tested_at", { withTimezone: true }),
   enabled: boolean("enabled").notNull().default(false),
+  /** People at a proved domain may only sign in this way. Never applies to owners. */
+  required: boolean("required").notNull().default(false),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -368,6 +370,10 @@ export const activityAction = pgEnum("activity_action", [
   "company_sign_in_off",
   "company_sign_in_removed",
   "company_sign_in_unlinked",
+  "company_sign_in_required",
+  "company_sign_in_optional",
+  "signed_in",
+  "activity_exported",
 ]);
 
 export const activity = pgTable("activity", {
@@ -618,6 +624,41 @@ export const assessment = pgTable("assessment", {
   commentsDeletedAt: timestamp("comments_deleted_at", { withTimezone: true }),
   createdAt: createdAt(),
 }, (t) => [index("assessment_org").on(t.orgId), index("assessment_change").on(t.changeId), index("assessment_template").on(t.templateId), index("assessment_parent").on(t.parentAssessmentId), index("assessment_subject").on(t.subjectPersonId)]);
+
+/**
+ * A training program and the surveys that check whether it worked: one before
+ * it starts, one right after, one some weeks later, and one that asks the
+ * managers of the people who took part. Each is an ordinary survey with its
+ * own links and floor. Nothing here, or in the surveys, links one person's
+ * answers in one survey to their answers in another. Deleting a program keeps
+ * its surveys; deleting a survey leaves a gap that can be filled again.
+ */
+export const trainingProgram = pgTable(
+  "training_program",
+  {
+    id: id(),
+    orgId: uuid("org_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    /** What people should do differently at work afterwards. */
+    goal: text("goal"),
+    startsOn: date("starts_on").notNull(),
+    endsOn: date("ends_on").notNull(),
+    /** Days after the program ends when the later survey is due. */
+    followUpDays: integer("follow_up_days").notNull().default(60),
+    beforeId: uuid("before_id").references(() => assessment.id, { onDelete: "set null" }),
+    afterId: uuid("after_id").references(() => assessment.id, { onDelete: "set null" }),
+    laterId: uuid("later_id").references(() => assessment.id, { onDelete: "set null" }),
+    managersId: uuid("managers_id").references(() => assessment.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("training_program_org").on(t.orgId),
+    check("training_program_dates", sql`${t.endsOn} >= ${t.startsOn}`),
+    check("training_program_follow_up", sql`${t.followUpDays} BETWEEN 7 AND 365`),
+  ],
+);
 
 /** A results snapshot. `version` changes when the shape of results changes. */
 export type FrozenResults = {

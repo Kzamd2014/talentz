@@ -55,7 +55,7 @@ export async function verifyDomainAction(_prev: DomainState, form: FormData): Pr
   if (!result.ok) return { error: NOT_PROVED[result.reason] };
   if (!result.already) await recordActivity(getDb(), practitioner, "domain_verified", { text: result.domain });
   revalidatePath(PAGE);
-  return { message: `${result.domain} is proved.` };
+  return { message: result.required ? `${result.domain} is proved. Company sign-in is required, so people there now have to use it too.` : `${result.domain} is proved.` };
 }
 
 export async function removeDomainAction(id: string): Promise<{ error?: string }> {

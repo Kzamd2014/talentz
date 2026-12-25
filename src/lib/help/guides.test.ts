@@ -92,6 +92,7 @@ describe("searching the guides", () => {
     ["chatgpt", "ai-settings"],
     ["who sees my development plan", "your-development-plan"],
     ["slack", "slack-and-teams"],
+    ["did the training work", "training-impact"],
   ])("finds the right guide for: %s", (q, slug) => {
     expect(first(q)).toBe(slug);
   });
