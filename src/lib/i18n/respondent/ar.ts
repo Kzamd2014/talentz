@@ -78,6 +78,16 @@ export const ar: RespondentWords = {
   badCode: "تحقق من الرمز الموجود على بطاقتك واكتبه مرة أخرى. وإذا ظل لا يعمل، فاطلب رمزًا جديدًا من الشخص الذي أعطاك البطاقة.",
   typeCode: "كتابة رمزك",
 
+  // 360 feedback: {name} is the first name of the person it is about
+  feedbackWouldLike:
+    "تودّ {org} معرفة رأيك في طريقة عمل {name}.",
+  feedbackTitle:
+    "آراء حول {name}",
+  feedbackInstructions:
+    "اختر مدى موافقتك على كل عبارة بناءً على ما رأيته من عمل {name}. اختر «لا أعرف» إذا لم تر ذلك.",
+  feedbackPromise:
+    "تُجمع إجاباتك مع إجابات 4 أشخاص آخرين على الأقل ولا تظهر وحدها أبدًا. لا يرى {name} نتائج أي مجموعة إلا إذا أجاب 5 أشخاص أو أكثر منها، ولا يرى التعليقات إلا كموضوعات عامة، وليس حرفيًا أبدًا. لا يمكن لأحد أن يعرف أي الإجابات تخصك.",
+
   // Codes from a printed card: the page to type one, and the card itself
   codeTitle: "أدخل رمزك",
   codeIntro: "اكتب الرمز الموجود على البطاقة التي استلمتها لبدء الاستبيان.",

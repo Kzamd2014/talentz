@@ -48,7 +48,7 @@ const m = {
 const issued = {
   ok: true as const,
   assessmentName: "Ops pulse",
-  language: "en" as const,
+  language: "en" as const, also: [],
   closeAt: null,
   links: [
     { email: "a@acme.test", token: "tok-a" },

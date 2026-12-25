@@ -253,7 +253,7 @@ function Ready({ report: r }: { report: Extract<SharedReport, { state: "ready" }
             </ul>
           </>
         ) : (
-          <p className="text-sm text-muted-foreground">Nobody left a comment.</p>
+          <p className="text-sm text-muted-foreground">There are no comment themes to show.</p>
         )}
       </section>
 

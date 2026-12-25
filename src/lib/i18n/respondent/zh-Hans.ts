@@ -72,6 +72,16 @@ export const zhHans: RespondentWords = {
   badCode: "请核对卡片上的代码并重新输入。如果仍然无效，请向给您卡片的人索取新的代码。",
   typeCode: "输入您的代码",
 
+  // 360 feedback: {name} is the first name of the person it is about
+  feedbackWouldLike:
+    "{org} 希望了解您对 {name} 工作方式的反馈。",
+  feedbackTitle:
+    "对 {name} 的反馈",
+  feedbackInstructions:
+    "请根据您对 {name} 工作的了解，选择您对每条陈述的同意程度。如果您没有看到过，请选择“不知道”。",
+  feedbackPromise:
+    "您的回答会与至少另外 4 人的回答合并，绝不会单独显示。只有某个组别中有 5 人或以上作答时，{name} 才能看到该组的结果；意见只以主题形式显示，绝不会逐字显示。没有人能看到哪些回答是您的。",
+
   // Codes from a printed card: the page to type one, and the card itself
   codeTitle: "输入您的代码",
   codeIntro: "输入您收到的卡片上的代码，即可开始填写问卷。",

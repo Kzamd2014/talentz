@@ -9,6 +9,7 @@ import { eq, inArray } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createDb } from "@/db";
 import { answer, assessment, invite, item, managerTeam, organization, response, team, user } from "@/db/schema";
+import { addTranslation, getSurveyLanguages, saveTranslation } from "./translations";
 import { createAssessment, listTemplates } from "./builder";
 import { createRerun } from "./reruns";
 import { unfreezeResults } from "./results";
@@ -70,6 +71,22 @@ describe.skipIf(!hasDb)("manager team results (database)", () => {
       );
     }
   }
+
+  it("in a survey offered in several languages, a held-back comment never tips a theme over 5", async () => {
+    const { id, items } = await newAssessment();
+    await addTranslation(db, orgA, id, "fr");
+    const rows = (await getSurveyLanguages(db, orgA, id))!.translations[0].rows;
+    // Offered before it opened: a ready translation is all that matters here.
+    expect(await saveTranslation(db, orgA, id, "fr", Object.fromEntries(rows.map((r) => [r.key, "Phrase"])), true)).toEqual({ ok: true });
+    await addResponses(id, items, 4, 4, "Sales", "Our workload is far too heavy and we need more time in");
+    await addResponses(id, items, 1, 4, "Sales", "La workload est trop lourde pour nous et pour les gens de");
+    await addResponses(id, items, 5, 4, "Ops", "We like the people and the work in");
+    const m = await newManager(orgA, [{ name: "Sales", tags: ["sales"] }]);
+    await close(id);
+    const view = await getTeamResults(db, orgA, m.id, id);
+    if (view.state !== "ready") throw new Error(view.state);
+    expect(view.teams[0]).toMatchObject({ state: "ready", themes: [] });
+  });
 
   it("shows a team of 5 or more, hides a smaller one, and gives no counts, comments or invites", async () => {
     const { id, items } = await newAssessment();

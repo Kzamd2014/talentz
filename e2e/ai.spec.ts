@@ -29,7 +29,10 @@ test.beforeAll(async () => {
       const wantsChangePlan = body.includes("plan an organizational change");
       const wantsPlan = body.includes("action plan");
       const wantsRehearsal = body.includes("rehearse an announcement");
-      const content = wantsAsk
+      const wantsTranslation = body.includes("You translate a workplace survey");
+      const content = wantsTranslation
+        ? { lines: [...body.matchAll(/\[(\d+)\] \((?:survey name|section name|statement|open question)\)/g)].map(([, id]) => ({ id: Number(id), text: `Frase ${id}` })) }
+        : wantsAsk
         ? { topic: "groups", order: "low", sources: [1], groups: [], areas: [], sinceStart: false, byGap: false, changesOnly: false }
         : wantsRehearsal
         ? {
@@ -283,4 +286,50 @@ test("the impact page can add an AI summary of what moved, sending only the show
   await expect(page.getByTestId("impact-summary")).toContainText("The AI couldn't help just now");
   await expect(page.getByTestId("impact-summary")).toContainText("App use is at 75%");
   mode = "ok";
+});
+
+test("the org's AI drafts a translation, and nobody can choose it until someone fluent has checked it", async ({ page }) => {
+  await signUp(page, uniqueEmail("ai-lang"), "AI Idiomas Co");
+  await page.goto("/dashboard/assessments/new");
+  await page.getByRole("radio", { name: /Engagement pulse/ }).check();
+  await page.getByLabel("Assessment name").fill("Draft pulse");
+  await page.getByRole("button", { name: "Create draft" }).click();
+  await expect(page).toHaveURL(/\/questions$/);
+  const base = page.url().replace(/\/questions$/, "");
+  await page.goto(`${base}/languages`);
+  await page.getByLabel("Add a language").selectOption("es");
+  await page.getByRole("button", { name: "Add and translate" }).click();
+  const fields = page.getByRole("textbox", { name: "In Spanish" });
+  await expect(fields.first()).toBeEnabled();
+  // No key, no button.
+  await expect(page.getByRole("button", { name: /with AI/ })).toHaveCount(0);
+
+  await page.goto("/dashboard/settings");
+  await page.locator("#ai-provider").selectOption("openai-compatible");
+  await page.locator("#ai-base-url").fill(baseUrl);
+  await page.locator("#ai-model").fill("fake-model");
+  await page.locator("#ai-key").fill("sk-fake-key-123456");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByRole("status").filter({ hasText: "won't be shown again" })).toBeVisible();
+
+  await page.goto(`${base}/languages/es`);
+  await expect(fields.first()).toBeEnabled();
+  await fields.first().fill("Pulso");
+  await page.getByRole("button", { name: "Draft the empty lines with AI" }).click();
+  await expect(page.locator("#translation-status")).toContainText("The AI wrote");
+  // The draft panel has gone, so the keyboard moves to what happened.
+  await expect(page.locator("#translation-status")).toBeFocused();
+  await expect(fields.first()).toHaveValue("Pulso");
+  await expect(fields.nth(1)).toHaveValue("Frase 1");
+  await expect(page.getByText("Drafted by AI, not checked by a person yet.").first()).toBeVisible();
+  await expect(page.getByTestId("translation-state")).toContainText("written by AI");
+  await expectAccessible(page);
+
+  await page.getByRole("button", { name: "Save and mark as reviewed" }).click();
+  await expect(page.locator("#translation-status")).toContainText("Tick the box");
+  await expect(page.locator("#fluent-check")).toBeFocused();
+  await page.locator("#fluent-check").check();
+  await page.getByRole("button", { name: "Save and mark as reviewed" }).click();
+  await expect(page.getByTestId("translation-state")).toContainText("Reviewed. People can choose it.");
+  await expect(page.getByText("Drafted by AI")).toHaveCount(0);
 });

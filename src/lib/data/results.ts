@@ -23,11 +23,13 @@
 import { and, eq } from "drizzle-orm";
 import type { Db } from "@/db";
 import { assessment, type FrozenResults, template } from "@/db/schema";
-import { ANONYMITY_FLOOR, discloseGroups, enoughNewToRepublish, type GroupFigures, mayReplace, passesFloor, safeShift } from "@/lib/privacy/floor";
 import { settleLinks, type ThemeLink, themeLinks } from "@/lib/scoring/links";
+import { ANONYMITY_FLOOR, commentMayShow, commentWritersToShow, discloseGroups, enoughNewToRepublish, type GroupFigures, mayReplace, passesFloor, safeShift } from "@/lib/privacy/floor";
 import type { Scores } from "@/lib/scoring/score";
 import { type Theme, themeComments } from "@/lib/themes/keywords";
+import { commentLanguage } from "@/lib/i18n/detect";
 import { countResponses, freezeTime, isFinished, loadResponses, storeSnapshot } from "./response-data";
+import { offeredLanguages } from "./translations";
 
 export type GroupResult = GroupFigures;
 
@@ -53,6 +55,12 @@ export type Results =
       responses: number;
       scores: Scores;
       comments: Comment[];
+      /**
+       * The survey was offered in several languages, so comments in a language
+       * with fewer than 5 writers are left out. Says only that the rule
+       * applies, never whether any were left out or in which language.
+       */
+      commentsByLanguage?: true;
       /** Keyword themes from all comments (no AI). */
       themes: Theme[];
       groups: GroupResult[];
@@ -191,7 +199,7 @@ export function mayShowNew(before: Ready, after: Ready, seen: Record<string, num
  * they were worked out from (both server-only).
  */
 async function currentResults(db: Db, owned: Owned): Promise<{ results: Shown; fresh: boolean; snapshot: FrozenResults }> {
-  const { results, included, linkCounts } = await computeResults(db, owned);
+  const { results, included, linkCounts, commentWriters } = await computeResults(db, owned);
   const stored = owned.frozen;
   const held = stored?.version === RESULTS_VERSION ? (stored.results as Shown) : null;
   const seen = stored?.seen ?? (held?.state === "ready" ? shownCounts(held) : {});
@@ -203,7 +211,7 @@ async function currentResults(db: Db, owned: Owned): Promise<{ results: Shown; f
       safeShift,
     );
     const shown: Ready = { ...results, links };
-    return { results: shown, fresh: true, snapshot: { version: RESULTS_VERSION, results: shown, seen: { ...seen, ...shownCounts(shown), ...counts }, included } };
+    return { results: shown, fresh: true, snapshot: { version: RESULTS_VERSION, results: shown, seen: { ...seen, ...shownCounts(shown), ...counts }, included, ...(commentWriters ? { commentWriters } : {}) } };
   };
   if (held?.state !== "ready" || results.state !== "ready") return fresh();
   if (mayShowNew(held, results, seen)) return fresh();
@@ -213,7 +221,13 @@ async function currentResults(db: Db, owned: Owned): Promise<{ results: Shown; f
   return {
     results: behind > 0 ? { ...figures, behind } : figures,
     fresh: false,
-    snapshot: { version: RESULTS_VERSION, results: held, seen, ...(stored?.included ? { included: stored.included } : {}) },
+    snapshot: {
+      version: RESULTS_VERSION,
+      results: held,
+      seen,
+      ...(stored?.included ? { included: stored.included } : {}),
+      ...(stored?.commentWriters ? { commentWriters: stored.commentWriters } : {}),
+    },
   };
 }
 
@@ -231,7 +245,10 @@ export async function unfreezeResults(db: Db, assessmentId: string) {
 }
 
 /** Results from the responses as they are now. */
-async function computeResults(db: Db, owned: Owned): Promise<{ results: Shown; included: string[]; linkCounts: Record<string, number> }> {
+async function computeResults(
+  db: Db,
+  owned: Owned,
+): Promise<{ results: Shown; included: string[]; linkCounts: Record<string, number>; commentWriters?: Record<string, string[]> }> {
   const counted = await countResponses(db, owned.id);
   if (!passesFloor(counted)) return { results: { state: "locked", name: owned.name, responses: counted, needed: ANONYMITY_FLOOR }, included: [], linkCounts: {} };
 
@@ -242,8 +259,14 @@ async function computeResults(db: Db, owned: Owned): Promise<{ results: Shown; i
 
   const questionText = new Map(items.map((i) => [i.id, i.text]));
   const order = new Map(items.map((i, n) => [i.id, n]));
-  const comments: Comment[] = answers
-    .filter((a) => a.comment)
+  const offered = await offeredLanguages(db, owned.id);
+  // Once the rule has applied it stays, whatever happens to the translations.
+  const byLanguage = offered.length > 1 || Boolean(owned.frozen?.commentWriters);
+  const written = answers.filter((a) => a.comment);
+  const tagged = byLanguage ? written.map((a) => ({ responseId: a.responseId, language: commentLanguage(a.comment!) })) : [];
+  const commentWriters = byLanguage ? commentWritersToShow(tagged, commentsSeen(owned.frozen, tagged)) : undefined;
+  const comments: Comment[] = written
+    .filter((a) => commentShown(a, commentWriters))
     .map((a) => ({ itemId: a.itemId, question: questionText.get(a.itemId) ?? "", text: a.comment! }))
     .sort((a, b) => order.get(a.itemId)! - order.get(b.itemId)! || a.text.localeCompare(b.text));
 
@@ -260,10 +283,28 @@ async function computeResults(db: Db, owned: Owned): Promise<{ results: Shown; i
     responses: total,
     scores,
     comments,
+    ...(byLanguage ? { commentsByLanguage: true as const } : {}),
     themes: themeComments(comments),
     groups,
     items: items.filter((i) => i.type === "rating").map(({ id, text, competencyId }) => ({ id, text, competencyId })),
     links,
   };
-  return { results, included: responses.map((r) => r.id), linkCounts };
+  return { results, included: responses.map((r) => r.id), linkCounts, commentWriters };
+}
+
+/** Whose comments have been shown already. Before a second language was offered, that was everyone in the figures. */
+function commentsSeen(frozen: FrozenResults | null, comments: { responseId: string; language: string }[]): Record<string, string[]> {
+  if (!frozen?.included || frozen.commentWriters) return frozen?.commentWriters ?? {};
+  const seen = new Set(frozen.included);
+  const writers: Record<string, string[]> = {};
+  for (const c of comments) {
+    if (seen.has(c.responseId) && !writers[c.language]?.includes(c.responseId)) (writers[c.language] ??= []).push(c.responseId);
+  }
+  return writers;
+}
+
+/** Whether a comment may show. No list means the survey is in one language, so the rule doesn't apply. */
+export function commentShown(a: { responseId: string; comment?: string | null }, writers: Record<string, string[]> | undefined): boolean {
+  if (!a.comment || !writers) return Boolean(a.comment);
+  return commentMayShow({ responseId: a.responseId, language: commentLanguage(a.comment) }, writers);
 }

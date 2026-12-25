@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import type { ScoringAnswer, ScoringCompetency, ScoringItem, ScoringResponse } from "@/lib/scoring/score";
 import {
   ANONYMITY_FLOOR,
+  commentMayShow,
+  commentWritersToShow,
   countFor,
   discloseGroups,
   discloseRaters,
@@ -71,6 +73,39 @@ describe("groupsToShow", () => {
   it("counts several small groups together as the left-over set", () => {
     expect([...groupsToShow(sizes([["Ops", 6], ["A", 3], ["B", 2]]))]).toEqual(["Ops"]);
     expect([...groupsToShow(sizes([["Ops", 6], ["A", 2], ["B", 2]]))]).toEqual([]);
+  });
+});
+
+describe("commentWritersToShow", () => {
+  const by = (language: string, ...people: string[]) => people.map((responseId) => ({ responseId, language }));
+
+  it("shows a language only when 5 different people wrote in it, the main language included", () => {
+    expect(commentWritersToShow([...by("es", "a", "b", "c", "d", "e"), ...by("en", "f", "g", "h", "i")])).toEqual({ es: ["a", "b", "c", "d", "e"] });
+  });
+
+  it("counts people, not comments", () => {
+    expect(commentWritersToShow(by("en", "a", "a", "a", "b", "b", "b"))).toEqual({});
+  });
+
+  it("never shows comments whose language isn't clear, however many", () => {
+    expect(commentWritersToShow(by("x-unclear", "a", "b", "c", "d", "e", "f"))).toEqual({});
+  });
+
+  it("adds new writers to a language already shown only 5 or more at a time, by person", () => {
+    const before = { es: ["a", "b", "c", "d", "e"] };
+    expect(commentWritersToShow(by("es", "a", "b", "c", "d", "e", "f"), before)).toEqual(before);
+    expect(commentWritersToShow(by("es", "a", "b", "c", "d", "f"), before)).toEqual(before);
+    expect(commentWritersToShow(by("es", "a", "b", "c", "d", "e", "f", "g", "h", "i", "j"), before).es).toHaveLength(10);
+    const both = commentWritersToShow([...by("es", "a", "b", "c", "d", "e", "f"), ...by("en", "p", "q", "r", "s", "t")], before);
+    expect(both).toEqual({ ...before, en: ["p", "q", "r", "s", "t"] });
+  });
+
+  it("holds back a fifth writer when the other four had been seen, and still shows none of them", () => {
+    const seen = { es: ["a", "b", "c", "d"] };
+    const writers = commentWritersToShow(by("es", "a", "b", "c", "d", "e"), seen);
+    expect(writers).toEqual(seen);
+    expect(commentMayShow({ responseId: "a", language: "es" }, writers)).toBe(false);
+    expect(commentMayShow({ responseId: "a", language: "fr" }, writers)).toBe(false);
   });
 });
 

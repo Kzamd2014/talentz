@@ -322,6 +322,7 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
         themes={results.themes}
         aiThemes={aiThemes}
         comments={results.comments}
+        byLanguage={Boolean(results.commentsByLanguage)}
         commentsDeletedAt={kept?.commentsDeletedAt ?? null}
         aiButton={
           ai.hasKey && results.comments.length > 0 && !kept?.invitesDeletedAt ? (
@@ -514,12 +515,15 @@ function CommentThemes({
   themes,
   aiThemes,
   comments,
+  byLanguage,
   commentsDeletedAt,
   aiButton,
 }: {
   themes: Theme[];
   aiThemes: AiTheme[] | null;
   comments: Comment[];
+  /** Offered in several languages: see commentsByLanguage in results.ts. */
+  byLanguage: boolean;
   commentsDeletedAt: Date | null;
   aiButton: React.ReactNode;
 }) {
@@ -554,8 +558,15 @@ function CommentThemes({
       <h2 id="themes-heading" className="text-xl font-semibold">
         Comment themes
       </h2>
+      {byLanguage ? (
+        <p className="max-w-2xl text-sm text-muted-foreground" data-testid="comments-by-language">
+          This survey was offered in more than one language. Comments in a language are included only when at least 5
+          people wrote in it, so that a comment&apos;s language doesn&apos;t point to its writer. Ones whose language isn&apos;t
+          clear are left out too. Scores include everyone.
+        </p>
+      ) : null}
       {themes.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Nobody left a comment.</p>
+        <p className="text-sm text-muted-foreground">{byLanguage ? "No comments to show." : "Nobody left a comment."}</p>
       ) : (
         <>
           {aiThemes ? (
@@ -585,7 +596,7 @@ function CommentThemes({
                   <ul className="space-y-2">
                     {t.quotes.map((q, n) => (
                       <li key={n}>
-                        <blockquote className="border-l-2 pl-3 text-sm">&ldquo;{q}&rdquo;</blockquote>
+                        <blockquote dir="auto" className="border-s-2 ps-3 text-sm">&ldquo;{q}&rdquo;</blockquote>
                       </li>
                     ))}
                   </ul>
@@ -608,7 +619,7 @@ function CommentThemes({
                   <ul className="space-y-2">
                     {t.examples.map((e, n) => (
                       <li key={n}>
-                        <blockquote className="border-l-2 pl-3 text-sm">&ldquo;{e.text}&rdquo;</blockquote>
+                        <blockquote dir="auto" className="border-s-2 ps-3 text-sm">&ldquo;{e.text}&rdquo;</blockquote>
                       </li>
                     ))}
                   </ul>
@@ -628,7 +639,7 @@ function CommentThemes({
                     {comments
                       .filter((c) => c.question === q)
                       .map((c, n) => (
-                        <li key={n} className="border-l-2 pl-3 text-sm">
+                        <li key={n} dir="auto" className="border-s-2 ps-3 text-sm">
                           {c.text}
                         </li>
                       ))}

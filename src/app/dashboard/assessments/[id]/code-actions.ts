@@ -5,7 +5,7 @@ import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
 import { addCodes, MAX_CODES, MAX_CODES_AT_ONCE, replaceUnusedCodes, withdrawUnusedCodes } from "@/lib/data/access-codes";
 import { recordActivity } from "@/lib/data/activity";
-import { getSurveyLanguages } from "@/lib/data/survey-languages";
+import { getSurveyLanguages } from "@/lib/data/translations";
 import { DEFAULT_LANGUAGE, type LanguageCode } from "@/lib/i18n/languages";
 import { isUuid } from "@/lib/ids";
 import { codeSheet, type CodeSheet } from "@/lib/invites/code-sheet";
@@ -31,11 +31,11 @@ const REFUSED = {
   none: "There are no unused codes to replace.",
 } as const;
 
-/** What goes on every card: the survey's name, and its language. */
+/** What goes on every card: the survey's name, and the languages people can choose, its own first. */
 async function onCards(orgId: string, assessmentId: string): Promise<{ name: string; languages: LanguageCode[] }> {
   const survey = await getSurveyLanguages(getDb(), orgId, assessmentId);
   if (!survey) return { name: "", languages: [DEFAULT_LANGUAGE] };
-  return { name: survey.name, languages: [survey.language] };
+  return { name: survey.name, languages: [survey.language, ...survey.translations.filter((t) => t.ready).map((t) => t.language)] };
 }
 
 /** Make access codes for people without email. */

@@ -29,6 +29,13 @@ describe("respondent words", () => {
     }
   });
 
+  it('names the "Don\'t know" choice in a 360 exactly as the button does', () => {
+    for (const code of LANGUAGE_CODES) {
+      const w = RESPONDENT_WORDS[code];
+      expect(w.feedbackInstructions, code).toContain(w.dontKnow);
+    }
+  });
+
   it("marks only Arabic as right to left, and only English as checked by a person", () => {
     expect(LANGUAGE_CODES.filter((c) => LANGUAGES[c].dir === "rtl")).toEqual(["ar"]);
     expect(LANGUAGE_CODES.filter((c) => LANGUAGES[c].reviewed)).toEqual(["en"]);

@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
 import { getAssessmentForBuilder } from "@/lib/data/builder";
+import { getSurveyLanguages } from "@/lib/data/translations";
 import { LANGUAGES } from "@/lib/i18n/languages";
 import { isUuid } from "@/lib/ids";
 import Link from "next/link";
@@ -28,19 +29,24 @@ async function AssessmentEditor({ params }: { params: Promise<{ id: string }> })
   if (!isUuid(id)) notFound();
   const assessment = await getAssessmentForBuilder(getDb(), practitioner.orgId, id);
   if (!assessment) notFound();
-  // Team surveys only: 360s are in English for now.
-  const languageName = assessment.kind === "survey" ? LANGUAGES[assessment.language].english : null;
+  const languages = await getSurveyLanguages(getDb(), practitioner.orgId, id);
+  const more = languages?.translations.length ?? 0;
+  const languageLabel = languages
+    ? more
+      ? `Languages: ${LANGUAGES[languages.language].english} and ${more} more`
+      : `Language: ${LANGUAGES[languages.language].english}`
+    : null;
 
   return (
     <div className="space-y-4">
       <p className="flex flex-wrap justify-end gap-x-6 gap-y-2">
-        {languageName ? (
+        {languageLabel ? (
           <Link
             href={`/dashboard/assessments/${assessment.id}/languages`}
             className="inline-flex items-center gap-1.5 text-sm font-medium underline underline-offset-4"
           >
             <Languages aria-hidden="true" className="size-4" />
-            Language: {languageName}
+            {languageLabel}
           </Link>
         ) : null}
         <Link
