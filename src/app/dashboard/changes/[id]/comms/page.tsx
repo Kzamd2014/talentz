@@ -96,9 +96,9 @@ async function Comms({
       {view.uncovered.length ? (
         <section aria-labelledby="uncovered-heading" className="space-y-3 rounded-xl border bg-brass/15 p-5" data-testid="uncovered">
           <h2 id="uncovered-heading" className="text-lg font-semibold">
-            Nothing planned just for them yet
+            Groups missing a message or training
           </h2>
-          <p className="text-sm">These groups have a medium or large change.</p>
+          <p className="text-sm">These groups have a medium or large change. Choose what to add for each one.</p>
           <ul className="space-y-1 text-sm">
             {view.uncovered.map((u) => (
               <li key={u.group}>
