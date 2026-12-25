@@ -1,5 +1,5 @@
 {
-  "id": "9a5936a3-8d24-43c6-9452-ff28960ac9eb",
+  "id": "3c23c94c-efa2-4f4b-a101-ff46350b3725",
   "prevId": "e1128af7-ff05-452e-b882-37ca53236a43",
   "version": "7",
   "dialect": "postgresql",
@@ -775,13 +775,6 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
-        },
-        "language": {
-          "name": "language",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'en'"
         },
         "status": {
           "name": "status",
@@ -3633,6 +3626,113 @@
       },
       "policies": {},
       "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.plan_action_progress": {
+      "name": "plan_action_progress",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "action_plan_id": {
+          "name": "action_plan_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "change_plan_id": {
+          "name": "change_plan_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "action_id": {
+          "name": "action_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "dev_action_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "done_on": {
+          "name": "done_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "plan_action_progress_action_plan_id_action_plan_id_fk": {
+          "name": "plan_action_progress_action_plan_id_action_plan_id_fk",
+          "tableFrom": "plan_action_progress",
+          "tableTo": "action_plan",
+          "columnsFrom": [
+            "action_plan_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "plan_action_progress_change_plan_id_change_plan_id_fk": {
+          "name": "plan_action_progress_change_plan_id_change_plan_id_fk",
+          "tableFrom": "plan_action_progress",
+          "tableTo": "change_plan",
+          "columnsFrom": [
+            "change_plan_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "plan_action_progress_action_plan": {
+          "name": "plan_action_progress_action_plan",
+          "nullsNotDistinct": false,
+          "columns": [
+            "action_plan_id",
+            "action_id"
+          ]
+        },
+        "plan_action_progress_change_plan": {
+          "name": "plan_action_progress_change_plan",
+          "nullsNotDistinct": false,
+          "columns": [
+            "change_plan_id",
+            "action_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "plan_action_progress_one_plan": {
+          "name": "plan_action_progress_one_plan",
+          "value": "num_nonnulls(\"plan_action_progress\".\"action_plan_id\", \"plan_action_progress\".\"change_plan_id\") = 1"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.rate_limit": {

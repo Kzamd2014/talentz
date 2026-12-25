@@ -53,6 +53,8 @@ export const planSource = pgEnum("plan_source", ["template", "ai"]);
  * their own teams and never reach the dashboard (V3).
  */
 export const memberRole = pgEnum("member_role", ["owner", "practitioner", "manager"]);
+/** Used by development plan actions and by actions in survey and change plans. */
+export const devActionStatus = pgEnum("dev_action_status", ["not_started", "in_progress", "done"]);
 export const channelKind = pgEnum("channel_kind", ["slack", "teams"]);
 
 export const organization = pgTable("organization", {
@@ -630,8 +632,9 @@ export const answer = pgTable(
   ],
 );
 
+/** `due` is a yyyy-mm-dd date; plans saved before due dates were dates may hold a phrase. `id` is the action's own id within the plan. */
 export type ActionPlanContent = {
-  items: { title: string; detail?: string; owner?: string; due?: string }[];
+  items: { id?: string; title: string; detail?: string; owner?: string; due?: string }[];
 };
 
 export const actionPlan = pgTable("action_plan", {
@@ -651,7 +654,7 @@ export type ChangePlanStage = "prepare" | "launch" | "sustain";
 
 export type ChangePlanContent = {
   /** stakeholder marks an action about someone on the private stakeholder map; the change report leaves it out unless the map is included. */
-  items: { stage: ChangePlanStage; title: string; detail?: string; owner?: string; due?: string; stakeholder?: boolean }[];
+  items: { id?: string; stage: ChangePlanStage; title: string; detail?: string; owner?: string; due?: string; stakeholder?: boolean }[];
   /** Saved in pseudonymous mode, so any name in it was typed there and is never matched to a code. */
   savedWithCodes?: boolean;
 };
@@ -667,6 +670,29 @@ export const changePlan = pgTable("change_plan", {
   generatedBy: planSource("generated_by").notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/**
+ * How far each action in a saved plan has got. Kept out of the plan's content
+ * so that saving an edited plan never overwrites a status set elsewhere.
+ * `actionId` is the action's id within its plan; no row means not started.
+ */
+export const planActionProgress = pgTable(
+  "plan_action_progress",
+  {
+    id: id(),
+    actionPlanId: uuid("action_plan_id").references(() => actionPlan.id, { onDelete: "cascade" }),
+    changePlanId: uuid("change_plan_id").references(() => changePlan.id, { onDelete: "cascade" }),
+    actionId: text("action_id").notNull(),
+    status: devActionStatus("status").notNull(),
+    doneOn: date("done_on"),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique("plan_action_progress_action_plan").on(t.actionPlanId, t.actionId),
+    unique("plan_action_progress_change_plan").on(t.changePlanId, t.actionId),
+    check("plan_action_progress_one_plan", sql`num_nonnulls(${t.actionPlanId}, ${t.changePlanId}) = 1`),
+  ],
+);
 
 export type AiThemesContent = {
   themes: { name: string; summary: string; count: number; quotes: string[] }[];
@@ -804,7 +830,6 @@ export const fairnessValue = pgTable(
 
 export const devPlanStatus = pgEnum("dev_plan_status", ["open", "closed"]);
 export const devActionKind = pgEnum("dev_action_kind", ["on_the_job", "with_others", "learning"]);
-export const devActionStatus = pgEnum("dev_action_status", ["not_started", "in_progress", "done"]);
 export const devCheckInRhythm = pgEnum("dev_check_in_rhythm", ["none", "monthly", "quarterly", "review_date"]);
 
 /** A development plan for one person. Deleted with the person. */

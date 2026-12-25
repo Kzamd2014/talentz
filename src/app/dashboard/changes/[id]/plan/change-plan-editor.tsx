@@ -1,19 +1,21 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
+import { newActionId, PlanTrackingFields, selectClass } from "@/components/plan-fields";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import type { ChangePlanStage } from "@/db/schema";
+import type { ActionStatus } from "@/lib/dev-plans/validate";
+import { withIds, type PlanProgress } from "@/lib/plan/progress";
 import { OFFLINE, OFFLINE_KEPT, orOffline } from "@/lib/or-offline";
 import { CHANGE_PLAN_LIMITS, type ChangePlanItem, MAX_CHANGE_ITEMS, STAGE_WORDS, STAGES } from "@/lib/changes/plan";
 import { draftAiChangePlanAction, resetChangePlanAction, saveChangePlanAction } from "./actions";
 
-type Row = ChangePlanItem & { key: number };
+/** `status` is sent only once it is changed here, so a status set elsewhere meanwhile isn't overwritten. */
+type Row = ChangePlanItem & { key: number; status: ActionStatus; statusChanged?: boolean };
 
-const selectClass =
-  "h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50";
 const STAGE_HINTS: Record<ChangePlanStage, string> = {
   prepare: "Before go-live",
   launch: "Around go-live",
@@ -22,9 +24,9 @@ const STAGE_HINTS: Record<ChangePlanStage, string> = {
 /** Keep actions grouped by stage; the order within a stage is kept. */
 const byStage = (rows: Row[]) => [...rows].sort((a, b) => STAGES.indexOf(a.stage) - STAGES.indexOf(b.stage));
 
-export function ChangePlanEditor({ changeId, initial, saved, aiEnabled }: { changeId: string; initial: ChangePlanItem[]; saved: boolean; aiEnabled: boolean }) {
+export function ChangePlanEditor({ changeId, initial, progress = {}, saved, aiEnabled }: { changeId: string; initial: ChangePlanItem[]; progress?: PlanProgress; saved: boolean; aiEnabled: boolean }) {
   const nextKey = useRef(initial.length);
-  const [rows, setRows] = useState<Row[]>(initial.map((item, key) => ({ ...item, key })));
+  const [rows, setRows] = useState<Row[]>(withIds(initial).map((item, key) => ({ ...item, key, status: progress[item.id]?.status ?? "not_started" })));
   const [status, setStatus] = useState<{ kind: "idle" | "ok" | "error"; text: string }>({ kind: "idle", text: "" });
   const [dirty, setDirty] = useState(false);
   const [pending, start] = useTransition();
@@ -66,7 +68,7 @@ export function ChangePlanEditor({ changeId, initial, saved, aiEnabled }: { chan
     setStatus({ kind: "idle", text: message });
     return sorted;
   };
-  const update = (key: number, patch: Partial<ChangePlanItem>) => {
+  const update = (key: number, patch: Partial<Row>) => {
     if (key === invalidKey && patch.title?.trim()) setInvalidKey(null);
     change(rows.map((r) => (r.key === key ? { ...r, ...patch } : r)));
   };
@@ -99,7 +101,7 @@ export function ChangePlanEditor({ changeId, initial, saved, aiEnabled }: { chan
   };
   const add = (stage: ChangePlanStage) => {
     const key = nextKey.current++;
-    change([...rows, { key, stage, title: "" }]);
+    change([...rows, { key, id: newActionId(key), stage, title: "", status: "not_started" }]);
     focusId.current = `title-${key}`;
   };
 
@@ -118,17 +120,19 @@ export function ChangePlanEditor({ changeId, initial, saved, aiEnabled }: { chan
     setInvalidKey(null);
     // Replace the last message, so the same one is announced again if this save fails too.
     setStatus({ kind: "idle", text: "Saving…" });
+    const sent = new Map(rows.map((r) => [r.id, r.status]));
     start(async () => {
       const result = await orOffline(
         saveChangePlanAction(
           changeId,
-          { items: rows.map((r) => ({ stage: r.stage, title: r.title, detail: r.detail, owner: r.owner, due: r.due, stakeholder: r.stakeholder })) },
+          { items: rows.map((r) => ({ id: r.id, stage: r.stage, title: r.title, detail: r.detail, owner: r.owner, due: r.due, stakeholder: r.stakeholder, ...(r.statusChanged ? { status: r.status } : {}) })) },
           fromAi,
         ),
         { error: OFFLINE_KEPT },
       );
       if (result.ok) {
         setDirty(false);
+        setRows((now) => now.map((r) => ({ ...r, statusChanged: r.statusChanged && sent.get(r.id) !== r.status })));
         setStatus({ kind: "ok", text: "Plan saved. You can download it for Asana or Jira below." });
       } else setStatus({ kind: "error", text: result.error ?? "The plan couldn't be saved." });
     });
@@ -140,7 +144,12 @@ export function ChangePlanEditor({ changeId, initial, saved, aiEnabled }: { chan
     start(async () => {
       const result = await orOffline(draftAiChangePlanAction(changeId), { error: OFFLINE });
       if (result.items) {
-        change(result.items.map((item) => ({ ...item, key: nextKey.current++ })));
+        change(
+          result.items.map((item) => {
+            const key = nextKey.current++;
+            return { ...item, key, id: newActionId(key), status: "not_started" as const };
+          }),
+        );
         setFromAi(!result.error);
       }
       if (result.error) setStatus({ kind: "error", text: result.error });
@@ -248,24 +257,18 @@ export function ChangePlanEditor({ changeId, initial, saved, aiEnabled }: { chan
                           <Label htmlFor={`detail-${r.key}`}>Details</Label>
                           <Textarea id={`detail-${r.key}`} rows={3} value={r.detail ?? ""} maxLength={CHANGE_PLAN_LIMITS.detail} onChange={(e) => update(r.key, { detail: e.target.value })} />
                         </div>
-                        <div className="grid gap-3 sm:grid-cols-2">
+                        <div className="grid gap-3 sm:grid-cols-3">
                           <div className="space-y-1.5">
                             <Label htmlFor={`owner-${r.key}`}>Owner (optional)</Label>
                             <Input id={`owner-${r.key}`} value={r.owner ?? ""} maxLength={CHANGE_PLAN_LIMITS.owner} onChange={(e) => update(r.key, { owner: e.target.value })} />
                           </div>
-                          <div className="space-y-1.5">
-                            <Label htmlFor={`due-${r.key}`}>By when (optional)</Label>
-                            <Input
-                              id={`due-${r.key}`}
-                              value={r.due ?? ""}
-                              maxLength={CHANGE_PLAN_LIMITS.due}
-                              aria-describedby={`due-hint-${r.key}`}
-                              onChange={(e) => update(r.key, { due: e.target.value })}
-                            />
-                            <p id={`due-hint-${r.key}`} className="text-xs text-muted-foreground">
-                              A date or a phrase, such as &ldquo;end of March&rdquo;.
-                            </p>
-                          </div>
+                          <PlanTrackingFields
+                            id={r.key}
+                            due={r.due ?? ""}
+                            status={r.status}
+                            onDue={(due) => update(r.key, { due })}
+                            onStatus={(status) => update(r.key, { status, statusChanged: true })}
+                          />
                         </div>
                       </div>
                     </li>
@@ -302,7 +305,7 @@ export function ChangePlanEditor({ changeId, initial, saved, aiEnabled }: { chan
         {confirming ? (
           <span className="flex flex-wrap items-center gap-2 text-sm">
             <span id="reset-question" className="font-medium">
-              Delete your saved plan and start again from a fresh draft? Changes you haven&rsquo;t saved are lost too.
+              Delete your saved plan and its statuses, and start again from a fresh draft? Changes you haven&rsquo;t saved are lost too.
             </span>
             <Button
               type="button"

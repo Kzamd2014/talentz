@@ -51,7 +51,7 @@ describe("draftChangePlan", () => {
     ]);
     expect(items[0].detail).toBe("Capacity scored 2.40 against a target of 3.50 in the Baseline round. Ideas: Pause lower-priority work.");
     expect(items[3]).toMatchObject({ detail: "Very high influence, currently doubtful. Planned: Meet before quarter-end", owner: "Change lead" });
-    expect(items[7].due).toBe("Before Feb 1, 2027");
+    expect(items[7].due).toBe("2027-01-31");
     expect(items[8].detail).toContain("41% against a target of 80%");
   });
 

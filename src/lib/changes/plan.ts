@@ -5,6 +5,8 @@
  * behind target. Pure functions, shared by the server and tests.
  */
 import type { ChangePlanContent, ChangePlanStage } from "@/db/schema";
+import { addDays } from "@/lib/dev-plans/check-ins";
+import { actionId } from "@/lib/plan/progress";
 import { influenceWord, supportWord } from "@/lib/stakeholders/validate";
 
 export type ChangePlanItem = ChangePlanContent["items"][number];
@@ -41,7 +43,6 @@ const num = (n: number, unit: string | null) => {
   const v = n.toLocaleString("en", { maximumFractionDigits: 2 });
   return unit === "%" ? `${v}%` : unit ? `${v} ${unit}` : v;
 };
-const longDay = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en", { dateStyle: "medium", timeZone: "UTC" });
 
 /** Same inputs always give the same draft. */
 export function draftChangePlan(inputs: ChangePlanInputs): ChangePlanContent {
@@ -88,7 +89,7 @@ export function draftChangePlan(inputs: ChangePlanInputs): ChangePlanContent {
     stage: "launch",
     title: "Brief managers before their teams",
     detail: "Give managers the reasons for the change, the timeline and answers to likely questions a week before teams hear about it.",
-    ...(inputs.goLiveDate ? { due: `Before ${longDay(inputs.goLiveDate)}` } : {}),
+    ...(inputs.goLiveDate ? { due: addDays(inputs.goLiveDate, -1) } : {}),
   });
 
   // Sustain: lift measures behind target, and measure again.
@@ -119,6 +120,7 @@ export function validateChangePlan(input: unknown): ChangePlanCheck {
   if (!raw) return { ok: false, error: "The plan couldn't be read. Please reload and try again." };
   if (raw.length > MAX_CHANGE_ITEMS) return { ok: false, error: `A plan can have at most ${MAX_CHANGE_ITEMS} actions.` };
   const items: ChangePlanItem[] = [];
+  const seen = new Set<string>();
   // Actions are numbered within their stage, as the page shows them.
   const perStage: Record<string, number> = {};
   for (const [n, r] of raw.entries()) {
@@ -128,7 +130,8 @@ export function validateChangePlan(input: unknown): ChangePlanCheck {
     const title = text(r.title, CHANGE_PLAN_LIMITS.title);
     perStage[stage] = (perStage[stage] ?? 0) + 1;
     if (!title) return { ok: false, error: `${STAGE_WORDS[stage]} action ${perStage[stage]} needs a title.` };
-    const item: ChangePlanItem = { stage, title };
+    const id = actionId(r.id, seen);
+    const item: ChangePlanItem = { ...(id ? { id } : {}), stage, title };
     const detail = text(r.detail, CHANGE_PLAN_LIMITS.detail);
     const owner = text(r.owner, CHANGE_PLAN_LIMITS.owner);
     const due = text(r.due, CHANGE_PLAN_LIMITS.due);
