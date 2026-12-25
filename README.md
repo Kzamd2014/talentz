@@ -13,6 +13,7 @@ Talentz helps talent practitioners diagnose their teams and show the impact of t
 The last 10 pull requests merged into `main`, added automatically when each one merges. The full list is in [docs/changelog.md](docs/changelog.md).
 
 <!-- recent-changes:start -->
+- 2026-12-25: Release 6 check and version 6.0.0 (#217) ([#225](https://github.com/Kzamd2014/talentz/pull/225))
 - 2026-12-25: Release 6 security review, and fixes from it (#216) ([#224](https://github.com/Kzamd2014/talentz/pull/224))
 - 2026-12-25: Made-up staff directory for the demo, and a setup guide (#215) ([#223](https://github.com/Kzamd2014/talentz/pull/223))
 - 2026-12-25: Daily check of the staff directory (#214) ([#222](https://github.com/Kzamd2014/talentz/pull/222))
@@ -22,7 +23,6 @@ The last 10 pull requests merged into `main`, added automatically when each one 
 - 2026-12-25: Add to calendar: survey closing dates and plan check-ins ([#218](https://github.com/Kzamd2014/talentz/pull/218))
 - 2026-12-23: Publish the template research table and note the changed answer labels ([#208](https://github.com/Kzamd2014/talentz/pull/208))
 - 2026-12-23: Be plain about template limits and add published readiness questions ([#207](https://github.com/Kzamd2014/talentz/pull/207))
-- 2026-12-23: Make a livelier cut of the tour video ([#206](https://github.com/Kzamd2014/talentz/pull/206))
 <!-- recent-changes:end -->
 
 ## What it does
