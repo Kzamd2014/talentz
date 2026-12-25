@@ -6,11 +6,13 @@
 import { eq, inArray } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createDb } from "@/db";
+import { allText } from "@/test/unzip";
 import { answer, assessment, item, organization, response, template } from "@/db/schema";
 import { createMeasure, recordValues } from "./adoption";
 import { createAssessment } from "./builder";
 import { getChangePlan, saveChangePlan } from "./change-plan";
 import { getChangeReport, setReportShowsMap } from "./change-report";
+import { getChangeDeck } from "./slides";
 import { attachAssessment, createChange } from "./changes";
 import { READINESS_TEMPLATE_KEY } from "./readiness";
 import { createStakeholder } from "./stakeholders";
@@ -65,6 +67,13 @@ describe.skipIf(!hasDb)("change report (database)", () => {
     expect(report.latest).toMatchObject({ round: "Baseline", responses: 5 });
     const text = JSON.stringify(report);
     for (const hidden of ["Sales", "Ops", "Worried about weekend cover", "heatmap"]) expect(text).not.toContain(hidden);
+
+    // The slides say no more than the report, and only to its own organization.
+    const slides = allText((await getChangeDeck(db, orgA, "Report A", changeId))!.file);
+    expect(slides).toContain("Under 5 responses");
+    expect(slides).toContain("5 people answered");
+    for (const hidden of ["Sales", "Ops", "Worried about weekend cover"]) expect(slides).not.toContain(hidden);
+    expect(await getChangeDeck(db, orgB, "Report B", changeId)).toBeNull();
   });
 
   it("leaves the stakeholder map out unless turned on, and then only names and positions", async () => {
@@ -86,6 +95,7 @@ describe.skipIf(!hasDb)("change report (database)", () => {
     expect(report.showsMap).toBe(false);
     expect(report.stakeholders).toBeNull();
     expect(JSON.stringify(report)).not.toContain("Priya");
+    expect(allText((await getChangeDeck(db, orgA, "Report A", changeId))!.file)).not.toContain("Priya");
     expect(report.latest).toBeNull();
     expect(report.adoption).toEqual([{ name: "Desks booked", unit: "%", target: 80, values: [{ date: "2027-01-31", value: 30 }] }]);
     expect(report.plan?.content.items).toMatchObject([{ stage: "launch", title: "Go-live huddles", owner: "Kim" }]);
