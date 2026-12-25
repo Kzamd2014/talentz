@@ -1429,6 +1429,69 @@ export const talentPoolMember = pgTable(
   (t) => [unique("talent_pool_member_pool_person").on(t.poolId, t.personId), index("talent_pool_member_person").on(t.personId)],
 );
 
+// --- Role profiles and career paths -------------------------------------------
+// About roles, never about a person: nothing here points at a person.
+
+/**
+ * What a role asks for, written by a practitioner: a title, an optional job
+ * family ("Operations"), a short summary and the competencies below. Titles
+ * are unique in an organization, ignoring case.
+ */
+export const roleProfile = pgTable(
+  "role_profile",
+  {
+    id: id(),
+    orgId: uuid("org_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    family: text("family").notNull().default(""),
+    summary: text("summary").notNull().default(""),
+    createdAt: createdAt(),
+    /** Also the version an editor started from, so two people can't overwrite each other. */
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("role_profile_org_title").on(t.orgId, sql`lower(${t.title})`)],
+);
+
+/** One competency a role needs, with the level (1-5) and what that looks like in the role. */
+export const roleProfileCompetency = pgTable(
+  "role_profile_competency",
+  {
+    id: id(),
+    profileId: uuid("profile_id")
+      .notNull()
+      .references(() => roleProfile.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    level: integer("level").notNull(),
+    looksLike: text("looks_like").notNull().default(""),
+    position: integer("position").notNull().default(0),
+  },
+  (t) => [
+    uniqueIndex("role_profile_competency_name").on(t.profileId, sql`lower(${t.name})`),
+    check("role_profile_competency_level", sql`${t.level} BETWEEN 1 AND 5`),
+  ],
+);
+
+/** A career path step: `toId` is a possible next role from `fromId`. Both are in one organization (checked when saving). */
+export const rolePathStep = pgTable(
+  "role_path_step",
+  {
+    fromId: uuid("from_id")
+      .notNull()
+      .references(() => roleProfile.id, { onDelete: "cascade" }),
+    toId: uuid("to_id")
+      .notNull()
+      .references(() => roleProfile.id, { onDelete: "cascade" }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.fromId, t.toId] }),
+    index("role_path_step_to").on(t.toId),
+    check("role_path_step_not_self", sql`${t.fromId} <> ${t.toId}`),
+  ],
+);
+
 /**
  * Bench strength over time (Release 5 impact): counts only, taken when a
  * talent review closes and once a month by the daily job. No names.
