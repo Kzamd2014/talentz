@@ -4,7 +4,7 @@ summary: Run the readiness survey, read the lowest areas first and show how they
 section: change
 order: 2
 keywords: readiness change ready baseline mid-point round heat map group capacity ability belief leadership survey
-related: change-projects, read-results, action-plan
+related: change-projects, change-plan, rehearse-an-announcement
 open: /dashboard/changes Open change projects
 ---
 ## Run the survey

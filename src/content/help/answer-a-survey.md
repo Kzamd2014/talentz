@@ -4,7 +4,7 @@ summary: What to expect when you're sent a link, and who can see what you say.
 section: respondents
 order: 1
 keywords: respondent employee staff link answer anonymous private who sees lost finish later save submit change my answer closed not working
-related: anonymity
+related: answer-with-a-code, give-360-feedback
 ---
 Someone at your organization sent you a link because they'd like your views. You don't need an account or a password.
 

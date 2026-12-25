@@ -4,7 +4,7 @@ summary: Freeze the results when you're done, then ask the same questions later 
 section: surveys
 order: 5
 keywords: close reopen freeze frozen final rerun round repeat again compare change over time second round follow up
-related: read-results, action-plan, getting-started
+related: read-results, action-plan, impact
 open: /dashboard/assessments Open your assessments
 ---
 ## Close it
@@ -17,7 +17,7 @@ Closing freezes the results. A report you have already shown to someone won't ch
 
 Choose **Reopen** if you need more answers. To protect people's anonymity, the figures then move only once 5 or more new answers are in.
 
-You can't reopen a survey after its email addresses and links have been deleted. That happens 30 days after it closes, unless your organization's owner chose another period.
+You can't reopen a survey after its email addresses and links have been deleted. That happens 30 days after it closes, unless an owner chose another period in [privacy settings](privacy-settings.md).
 
 ## Run it again
 
