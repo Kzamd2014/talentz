@@ -11,6 +11,7 @@ import { aliasedTable, and, asc, count, eq, inArray, isNull, ne, or, sql } from 
 import type { Db } from "@/db";
 import { organization, rolePathStep, roleProfile, roleProfileCompetency, template } from "@/db/schema";
 import { EXAMPLE_PROFILES } from "@/lib/roles/examples";
+import type { FileRole } from "@/lib/roles/file";
 import { competencyKey, type ProfileInput, ROLE_LIMITS, type RoleCompetency } from "@/lib/roles/profiles";
 
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
@@ -86,6 +87,15 @@ export async function getRoleProfile(db: Db, orgId: string, profileId: string): 
   return { id: row.id, title: row.title, family: row.family, summary: row.summary, competencies, next, from, version: row.updatedAt.getTime() };
 }
 
+/** The profile with this title, ignoring case and spacing, for places that know a role only by its title. */
+export async function findRoleByTitle(db: Db, orgId: string, title: string): Promise<RoleProfileDetail | null> {
+  const [row] = await db
+    .select({ id: roleProfile.id })
+    .from(roleProfile)
+    .where(and(eq(roleProfile.orgId, orgId), sql`lower(${roleProfile.title}) = lower(${title.replace(/\s+/g, " ").trim()})`));
+  return row ? getRoleProfile(db, orgId, row.id) : null;
+}
+
 /**
  * Names to offer while typing, so the same competency is spelled the same way
  * in two roles and they can be compared: those in other roles first, then the
@@ -139,20 +149,21 @@ async function countProfiles(tx: Tx, orgId: string) {
   return n;
 }
 
-async function insertProfile(tx: Tx, orgId: string, input: ProfileInput) {
+/** Add roles in one go. Returns each one's id by its title in lower case. */
+async function insertProfiles(tx: Tx, orgId: string, list: ProfileInput[]) {
+  if (!list.length) return new Map<string, string>();
   const now = new Date();
-  const [row] = await tx
+  const rows = await tx
     .insert(roleProfile)
-    .values({ orgId, title: input.title, family: input.family, summary: input.summary, createdAt: now, updatedAt: now })
-    .returning({ id: roleProfile.id });
-  await insertCompetencies(tx, row.id, input.competencies);
-  return row.id;
+    .values(list.map((p) => ({ orgId, title: p.title, family: p.family, summary: p.summary, createdAt: now, updatedAt: now })))
+    .returning({ id: roleProfile.id, title: roleProfile.title });
+  const ids = new Map(rows.map((r) => [competencyKey(r.title), r.id]));
+  await tx.insert(roleProfileCompetency).values(list.flatMap((p) => competencyRows(ids.get(competencyKey(p.title))!, p.competencies)));
+  return ids;
 }
 
-async function insertCompetencies(tx: Tx, profileId: string, list: RoleCompetency[]) {
-  if (!list.length) return;
-  await tx.insert(roleProfileCompetency).values(list.map((c, position) => ({ profileId, name: c.name, level: c.level, looksLike: c.looksLike, position })));
-}
+const competencyRows = (profileId: string, list: RoleCompetency[]) =>
+  list.map((c, position) => ({ profileId, name: c.name, level: c.level, looksLike: c.looksLike, position }));
 
 /** Add a role. `input` has been through validateProfile. */
 export async function createRoleProfile(db: Db, orgId: string, input: ProfileInput): Promise<SaveRoleResult> {
@@ -160,7 +171,8 @@ export async function createRoleProfile(db: Db, orgId: string, input: ProfileInp
     if (!(await lockOrg(tx, orgId))) return { ok: false, reason: "not-found" } as const;
     if ((await countProfiles(tx, orgId)) >= ROLE_LIMITS.profiles) return { ok: false, reason: "too-many" } as const;
     if (await titleTaken(tx, orgId, input.title)) return { ok: false, reason: "title-taken" } as const;
-    return { ok: true, id: await insertProfile(tx, orgId, input) } as const;
+    const ids = await insertProfiles(tx, orgId, [input]);
+    return { ok: true, id: [...ids.values()][0] } as const;
   });
 }
 
@@ -181,7 +193,7 @@ export async function updateRoleProfile(db: Db, orgId: string, profileId: string
       .set({ title: input.title, family: input.family, summary: input.summary, updatedAt: new Date(Math.max(Date.now(), version + 1)) })
       .where(eq(roleProfile.id, profileId));
     await tx.delete(roleProfileCompetency).where(eq(roleProfileCompetency.profileId, profileId));
-    await insertCompetencies(tx, profileId, input.competencies);
+    await tx.insert(roleProfileCompetency).values(competencyRows(profileId, input.competencies));
     return { ok: true, id: profileId } as const;
   });
 }
@@ -229,9 +241,80 @@ export async function addExampleRoles(db: Db, orgId: string): Promise<"ok" | "no
   return db.transaction(async (tx) => {
     if (!(await lockOrg(tx, orgId))) return "not-found";
     if (await countProfiles(tx, orgId)) return "not-empty";
-    const ids = new Map<string, string>();
-    for (const p of EXAMPLE_PROFILES) ids.set(p.title, await insertProfile(tx, orgId, p));
-    await tx.insert(rolePathStep).values(EXAMPLE_PROFILES.flatMap((p) => p.next.map((n) => ({ fromId: ids.get(p.title)!, toId: ids.get(n)! }))));
+    const ids = await insertProfiles(tx, orgId, EXAMPLE_PROFILES);
+    const id = (title: string) => ids.get(competencyKey(title))!;
+    await tx.insert(rolePathStep).values(EXAMPLE_PROFILES.flatMap((p) => p.next.map((n) => ({ fromId: id(p.title), toId: id(n) }))));
     return "ok";
+  });
+}
+
+/** Every role with its competencies and next roles, for a file. */
+export async function rolesForFile(db: Db, orgId: string): Promise<FileRole[]> {
+  const [roles, competencies] = await Promise.all([
+    listRoleProfiles(db, orgId),
+    db
+      .select({ profileId: roleProfileCompetency.profileId, name: roleProfileCompetency.name, level: roleProfileCompetency.level, looksLike: roleProfileCompetency.looksLike })
+      .from(roleProfileCompetency)
+      .innerJoin(roleProfile, eq(roleProfile.id, roleProfileCompetency.profileId))
+      .where(eq(roleProfile.orgId, orgId))
+      .orderBy(asc(roleProfileCompetency.position), asc(roleProfileCompetency.id)),
+  ]);
+  return roles.map((r) => ({
+    title: r.title,
+    family: r.family,
+    summary: r.summary,
+    competencies: competencies.filter((c) => c.profileId === r.id).map(({ name, level, looksLike }) => ({ name, level, looksLike })),
+    next: r.next.map((n) => n.title),
+  }));
+}
+
+export type RoleImport = {
+  /** Titles that are new here. */
+  add: string[];
+  /** Titles already in use: those roles are left exactly as they are. */
+  existing: string[];
+  /** Next roles that are neither here nor in the file, so no path is made to them. */
+  unknownNext: string[];
+};
+type Existing = { id: string; title: string };
+
+const existingRoles = (db: Pick<Db, "select">, orgId: string): Promise<Existing[]> =>
+  db.select({ id: roleProfile.id, title: roleProfile.title }).from(roleProfile).where(eq(roleProfile.orgId, orgId));
+
+function sortOut(existing: Existing[], roles: FileRole[]) {
+  const here = new Map(existing.map((r) => [competencyKey(r.title), r.id]));
+  const fresh = roles.filter((r) => !here.has(competencyKey(r.title)));
+  const known = new Set([...here.keys(), ...fresh.map((r) => competencyKey(r.title))]);
+  const unknown = new Map(fresh.flatMap((r) => r.next).filter((n) => !known.has(competencyKey(n))).map((n) => [competencyKey(n), n]));
+  const plan: RoleImport = {
+    add: fresh.map((r) => r.title),
+    existing: roles.filter((r) => here.has(competencyKey(r.title))).map((r) => r.title),
+    unknownNext: [...unknown.values()],
+  };
+  return { here, fresh, plan, tooMany: here.size + fresh.length > ROLE_LIMITS.profiles };
+}
+
+/** What importing these roles would do. Changes nothing. Null when there would be too many. */
+export async function planRoleImport(db: Db, orgId: string, roles: FileRole[]): Promise<RoleImport | null> {
+  const { plan, tooMany } = sortOut(await existingRoles(db, orgId), roles);
+  return tooMany ? null : plan;
+}
+
+/** Add the new roles and their paths, worked out again at this moment, all or nothing. */
+export async function importRoles(db: Db, orgId: string, roles: FileRole[]): Promise<RoleImport | null> {
+  return db.transaction(async (tx) => {
+    if (!(await lockOrg(tx, orgId))) return null;
+    const { here, fresh, plan, tooMany } = sortOut(await existingRoles(tx, orgId), roles);
+    if (tooMany) return null;
+    const ids = await insertProfiles(tx, orgId, fresh);
+    const steps = fresh.flatMap((r) => {
+      const fromId = ids.get(competencyKey(r.title))!;
+      return r.next.flatMap((n) => {
+        const toId = ids.get(competencyKey(n)) ?? here.get(competencyKey(n));
+        return toId && toId !== fromId ? [{ fromId, toId }] : [];
+      });
+    });
+    if (steps.length) await tx.insert(rolePathStep).values(steps).onConflictDoNothing();
+    return plan;
   });
 }

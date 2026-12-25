@@ -9,7 +9,9 @@ import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
 import { listPeople, listTeams } from "@/lib/data/people";
 import { candidates, getRole, READINESS_LABELS } from "@/lib/data/succession";
+import { findRoleByTitle } from "@/lib/data/role-profiles";
 import { isUuid } from "@/lib/ids";
+import { levelLabel } from "@/lib/roles/profiles";
 import { PlanLive } from "../../plans/plan-forms";
 import { AddSuccessorForm, DeleteRole, RemoveSuccessor, RoleForm, SuccessorEditForm } from "../succession-forms";
 
@@ -32,7 +34,7 @@ async function Role({ params }: { params: Promise<{ id: string }> }) {
   const db = getDb();
   const role = await getRole(db, practitioner.orgId, id);
   if (!role) notFound();
-  const [teams, people, open] = await Promise.all([listTeams(db, practitioner.orgId), listPeople(db, practitioner.orgId), candidates(db, practitioner.orgId, id)]);
+  const [profile, teams, people, open] = await Promise.all([findRoleByTitle(db, practitioner.orgId, role.title), listTeams(db, practitioner.orgId), listPeople(db, practitioner.orgId), candidates(db, practitioner.orgId, id)]);
   return (
     <div className="space-y-8">
       <PlanLive />
@@ -44,6 +46,43 @@ async function Role({ params }: { params: Promise<{ id: string }> }) {
         </p>
         <PrintPageButton />
       </div>
+
+      <section aria-labelledby="asks-heading" className="space-y-3">
+        <h2 id="asks-heading" className="text-xl font-semibold">
+          What the role asks for
+        </h2>
+        {profile ? (
+          <>
+            <ul className="grid max-w-3xl gap-x-8 gap-y-1 text-sm sm:grid-cols-2" data-testid="role-asks">
+              {profile.competencies.map((c) => (
+                <li key={c.name} className="flex justify-between gap-3 border-b py-1">
+                  <span>{c.name}</span>
+                  <span className="whitespace-nowrap text-muted-foreground">{levelLabel(c.level)}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="text-sm print:hidden">
+              From the role profile with the same title.{" "}
+              <Link href={`/dashboard/roles/${profile.id}`} className={linkClass}>
+                Open the profile
+              </Link>{" "}
+              or{" "}
+              {/* The form asks who it's for, so no address says who is being considered. */}
+              <Link href={`/dashboard/roles/${profile.id}/plan`} className={linkClass}>
+                start a development plan from it
+              </Link>
+              .
+            </p>
+          </>
+        ) : (
+          <p className="text-sm" data-testid="no-role-asks">
+            No role profile is called {role.title}.{" "}
+            <Link href={`/dashboard/roles/new?title=${encodeURIComponent(role.title)}`} className={`print:hidden ${linkClass}`}>
+              Write one
+            </Link>
+          </p>
+        )}
+      </section>
 
       <section aria-labelledby="successors-heading" className="space-y-4">
         <h2 id="successors-heading" tabIndex={-1} className="text-xl font-semibold focus-visible:outline-2 focus-visible:outline-ring">

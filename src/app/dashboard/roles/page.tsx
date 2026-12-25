@@ -49,6 +49,12 @@ async function Roles() {
           {add}
           <AddExamples count={EXAMPLE_PROFILES.length} />
         </div>
+        <p className="text-sm">
+          Already have them in a spreadsheet?{" "}
+          <Link href="/dashboard/roles/import" className={linkClass}>
+            Import roles from a file
+          </Link>
+        </p>
       </div>
     );
   }
@@ -63,6 +69,16 @@ async function Roles() {
         ) : null}
         <PrintPageButton />
       </div>
+      <p className="text-sm print:hidden">
+        <Link href="/dashboard/roles/import" className={linkClass}>
+          Import roles from a file
+        </Link>{" "}
+        or{" "}
+        <a href="/dashboard/roles/file" download className={linkClass}>
+          download all of them
+        </a>{" "}
+        for a spreadsheet.
+      </p>
       <h2 id="families-heading" tabIndex={-1} className="sr-only">
         Roles by job family
       </h2>
