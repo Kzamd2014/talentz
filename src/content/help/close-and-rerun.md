@@ -4,7 +4,7 @@ summary: Freeze the results when you're done, then ask the same questions later 
 section: surveys
 order: 5
 keywords: close reopen freeze frozen final rerun round repeat again compare change over time second round follow up
-related: read-results, action-plan, impact
+related: joiners-and-leavers, read-results, action-plan, impact
 open: /dashboard/assessments Open your assessments
 ---
 ## Close it

@@ -2,7 +2,7 @@
 title: Rehearse an announcement
 summary: See how each group may react to a message, and which lines could lose them, before you send it.
 section: change
-order: 7
+order: 8
 keywords: communication message email draft announce reaction questions rewrite test tone ai
 related: readiness, change-plan, stakeholder-map
 open: /dashboard/changes Open change projects

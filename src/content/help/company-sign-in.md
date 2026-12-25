@@ -2,7 +2,7 @@
 title: Let colleagues sign in with their work account
 summary: Connect Okta, Microsoft Entra ID or a similar service, and require it if you want to.
 section: owners
-order: 10
+order: 2
 keywords: sso single sign-on okta entra azure microsoft google workspace oidc openid login domain dns txt record require enforce saml
 related: activity-log
 open: /dashboard/settings/sign-in Open company sign-in

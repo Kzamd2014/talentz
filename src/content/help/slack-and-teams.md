@@ -2,7 +2,7 @@
 title: Send reminders to Slack or Teams
 summary: Connect a channel once, then turn reminders on for each survey.
 section: owners
-order: 4
+order: 6
 keywords: slack microsoft teams channel webhook message reminder notice post integration
 related: invite-people, invite-colleagues
 open: /dashboard/settings Open settings

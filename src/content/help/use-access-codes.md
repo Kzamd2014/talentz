@@ -2,7 +2,7 @@
 title: Reach people without email
 summary: Print cards with one-time codes for shop floors, sites and shifts.
 section: surveys
-order: 8
+order: 9
 keywords: access code card print qr paper frontline shift factory warehouse no email phone deskless withdraw lost sheet kiosk
 related: answer-with-a-code, invite-people, anonymity
 open: /dashboard/assessments Open your assessments

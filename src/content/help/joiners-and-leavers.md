@@ -2,7 +2,7 @@
 title: Survey people as they join or leave
 summary: Keep one survey open, add people one at a time, and see results in safe batches.
 section: surveys
-order: 8
+order: 10
 keywords: exit interview onboarding new starter new hire leaver joiner offboarding turnover ongoing always on rolling
 related: create-a-survey, anonymity, close-and-rerun
 open: /dashboard/assessments/new Start a survey

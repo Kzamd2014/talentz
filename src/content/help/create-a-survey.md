@@ -19,7 +19,7 @@ open: /dashboard/assessments/new Start a new assessment
 - **Engagement pulse**: 12 statements on clarity, support, growth, and workload and belonging. About five minutes.
 - **Leadership competencies**: 24 statements on six areas of leadership. About eight minutes.
 - **Change readiness**: 19 statements on how ready a team is for a change. Run it before, during and after. See [See how ready people are for a change](readiness.md).
-- **New joiner survey** and **Leaver survey**: 12 statements each, for people in their first months and people who are leaving.
+- **New joiner survey** and **Leaver survey**: 12 statements each, for people in their first months and people who are leaving. See [Survey people as they join or leave](joiners-and-leavers.md).
 - **Readiness for change, published questions**: 18 statements from published research. Keep the wording as it is, because editing a statement means the research behind it no longer applies.
 
 Each template also has two open questions. The statements written for Talentz haven't been tested for reliability or validity, so use the results to start a conversation, not as a measurement on their own.

@@ -13,6 +13,8 @@ open: /code Enter your code
 2. For each statement, choose how much you agree.
 3. Choose **Send my answers**.
 
+You can read the page in another language: choose it at the top. The survey itself may be in fewer languages.
+
 Answer in one go. Your answers aren't saved part way, so that nobody else who picks up the card can see them.
 
 ## Is it private?
