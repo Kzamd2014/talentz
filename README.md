@@ -15,6 +15,7 @@ Talentz helps talent practitioners diagnose their teams and show the impact of t
 The last 10 pull requests merged into `main`, added automatically when each one merges. The full list is in [docs/changelog.md](docs/changelog.md).
 
 <!-- recent-changes:start -->
+- 2026-12-25: Vercel deploys only main, and skips README and docs changes ([#254](https://github.com/Kzamd2014/talentz/pull/254))
 - 2026-12-25: Role profiles, career paths and development plans from the gap ([#252](https://github.com/Kzamd2014/talentz/pull/252))
 - 2026-12-25: Templates: new joiner survey and leaver survey ([#256](https://github.com/Kzamd2014/talentz/pull/256))
 - 2026-12-25: Download change reports as PowerPoint slides ([#251](https://github.com/Kzamd2014/talentz/pull/251))
@@ -24,12 +25,12 @@ The last 10 pull requests merged into `main`, added automatically when each one 
 - 2026-12-25: Ask a question: ways in from Home, results and change projects ([#250](https://github.com/Kzamd2014/talentz/pull/250))
 - 2026-12-25: Clear keyboard focus and error marks ([#249](https://github.com/Kzamd2014/talentz/pull/249))
 - 2026-12-25: Who is affected: record what each change means for each group ([#240](https://github.com/Kzamd2014/talentz/pull/240))
-- 2026-12-25: Ask a question: help from an organization's own AI ([#246](https://github.com/Kzamd2014/talentz/pull/246))
 <!-- recent-changes:end -->
 
 ## What it does
 
-- Start from a template (a leadership competency set, a short engagement pulse, a new joiner survey, a leaver survey or a change readiness check in two versions) or build your own assessment.
+- Start from a template (a leadership competency set, a short engagement pulse, an employee survey, a new joiner survey, a leaver survey or a change readiness check in two versions) or build your own assessment.
+- Which themes move with engagement: with 30 or more responses, the results say in words which themes tend to rise and fall together, beside their scores, so you know where to start the conversation. It never claims that one causes the other.
 - Open templates, honest about their limits: Talentz's own statements are not yet validated. See [where the questions come from](docs/published-questions.md) and [what the research says](docs/template-research.md).
 - Send respondents private links. They answer without creating an account.
 - Protect anonymity: group results stay hidden until at least 5 people respond.

@@ -28,7 +28,7 @@ A change project brings together the surveys, stakeholder map, adoption figures 
 - [Adoption](track-adoption.md): a few figures that show whether people are using the new way.
 - [Change plan](change-plan.md): actions to prepare, launch and sustain, drafted from what you know so far.
 - [Rehearse an announcement](rehearse-an-announcement.md): try out a message before you send it.
-- [Change report](change-report.md): one page for leaders.
+- [Change report](change-report.md): one page for leaders, which you can also download as PowerPoint slides.
 
 ## A simple rhythm
 
