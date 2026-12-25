@@ -1,4 +1,4 @@
-import type { ConnectProblem, OpenProblem } from "@/lib/data/directory";
+import type { CheckProblem, ConnectProblem, OpenProblem } from "@/lib/data/directory";
 
 /** What to tell the owner when they come back from Microsoft or Google. Fixed words: nothing a provider sends is shown. */
 const RESULTS: Record<ConnectProblem | "connected", string> = {
@@ -29,4 +29,16 @@ export const READ_PROBLEMS: Record<OpenProblem | "none-chosen" | "changed" | "no
   changed: "The directory or your people list changed after this preview was made, so nothing was changed. Here is the current preview.",
   "not-owner": "Only an owner of your organization can do this, so nothing was changed.",
   "not-saved": "The changes couldn't be saved, so nothing was changed. Please try again.",
+};
+
+/** Why the last daily check didn't work, for the Connections page. */
+export const CHECK_PROBLEMS: Record<CheckProblem, string> = {
+  ended: "The last check didn't work: access has ended. Reconnect to carry on.",
+  "not-connected": "The last check didn't work: no staff directory is connected.",
+  "not-set-up": "The last check didn't work: the keys for this connection are missing or have changed. Ask whoever set up Talentz to check them.",
+  "not-admin": "The last check didn't work: the account that connected can no longer read the whole staff list. Reconnect with an administrator's account.",
+  wider: "The last check didn't work: the connection now gives more access than Talentz asks for, so it wasn't used. Ask whoever set up Talentz to allow only the read-only staff list permission.",
+  failed: "The last check couldn't read the whole directory. Talentz tries again every day.",
+  "too-many": "The last check didn't work: the chosen departments now have more than 5,000 people. Choose fewer departments.",
+  "none-chosen": "No departments are chosen yet.",
 };

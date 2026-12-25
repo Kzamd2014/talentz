@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { BackToDashboard } from "@/components/back-link";
+import { DirectoryNotice } from "@/components/directory/directory-notice";
 import { FocusOnMount } from "@/components/focus-on-mount";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { getDb } from "@/db";
@@ -37,6 +38,9 @@ export default function PeoplePage({ searchParams }: PageProps<"/dashboard/peopl
           adding someone here doesn&apos;t invite them to anything, and survey answers are never linked to anyone on it.
         </p>
       </header>
+      <Suspense fallback={null}>
+        <DirectoryNotice />
+      </Suspense>
       <Suspense fallback={<PageSkeleton />}>
         <People searchParams={searchParams} />
       </Suspense>

@@ -1333,4 +1333,12 @@ export const directoryConnection = pgTable("directory_connection", {
   connectedBy: text("connected_by").references(() => user.id, { onDelete: "set null" }),
   connectedAt: timestamp("connected_at", { withTimezone: true }).notNull().defaultNow(),
   status: directoryStatus("status").notNull().default("connected"),
+  /** When it was last read: by the daily check, or by an owner looking. */
+  checkedAt: timestamp("checked_at", { withTimezone: true }),
+  /** Why the last daily check didn't work: one of our own short reasons. Null when it did. */
+  problem: text("problem"),
+  /** How many people changes wait for an owner. Numbers only, never who. */
+  waiting: jsonb("waiting").$type<{ added: number; changed: number; left: number }>(),
+  /** A keyed fingerprint of what an owner last decided to leave as it is, so it isn't counted again. */
+  leftAsIs: text("left_as_is"),
 });

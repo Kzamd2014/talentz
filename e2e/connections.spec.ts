@@ -120,7 +120,13 @@ test("an owner chooses departments, checks the preview, applies it, and later se
 
     // Later: a new starter, a changed email and someone who has left.
     await connect("e2e-later");
-    await page.reload();
+    await sql`update directory_connection set waiting = '{"added":1,"changed":1,"left":1}'
+      where org_id = (select organization_id from "user" where email = ${email})`;
+    await page.goto("/dashboard/people");
+    await expect(page.getByTestId("directory-notice")).toContainText("3 changes to your people list to review");
+    await expectAccessible(page);
+    await page.goto("/dashboard");
+    await page.getByRole("link", { name: "Review the changes" }).click();
     await expect(page.getByRole("checkbox", { name: "Add 1 person" })).toBeChecked();
     await page.getByText("People to update").click();
     await expect(page.getByText("Ada Obi: new email address, job title")).toBeVisible();
@@ -135,10 +141,24 @@ test("an owner chooses departments, checks the preview, applies it, and later se
     await expect(page.getByText("Lee Diaz").first()).toBeVisible();
     await expect(page.getByText("Kim Park")).toHaveCount(0);
 
+    // What the Connections page says about the last check.
+    await page.goto("/dashboard/settings/connections");
+    await expect(page.getByTestId("directory-checked")).toContainText("Nothing to review.");
+    await sql`update directory_connection set problem = 'failed' where org_id = (select organization_id from "user" where email = ${email})`;
+    await page.reload();
+    await expect(page.getByTestId("directory-checked")).toContainText("couldn't read the whole directory");
+    await expectAccessible(page);
+
     // Access taken away at Microsoft.
     await connect("no-such-key");
     await page.goto("/dashboard/settings/connections/people");
     await expect(page.getByRole("link", { name: "Go to Connections to reconnect" })).toBeVisible();
+    await expectAccessible(page);
+    await page.goto("/dashboard");
+    await expect(page.getByRole("link", { name: "Go to Connections to reconnect" })).toBeVisible();
+    await page.setViewportSize({ width: 320, height: 740 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    await page.setViewportSize({ width: 1280, height: 720 });
     await expectAccessible(page);
     await page.goto("/dashboard/settings");
     await expect(page.getByTestId("activity-table")).toContainText("1 added, 1 updated, 1 removed");

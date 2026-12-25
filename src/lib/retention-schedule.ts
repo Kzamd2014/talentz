@@ -1,11 +1,12 @@
 import { getDb } from "@/db";
 import { runChannelNotices } from "@/lib/data/channels";
 import { runCheckInReminders } from "@/lib/data/check-in-reminders";
+import { checkDirectories } from "@/lib/data/directory-check";
 import { runRetention } from "@/lib/data/retention";
 
 const DAY = 86_400_000;
 
-/** Run the cleanup and the check-in reminders a minute after start-up, then once a day. */
+/** Run the cleanup, the check-in reminders and the staff directory check a minute after start-up, then once a day. */
 export function startRetentionSchedule() {
   const run = async () => {
     try {
@@ -25,6 +26,13 @@ export function startRetentionSchedule() {
       if (c.closingSoon || c.closed) console.log(`Channel messages: ${c.closingSoon} closing soon, ${c.closed} closed.`);
     } catch (error) {
       console.error("Channel messages failed", error instanceof Error ? error.message : error);
+    }
+    try {
+      const d = await checkDirectories(getDb());
+      if (d.checked || d.failed) console.log(`Staff directories: ${d.checked} checked, ${d.failed} couldn't be read.`);
+    } catch {
+      // Not logged in detail: an error can repeat staff details.
+      console.error("Staff directory check failed");
     }
   };
   setTimeout(run, 60_000).unref();

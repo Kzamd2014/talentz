@@ -40,13 +40,16 @@ const read = (over: Partial<DirectoryPreview> | null = {}) => ({
 });
 const box = (name: string | RegExp) => screen.getByRole<HTMLInputElement>("checkbox", { name });
 
+/** The read has finished, so ticks count. */
+const ready = () => screen.findByText(/^Directory read/);
+
 beforeEach(() => vi.clearAllMocks());
 afterEach(cleanup);
 
 it("asks for departments first, and stops a choice over the limit", async () => {
   review.mockResolvedValue(read(null));
   render(<DirectoryFlow />);
-  await waitFor(() => box(/^Wards/));
+  await ready();
   expect(screen.queryByTestId("directory-preview")).toBeNull();
   expect(box(/No department/).checked).toBe(false);
   fireEvent.click(box(/^Wards/));
@@ -63,7 +66,7 @@ it("starts leavers, manager links and unclear entries unticked, and sends only w
   review.mockResolvedValue(read());
   apply.mockResolvedValue({ ok: true, summary: { added: 1, updated: 1, removed: 1, teamsCreated: 1, managersLinked: 0, leftAlone: 0 } });
   render(<DirectoryFlow />);
-  await waitFor(() => screen.getByTestId("directory-preview"));
+  await ready();
   for (const name of [/Lee Park/, /Mo Diaz/, /sam@example.test/, /Board room/]) expect(box(name).checked).toBe(false);
   expect(box(/Add 1 person/).checked).toBe(true);
   expect(box(/Update 1 person/).checked).toBe(true);
@@ -76,7 +79,7 @@ it("starts leavers, manager links and unclear entries unticked, and sends only w
 it("shows only a number of leavers in pseudonymous mode, with one unticked box", async () => {
   review.mockResolvedValue(read({ pseudonymous: true, changes: [], quietLocations: true, leavers: [], leaverCounts: { gone: 2, moved: 1, unlinked: 0 } }));
   render(<DirectoryFlow />);
-  await waitFor(() => screen.getByTestId("directory-preview"));
+  await ready();
   expect(box(/Remove the 2 people/).checked).toBe(false);
   expect(box("Update office locations").checked).toBe(true);
 });
@@ -85,7 +88,7 @@ it("shows the new preview, with ticks reset, when things changed in the meantime
   review.mockResolvedValue(read());
   apply.mockResolvedValue({ ok: false, changed: true, reconnect: false, error: "Something changed." });
   render(<DirectoryFlow />);
-  await waitFor(() => screen.getByTestId("directory-preview"));
+  await ready();
   fireEvent.click(box(/Lee Park/));
   fireEvent.click(screen.getByRole("button", { name: /^Apply/ }));
   await waitFor(() => expect(review).toHaveBeenCalledTimes(2));
@@ -117,7 +120,7 @@ it("keeps focus somewhere useful while it reads again, and says when it has fini
 it("ties the missing choice to the departments, clears it once one is ticked, and warns about an unsaved choice", async () => {
   review.mockResolvedValue(read());
   render(<DirectoryFlow />);
-  await waitFor(() => box(/^Wards/));
+  await ready();
   fireEvent.click(box(/^Wards/));
   expect(screen.getByText(/You changed departments/)).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: /preview/i }));

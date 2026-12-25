@@ -9,7 +9,7 @@
  * and only for the same person in the same organization.
  */
 import { createHash, randomBytes, randomUUID } from "node:crypto";
-import { and, eq, isNotNull, like, lt } from "drizzle-orm";
+import { and, eq, isNotNull, like, lt, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import { directoryConnection, person, user, verification } from "@/db/schema";
 import { decryptSecret, encryptSecret } from "@/lib/ai/crypto";
@@ -78,6 +78,9 @@ export async function finishConnection(
     connectedBy: who.userId,
     connectedAt: now,
     status: "connected" as const,
+    problem: null,
+    // So a check still reading with the old key can't write its answer over this.
+    checkedAt: null,
   };
   // Reconnecting keeps the chosen departments, so it must be the same directory.
   const saved = await db
@@ -101,7 +104,13 @@ export type ConnectionView = {
   /** The colleague's email, or null when they have left. */
   connectedBy: string | null;
   connectedAt: Date;
+  /** Null until it has been read once. */
+  checkedAt: Date | null;
+  /** Why the last daily check didn't work, or null. */
+  problem: CheckProblem | null;
+  waiting: { added: number; changed: number; left: number } | null;
 };
+export type CheckProblem = OpenProblem | "too-many" | "none-chosen";
 
 /** The connection as the page shows it. Never the key or the provider's ids. */
 export async function getConnection(db: Db, orgId: string): Promise<ConnectionView | null> {
@@ -111,6 +120,9 @@ export async function getConnection(db: Db, orgId: string): Promise<ConnectionVi
       status: directoryConnection.status,
       connectedBy: user.email,
       connectedAt: directoryConnection.connectedAt,
+      checkedAt: directoryConnection.checkedAt,
+      problem: sql<CheckProblem | null>`${directoryConnection.problem}`,
+      waiting: directoryConnection.waiting,
     })
     .from(directoryConnection)
     .leftJoin(user, and(eq(user.id, directoryConnection.connectedBy), eq(user.organizationId, orgId)))
@@ -122,6 +134,8 @@ export type OpenProblem = ReadProblem | "not-connected" | "not-set-up";
 export type OpenedDirectory = {
   provider: DirectoryProvider;
   directoryOrgId: string;
+  /** When it had last been read as this read began, so an older answer never replaces a newer one. */
+  checkedAt: Date | null;
   departments: string[] | null;
   entries: DirectoryEntry[];
   leftOut: { guests: number; turnedOff: number };
@@ -165,8 +179,8 @@ export async function openDirectory(
   }
   const read = await readDirectory(settings, row.directoryOrgId, access.accessToken, fetcher);
   if (!read.ok) return read;
-  const { provider, directoryOrgId, departments } = row;
-  return { ok: true, directory: { provider, directoryOrgId, departments, entries: read.entries, leftOut: read.leftOut } };
+  const { provider, directoryOrgId, departments, checkedAt } = row;
+  return { ok: true, directory: { provider, directoryOrgId, checkedAt, departments, entries: read.entries, leftOut: read.leftOut } };
 }
 
 /** Delete the saved key first, then tell the provider. Returns which provider it was, or null when none was connected. */
