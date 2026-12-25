@@ -513,6 +513,8 @@ export const assessment = pgTable("assessment", {
     onDelete: "set null",
   }),
   name: text("name").notNull(),
+  /** The language the questions are written in (src/lib/i18n/languages.ts). People see Talentz's own words in it too. */
+  language: text("language").notNull().default("en"),
   status: assessmentStatus("status").notNull().default("draft"),
   // Release 4: 360 feedback is an assessment about one person on the people
   // list, with raters in fixed groups (src/lib/feedback/groups.ts). Deleted
@@ -573,7 +575,7 @@ export type FrozenResults = {
   /**
    * Server-only, never returned: every count anyone has been shown for this
    * assessment, at the last time it was shown (total, each group, ratings per
-   * statement), so figures only move on when each moved by 0 or the floor.
+   * statement, people behind each pair of linked themes), so figures only move on when each moved by 0 or the floor.
    */
   seen?: Record<string, number>;
   /** Server-only, never returned: the responses the figures were worked out from, so team views use the same ones. */

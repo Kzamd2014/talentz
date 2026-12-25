@@ -1,5 +1,5 @@
 {
-  "id": "34798574-60c9-4894-967f-4c7dc021445a",
+  "id": "44a557bf-b117-4c7a-83d6-e0b908328b11",
   "prevId": "49ceea90-a751-4169-91c7-1582f02cc8df",
   "version": "7",
   "dialect": "postgresql",
@@ -838,6 +838,13 @@
           "primaryKey": false,
           "notNull": true
         },
+        "language": {
+          "name": "language",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'en'"
+        },
         "status": {
           "name": "status",
           "type": "assessment_status",
@@ -915,13 +922,6 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
-        },
-        "ongoing": {
-          "name": "ongoing",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
         },
         "change_id": {
           "name": "change_id",

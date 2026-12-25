@@ -1,0 +1,105 @@
+import type { RespondentWords } from "./en";
+
+/** Spanish. Translated by a computer; not yet checked by a fluent speaker (LANGUAGES.es.reviewed). */
+export const es: RespondentWords = {
+  pageTitle: "Su opinión",
+  loading: "Cargando…",
+  wouldLikeViews: "{org} quiere conocer su opinión.",
+  instructions: "En cada afirmación, elija hasta qué punto está de acuerdo.",
+  promise:
+    "Sus respuestas se combinan con las de todas las demás personas. Los resultados solo se muestran cuando han respondido al menos 5 personas, y nadie puede ver qué respuestas son suyas.",
+  welcomeBack: "Le damos la bienvenida de nuevo. Sus respuestas anteriores ya aparecen abajo.",
+  closesOn: "Esta encuesta se cierra el {date} (su hora local).",
+  addToCalendar: "Añadir la fecha de cierre al calendario",
+  calendarNote: "Si esta fecha cambia, vuelva a añadirla. Los calendarios no se actualizan solos.",
+  language: "Idioma",
+  computerTranslated:
+    "Los textos propios de Talentz en esta página, como los botones y el aviso de privacidad, los tradujo un ordenador y ninguna persona los ha revisado. Si algo no queda claro, pregunte a la persona que le envió esta encuesta.",
+  commentsByLanguage:
+    "Esta encuesta se ofrece en más de un idioma. Los comentarios en un idioma solo se muestran cuando al menos 5 personas han escrito comentarios en ese idioma.",
+  noticeTitle: "Aviso de privacidad: qué se recoge y quién lo ve",
+  noticeCollectHeading: "Qué recogemos",
+  noticeCollect:
+    "Sus respuestas a las afirmaciones, los comentarios que escriba, el grupo al que se le añadió (por ejemplo, un equipo o un lugar), si lo hay, y la fecha en que envía sus respuestas. La hora no se registra.",
+  noticeProgress:
+    "Mientras responde, su progreso se guarda con su enlace privado para que pueda continuar más tarde. Cuando envía sus respuestas, esa copia se borra y las respuestas se guardan sin su nombre ni su correo electrónico.",
+  noticeWhoHeading: "Quién ve qué",
+  noticeWho: "{org} solo ve resultados combinados. No se muestra nada de un grupo hasta que al menos 5 personas de ese grupo han respondido.",
+  noticeComments:
+    "Los comentarios se muestran palabra por palabra, pero sin nombres. No incluya nada que indique quién es usted ni nombre a otras personas.",
+  noticeAi:
+    "{org} usa un servicio de inteligencia artificial que ha elegido para agrupar los comentarios por temas. Los nombres, correos electrónicos y teléfonos se quitan de los comentarios antes de enviarlos, y solo se envían cuando han respondido al menos 5 personas.",
+  noticeLanguage:
+    "El idioma en que responde nunca se muestra con sus respuestas. Si escribe un comentario, se guarda con él el idioma en que está, solo para que los comentarios en un idioma sigan ocultos hasta que al menos 5 personas hayan escrito en ese idioma.",
+  noticeEmailHeading: "Su correo electrónico",
+  noticeEmail:
+    "Solo se usa para enviarle este enlace privado y recordatorios, y para anotar si su enlace ya se ha usado, de modo que no se use dos veces. Una vez que envía sus respuestas, nada las relaciona con su correo electrónico.",
+  noticeQuestionsHeading: "Preguntas",
+  noticeContact: "Si tiene preguntas sobre esta encuesta o sus datos, este es el contacto: {contact}.",
+  noticeNoContact: "Si tiene preguntas sobre esta encuesta o sus datos, consulte a la persona que se la envió.",
+  noticePolicy: "Leer la política de privacidad completa (se abre en una pestaña nueva)",
+  noticeRead: "Leer el aviso de privacidad",
+  // A survey that stays open
+  ongoingPromise:
+    "Sus respuestas se combinan con las de otras personas y nadie puede ver cuáles son suyas. Esta encuesta permanece abierta a medida que las personas llegan y se van, así que las respuestas se suman a los resultados solo en grupos de 5 o más, cuando ha terminado el periodo de tres meses en que se dieron.",
+  ongoingCollect:
+    "Sus respuestas a las afirmaciones, los comentarios que escriba y el periodo de tres meses en que las envía. El día y la hora no se registran.",
+  ongoingWho:
+    "{org} solo ve resultados combinados y no se le indica cuántas respuestas están esperando para sumarse. Las respuestas nuevas se suman solo cuando hay al menos 5.",
+  ongoingEmail:
+    "Solo se usa para enviarle este enlace privado y para anotar si su enlace ya se ha usado, de modo que no se use dos veces. Se elimina unos 30 días después de enviarse el enlace, tanto si responde como si no. Hasta que se cierre la encuesta se guarda un código cifrado creado a partir de él, solo para no preguntar dos veces a la misma persona. Una vez que envía sus respuestas, nada las relaciona con su correo electrónico.",
+
+  scale1: "Muy en desacuerdo",
+  scale2: "En desacuerdo",
+  scale3: "Ni de acuerdo ni en desacuerdo",
+  scale4: "De acuerdo",
+  scale5: "Muy de acuerdo",
+  dontKnow: "No lo sé",
+  openHeading: "Con sus propias palabras",
+  openHint: "Estas preguntas son opcionales. No incluya nombres.",
+  chooseAnswer: "Elija una respuesta.",
+  answeredCount: "{n} de {total} afirmaciones respondidas",
+  submit: "Enviar mis respuestas",
+  sending: "Enviando…",
+  saveLater: "Guardar y terminar más tarde",
+  saving: "Guardando…",
+  savedAuto: "Sus respuestas se guardan a medida que responde.",
+  savedManual: "Guardado. Abra el mismo enlace de su correo cuando quiera para continuar.",
+  previewSaved: "Vista previa: no se guarda nada.",
+  notSavedOffline: "No se ha guardado: se perdió la conexión. Sus respuestas siguen en esta página y Talentz seguirá intentándolo.",
+  notSentOffline:
+    "No hemos podido confirmar el envío de sus respuestas. Siguen en esta página. Compruebe su conexión a internet y vuelva a enviarlas. Si llegaron la primera vez, se lo diremos.",
+  notSaved: "No se han podido guardar sus respuestas.",
+  codeNoSaving:
+    "Cuando usa un código, las respuestas no se guardan a medias, para que nadie más que tenga la tarjeta pueda verlas. Envíelas cuando termine.",
+  missingOne: "Responda 1 afirmación más antes de enviar. Está marcada abajo.",
+  missingMany: "Responda {n} afirmaciones más antes de enviar. Están marcadas abajo.",
+  stoppedInvalid: "Este enlace ya no funciona, por lo que no se han podido guardar sus respuestas.",
+  stoppedClosed: "Esta encuesta se ha cerrado, por lo que no se han podido guardar sus respuestas.",
+  stoppedUsed: "Ya se enviaron respuestas desde este enlace.",
+  thanksTitle: "Gracias, sus respuestas se han enviado",
+  thanksText: "No tiene que hacer nada más. Puede cerrar esta página.",
+  previewThanks: "Esta es la página de agradecimiento que verá la gente. En esta vista previa no se ha enviado ni guardado nada.",
+  badLinkTitle: "Este enlace no funciona",
+  badLink: "Compruebe que copió el enlace completo de su correo. Si sigue sin funcionar, pida uno nuevo a la persona que se lo envió.",
+  closedTitle: "Esta encuesta está cerrada",
+  closed: "Ya no admite respuestas. Gracias por su interés.",
+  usedTitle: "Ya ha respondido",
+  used: "Gracias. Sus respuestas se han guardado y no tiene que hacer nada más.",
+  tooManyTitle: "Demasiados intentos",
+  tooMany: "Se han probado demasiados códigos desde aquí. Espere 15 minutos y vuelva a intentarlo.",
+  badCodeTitle: "Este código no funciona",
+  badCode: "Compruebe el código de su tarjeta y vuelva a escribirlo. Si sigue sin funcionar, pida uno nuevo a la persona que le dio la tarjeta.",
+  typeCode: "Escribir su código",
+  emailHello: "Hola:",
+  emailInvite: "{org} quiere conocer su opinión en «{title}».",
+  emailReminder: "Un recordatorio: a {org} todavía le gustaría conocer su opinión en «{title}».",
+  emailAnswerHere: "Responda aquí (solo lleva unos minutos):",
+  emailButton: "Responder a las preguntas",
+  emailCopyLink: "O copie este enlace en su navegador:",
+  emailLinkNote: "Este enlace es solo para usted; no lo reenvíe.",
+  emailReminderLinkNote: "Este enlace es solo para usted. Sustituye a cualquier enlace anterior, y lo que ya haya empezado está guardado.",
+  emailCloses: "Se cierra el {date}.",
+  emailSubject: "{org} quiere conocer su opinión",
+  emailReminderSubject: "Recordatorio: {org} quiere conocer su opinión",
+};

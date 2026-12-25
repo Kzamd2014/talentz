@@ -11,7 +11,7 @@ export const FOOTER_RESPONSIBILITY =
 
 export function SiteFooter() {
   return (
-    <footer className="border-t bg-background print:hidden">
+    <footer lang="en" dir="ltr" className="border-t bg-background print:hidden">
       <div className="mx-auto w-full max-w-6xl space-y-2 px-6 py-6 text-xs leading-relaxed text-muted-foreground">
         <p className="text-sm empty:hidden">
           <HelpLink publicOnly icon className="py-2.5" />

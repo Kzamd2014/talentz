@@ -20,6 +20,7 @@ import { resultsLimits } from "@/lib/report/limits";
 import { type Comparison, get360Comparison, getComparison } from "@/lib/data/reruns";
 import { planFor360 } from "@/lib/data/feedback-report";
 import { isUuid } from "@/lib/ids";
+import { enoughForLinks } from "@/lib/privacy/floor";
 import { byLargestGap, type CompetencyScore } from "@/lib/scoring/score";
 import type { Comment } from "@/lib/data/results";
 import type { AiTheme } from "@/lib/ai/write";
@@ -27,6 +28,7 @@ import type { Theme } from "@/lib/themes/keywords";
 import { AiThemesButton } from "./ai-themes-button";
 import { DistributionChart, ScoreChart } from "./charts";
 import { ResultsExplorer } from "./explorer";
+import { LinksPanel } from "./links-panel";
 import { SharePanel } from "./share-panel";
 import { listShares } from "@/lib/data/shares";
 import { isDemo } from "@/lib/demo";
@@ -321,6 +323,15 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
           </p>
         )}
       </section>
+
+      {results.links?.length ? (
+        <LinksPanel links={results.links} sections={comps} label={label} />
+      ) : results.links === undefined && enoughForLinks(results.responses) && comps.length > 1 ? (
+        <p className="text-sm text-muted-foreground print:hidden" data-testid="links-older">
+          Which {label === "competency" ? "competencies" : `${label}s`} move together isn&apos;t shown, because these results were worked out before Talentz could do it. The
+          next round of this survey will show it.
+        </p>
+      ) : null}
 
       <CommentThemes
         themes={results.themes}

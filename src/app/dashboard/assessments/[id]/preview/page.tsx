@@ -12,8 +12,9 @@ import { firstName } from "@/lib/feedback/groups";
 import { getPrivacySettings } from "@/lib/data/privacy";
 import { getSurveySections } from "@/lib/data/survey";
 import { isUuid } from "@/lib/ids";
-import { SurveyForm } from "@/app/s/[token]/survey-form";
-import { SurveyHeader } from "@/app/s/[token]/survey-header";
+import { toLanguage } from "@/lib/i18n/languages";
+import { wordsFor } from "@/lib/i18n/respondent";
+import { SurveyView } from "@/app/s/[token]/survey-view";
 
 export const metadata: Metadata = { title: "Preview survey · Talentz" };
 
@@ -42,6 +43,7 @@ async function Preview({ params }: { params: Promise<{ id: string }> }) {
   // A 360 previews as its raters see it, with the person's first name in each
   // statement (their code in pseudonymous mode, as everywhere in the dashboard).
   const name = feedback ? firstName(feedback.person.label) : undefined;
+  const language = toLanguage(a.language);
   const sections = name ? personalizeSections(rawSections, name) : rawSections;
 
   return (
@@ -62,8 +64,15 @@ async function Preview({ params }: { params: Promise<{ id: string }> }) {
         </Link>
       </div>
       <div className="mx-auto w-full max-w-3xl rounded-2xl border bg-background px-4 py-8 sm:px-8">
-        <SurveyHeader orgName={practitioner.orgName} assessmentName={a.name} privacy={privacy} feedbackFor={name} />
-        <SurveyForm token="" sections={sections} initial={{}} preview />
+        <SurveyView
+          token=""
+          version={{ language, title: a.name, sections, words: wordsFor(language, a.ongoing) }}
+          orgName={practitioner.orgName}
+          privacy={privacy}
+          feedbackFor={name}
+          initial={{}}
+          preview
+        />
       </div>
     </div>
   );

@@ -27,6 +27,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import type { Db } from "@/db";
 import { assessment, type FrozenResults, response, template } from "@/db/schema";
 import { ANONYMITY_FLOOR, discloseGroups, enoughNewToRepublish, type GroupFigures, mayReplace, passesFloor, safeShift } from "@/lib/privacy/floor";
+import { settleLinks, type ThemeLink, themeLinks } from "@/lib/scoring/links";
 import { quarterOf, RELEASED_ON } from "@/lib/survey/ongoing";
 import type { Scores } from "@/lib/scoring/score";
 import { type Theme, themeComments } from "@/lib/themes/keywords";
@@ -69,6 +70,12 @@ export type Results =
       /** An ongoing survey: `responses` counts only those in these figures, and `behind` is never given. */
       ongoing?: true;
       items: { id: string; text: string; competencyId: string | null }[];
+      /**
+       * Which sections move together, for everyone, as words only. Empty with
+       * too few people (enoughForLinks). Absent on snapshots from before this
+       * was worked out: those aren't taken again, as that would skip mayShowNew.
+       */
+      links?: ThemeLink[];
     };
 
 /**
@@ -210,7 +217,7 @@ export function mayShowNew(before: Ready, after: Ready, seen: Record<string, num
  * they were worked out from (both server-only).
  */
 async function currentResults(db: Db, owned: Owned, now: Date): Promise<{ results: Shown; fresh: boolean; snapshot: FrozenResults }> {
-  const { results, included } = await computeResults(db, owned, now);
+  const { results, included, linkCounts } = await computeResults(db, owned, now);
   const stored = owned.frozen;
   // Figures shown by an earlier version are worked out again from the same
   // responses, so an update never lets in the one or two that came since.
@@ -221,15 +228,16 @@ async function currentResults(db: Db, owned: Owned, now: Date): Promise<{ result
         ? (await computeResults(db, owned, now, new Set(stored.included))).results
         : null;
   const seen = stored?.seen ?? (held?.state === "ready" ? shownCounts(held) : {});
-  const fresh = (): { results: Shown; fresh: boolean; snapshot: FrozenResults } => ({
-    results,
-    fresh: true,
-    snapshot: {
-      version: RESULTS_VERSION,
-      results,
-      ...(results.state === "ready" ? { seen: { ...seen, ...shownCounts(results) }, included } : {}),
-    },
-  });
+  const fresh = (): { results: Shown; fresh: boolean; snapshot: FrozenResults } => {
+    if (results.state !== "ready") return { results, fresh: true, snapshot: { version: RESULTS_VERSION, results } };
+    const { links, counts } = settleLinks(
+      { links: (held?.state === "ready" && held.links) || [], counts: Object.fromEntries(Object.entries(seen).filter(([key]) => key.startsWith("link:"))) },
+      { links: results.links ?? [], counts: linkCounts },
+      safeShift,
+    );
+    const shown: Ready = { ...results, links };
+    return { results: shown, fresh: true, snapshot: { version: RESULTS_VERSION, results: shown, seen: { ...seen, ...shownCounts(shown), ...counts }, included } };
+  };
   if (held?.state !== "ready" || results.state !== "ready") return fresh();
   if (mayShowNew(held, results, seen)) return fresh();
   const behind = results.responses - held.responses;
@@ -256,7 +264,7 @@ export async function unfreezeResults(db: Db, assessmentId: string) {
 }
 
 /** Results from the responses as they are now. */
-async function computeResults(db: Db, owned: Owned, now: Date, only?: Set<string>): Promise<{ results: Shown; included: string[] }> {
+async function computeResults(db: Db, owned: Owned, now: Date, only?: Set<string>): Promise<{ results: Shown; included: string[]; linkCounts: Record<string, number> }> {
   const ongoing = owned.ongoing ? { ongoing: true as const } : {};
   // While an ongoing survey runs, answers from the current quarter don't exist yet as far as results go.
   const before = owned.ongoing && !isFinished(owned, now) ? quarterOf(now) : undefined;
@@ -265,6 +273,7 @@ async function computeResults(db: Db, owned: Owned, now: Date, only?: Set<string
     return {
       results: { state: "locked", name: owned.name, responses: owned.ongoing ? 0 : counted, needed: ANONYMITY_FLOOR, ...ongoing },
       included: [],
+      linkCounts: {},
     };
 
   const loaded = await loadResponses(db, owned.id, before);
@@ -282,6 +291,12 @@ async function computeResults(db: Db, owned: Owned, now: Date, only?: Set<string
     .map((a) => ({ itemId: a.itemId, question: questionText.get(a.itemId) ?? "", text: a.comment! }))
     .sort((a, b) => order.get(a.itemId)! - order.get(b.itemId)! || a.text.localeCompare(b.text));
 
+  // Only statements whose own score shows count toward a link.
+  const rated = new Set(scores.competencies.flatMap((c) => c.items).filter((i) => !i.suppressed).map((i) => i.itemId));
+  const showable = items.filter((i) => rated.has(i.id));
+
+  const { links, counts: linkCounts } = themeLinks(competencies, showable, responses);
+
   const results: Shown = {
     state: "ready",
     name: owned.name,
@@ -293,6 +308,7 @@ async function computeResults(db: Db, owned: Owned, now: Date, only?: Set<string
     groups,
     ...ongoing,
     items: items.filter((i) => i.type === "rating").map(({ id, text, competencyId }) => ({ id, text, competencyId })),
+    links,
   };
-  return { results, included: responses.map((r) => r.id) };
+  return { results, included: responses.map((r) => r.id), linkCounts };
 }

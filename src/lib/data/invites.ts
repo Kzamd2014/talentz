@@ -11,11 +11,12 @@
  */
 import { and, asc, count, eq, gt, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
 import type { Db } from "@/db";
-import { linkCutoff } from "@/lib/survey/ongoing";
+import { answerBy, linkCutoff } from "@/lib/survey/ongoing";
 import { pastPersonHash } from "./ongoing";
 import { visibleResponses } from "./response-data";
 import { assessment, invite } from "@/db/schema";
 import { mailbox, readRaterGroup } from "@/lib/feedback/groups";
+import { type LanguageCode, toLanguage } from "@/lib/i18n/languages";
 import type { ParsedPerson } from "@/lib/invites/parse";
 import { hashToken, newToken } from "@/lib/invites/token";
 
@@ -162,7 +163,7 @@ export type IssuedLink = { email: string; token: string };
 
 export type IssueResult =
   | { ok: false; reason: "not-found" | "not-open" | "ongoing" }
-  | { ok: true; assessmentName: string; closeAt: Date | null; links: IssuedLink[] };
+  | { ok: true; assessmentName: string; language: LanguageCode; ongoing: boolean; closeAt: Date | null; links: IssuedLink[] };
 
 /**
  * Issue private links to everyone who hasn't been sent one yet, and mark
@@ -190,7 +191,7 @@ async function issueLinks(
 ): Promise<IssueResult> {
   return db.transaction(async (tx) => {
     const [a] = await tx
-      .select({ status: assessment.status, name: assessment.name, closeAt: assessment.closeAt })
+      .select({ status: assessment.status, name: assessment.name, language: assessment.language, ongoing: assessment.ongoing, closeAt: assessment.closeAt })
       .from(assessment)
       .where(and(eq(assessment.orgId, orgId), eq(assessment.id, assessmentId)))
       .for("update");
@@ -212,7 +213,7 @@ async function issueLinks(
         .where(eq(invite.id, t.id));
       links.push({ email: t.email, token });
     }
-    return { ok: true, assessmentName: a.name, closeAt: a.closeAt, links } as const;
+    return { ok: true, assessmentName: a.name, language: toLanguage(a.language), ongoing: a.ongoing, closeAt: a.ongoing ? answerBy(new Date(), a.closeAt) : a.closeAt, links } as const;
   });
 }
 

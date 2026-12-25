@@ -53,6 +53,22 @@ describe.skipIf(!hasDb)("ongoing surveys (database)", () => {
     return id;
   };
 
+  it("tells each person the day their own link runs out, and that no AI is used", async () => {
+    const id = await running();
+    const token = newToken();
+    const sentAt = new Date(Date.now() - 3 * DAY);
+    await db.insert(invite).values({ assessmentId: id, email: "when@example.com", tokenHash: hashToken(token), sentAt });
+    await db.update(organization).set({ aiProvider: "anthropic" }).where(eq(organization.id, org));
+    expect(await lookUpLink(db, token)).toMatchObject({ state: "open", ongoing: true, aiOn: false, closeAt: new Date(sentAt.getTime() + 30 * DAY) });
+    await db.update(organization).set({ aiProvider: null }).where(eq(organization.id, org));
+    // Sooner when the whole survey closes first.
+    const soon = new Date(Date.now() + DAY);
+    await db.update(assessment).set({ closeAt: soon }).where(eq(assessment.id, id));
+    expect(await lookUpLink(db, token)).toMatchObject({ closeAt: soon });
+    await addInvites(db, org, id, parsePeople("next@example.com").people);
+    expect(await issueFirstLinks(db, org, id)).toMatchObject({ ok: true, ongoing: true, closeAt: soon });
+  });
+
   let person = 0;
   /** One person is added, sent a link and answers it at `at`, with one rating for every statement. */
   async function answers(id: string, at: Date, rating = 3, comment: string | null = null, dontKnow: string[] = []) {

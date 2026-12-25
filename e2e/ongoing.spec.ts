@@ -52,6 +52,11 @@ test("a leaver survey stays open, says nothing when one person answers, and show
 
   const visitor = await (await browser.newContext()).newPage();
   await visitor.goto(await getLinkFromEmail(leaver, SURVEY_LINK));
+  // They are told how a survey that stays open handles their answers and address.
+  await expect(visitor.getByTestId("anonymity-promise")).toContainText("only in groups of 5 or more");
+  await visitor.getByRole("link", { name: "Read the privacy notice" }).click();
+  await expect(visitor.getByText("It is deleted about 30 days after the link is sent")).toBeVisible();
+  await noViolations(visitor);
   const statements = visitor.locator("form fieldset");
   await expect(statements).toHaveCount(12);
   for (let i = 0; i < 12; i++) await statements.nth(i).getByText("Agree", { exact: true }).click();

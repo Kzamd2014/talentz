@@ -44,6 +44,12 @@ export const linkCutoff = (now: Date) => new Date(now.getTime() - ONGOING_LINK_D
 
 export const linkExpired = (sentAt: Date, now: Date) => sentAt <= linkCutoff(now);
 
+/** When a person can last answer: when their link runs out, or the survey closes if that is sooner. */
+export const answerBy = (sentAt: Date, closeAt: Date | null) => {
+  const runsOut = new Date(sentAt.getTime() + ONGOING_LINK_DAYS * 86_400_000);
+  return closeAt && closeAt < runsOut ? closeAt : runsOut;
+};
+
 export const defaultCloseAt = (now: Date) => addMonths(now, ONGOING_DEFAULT_MONTHS);
 
 /** The latest close date allowed. A draft opened late already has a later one, which it may keep. */
