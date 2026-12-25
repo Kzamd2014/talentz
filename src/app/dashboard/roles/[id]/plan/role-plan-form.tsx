@@ -27,6 +27,7 @@ export function RolePlanForm({
   fromTitle: string | null;
   version: number;
   people: { id: string; label: string }[];
+  /** Already chosen, when the page was opened for someone. */
   competencies: Competency[];
 }) {
   const mounted = useMounted();

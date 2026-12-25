@@ -15,16 +15,16 @@ Talentz helps talent practitioners diagnose their teams and show the impact of t
 The last 10 pull requests merged into `main`, added automatically when each one merges. The full list is in [docs/changelog.md](docs/changelog.md).
 
 <!-- recent-changes:start -->
+- 2026-12-25: Code page and printed cards in 7 languages ([#265](https://github.com/Kzamd2014/talentz/pull/265))
+- 2026-12-25: Help: a guide for every other feature ([#258](https://github.com/Kzamd2014/talentz/pull/258))
+- 2026-12-25: Company sign-in: sign in with Okta, Entra ID and others (Preview) ([#257](https://github.com/Kzamd2014/talentz/pull/257))
+- 2026-12-25: Import roles from a spreadsheet, and show what a key role asks for ([#262](https://github.com/Kzamd2014/talentz/pull/262))
 - 2026-12-25: Change report: list who is affected, and how much ([#263](https://github.com/Kzamd2014/talentz/pull/263))
 - 2026-12-25: Surveys in 7 languages, with Arabic right to left ([#241](https://github.com/Kzamd2014/talentz/pull/241))
 - 2026-12-25: Show which themes move with engagement ([#260](https://github.com/Kzamd2014/talentz/pull/260))
 - 2026-12-25: Vercel deploys only main, and skips README and docs changes ([#254](https://github.com/Kzamd2014/talentz/pull/254))
 - 2026-12-25: Role profiles, career paths and development plans from the gap ([#252](https://github.com/Kzamd2014/talentz/pull/252))
 - 2026-12-25: Templates: new joiner survey and leaver survey ([#256](https://github.com/Kzamd2014/talentz/pull/256))
-- 2026-12-25: Download change reports as PowerPoint slides ([#251](https://github.com/Kzamd2014/talentz/pull/251))
-- 2026-12-25: Help section: searchable how-to guides, linked from every page ([#248](https://github.com/Kzamd2014/talentz/pull/248))
-- 2026-12-25: Company sign-in: prove an email domain ([#238](https://github.com/Kzamd2014/talentz/pull/238))
-- 2026-12-25: Change load: show how big overlapping changes are ([#253](https://github.com/Kzamd2014/talentz/pull/253))
 <!-- recent-changes:end -->
 
 ## What it does
@@ -293,6 +293,25 @@ Optional. Most people at work already have a Google or Microsoft account, so you
 4. In **Certificates & secrets**, add a client secret. Set `MICROSOFT_CLIENT_ID` (the **Application (client) ID**) and `MICROSOFT_CLIENT_SECRET` (the secret's **Value**). If you picked your directory only in step 1, also set `MICROSOFT_TENANT_ID` to the **Directory (tenant) ID**.
 
 On Vercel, add these under **Settings → Environment Variables** and redeploy. With Docker Compose, put them in the `.env` file next to `docker-compose.yml` and run `docker compose up -d`. Someone who already uses Talentz with email links keeps the same account when they sign in with Google or Microsoft using the same email address.
+
+### Company sign-in (Okta, Microsoft Entra ID and others)
+
+Optional, and a **Preview**: it has been tested with a stand-in service, not yet with a real one, and no one outside the project has followed these steps yet. Please [open an issue](https://github.com/Kzamd2014/talentz/issues) if something doesn't match.
+
+Colleagues sign in with your organization's own service instead of an email link. It works with services that offer **OpenID Connect** (Okta, Microsoft Entra ID, Google Workspace, Ping, OneLogin, JumpCloud, Keycloak and more). SAML isn't supported. There are no settings for whoever runs the server; an owner does it all in **Settings > Company sign-in**:
+
+1. **Prove your email domain.** Add the domain, then add the TXT record it shows to the domain's DNS and press **Check the record**. Keep the record: Talentz checks it once a day, and a domain whose record has been gone for 7 days stops counting.
+2. **Add Talentz to your service** as a web application that uses OpenID Connect, with the return address shown on the page. Then enter its address (issuer), client ID and client secret in Talentz.
+   - **Okta:** **Applications > Create App Integration > OIDC > Web Application**. The address is your Okta address, such as `https://example.okta.com`. Assign the people who may use Talentz.
+   - **Microsoft Entra ID:** **App registrations > New registration**, for your organization only, with a **Web** redirect URI. Under **Token configuration**, add the optional ID token claims `email`, `acct` and `xms_edov`. The last two let Talentz refuse guests and addresses your directory hasn't confirmed. The address is `https://login.microsoftonline.com/<directory (tenant) ID>/v2.0`.
+   - **Google Workspace:** an OAuth client of type **Web application**. The address is `https://accounts.google.com`. Only accounts in your own Workspace domain are accepted.
+3. **Try signing in** with your own work account, then **turn it on**. Colleagues choose **Use company sign-in** on the sign-in page.
+
+**Good to know**
+- It only opens accounts already in your Talentz, or for people an owner has invited. It never creates accounts for everyone at your domain.
+- A company sign-in lasts 24 hours. When someone leaves, close their account at your service and remove them in **Settings > Colleagues**.
+- Email links keep working, so a mistake in these settings can't lock anyone out.
+- If your service is on a private network and your Talentz is for one organization only, set `COMPANY_SIGN_IN_ALLOW_PRIVATE=on`. Never do that on a site others can sign up to.
 
 ### Connect a staff directory
 

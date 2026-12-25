@@ -5,7 +5,8 @@ import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
 import { addCodes, MAX_CODES, MAX_CODES_AT_ONCE, replaceUnusedCodes, withdrawUnusedCodes } from "@/lib/data/access-codes";
 import { recordActivity } from "@/lib/data/activity";
-import { getAssessment } from "@/lib/data/assessments";
+import { getSurveyLanguages } from "@/lib/data/survey-languages";
+import { DEFAULT_LANGUAGE, type LanguageCode } from "@/lib/i18n/languages";
 import { isUuid } from "@/lib/ids";
 import { codeSheet, type CodeSheet } from "@/lib/invites/code-sheet";
 
@@ -31,7 +32,12 @@ const REFUSED = {
   none: "There are no unused codes to replace.",
 } as const;
 
-const surveyName = async (orgId: string, assessmentId: string) => (await getAssessment(getDb(), orgId, assessmentId))?.name ?? "";
+/** What goes on every card: the survey's name, and its language. */
+async function onCards(orgId: string, assessmentId: string): Promise<{ name: string; languages: LanguageCode[] }> {
+  const survey = await getSurveyLanguages(getDb(), orgId, assessmentId);
+  if (!survey) return { name: "", languages: [DEFAULT_LANGUAGE] };
+  return { name: survey.name, languages: [survey.language] };
+}
 
 /** Make access codes for people without email. */
 export async function addCodesAction(assessmentId: string, _previous: CodesState, formData: FormData): Promise<CodesState> {
@@ -46,7 +52,7 @@ export async function addCodesAction(assessmentId: string, _previous: CodesState
   const batchGroup = group.trim().slice(0, 80) || null;
   return {
     sheet: await codeSheet(
-      await surveyName(practitioner.orgId, assessmentId),
+      await onCards(practitioner.orgId, assessmentId),
       result.codes.map((code) => ({ code, group: batchGroup })),
     ),
   };
@@ -61,7 +67,7 @@ export async function replaceCodesAction(assessmentId: string): Promise<CodesSta
   await recordActivity(getDb(), practitioner, "access_codes_withdrawn", { assessmentId });
   await recordActivity(getDb(), practitioner, "access_codes_added", { assessmentId });
   paths(assessmentId);
-  return { sheet: await codeSheet(await surveyName(practitioner.orgId, assessmentId), result.codes) };
+  return { sheet: await codeSheet(await onCards(practitioner.orgId, assessmentId), result.codes) };
 }
 
 /** Withdraw every unused code, for lost or spare cards. */

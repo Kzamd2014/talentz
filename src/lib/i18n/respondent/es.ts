@@ -16,7 +16,7 @@ export const es: RespondentWords = {
   computerTranslated:
     "Los textos propios de Talentz en esta página, como los botones y el aviso de privacidad, los tradujo un ordenador y ninguna persona los ha revisado. Si algo no queda claro, pregunte a la persona que le envió esta encuesta.",
   commentsByLanguage:
-    "Esta encuesta se ofrece en más de un idioma. Los comentarios en un idioma solo se muestran cuando al menos 5 personas han escrito comentarios en ese idioma.",
+    "Esta encuesta se ofrece en más de un idioma. Los comentarios en un idioma solo se muestran cuando al menos 5 personas han escrito comentarios en ese idioma. Talentz deduce el idioma a partir de las palabras, así que alguna vez puede equivocarse.",
   noticeTitle: "Aviso de privacidad: qué se recoge y quién lo ve",
   noticeCollectHeading: "Qué recogemos",
   noticeCollect:
@@ -30,7 +30,7 @@ export const es: RespondentWords = {
   noticeAi:
     "{org} usa un servicio de inteligencia artificial que ha elegido para agrupar los comentarios por temas. Los nombres, correos electrónicos y teléfonos se quitan de los comentarios antes de enviarlos, y solo se envían cuando han respondido al menos 5 personas.",
   noticeLanguage:
-    "El idioma en que responde nunca se muestra con sus respuestas. Si escribe un comentario, se guarda con él el idioma en que está, solo para que los comentarios en un idioma sigan ocultos hasta que al menos 5 personas hayan escrito en ese idioma.",
+    "El idioma que elige no se registra. Los comentarios en un idioma siguen ocultos hasta que al menos 5 personas hayan escrito en ese idioma.",
   noticeEmailHeading: "Su correo electrónico",
   noticeEmail:
     "Solo se usa para enviarle este enlace privado y recordatorios, y para anotar si su enlace ya se ha usado, de modo que no se use dos veces. Una vez que envía sus respuestas, nada las relaciona con su correo electrónico.",
@@ -91,6 +91,24 @@ export const es: RespondentWords = {
   badCodeTitle: "Este código no funciona",
   badCode: "Compruebe el código de su tarjeta y vuelva a escribirlo. Si sigue sin funcionar, pida uno nuevo a la persona que le dio la tarjeta.",
   typeCode: "Escribir su código",
+
+  // Codes from a printed card: the page to type one, and the card itself
+  codeTitle: "Escriba su código",
+  codeIntro: "Escriba el código de la tarjeta que recibió para empezar la encuesta.",
+  codeLabel: "Su código",
+  codeHint: "10 letras y números. No importan las mayúsculas, los espacios ni el guion.",
+  codeStart: "Empezar",
+  codeChecking: "Comprobando…",
+  codeEmpty: "Escriba el código de su tarjeta.",
+  codeFormat: "Eso no parece un código. Los códigos tienen 10 letras y números, como K7MQ2-XR4TB.",
+  codeWrong: "Ese código no funciona. Compare cada letra y número con su tarjeta e inténtelo de nuevo.",
+  codeUsed: "Este código ya se usó para enviar respuestas. Gracias.",
+  codeRandom: "Las tarjetas se reparten al azar, así que nadie puede ver cuál recibió usted. Sus respuestas se combinan con las de los demás, y los resultados solo se muestran cuando al menos 5 personas han respondido.",
+  codeOnce: "Cada código funciona una sola vez. Las respuestas no se guardan a medias, así que responda de una vez y envíelas al terminar.",
+  codeLost: "¿Perdió su tarjeta o el código no funciona? Pida uno nuevo a la persona que se la dio.",
+  cardLabel: "Su código privado",
+  cardHow: "Escríbalo en {address} o escanee el cuadrado.",
+  cardPrivacy: "Nadie puede ver qué tarjeta recibió. El código funciona una sola vez.",
   emailHello: "Hola:",
   emailInvite: "{org} quiere conocer su opinión en «{title}».",
   emailReminder: "Un recordatorio: a {org} todavía le gustaría conocer su opinión en «{title}».",

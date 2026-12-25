@@ -146,6 +146,8 @@ export const session = pgTable("session", {
     .defaultNow(),
   ipAddress: text("ip_address"),
   userAgent: text("user_agent"),
+  /** Set when the person came in through this organization's own sign-in service. Such sessions last a day (src/lib/auth/session.ts). */
+  companyOrgId: uuid("company_org_id"),
   userId: text("user_id")
     .notNull()
     .references(() => user.id, { onDelete: "cascade" }),
@@ -246,6 +248,49 @@ export const organizationDomain = pgTable(
 );
 
 /**
+ * An organization's own sign-in service (Okta, Microsoft Entra ID and others),
+ * over OpenID Connect. One per organization, and off until an owner has tried
+ * it. It is only believed about addresses at the organization's proved domains,
+ * and only ever signs people in to accounts in that organization.
+ */
+export const companyConnection = pgTable("company_connection", {
+  orgId: uuid("org_id")
+    .primaryKey()
+    .references(() => organization.id, { onDelete: "cascade" }),
+  /** The service's own address, e.g. https://acme.okta.com. */
+  issuer: text("issuer").notNull(),
+  clientId: text("client_id").notNull(),
+  /** Encrypted like the AI key. Never shown again or sent anywhere but the service. */
+  clientSecretEncrypted: text("client_secret_encrypted").notNull(),
+  /** Changes on every save, so a sign-in started before a change can't finish after it. */
+  version: uuid("version").notNull().defaultRandom(),
+  /** When an owner last completed a trial sign-in with these exact settings. */
+  testedAt: timestamp("tested_at", { withTimezone: true }),
+  enabled: boolean("enabled").notNull().default(false),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
+ * Which account a person at the sign-in service uses. Made the first time they
+ * sign in, by their confirmed address; after that the service's own lasting id
+ * decides, so changing an address there can't open someone else's account.
+ */
+export const companyIdentity = pgTable(
+  "company_identity",
+  {
+    orgId: uuid("org_id")
+      .notNull()
+      .references(() => companyConnection.orgId, { onDelete: "cascade" }),
+    subject: text("subject").notNull(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.orgId, t.subject] }), unique("company_identity_org_user").on(t.orgId, t.userId)],
+);
+
+/**
  * Who did what in an organization, for practitioners to see. Never records
  * respondents, survey invite emails or answers: only practitioners' own
  * actions, with the assessment's name or the colleague concerned.
@@ -317,6 +362,12 @@ export const activityAction = pgEnum("activity_action", [
   "domain_removed",
   // The daily check found the record gone for a week.
   "domain_lapsed",
+  // Company sign-in itself. No subject, except the colleague who joined through it.
+  "company_sign_in_saved",
+  "company_sign_in_on",
+  "company_sign_in_off",
+  "company_sign_in_removed",
+  "company_sign_in_unlinked",
 ]);
 
 export const activity = pgTable("activity", {

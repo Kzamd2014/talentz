@@ -1,5 +1,5 @@
 {
-  "id": "1f4b4be6-44b2-452b-890b-ea85f18d6fbe",
+  "id": "16592834-d810-495b-bb23-f27f39faa8b6",
   "prevId": "44a557bf-b117-4c7a-83d6-e0b908328b11",
   "version": "7",
   "dialect": "postgresql",
@@ -922,13 +922,6 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
-        },
-        "ongoing": {
-          "name": "ongoing",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
         },
         "change_id": {
           "name": "change_id",
@@ -2023,6 +2016,166 @@
           "nullsNotDistinct": false,
           "columns": [
             "token_hash"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.company_connection": {
+      "name": "company_connection",
+      "schema": "",
+      "columns": {
+        "org_id": {
+          "name": "org_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "issuer": {
+          "name": "issuer",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "client_id": {
+          "name": "client_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "client_secret_encrypted": {
+          "name": "client_secret_encrypted",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "version": {
+          "name": "version",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "tested_at": {
+          "name": "tested_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "enabled": {
+          "name": "enabled",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "company_connection_org_id_organization_id_fk": {
+          "name": "company_connection_org_id_organization_id_fk",
+          "tableFrom": "company_connection",
+          "tableTo": "organization",
+          "columnsFrom": [
+            "org_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.company_identity": {
+      "name": "company_identity",
+      "schema": "",
+      "columns": {
+        "org_id": {
+          "name": "org_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "subject": {
+          "name": "subject",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "company_identity_org_id_company_connection_org_id_fk": {
+          "name": "company_identity_org_id_company_connection_org_id_fk",
+          "tableFrom": "company_identity",
+          "tableTo": "company_connection",
+          "columnsFrom": [
+            "org_id"
+          ],
+          "columnsTo": [
+            "org_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "company_identity_user_id_user_id_fk": {
+          "name": "company_identity_user_id_user_id_fk",
+          "tableFrom": "company_identity",
+          "tableTo": "user",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "company_identity_org_id_subject_pk": {
+          "name": "company_identity_org_id_subject_pk",
+          "columns": [
+            "org_id",
+            "subject"
+          ]
+        }
+      },
+      "uniqueConstraints": {
+        "company_identity_org_user": {
+          "name": "company_identity_org_user",
+          "nullsNotDistinct": false,
+          "columns": [
+            "org_id",
+            "user_id"
           ]
         }
       },
@@ -5057,6 +5210,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "company_org_id": {
+          "name": "company_org_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "user_id": {
           "name": "user_id",
           "type": "text",
@@ -6421,7 +6580,12 @@
         "domain_added",
         "domain_verified",
         "domain_removed",
-        "domain_lapsed"
+        "domain_lapsed",
+        "company_sign_in_saved",
+        "company_sign_in_on",
+        "company_sign_in_off",
+        "company_sign_in_removed",
+        "company_sign_in_unlinked"
       ]
     },
     "public.api_key_scope": {

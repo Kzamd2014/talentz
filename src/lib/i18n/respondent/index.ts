@@ -16,7 +16,7 @@ export type { RespondentWords } from "./en";
  * U+2068 and U+2069 are invisible and mean "treat this part on its own".
  */
 const isolated = (words: RespondentWords): RespondentWords =>
-  Object.fromEntries(Object.entries(words).map(([k, v]) => [k, v.replace(/\{(?:org|title|contact)\}/g, "\u2068$&\u2069")])) as RespondentWords;
+  Object.fromEntries(Object.entries(words).map(([k, v]) => [k, v.replace(/\{(?:org|title|contact|address|name)\}/g, "\u2068$&\u2069")])) as RespondentWords;
 
 export const RESPONDENT_WORDS: Record<LanguageCode, RespondentWords> = {
   en,

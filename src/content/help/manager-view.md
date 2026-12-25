@@ -4,7 +4,7 @@ summary: Your page in Talentz, what is on it, and why some results are missing.
 section: managers
 order: 1
 keywords: manager team lead results my team page hidden missing sign in
-related: anonymity, read-results
+related: manager-tasks, anonymity
 open: /manager Open your teams
 ---
 Managers have their own page, **Your teams**. An owner in your organization invites you and links you to your teams.
@@ -16,7 +16,7 @@ Managers have their own page, **Your teams**. An owner in your organization invi
 - **Talent reviews** for your own people, where you may be asked to propose a placement.
 - **Succession** for key roles on your teams, to read only.
 - **360 cohort roll-ups**, when 5 or more of the people are on your teams.
-- **Changes affecting your teams**: how ready each team is, and whether the change is taking hold.
+- **Changes affecting your teams**, once a finished readiness survey shows results for one of them: how ready each team is, and whether the change is taking hold.
 - **Your open actions**: anything in a change plan that names you as the owner. Set a status and the people running the change see it.
 
 ## Why a result is missing

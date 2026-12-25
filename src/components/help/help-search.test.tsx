@@ -12,9 +12,9 @@ describe("HelpSearch", () => {
     );
     const box = screen.getByRole("searchbox", { name: "Search the guides" });
     expect(screen.getByText("All guides")).toBeVisible();
-    fireEvent.change(box, { target: { value: "reminder" } });
+    fireEvent.change(box, { target: { value: "send a reminder" } });
     expect(screen.getByText("All guides")).not.toBeVisible();
-    expect(screen.getByRole("status")).toHaveTextContent(/guides? for “reminder”/);
+    expect(screen.getByRole("status")).toHaveTextContent(/guides? for “send a reminder”/);
     expect(screen.getAllByRole("link")[0]).toHaveAttribute("href", "/help/invite-people");
     fireEvent.change(box, { target: { value: "zebra" } });
     expect(screen.getByRole("status")).toHaveTextContent("No guide mentions “zebra”");

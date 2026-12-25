@@ -11,7 +11,7 @@ import { organization, rolePathStep, roleProfile, roleProfileCompetency, user } 
 import { EXAMPLE_PROFILES } from "@/lib/roles/examples";
 import { type ProfileInput, ROLE_LIMITS } from "@/lib/roles/profiles";
 import { createOrganizationForUser } from "./organizations";
-import { addExampleRoles, addPathStep, createRoleProfile, deleteRoleProfile, getRoleProfile, listRoleProfiles, removePathStep, roleSuggestions, updateRoleProfile } from "./role-profiles";
+import { addExampleRoles, addPathStep, createRoleProfile, deleteRoleProfile, findRoleByTitle, getRoleProfile, importRoles, listRoleProfiles, planRoleImport, removePathStep, rolesForFile, roleSuggestions, updateRoleProfile } from "./role-profiles";
 
 const hasDb = Boolean(process.env.DATABASE_URL);
 
@@ -74,6 +74,8 @@ describe.skipIf(!hasDb)("role profiles (database)", () => {
     const lead = await add(a, "Team lead");
     expect(await createRoleProfile(db, a, profile("TEAM LEAD"))).toEqual({ ok: false, reason: "title-taken" });
     await add(b, "Team lead");
+    expect((await findRoleByTitle(db, a, " team  LEAD "))?.id).toBe(lead);
+    expect(await findRoleByTitle(db, a, "Team")).toBeNull();
     const before = (await getRoleProfile(db, a, lead))!;
     expect(before).toMatchObject({ title: "Team lead", family: "Ops", next: [], from: [] });
     expect(before.competencies.map((c) => c.name)).toEqual(["Planning", "Coaching"]);
@@ -128,6 +130,38 @@ describe.skipIf(!hasDb)("role profiles (database)", () => {
     const roles = await listRoleProfiles(db, a);
     expect(roles.map((r) => r.title)).toEqual(EXAMPLE_PROFILES.map((p) => p.title).sort());
     for (const p of EXAMPLE_PROFILES) expect(roles.find((r) => r.title === p.title)?.next.map((n) => n.title)).toEqual([...p.next].sort());
+  });
+
+  it("imports new roles with their paths, leaves existing ones alone, and gives them back for a file", async () => {
+    const [a, b] = [await newOrg(), await newOrg()];
+    const lead = await add(a, "Team lead");
+    await add(b, "Only in B");
+    const roles = [
+      { ...profile("TEAM LEAD", { summary: "Changed" }), next: ["Manager"] },
+      { ...profile("Member"), next: ["team lead", "Manager", "Only in B", "member"] },
+      { ...profile("Manager"), next: [] },
+    ];
+    const plan = { add: ["Member", "Manager"], existing: ["TEAM LEAD"], unknownNext: ["Only in B"] };
+    expect(await planRoleImport(db, a, roles)).toEqual(plan);
+    expect(await listRoleProfiles(db, a)).toHaveLength(1);
+    expect(await importRoles(db, a, roles)).toEqual(plan);
+    expect(await getRoleProfile(db, a, lead)).toMatchObject({ title: "Team lead", summary: "", next: [], from: [{ title: "Member" }] });
+    expect(await rolesForFile(db, a)).toEqual([
+      { ...profile("Manager"), next: [] },
+      { ...profile("Member"), next: ["Manager", "Team lead"] },
+      { ...profile("Team lead"), next: [] },
+    ]);
+    // A second time adds nothing.
+    expect((await importRoles(db, a, roles))?.add).toEqual([]);
+    expect((await listRoleProfiles(db, b)).map((r) => r.title)).toEqual(["Only in B"]);
+    const many = Array.from({ length: ROLE_LIMITS.profiles }, (_, n) => ({ ...profile(`R${n}`), next: [] }));
+    expect(await planRoleImport(db, a, many)).toBeNull();
+    expect(await importRoles(db, a, many)).toBeNull();
+    expect(await listRoleProfiles(db, a)).toHaveLength(3);
+    // The most a file can hold goes in at once.
+    const full = many.map((r) => ({ ...r, competencies: Array.from({ length: ROLE_LIMITS.competencies }, (_, n) => ({ name: `C${n}`, level: 1, looksLike: "" })) }));
+    const c = await newOrg();
+    expect((await importRoles(db, c, full))?.add).toHaveLength(ROLE_LIMITS.profiles);
   });
 
   it("suggests competency names already in use, once each, and only this organization's", async () => {
