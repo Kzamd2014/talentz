@@ -44,7 +44,7 @@ function HelpAnchor({ slug, className, icon }: Props & { slug: string | null }) 
       target="_blank"
       prefetch={false}
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-sm underline underline-offset-4 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+        "inline-flex items-center gap-1.5 rounded-sm py-1 underline underline-offset-4 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
         className,
       )}
     >

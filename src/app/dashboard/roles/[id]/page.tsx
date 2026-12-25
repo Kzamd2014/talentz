@@ -73,17 +73,17 @@ async function RoleProfile({ params }: { params: Promise<{ id: string }> }) {
             <caption className="sr-only">Competencies for {role.title}, with the level needed and what it looks like</caption>
             <thead className="bg-muted/50 text-left">
               <tr>
-                <th scope="col" className="px-4 py-2 font-medium">Competency</th>
-                <th scope="col" className="px-4 py-2 font-medium">Level</th>
-                <th scope="col" className="px-4 py-2 font-medium">What it looks like</th>
+                <th scope="col" className="px-3 py-2 sm:px-4 font-medium">Competency</th>
+                <th scope="col" className="px-3 py-2 sm:px-4 font-medium">Level</th>
+                <th scope="col" className="px-3 py-2 sm:px-4 font-medium">What it looks like</th>
               </tr>
             </thead>
             <tbody className="divide-y">
               {role.competencies.map((c) => (
                 <tr key={c.name} className="align-top">
-                  <th scope="row" className="px-4 py-2 text-left font-medium">{c.name}</th>
-                  <td className="px-4 py-2 whitespace-nowrap">{levelLabel(c.level)}</td>
-                  <td className="min-w-56 px-4 py-2 whitespace-pre-line">{c.looksLike || <span className="text-muted-foreground">Not described</span>}</td>
+                  <th scope="row" className="px-3 py-2 sm:px-4 text-left font-medium">{c.name}</th>
+                  <td className="px-3 py-2 sm:px-4 sm:whitespace-nowrap">{levelLabel(c.level)}</td>
+                  <td className="min-w-36 px-3 sm:min-w-56 py-2 sm:px-4 whitespace-pre-line">{c.looksLike || <span className="text-muted-foreground">Not described</span>}</td>
                 </tr>
               ))}
             </tbody>
