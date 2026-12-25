@@ -11,7 +11,7 @@ import { createDb } from "./index";
 import { sampleAssessmentName, sampleChange, sampleCodes, sampleManager, sampleRespondents } from "./sample-data";
 import { loadSampleAssessment, loadSampleChange, loadSampleTeams } from "./sample-org";
 import { loadSampleOverlap } from "./sample-overlap";
-import { loadSampleRelease5 } from "./sample-release5";
+import { loadSampleRelease5, loadSampleYear } from "./sample-release5";
 import { loadSampleTalent } from "./sample-talent";
 import { organization } from "./schema";
 
@@ -28,6 +28,7 @@ async function main() {
     await loadSampleChange(db, SAMPLE_ORG_ID);
     const managerId = await loadSampleTeams(db, SAMPLE_ORG_ID, { manager: "sample-account" });
     await loadSampleTalent(db, SAMPLE_ORG_ID, { managerId });
+    await loadSampleYear(db, SAMPLE_ORG_ID);
     await loadSampleRelease5(db, SAMPLE_ORG_ID);
     await loadSampleOverlap(db, SAMPLE_ORG_ID);
 

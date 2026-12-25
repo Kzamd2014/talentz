@@ -2,6 +2,7 @@
 
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { getDb } from "@/db";
 import { getAuth } from "@/lib/auth/config";
 import { getSignedInUser } from "@/lib/auth/session";
@@ -34,8 +35,10 @@ export async function startDemo(view: DemoView = "practitioner"): Promise<DemoSt
     redirect(signedIn.role === "manager" ? "/manager" : "/dashboard");
   }
 
+  // Nobody needs to wait for earlier demos to be cleared.
+  after(() => deleteOldDemos(db).catch((error) => console.error("Could not delete old demos", error)));
+
   try {
-    await deleteOldDemos(db);
     if ((await recentDemoCount(db)) >= MAX_DEMOS_PER_DAY) {
       return { error: "The demo is very busy today. Please try again tomorrow." };
     }

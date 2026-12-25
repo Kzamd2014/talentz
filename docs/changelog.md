@@ -15,6 +15,9 @@ All notable changes to Talentz. Updated on every merge.
 ### Changed
 - An organization's own templates are now offered only where they fit: 360 sets for 360s, survey templates for surveys.
 - Every page has the same single way back, such as "← Assessments", in place of four different styles. Dates read the same everywhere, such as "Mar 25, 2027", including in emails and channel messages.
+- Actions in survey and change plans now have a status and a real due date. Reports show how many are done. Older plans keep what was typed, such as "end of March".
+- Talentz stays fast as an organization grows: the database looks up an assessment's answers, questions and invites directly instead of reading whole tables, and each page asks who is signed in only once.
+- "Try the demo" starts in less than half the time.
 
 ### Fixed
 - A survey close date can't be picked until the page is ready to save it. Before, one picked too early was dropped without a word.

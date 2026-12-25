@@ -6,6 +6,8 @@ import { startDemo } from "./actions";
 
 const auth = vi.hoisted(() => ({ api: { signInAnonymous: vi.fn() } }));
 vi.mock("next/navigation", async () => (await import("@/test/actions")).navigationMock);
+// Runs right away instead of after the response.
+vi.mock("next/server", () => ({ after: (fn: () => unknown) => fn() }));
 vi.mock("next/headers", async () => (await import("@/test/actions")).headersMock);
 vi.mock("@/db", async () => (await import("@/test/actions")).dbMock);
 vi.mock("@/lib/auth/session", async () => (await import("@/test/actions")).sessionMock);
@@ -16,7 +18,7 @@ vi.mock("@/lib/demo", async (importOriginal) => ({
 }));
 vi.mock("@/lib/data/demo", () => ({
   MAX_DEMOS_PER_DAY: 3,
-  deleteOldDemos: vi.fn(),
+  deleteOldDemos: vi.fn(async () => 0),
   recentDemoCount: vi.fn(async () => 0),
   setUpDemoOrg: vi.fn(),
 }));
