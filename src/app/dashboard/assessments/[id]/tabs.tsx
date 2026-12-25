@@ -18,7 +18,7 @@ export async function AssessmentTabs({ params }: { params: Promise<{ id: string 
       <TabLinks
         links={[
           { href: base, label: "Overview" },
-          { href: `${base}/questions`, label: "Questions" },
+          { href: `${base}/questions`, label: "Questions", also: ["preview", "languages", "template"].map((page) => `${base}/${page}`) },
           { href: `${base}/people`, label: is360 ? "Raters and links" : "People and links" },
           { href: `${base}/results`, label: "Results" },
           ...(readiness ? [{ href: `${base}/readiness`, label: "Readiness" }] : []),
