@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { READINESS as READINESS_VALUES, READINESS_LABELS } from "@/lib/succession/readiness";
 import { ConfirmButton } from "../plans/plan-forms";
 import {
   addSuccessorAction,
@@ -19,11 +20,7 @@ import {
 } from "./actions";
 
 type Option = { id: string; label: string };
-const READINESS: { value: string; label: string }[] = [
-  { value: "ready_now", label: "Ready now" },
-  { value: "one_to_two_years", label: "Ready in 1-2 years" },
-  { value: "three_plus_years", label: "Ready in 3+ years" },
-];
+const READINESS = READINESS_VALUES.map((value) => ({ value, label: READINESS_LABELS[value] }));
 
 /** Add or edit a key role. Controlled, so a refusal keeps what was typed. */
 export function RoleForm({

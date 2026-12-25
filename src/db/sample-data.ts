@@ -337,7 +337,11 @@ export const sampleRoles = [
     title: "Sales director",
     team: "Sales",
     holder: "Fatima Rahman",
-    successors: [{ person: "Kofi Mensah", readiness: "one_to_two_years", note: "" }],
+    // Casey is named for two roles, so the what-if page has an overlap to show.
+    successors: [
+      { person: "Kofi Mensah", readiness: "one_to_two_years", note: "" },
+      { person: "Casey Brooks", readiness: "three_plus_years", note: "" },
+    ],
   },
   { title: "Quality lead", team: "Operations", holder: "Eli Navarro", successors: [] },
 ] as const;
