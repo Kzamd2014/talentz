@@ -5,6 +5,7 @@ All notable changes to Talentz. Updated on every merge.
 ## Unreleased
 
 ### Added
+- Talent pools. From Succession, "Open talent pools" lets a practitioner group people they are developing for a type of role, such as future team leads, with what the role needs and how many people they want ready now. A pool with fewer ready now than that is marked thin. Each person has a readiness for the pool and a private note, and the pool page shows how their development plan actions are going (done, overdue and the next three), key roles they are named for and other pools they are in. It informs only and never recommends a decision about anyone. Practitioners and owners only: managers see nothing, and pools are not in the open API. Pools use no survey, 360 or talent review data, show codes in pseudonymous mode, and are in a person's data download and deleted with them. The demo has two sample pools, one of them thin.
 - Succession what-ifs. From Succession, "Try a what-if" lets a practitioner choose someone in the plan and see what would happen if they left or moved into another key role: which roles would open, which would lose their only ready-now successor, and who is still named, including when stepping in would open another role. It also lists people named for several roles and roles with thin cover today. It is worked out on the page, so the choice is never sent, saved or logged; it informs only and suggests no decision. Practitioners and owners only. The sample succession plan now has one person named for two roles.
 
 ## 6.0.0 (2026-12-25)
