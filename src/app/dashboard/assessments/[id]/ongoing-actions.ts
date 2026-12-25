@@ -11,6 +11,7 @@ const REFUSED = {
   "not-draft": "This can only be changed before the survey opens.",
   "same-person":
     "Two addresses on the People tab go to the same person, such as kim@example.com and kim+work@example.com. Remove one first: in an ongoing survey each person can count only once.",
+  scheduled: "This round is set to open by itself. Stop repeating it first.",
   "has-codes": "Ongoing surveys can't use access codes. Withdraw this survey's codes on the People tab first.",
 } as const;
 

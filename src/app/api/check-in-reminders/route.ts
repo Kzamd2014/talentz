@@ -5,6 +5,10 @@ import { runChannelNotices } from "@/lib/data/channels";
 import { runCheckInReminders } from "@/lib/data/check-in-reminders";
 import { checkDirectories } from "@/lib/data/directory-check";
 import { recheckDomains } from "@/lib/data/domains";
+import { runScheduledSurveys } from "@/lib/data/schedule";
+
+/** Sending a large survey takes a while. */
+export const maxDuration = 300;
 
 /**
  * The daily check-in reminders, for hosts with scheduled requests (Vercel
@@ -20,15 +24,26 @@ export async function GET(request: Request) {
   if (sent.length !== expected.length || !timingSafeEqual(sent, expected)) {
     return new Response("Unauthorized", { status: 401 });
   }
+  const surveys = await scheduledSurveys();
   try {
     const totals = await runCheckInReminders(getDb());
     // Slack or Teams "closing soon" and "closed" messages ride on the same daily call.
     const channel = await runChannelNotices(getDb());
-    return Response.json({ ok: true, ...totals, channel, domains: await domains(), directories: await directories() });
+    return Response.json({ ok: true, ...totals, channel, surveys, domains: await domains(), directories: await directories() });
   } catch (error) {
     await domains();
     await directories();
     throw error;
+  }
+}
+
+/** Repeating surveys open on this call too, first, since people are waiting for them. */
+async function scheduledSurveys() {
+  try {
+    return await runScheduledSurveys(getDb(), { budget: 200_000 });
+  } catch (error) {
+    console.error("Scheduled surveys failed", error instanceof Error ? error.message : error);
+    return { opened: 0, emails: 0, failed: 1, notices: 0 };
   }
 }
 

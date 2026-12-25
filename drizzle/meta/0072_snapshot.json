@@ -1,5 +1,5 @@
 {
-  "id": "6e0e4cf6-26b1-4e5d-a5a7-4f5c1f84be8d",
+  "id": "6f9ff148-afae-4997-be9d-c5988c40e495",
   "prevId": "a2157cfd-f95c-46bb-bdfe-a807d6be0cc8",
   "version": "7",
   "dialect": "postgresql",
@@ -930,6 +930,48 @@
           "notNull": true,
           "default": false
         },
+        "opens_on": {
+          "name": "opens_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "repeat_from": {
+          "name": "repeat_from",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "opened_on": {
+          "name": "opened_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "repeat_months": {
+          "name": "repeat_months",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "open_days": {
+          "name": "open_days",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "repeat_people": {
+          "name": "repeat_people",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "schedule_notice_for": {
+          "name": "schedule_notice_for",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
         "change_id": {
           "name": "change_id",
           "type": "uuid",
@@ -1503,98 +1545,6 @@
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.change_check": {
-      "name": "change_check",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "org_id": {
-          "name": "org_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "change_id": {
-          "name": "change_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "kind": {
-          "name": "kind",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "answers": {
-          "name": "answers",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "checked_on": {
-          "name": "checked_on",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "previous": {
-          "name": "previous",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "change_check_org_id_organization_id_fk": {
-          "name": "change_check_org_id_organization_id_fk",
-          "tableFrom": "change_check",
-          "tableTo": "organization",
-          "columnsFrom": [
-            "org_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "change_check_change_id_change_id_fk": {
-          "name": "change_check_change_id_change_id_fk",
-          "tableFrom": "change_check",
-          "tableTo": "change",
-          "columnsFrom": [
-            "change_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "change_check_change_kind": {
-          "name": "change_check_change_kind",
-          "nullsNotDistinct": false,
-          "columns": [
-            "change_id",
-            "kind"
-          ]
-        }
-      },
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false

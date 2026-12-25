@@ -13,6 +13,16 @@ describe("nextStep", () => {
     expect(nextStep({ ...base, ongoing: true, status: "open", responses: 6 }).title).toBe("Read the results so far");
   });
 
+  it("asks to check the list of a round that opens by itself, never to open it by hand", () => {
+    const empty = nextStep({ ...base, opensOn: "March 1, 2027" });
+    expect(empty.title).toBe("Add the people you want to ask");
+    expect(empty.text).toContain("only if there are people");
+    const ready = nextStep({ ...base, opensOn: "March 1, 2027", invited: 9 });
+    expect(ready.title).toBe("Check the list before March 1, 2027");
+    expect(ready.action?.tab).toBe("people");
+    expect(JSON.stringify([empty, ready])).not.toContain('"status"');
+  });
+
   it("starts a new draft with adding people, and offers a preview", () => {
     const s = nextStep(base);
     expect(s.title).toBe("Add the people you want to ask");

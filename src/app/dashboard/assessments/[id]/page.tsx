@@ -10,6 +10,8 @@ import { getAssessmentChange } from "@/lib/data/changes";
 import { getSurveyTraining } from "@/lib/data/training";
 import { hasReadinessView } from "@/lib/data/readiness";
 import { getResults } from "@/lib/data/results";
+import { nextRound } from "@/lib/data/schedule";
+import { isDemo } from "@/lib/demo";
 import { nextStep } from "@/lib/guide/next-step";
 import { ANONYMITY_FLOOR } from "@/lib/privacy/floor";
 import { NextStepCard } from "./next-step-card";
@@ -18,7 +20,10 @@ import Link from "next/link";
 import { RerunButton } from "./rerun-button";
 import { ONGOING_LINK_DAYS } from "@/lib/survey/ongoing";
 import { OngoingChoice } from "./ongoing-choice";
+import { SchedulePanel } from "./schedule-panel";
 import { StatusControls } from "./status-controls";
+import { isoDay } from "@/lib/dev-plans/check-ins";
+import { longDay } from "@/lib/survey/schedule";
 import { PageSkeleton } from "@/components/page-skeleton";
 
 export const metadata: Metadata = { title: "Assessment · Talentz" };
@@ -40,12 +45,13 @@ async function Overview({ params }: { params: Promise<{ id: string }> }) {
   if (!a) notFound();
   // An ongoing survey's count is the one in its results: read them first, so a batch that is due is counted.
   if (a.ongoing) await getResults(db, practitioner.orgId, id);
-  const [emailCounts, codeCounts, inChange, training, readiness] = await Promise.all([
+  const [emailCounts, codeCounts, inChange, training, readiness, next] = await Promise.all([
     getInviteCounts(db, practitioner.orgId, id).then((c) => c!),
     getCodeCounts(db, practitioner.orgId, id).then((c) => c!),
     getAssessmentChange(db, practitioner.orgId, id),
     getSurveyTraining(db, practitioner.orgId, id),
     hasReadinessView(db, practitioner.orgId, id),
+    nextRound(db, practitioner.orgId, id),
   ]);
   // Access codes count as invited and sent: each one is handed out on a card.
   const counts = {
@@ -56,7 +62,7 @@ async function Overview({ params }: { params: Promise<{ id: string }> }) {
   const accepting = isAcceptingAnswers(a);
   const pastCloseDate = a.status === "open" && !accepting;
   const status = pastCloseDate ? "closed" : a.status;
-  const step = nextStep({ status, ...counts, floor: ANONYMITY_FLOOR, readiness, ongoing: a.ongoing });
+  const step = nextStep({ status, ...counts, floor: ANONYMITY_FLOOR, readiness, ongoing: a.ongoing, opensOn: a.opensOn ? longDay(a.opensOn) : undefined });
 
   return (
     <div className="space-y-8">
@@ -118,16 +124,35 @@ async function Overview({ params }: { params: Promise<{ id: string }> }) {
         {a.ongoing ? null : "Talentz counts responses but never shows who has answered. Results appear once at least 5 people respond."}
       </p>
 
-      {a.status === "draft" && a.kind === "survey" ? <OngoingChoice assessmentId={a.id} ongoing={a.ongoing} /> : null}
+      {a.status === "draft" && a.kind === "survey" && !a.opensOn ? <OngoingChoice assessmentId={a.id} ongoing={a.ongoing} /> : null}
 
-      <StatusControls
-        ongoing={a.ongoing}
-        assessmentId={a.id}
-        status={status}
-        closeAt={a.closeAt ? a.closeAt.toISOString() : null}
-      />
+      {/* A round that opens by itself has nothing to open or close by hand yet. */}
+      {a.opensOn ? null : (
+        <StatusControls
+          ongoing={a.ongoing}
+          assessmentId={a.id}
+          status={status}
+          closeAt={a.closeAt ? a.closeAt.toISOString() : null}
+        />
+      )}
 
-      {a.status !== "draft" ? <RerunButton assessmentId={a.id} round={a.round} changeName={inChange?.name} feedback360={a.kind === "feedback_360"} /> : null}
+      {a.kind === "survey" && !a.ongoing ? (
+        <SchedulePanel
+          assessmentId={a.id}
+          draft={a.status === "draft"}
+          laterRound={a.parentAssessmentId !== null}
+          current={
+            a.opensOn && a.repeatMonths && a.openDays
+              ? { opensOn: a.opensOn, everyMonths: a.repeatMonths, openDays: a.openDays, samePeople: a.repeatPeople === true }
+              : null
+          }
+          next={next}
+          today={isoDay(new Date())}
+          demo={isDemo()}
+        />
+      ) : null}
+
+      {a.status !== "draft" && !next?.opensOn ? <RerunButton assessmentId={a.id} round={a.round} changeName={inChange?.name} feedback360={a.kind === "feedback_360"} /> : null}
     </div>
   );
 }

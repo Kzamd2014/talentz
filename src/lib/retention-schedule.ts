@@ -5,6 +5,7 @@ import { runCheckInReminders } from "@/lib/data/check-in-reminders";
 import { checkDirectories } from "@/lib/data/directory-check";
 import { recheckDomains } from "@/lib/data/domains";
 import { runRetention } from "@/lib/data/retention";
+import { runScheduledSurveys } from "@/lib/data/schedule";
 
 const DAY = 86_400_000;
 
@@ -16,6 +17,12 @@ export function startRetentionSchedule() {
       console.log(`Retention cleanup: ${t.drafts} saved answers, ${t.invites} survey emails, ${t.comments} comments deleted.`);
     } catch (error) {
       console.error("Retention cleanup failed", error instanceof Error ? error.message : error);
+    }
+    try {
+      const s = await runScheduledSurveys(getDb());
+      if (s.opened || s.emails || s.failed) console.log(`Repeating surveys: ${s.opened} opened, ${s.emails} links sent, ${s.failed} failed.`);
+    } catch (error) {
+      console.error("Repeating surveys failed", error instanceof Error ? error.message : error);
     }
     try {
       const r = await runCheckInReminders(getDb());

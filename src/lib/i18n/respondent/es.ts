@@ -39,6 +39,9 @@ export const es: RespondentWords = {
   noticeNoContact: "Si tiene preguntas sobre esta encuesta o sus datos, consulte a la persona que se la envió.",
   noticePolicy: "Leer la política de privacidad completa (se abre en una pestaña nueva)",
   noticeRead: "Leer el aviso de privacidad",
+  repeatingEmail:
+    "Esta encuesta se repite cada pocos meses, así que su dirección también se guarda para enviarle la próxima, tanto si responde esta vez como si no. Si no lo desea, pida que le quiten de la lista.",
+
   // A survey that stays open
   ongoingPromise:
     "Sus respuestas se combinan con las de otras personas y nadie puede ver cuáles son suyas. Esta encuesta permanece abierta a medida que las personas llegan y se van, así que las respuestas se suman a los resultados solo en grupos de 5 o más, cuando ha terminado el periodo de tres meses en que se dieron.",
