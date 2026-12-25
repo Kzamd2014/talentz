@@ -56,7 +56,7 @@ async function Plan({ params }: { params: Promise<{ id: string }> }) {
           </p>
         ) : null}
       </header>
-      <ChangePlanEditor changeId={id} initial={view.plan.items} saved={view.saved} aiEnabled={ai.hasKey} />
+      <ChangePlanEditor changeId={id} initial={view.plan.items} progress={view.progress} saved={view.saved} aiEnabled={ai.hasKey} />
       <SendToTasks kind="change-plan" id={id} saved={view.saved} count={file?.tasks.length ?? 0} leftOut={file?.leftOut} />
     </div>
   );

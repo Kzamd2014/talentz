@@ -8,6 +8,7 @@ import { createDb } from "@/db";
 import { actionPlan, answer, assessment, item, organization, response } from "@/db/schema";
 import { allText } from "@/test/unzip";
 import { createAssessment, listTemplates } from "./builder";
+import { writeProgress } from "./plan-progress";
 import { createRerun } from "./reruns";
 import { getResultsDeck } from "./slides";
 
@@ -63,10 +64,13 @@ describe.skipIf(!hasDb)("slides (database)", () => {
   it("holds no comment, statement, small theme count or small group's figures anywhere", async () => {
     // Sales alone would pass, but the total minus Sales would give Legal's 3.
     const { id, statement } = await survey([...Array(6).fill("Sales"), ...Array(3).fill("Legal")]);
-    await db.insert(actionPlan).values({ assessmentId: id, generatedBy: "template", content: { items: [{ title: "Follow up", detail: "3 comments mention this. Share it." }] } });
+    const [plan] = await db.insert(actionPlan).values({ assessmentId: id, generatedBy: "template", content: { items: [{ id: "one", title: "Follow up", detail: "3 comments mention this. Share it.", due: "2027-03-15" }] } }).returning({ id: actionPlan.id });
+    await writeProgress(db, "action-plan", plan.id, new Map([["one", "in_progress"]]));
     const text = allText((await getResultsDeck(db, orgA, "Slides A", id))!.file);
     expect(text).toContain("Fewer than 5 comments");
     expect(text).toContain("Fewer than 5 comments mention this. Share it.");
+    expect(text).toContain("Mar 15, 2027");
+    expect(text).toContain("In progress");
     expect(text).not.toContain("private worry");
     expect(text).not.toContain(statement);
     expect(text).not.toMatch(/\b[1-4] comments?\b/);

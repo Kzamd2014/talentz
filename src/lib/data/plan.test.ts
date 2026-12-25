@@ -5,8 +5,9 @@
 import { eq, inArray } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createDb } from "@/db";
-import { answer, item, organization, response } from "@/db/schema";
+import { actionPlan, answer, item, organization, planActionProgress, response } from "@/db/schema";
 import { createAssessment, listTemplates } from "./builder";
+import { writeProgress } from "./plan-progress";
 import { getPlan, getSavedPlan, resetPlan, savePlan } from "./plan";
 
 const hasDb = Boolean(process.env.DATABASE_URL);
@@ -75,12 +76,12 @@ describe.skipIf(!hasDb)("action plans (database)", () => {
     const edited = { items: [{ title: "Weekly priorities check", owner: "Team leads", due: "End of March" }, { title: "Fix laptops" }] };
     expect(await savePlan(db, orgA, id, edited)).toEqual({ ok: true });
     const view = await getPlan(db, orgA, id);
-    expect(view.state === "ready" && view.saved && view.plan).toEqual(edited);
-    expect((await getSavedPlan(db, orgA, id))!.content).toEqual(edited);
+    expect(view.state === "ready" && view.saved && view.plan).toMatchObject(edited);
+    expect((await getSavedPlan(db, orgA, id))!.content).toMatchObject(edited);
 
     // Saving again replaces it.
     expect(await savePlan(db, orgA, id, { items: [{ title: "Only this" }] })).toEqual({ ok: true });
-    expect((await getSavedPlan(db, orgA, id))!.content).toEqual({ items: [{ title: "Only this" }] });
+    expect((await getSavedPlan(db, orgA, id))!.content).toMatchObject({ items: [{ title: "Only this" }] });
 
     expect(await resetPlan(db, orgA, id)).toBe(true);
     const fresh = await getPlan(db, orgA, id);
@@ -94,6 +95,39 @@ describe.skipIf(!hasDb)("action plans (database)", () => {
     expect((await savePlan(db, orgB, id, { items: [{ title: "Theirs" }] })).ok).toBe(false);
     expect(await resetPlan(db, orgB, id)).toBe(false);
     expect(await getSavedPlan(db, orgB, id)).toBeNull();
-    expect((await getSavedPlan(db, orgA, id))!.content).toEqual({ items: [{ title: "Ours" }] });
+    expect((await getSavedPlan(db, orgA, id))!.content).toMatchObject({ items: [{ title: "Ours" }] });
+  });
+
+  it("follows actions to done, and an edited plan never undoes a status set elsewhere", async () => {
+    const id = await pulseWith(5);
+    await savePlan(db, orgA, id, { items: [{ id: "x", title: "One" }, { id: "y", title: "Two", status: "in_progress" }] });
+    const statuses = async () => {
+      const saved = (await getSavedPlan(db, orgA, id))!;
+      return saved.content.items.map((i) => [i.title, saved.progress[i.id].status]);
+    };
+    // Someone else finishes the first action, then an older copy of the plan is saved.
+    const [{ id: planId }] = await db.select({ id: actionPlan.id }).from(actionPlan).where(eq(actionPlan.assessmentId, id));
+    await writeProgress(db, "action-plan", planId, new Map([["x", "done"]]), new Date("2027-01-05T12:00:00Z"));
+    await savePlan(db, orgA, id, { items: [{ id: "y", title: "Two, reworded" }, { id: "x", title: "One" }] });
+    expect(await statuses()).toEqual([["Two, reworded", "in_progress"], ["One", "done"]]);
+    // Done again keeps the first date; reopening clears it.
+    await savePlan(db, orgA, id, { items: [{ id: "x", title: "One", status: "done" }, { id: "y", title: "Two" }] });
+    expect((await getSavedPlan(db, orgA, id))!.progress.x).toEqual({ status: "done", doneOn: "2027-01-05" });
+    await savePlan(db, orgA, id, { items: [{ id: "x", title: "One", status: "in_progress" }] });
+    expect((await getSavedPlan(db, orgA, id))!.progress).toEqual({ x: { status: "in_progress", doneOn: null } });
+    // Starting over forgets the statuses with the plan.
+    await resetPlan(db, orgA, id);
+    expect(await db.select().from(planActionProgress).where(eq(planActionProgress.actionPlanId, planId))).toEqual([]);
+  });
+
+  it("gives actions in a plan saved before ids a steady id that saving keeps", async () => {
+    const id = await pulseWith(5);
+    await db.insert(actionPlan).values({ assessmentId: id, generatedBy: "template", content: { items: [{ title: "Old one", due: "end of March" }, { title: "Old two" }] } });
+    const view = await getPlan(db, orgA, id);
+    if (view.state !== "ready") throw new Error(view.state);
+    expect(view.plan.items).toEqual([{ id: "a0", title: "Old one", due: "end of March" }, { id: "a1", title: "Old two" }]);
+    expect(view.progress).toEqual({});
+    await savePlan(db, orgA, id, { items: [view.plan.items[1], view.plan.items[0]] });
+    expect((await getSavedPlan(db, orgA, id))!.content.items.map((i) => i.id)).toEqual(["a1", "a0"]);
   });
 });

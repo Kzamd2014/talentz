@@ -149,7 +149,8 @@ export function barsAndTable(input: {
   });
 }
 
-export type Action = { title: string; detail?: string; owner?: string; due?: string };
+/** `status` is in words, such as "In progress"; empty until someone starts the action. */
+export type Action = { title: string; detail?: string; owner?: string; due?: string; status?: string };
 
 /** Actions as numbered cards, up to five to a slide. Long details are cut on the slide and whole in the notes. */
 export function actionSlides(title: string, actions: Action[], intro: string): Slide[] {
@@ -197,7 +198,7 @@ export function actionSlides(title: string, actions: Action[], intro: string): S
                   h: h - 0.1,
                   size: 14,
                   anchor: "ctr" as const,
-                  paragraphs: [...(a.owner ? [line(`Who: ${clip(a.owner, 30)}`)] : []), ...(a.due ? [line(`By when: ${clip(a.due, 26)}`, { color: "accent5" })] : [])],
+                  paragraphs: [...(a.owner ? [line(`Who: ${clip(a.owner, 30)}`)] : []), ...(a.due ? [line(`By when: ${clip(a.due, 26)}`, { color: "accent5" })] : []), ...(a.status ? [line(a.status, { bold: true })] : [])],
                 },
               ]
             : []),
@@ -206,7 +207,7 @@ export function actionSlides(title: string, actions: Action[], intro: string): S
     };
   });
 }
-const who = (a: Action) => [a.owner ? `Who: ${a.owner}` : "", a.due ? `By when: ${a.due}` : ""].filter(Boolean).join(", ");
+const who = (a: Action) => [a.owner ? `Who: ${a.owner}` : "", a.due ? `By when: ${a.due}` : "", a.status ?? ""].filter(Boolean).join(", ");
 
 /** The closing slide: what the figures can and can't say. */
 export const readingSlide = (cards: { head: string; text: string }[], notes: string): Slide => {

@@ -4,6 +4,7 @@
  * templates. Pure functions, shared by the server and tests.
  */
 import type { ActionPlanContent } from "@/db/schema";
+import { actionId } from "@/lib/plan/progress";
 import type { CompetencyScore } from "@/lib/scoring/score";
 import { OTHER, type Theme } from "@/lib/themes/keywords";
 
@@ -66,11 +67,13 @@ export function validatePlan(input: unknown): PlanCheck {
   if (!raw) return { ok: false, error: "The plan couldn't be read. Please reload and try again." };
   if (raw.length > MAX_ITEMS) return { ok: false, error: `A plan can have at most ${MAX_ITEMS} priorities.` };
   const items: PlanItem[] = [];
+  const seen = new Set<string>();
   for (const [n, r] of raw.entries()) {
     if (!isRecord(r)) return { ok: false, error: "The plan couldn't be read. Please reload and try again." };
     const title = text(r.title, LIMITS.title);
     if (!title) return { ok: false, error: `Priority ${n + 1} needs a title.` };
-    const item: PlanItem = { title };
+    const id = actionId(r.id, seen);
+    const item: PlanItem = { ...(id ? { id } : {}), title };
     const detail = text(r.detail, LIMITS.detail);
     const owner = text(r.owner, LIMITS.owner);
     const due = text(r.due, LIMITS.due);

@@ -6,6 +6,7 @@ import { ScrollTable } from "@/components/scroll-table";
 import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
 import { getAiSettingsView, getAiThemes } from "@/lib/data/ai";
+import { dueWords, progressSummary, progressWords } from "@/lib/plan/progress";
 import { getSavedPlan } from "@/lib/data/plan";
 import { getAssessment } from "@/lib/data/assessments";
 import { getResults } from "@/lib/data/results";
@@ -37,6 +38,8 @@ import { ScoreDial } from "@/components/report/score-dial";
 import { reportSummary } from "@/lib/report/summary";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { formatGap } from "@/lib/report/gap";
+
+const PRIORITIES = { one: "priority", many: "priorities" };
 
 export const metadata: Metadata = { title: "Results · Talentz" };
 
@@ -385,6 +388,12 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
           Action plan
         </h2>
         {plan && plan.content.items.length ? (
+          <>
+          {progressSummary(plan.content.items, plan.progress, PRIORITIES) ? (
+            <p className="text-sm text-muted-foreground" data-testid="plan-progress">
+              {progressSummary(plan.content.items, plan.progress, PRIORITIES)}.
+            </p>
+          ) : null}
           <ol className="space-y-3" data-testid="report-plan">
             {plan.content.items.map((item, n) => (
               <li key={n} className="print-keep rounded-xl border bg-card p-4 shadow-sm">
@@ -392,9 +401,9 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
                   {n + 1}. {item.title}
                 </p>
                 {item.detail ? <p className="mt-1 text-sm whitespace-pre-line">{item.detail}</p> : null}
-                {item.owner || item.due ? (
+                {item.owner || item.due || progressWords(plan.progress[item.id ?? ""]) ? (
                   <p className="mt-2 text-sm text-muted-foreground">
-                    {[item.owner ? `Who: ${item.owner}` : "", item.due ? `By when: ${item.due}` : ""]
+                    {[item.owner ? `Who: ${item.owner}` : "", item.due ? `By when: ${dueWords(item.due)}` : "", progressWords(plan.progress[item.id ?? ""])]
                       .filter(Boolean)
                       .join(" · ")}
                   </p>
@@ -402,6 +411,7 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
               </li>
             ))}
           </ol>
+          </>
         ) : (
           <p className="text-sm text-muted-foreground">
             No action plan saved yet.{" "}

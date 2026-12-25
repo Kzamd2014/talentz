@@ -16,6 +16,7 @@ import { type ChangeReport, getChangeReport, type ReportMeasure } from "@/lib/da
 import { getChange } from "@/lib/data/changes";
 import { isUuid } from "@/lib/ids";
 import { influenceWord, supportWord } from "@/lib/stakeholders/validate";
+import { dueWords, progressSummary, progressWords } from "@/lib/plan/progress";
 import { PrintButton } from "../../../assessments/[id]/results/print-button";
 import { MapToggle } from "./map-toggle";
 
@@ -267,6 +268,7 @@ function PlanSection({ changeId, plan }: { changeId: string; plan: ChangeReport[
         <>
           <p className="text-sm text-muted-foreground">
             Last saved {plan.updatedAt.toLocaleDateString("en", { dateStyle: "medium", timeZone: "UTC" })}.
+            {progressSummary(plan.content.items, plan.progress) ? <span data-testid="plan-progress"> {progressSummary(plan.content.items, plan.progress)}.</span> : null}
             {plan.leftOut ? (
               <span className="print:hidden" data-testid="plan-left-out">
                 {" "}
@@ -286,9 +288,9 @@ function PlanSection({ changeId, plan }: { changeId: string; plan: ChangeReport[
                     <li key={n} className="print-keep">
                       <span className="font-medium">{i.title}</span>
                       {i.detail ? <span className="block text-sm whitespace-pre-line">{i.detail}</span> : null}
-                      {i.owner || i.due ? (
+                      {i.owner || i.due || progressWords(plan.progress[i.id ?? ""]) ? (
                         <span className="block text-sm text-muted-foreground">
-                          {[i.owner ? `Owner: ${i.owner}` : "", i.due ? `When: ${i.due}` : ""].filter(Boolean).join(" · ")}
+                          {[i.owner ? `Owner: ${i.owner}` : "", i.due ? `When: ${dueWords(i.due)}` : "", progressWords(plan.progress[i.id ?? ""])].filter(Boolean).join(" · ")}
                         </span>
                       ) : null}
                     </li>
