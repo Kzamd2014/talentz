@@ -310,6 +310,12 @@ People can answer in English, Spanish, French, German, Brazilian Portuguese, Sim
 - Refused, with the reason: one person, who said or answered what, 360s, talent reviews and succession (all about individuals), benchmarks, and names Talentz doesn't know. The people list is used only to notice a name; in pseudonymous mode it isn't read, so an answer can't show whether a name is on it.
 - Each answer says how the question was read and which words weren't used, so a wrong guess is easy to spot.
 
+## Messages and training
+- `/dashboard/changes/[id]/comms` ("Messages and training" on the change page): who hears what, from whom, how and when, and who practices, in date order with done marks. Table `change_comm`, up to 100 per change; `src/lib/data/change-comms.ts` locks the change while adding. Talentz sends nothing from here.
+- Suggestions (`src/lib/comms/suggest.ts`, no AI) come from the start and go-live dates, "Who is affected" and the one area everyone together scored lowest (through `latestReadiness`, so past the floor). One group's scores, comments and the stakeholder map are never used. Adding them skips anything already planned.
+- "Nothing planned just for them yet" lists groups with a medium or large change and no message, or no training where tasks, tools or skills change that much.
+- "Rehearse" opens the change rehearsal with the message's text (`?message=`), which can be saved back. A calendar entry (`comms` kind) carries only the kind and title.
+
 ## Stakeholder map
 - `src/lib/data/stakeholders.ts`: list (most influential first, with each one's previous position), create (records a move), update (records a move only when the grid position changes) and delete, all checked against the organization; input checks in `src/lib/stakeholders/validate.ts`. Migration `drizzle/0010_stakeholders.sql`.
 - `/dashboard/changes/[id]/stakeholders` shows a privacy note, an influence-by-support grid (hidden from screen readers) with a "Focus" corner (influence 4 or more, support 2 or less), a table with the same data and each last move, and an add form that places people with menus (keyboard only, no drag). `/dashboard/changes/[id]/stakeholders/[sid]/edit` edits or removes one after a confirmation.
@@ -327,7 +333,7 @@ People can answer in English, Spanish, French, German, Brazilian Portuguese, Sim
 - Both drafters tag actions about stakeholders (`stakeholder: true`). `getSavedChangePlan` feeds the change report.
 
 ## Change rehearsal
-- `/dashboard/changes/[id]/rehearsal`: the practitioner pastes a draft announcement and gets guesses (`rehearse` in `src/lib/data/rehearsal.ts`). Nothing is saved: no draft, no guesses, no table.
+- `/dashboard/changes/[id]/rehearsal`: the practitioner pastes a draft announcement and gets guesses (`rehearse` in `src/lib/data/rehearsal.ts`). The guesses are never saved, and the draft only when it was opened from a planned message and saved back there.
 - Two halves that never meet outside Talentz. The guesses are about five fixed concerns (`src/lib/rehearsal/concerns.ts`: why, belief, support, leadership, capacity), written by the org's AI (`src/lib/ai/rehearse.ts`) or, with no key or on any failure, by fixed rules (`built-in.ts`). `audiences.ts` then picks which concerns each group's card shows from its one or two lowest readiness areas, using the latest round that passes the floor (`getResults`/`readinessView`). Only the two bundled readiness templates' areas are matched.
 - The AI gets the draft alone. Names on the people list and stakeholder map, names of people who sign in to the organization, email addresses, links and phone numbers become tokens (`hideNames` in `src/lib/ai/names.ts`, a word lookup rather than one big pattern, which also matches names typed without accents or with curly apostrophes) and are put back in the answer. No groups, scores, comments, change name or stakeholders are sent. Lines the AI quotes must appear word for word in the draft.
 - Doubters on the stakeholder map (influence 4 or more, support 2 or less) get a card only when there are two or more; with one, the page suggests talking to them, since a guess would be about a real person.
