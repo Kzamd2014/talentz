@@ -1,0 +1,24 @@
+CREATE INDEX "account_user" ON "account" USING btree ("user_id");--> statement-breakpoint
+CREATE INDEX "activity_user" ON "activity" USING btree ("user_id");--> statement-breakpoint
+CREATE INDEX "adoption_measure_org" ON "adoption_measure" USING btree ("org_id");--> statement-breakpoint
+CREATE INDEX "answer_item" ON "answer" USING btree ("item_id");--> statement-breakpoint
+CREATE INDEX "assessment_org" ON "assessment" USING btree ("org_id");--> statement-breakpoint
+CREATE INDEX "assessment_change" ON "assessment" USING btree ("change_id");--> statement-breakpoint
+CREATE INDEX "assessment_template" ON "assessment" USING btree ("template_id");--> statement-breakpoint
+CREATE INDEX "assessment_parent" ON "assessment" USING btree ("parent_assessment_id");--> statement-breakpoint
+CREATE INDEX "assessment_subject" ON "assessment" USING btree ("subject_person_id");--> statement-breakpoint
+CREATE INDEX "change_org" ON "change" USING btree ("org_id");--> statement-breakpoint
+CREATE INDEX "cohort_org" ON "cohort" USING btree ("org_id");--> statement-breakpoint
+CREATE INDEX "colleague_invite_organization" ON "colleague_invite" USING btree ("organization_id");--> statement-breakpoint
+CREATE INDEX "competency_assessment" ON "competency" USING btree ("assessment_id");--> statement-breakpoint
+CREATE INDEX "draft_answer_item" ON "draft_answer" USING btree ("item_id");--> statement-breakpoint
+CREATE INDEX "invite_assessment" ON "invite" USING btree ("assessment_id");--> statement-breakpoint
+CREATE INDEX "item_assessment" ON "item" USING btree ("assessment_id");--> statement-breakpoint
+CREATE INDEX "item_competency" ON "item" USING btree ("competency_id");--> statement-breakpoint
+CREATE INDEX "report_share_org" ON "report_share" USING btree ("org_id");--> statement-breakpoint
+CREATE INDEX "response_assessment" ON "response" USING btree ("assessment_id");--> statement-breakpoint
+CREATE INDEX "self_rating_item_id" ON "self_rating" USING btree ("item_id");--> statement-breakpoint
+CREATE INDEX "session_user" ON "session" USING btree ("user_id");--> statement-breakpoint
+CREATE INDEX "talent_placement_team" ON "talent_placement" USING btree ("team_id");--> statement-breakpoint
+CREATE INDEX "template_org" ON "template" USING btree ("org_id");--> statement-breakpoint
+CREATE INDEX "user_organization" ON "user" USING btree ("organization_id");
