@@ -39,6 +39,9 @@ export const ptBR: RespondentWords = {
   noticeNoContact: "Se você tiver dúvidas sobre esta pesquisa ou sobre seus dados, pergunte à pessoa que a enviou a você.",
   noticePolicy: "Ler a política de privacidade completa (abre em uma nova aba)",
   noticeRead: "Ler o aviso de privacidade",
+  repeatingEmail:
+    "Esta pesquisa se repete a cada poucos meses, por isso seu endereço também é guardado para enviar a próxima a você, quer você responda desta vez ou não. Se não quiser isso, peça para sair da lista.",
+
   // A survey that stays open
   ongoingPromise:
     "Suas respostas são combinadas com as de outras pessoas, e ninguém pode ver quais são suas. Esta pesquisa fica aberta conforme as pessoas chegam e saem, por isso as respostas entram nos resultados somente em grupos de 5 ou mais, depois que termina o período de três meses em que foram dadas.",
@@ -91,6 +94,16 @@ export const ptBR: RespondentWords = {
   badCodeTitle: "Este código não funciona",
   badCode: "Verifique o código no seu cartão e digite de novo. Se ainda não funcionar, peça um novo à pessoa que lhe deu o cartão.",
   typeCode: "Digitar seu código",
+
+  // 360 feedback: {name} is the first name of the person it is about
+  feedbackWouldLike:
+    "{org} gostaria de saber sua opinião sobre como {name} trabalha.",
+  feedbackTitle:
+    "Opiniões sobre {name}",
+  feedbackInstructions:
+    "Em cada frase, escolha o quanto você concorda, com base no que já viu do trabalho de {name}. Escolha \"Não sei\" se você não viu.",
+  feedbackPromise:
+    "Suas respostas são combinadas com as de pelo menos outras 4 pessoas e nunca aparecem sozinhas. {name} vê os resultados de cada grupo somente quando 5 ou mais pessoas dele responderam, e os comentários apenas como temas, nunca palavra por palavra. Ninguém pode ver quais respostas são suas.",
 
   // Codes from a printed card: the page to type one, and the card itself
   codeTitle: "Digite seu código",

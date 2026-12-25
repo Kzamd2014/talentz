@@ -60,6 +60,26 @@ describe("surveyEmail", () => {
   });
 });
 
+describe("a survey email in several languages", () => {
+  const mail = surveyEmail({
+    to: "a@example.com",
+    url: "https://talentz.test/s/abc",
+    orgName: "Acme",
+    assessmentName: "Pulse",
+    closeAt: null,
+    reminder: false,
+    also: [{ language: "ar", title: "استطلاع" }],
+  });
+
+  it("repeats itself in each language, with a link that opens in it", () => {
+    expect(mail.text.startsWith("English · العربية")).toBe(true);
+    expect(mail.text).toContain("https://talentz.test/s/abc#lang=en");
+    expect(mail.text).toContain("https://talentz.test/s/abc#lang=ar");
+    expect(mail.text).toContain("استطلاع");
+    expect(mail.html).toContain('<div lang="ar" dir="rtl">');
+  });
+});
+
 describe("planLinkEmail", () => {
   it("contains the link, says the plan is not anonymous, and escapes HTML", () => {
     const mail = planLinkEmail({ to: "kim@a.test", url: "https://t.example/p/abc?x=1&y=2", orgName: "A <Co>", name: "Kim" });

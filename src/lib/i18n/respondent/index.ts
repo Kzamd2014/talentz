@@ -28,9 +28,9 @@ export const RESPONDENT_WORDS: Record<LanguageCode, RespondentWords> = {
   ar: isolated(ar),
 };
 
-/** The words for one survey. One that stays open handles answers and addresses differently, and says so. */
-export function wordsFor(language: LanguageCode, ongoing: boolean): RespondentWords {
+/** The words for one survey. One that stays open, or repeats with the same people, handles addresses differently, and says so. */
+export function wordsFor(language: LanguageCode, { ongoing = false, repeats = false }: { ongoing?: boolean; repeats?: boolean }): RespondentWords {
   const words = RESPONDENT_WORDS[language];
-  if (!ongoing) return words;
-  return { ...words, promise: words.ongoingPromise, noticeCollect: words.ongoingCollect, noticeWho: words.ongoingWho, noticeEmail: words.ongoingEmail };
+  if (ongoing) return { ...words, promise: words.ongoingPromise, noticeCollect: words.ongoingCollect, noticeWho: words.ongoingWho, noticeEmail: words.ongoingEmail };
+  return repeats ? { ...words, noticeEmail: `${words.noticeEmail} ${words.repeatingEmail}` } : words;
 }

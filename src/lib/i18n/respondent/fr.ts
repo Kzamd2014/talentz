@@ -39,6 +39,9 @@ export const fr: RespondentWords = {
   noticeNoContact: "Si vous avez des questions sur cette enquête ou sur vos données, adressez-vous à la personne qui vous l'a envoyée.",
   noticePolicy: "Lire la politique de confidentialité complète (s'ouvre dans un nouvel onglet)",
   noticeRead: "Lire l'avis de confidentialité",
+  repeatingEmail:
+    "Cette enquête est répétée tous les quelques mois : votre adresse est donc aussi conservée pour vous envoyer la prochaine, que vous répondiez ou non cette fois-ci. Si vous ne le souhaitez pas, demandez à être retiré(e) de la liste.",
+
   // A survey that stays open
   ongoingPromise:
     "Vos réponses sont regroupées avec celles d'autres personnes, et personne ne peut voir lesquelles sont les vôtres. Cette enquête reste ouverte au fil des arrivées et des départs : les réponses ne rejoignent les résultats que par groupes de 5 ou plus, une fois terminée la période de trois mois où elles ont été données.",
@@ -91,6 +94,16 @@ export const fr: RespondentWords = {
   badCodeTitle: "Ce code ne fonctionne pas",
   badCode: "Vérifiez le code sur votre carte et saisissez-le de nouveau. S'il ne fonctionne toujours pas, demandez-en un nouveau à la personne qui vous a donné la carte.",
   typeCode: "Saisir votre code",
+
+  // 360 feedback: {name} is the first name of the person it is about
+  feedbackWouldLike:
+    "{org} souhaite recueillir votre avis sur la façon de travailler de {name}.",
+  feedbackTitle:
+    "Avis sur {name}",
+  feedbackInstructions:
+    "Pour chaque affirmation, indiquez à quel point vous êtes d'accord, d'après ce que vous avez vu du travail de {name}. Choisissez « Je ne sais pas » si vous ne l'avez pas vu.",
+  feedbackPromise:
+    "Vos réponses sont regroupées avec celles d'au moins 4 autres personnes et ne sont jamais montrées seules. {name} ne voit les résultats d'un groupe que si 5 personnes ou plus y ont répondu, et les commentaires uniquement sous forme de thèmes, jamais mot pour mot. Personne ne peut voir quelles réponses sont les vôtres.",
 
   // Codes from a printed card: the page to type one, and the card itself
   codeTitle: "Saisissez votre code",

@@ -8,6 +8,7 @@ import { createDb } from "@/db";
 import { actionPlan, answer, item, organization, response } from "@/db/schema";
 import { isoDay } from "@/lib/dev-plans/check-ins";
 import { createAssessment, listTemplates } from "./builder";
+import { createComm } from "./change-comms";
 import { saveChangePlan } from "./change-plan";
 import { createChange } from "./changes";
 import { savePlan } from "./plan";
@@ -74,6 +75,26 @@ describe.skipIf(!hasDb)("plan actions (database)", () => {
     const actions = await listPlanActions(db, orgA);
     expect(actions.find((a) => a.id === "s3")).toMatchObject({ status: "done", doneOn: isoDay(new Date()) });
     expect(actions.find((a) => a.id === "c1")).toMatchObject({ status: "in_progress", doneOn: null });
+  });
+
+  it("lists planned messages and training by date, and marks them done only in their own organization", async () => {
+    const other = await createChange(db, orgA, { name: "New desks", description: null, startDate: "2027-01-10", goLiveDate: null });
+    await createComm(db, orgA, other, { kind: "training", audience: "Sales", title: "Practice booking", sender: "Kim", channel: null, onDate: "2027-02-15", body: "Private wording" });
+    const find = async () => (await listPlanActions(db, orgA)).find((a) => a.source.kind === "comms")!;
+    const planned = await find();
+    expect(planned).toMatchObject({ title: "Practice booking", owner: "Kim", dueOn: "2027-02-15", status: "not_started", comm: { kind: "training", audience: "Sales" }, source: { id: other, name: "New desks" } });
+    expect(JSON.stringify(planned)).not.toContain("Private wording");
+    const titles = (await listPlanActions(db, orgA)).map((a) => a.title);
+    expect(titles.indexOf("Practice booking")).toBeLessThan(titles.indexOf("March"));
+    expect(await listPlanActions(db, orgB)).toEqual([]);
+    expect(await setActionStatus(db, orgB, "comms", other, planned.id, "done")).toBe(false);
+    expect(await setActionStatus(db, orgA, "comms", changeId, planned.id, "done")).toBe(false);
+    expect(await setActionStatus(db, orgA, "comms", other, "nope", "done")).toBe(false);
+    expect(await setActionStatus(db, orgA, "comms", other, planned.id, "in_progress")).toBe(false);
+    expect(await setActionStatus(db, orgA, "comms", other, planned.id, "done")).toBe(true);
+    expect(await find()).toMatchObject({ status: "done", doneOn: isoDay(new Date()) });
+    expect(await setActionStatus(db, orgA, "comms", other, planned.id, "not_started")).toBe(true);
+    expect(await find()).toMatchObject({ status: "not_started", doneOn: null });
   });
 
   it("shows stakeholders by code in pseudonymous mode", async () => {

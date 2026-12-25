@@ -13,10 +13,13 @@ export function SurveyHeader({
   aiOn = false,
   feedbackFor,
   words = en,
+  severalLanguages = false,
   children,
 }: {
-  /** Talentz's own words in the reader's language. 360s are in English for now. */
+  /** Talentz's own words in the reader's language. */
   words?: RespondentWords;
+  /** Offered in more than one language, so the rule for comments by language applies. */
+  severalLanguages?: boolean;
   /** A 360: the first name of the person the feedback is about. */
   feedbackFor?: string;
   orgName: string;
@@ -25,30 +28,19 @@ export function SurveyHeader({
   aiOn?: boolean;
   children?: ReactNode;
 }) {
+  const names = { org: orgName, name: feedbackFor ?? "" };
   return (
     <header className="mb-8 space-y-3">
       <p className="text-sm text-muted-foreground">
-        {feedbackFor ? `${orgName} would like your feedback on how ${feedbackFor} works.` : fill(words.wouldLikeViews, { org: orgName })}
+        {fill(feedbackFor ? words.feedbackWouldLike : words.wouldLikeViews, names)}
       </p>
-      <h1 className="text-3xl font-semibold sm:text-4xl">{feedbackFor ? `Feedback for ${feedbackFor}` : assessmentName}</h1>
-      <p>
-        {feedbackFor
-          ? `For each statement, choose how much you agree, from what you have seen of ${feedbackFor}'s work. Choose "Don't know" if you haven't seen it.`
-          : words.instructions}
-      </p>
+      <h1 className="text-3xl font-semibold sm:text-4xl">{feedbackFor ? fill(words.feedbackTitle, names) : assessmentName}</h1>
+      <p>{feedbackFor ? fill(words.feedbackInstructions, names) : words.instructions}</p>
       <p className="flex gap-3 rounded-xl bg-secondary px-4 py-3.5 text-sm leading-relaxed" data-testid="anonymity-promise">
         <LockKeyhole aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-primary" />
-        {feedbackFor ? (
-          <span>
-            Your answers are combined with at least 4 other people&apos;s and never shown on their own. {feedbackFor} sees
-            each group&apos;s results only where 5 or more people in it answered, and comments only as themes, never word
-            for word. Nobody can see which answers are yours.
-          </span>
-        ) : (
-          <span>{words.promise}</span>
-        )}
+        <span>{feedbackFor ? fill(words.feedbackPromise, names) : words.promise}</span>
       </p>
-      <PrivacyNotice sections={surveyNotice(orgName, privacy, { ai: aiOn }, words)} policyUrl={privacy.policyUrl} words={words} />
+      <PrivacyNotice sections={surveyNotice(orgName, privacy, { ai: aiOn, languages: severalLanguages, feedback: Boolean(feedbackFor) }, words)} policyUrl={privacy.policyUrl} words={words} />
       {children}
     </header>
   );

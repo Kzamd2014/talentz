@@ -31,6 +31,9 @@ export const zhHans: RespondentWords = {
   noticeNoContact: "如果您对本问卷或您的数据有疑问，请询问向您发送问卷的人。",
   noticePolicy: "阅读完整的隐私政策（在新标签页中打开）",
   noticeRead: "阅读隐私说明",
+  repeatingEmail:
+    "本问卷每隔几个月重复一次，因此无论您这次是否作答，您的邮箱地址也会被保留，用于向您发送下一次问卷。如果您不希望这样，请要求将您从名单中移除。",
+
   // A survey that stays open
   ongoingPromise:
     "您的回答会与其他人的回答合并，没有人能看到哪些是您的。随着人员加入和离开，本问卷会一直开放，因此只有在作答所在的三个月期间结束后，回答才会以至少 5 份为一批计入结果。",
@@ -81,6 +84,16 @@ export const zhHans: RespondentWords = {
   badCodeTitle: "此代码无效",
   badCode: "请核对卡片上的代码并重新输入。如果仍然无效，请向给您卡片的人索取新的代码。",
   typeCode: "输入您的代码",
+
+  // 360 feedback: {name} is the first name of the person it is about
+  feedbackWouldLike:
+    "{org} 希望了解您对 {name} 工作方式的反馈。",
+  feedbackTitle:
+    "对 {name} 的反馈",
+  feedbackInstructions:
+    "请根据您对 {name} 工作的了解，选择您对每条陈述的同意程度。如果您没有看到过，请选择“不知道”。",
+  feedbackPromise:
+    "您的回答会与至少另外 4 人的回答合并，绝不会单独显示。只有某个组别中有 5 人或以上作答时，{name} 才能看到该组的结果；意见只以主题形式显示，绝不会逐字显示。没有人能看到哪些回答是您的。",
 
   // Codes from a printed card: the page to type one, and the card itself
   codeTitle: "输入您的代码",

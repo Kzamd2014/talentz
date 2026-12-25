@@ -2,7 +2,7 @@
 title: Add your own AI key
 summary: What AI adds, what is sent to your provider and what never is.
 section: owners
-order: 3
+order: 5
 keywords: ai artificial intelligence claude chatgpt openai gemini deepseek api key provider turn off cost data sent
 related: privacy-settings, read-results, ask-a-question
 open: /dashboard/settings Open settings

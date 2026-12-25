@@ -25,17 +25,25 @@ describe("respondent words", () => {
 
   it.each(LANGUAGE_CODES)("%s says how a survey that stays open works, in place of the usual promises", (code) => {
     const usual = RESPONDENT_WORDS[code];
-    const ongoing = wordsFor(code, true);
-    expect(wordsFor(code, false)).toBe(usual);
+    const ongoing = wordsFor(code, { ongoing: true });
+    expect(wordsFor(code, {})).toBe(usual);
     for (const key of ["promise", "noticeCollect", "noticeWho", "noticeEmail"] as const) expect(ongoing[key], key).not.toBe(usual[key]);
     expect(ongoing.noticeEmail).toContain(String(ONGOING_LINK_DAYS));
     expect(ongoing.submit).toBe(usual.submit);
+    expect(wordsFor(code, { repeats: true }).noticeEmail).toBe(`${usual.noticeEmail} ${usual.repeatingEmail}`);
   });
 
   it("gives five different answers to choose from in each language", () => {
     for (const code of LANGUAGE_CODES) {
       const w = RESPONDENT_WORDS[code];
       expect(new Set([w.scale1, w.scale2, w.scale3, w.scale4, w.scale5, w.dontKnow]).size, code).toBe(6);
+    }
+  });
+
+  it('names the "Don\'t know" choice in a 360 exactly as the button does', () => {
+    for (const code of LANGUAGE_CODES) {
+      const w = RESPONDENT_WORDS[code];
+      expect(w.feedbackInstructions, code).toContain(w.dontKnow);
     }
   });
 

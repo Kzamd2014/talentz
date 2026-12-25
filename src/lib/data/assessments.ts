@@ -69,7 +69,7 @@ export function isAcceptingAnswers(a: { status: string; closeAt: Date | null }, 
 }
 
 export type StatusChange = "open" | "close" | "reopen";
-export type StatusResult = "ok" | "not-found" | "not-allowed" | "no-questions" | "data-deleted" | "ongoing";
+export type StatusResult = "ok" | "not-found" | "not-allowed" | "no-questions" | "data-deleted" | "ongoing" | "scheduled";
 
 /**
  * Open a draft (its questions are then fixed), close an open assessment, or
@@ -85,6 +85,8 @@ export async function changeAssessmentStatus(
   if (!a) return "not-found";
   if (change === "open") {
     if (a.status !== "draft") return "not-allowed";
+    // Opened by hand, its schedule would quietly end.
+    if (a.opensOn) return "scheduled";
     const [{ n }] = await db.select({ n: count() }).from(item).where(eq(item.assessmentId, id));
     if (n === 0) return "no-questions";
     // An ongoing survey always has a close date, so it ends and its data is cleaned up.
@@ -95,7 +97,7 @@ export async function changeAssessmentStatus(
     const opened = await db
       .update(assessment)
       .set({ status: "open", closeAt })
-      .where(and(eq(assessment.id, id), eq(assessment.status, "draft"), eq(assessment.ongoing, a.ongoing)))
+      .where(and(eq(assessment.id, id), eq(assessment.status, "draft"), eq(assessment.ongoing, a.ongoing), isNull(assessment.opensOn)))
       .returning({ id: assessment.id });
     if (!opened.length) return "not-allowed";
     return "ok";

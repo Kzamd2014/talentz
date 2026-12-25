@@ -19,9 +19,12 @@
  * - Which themes move together is worked out for everyone only, never a
  *   group, and only with LINKS_FLOOR people (enoughForLinks). No link rests on
  *   fewer people than the floor (PEOPLE_A_LINK_SURVIVES).
+ * - In a survey offered in several languages, comments in a language show only
+ *   when the floor or more people commented in it (commentWritersToShow).
  * - Shared audiences (API, share links, managers) get a theme count only at
  *   the floor or above (countFor).
  */
+import { isMixedLanguage } from "@/lib/i18n/detect";
 import {
   isRating,
   type Scores,
@@ -168,6 +171,46 @@ export function statementsToWithhold(
     for (const [g, set] of withheld) if (!keep.has(g)) set.add(itemId);
   }
   return withheld;
+}
+
+/**
+ * Whose comments may show, by language, in a survey offered in several. A
+ * comment shows which language its writer knows, so:
+ * - a language shows only when the floor or more people wrote comments in it.
+ *   The same for the survey's main language: in a team that mostly answers in
+ *   Spanish, two English comments point to two people;
+ * - once anyone has seen comments in a language, new writers join only when 5
+ *   or more are new, so a refresh never points to the one person who has just
+ *   written in it;
+ * - comments whose language isn't clear never show ("x-", src/lib/i18n/detect.ts):
+ *   together they could be five people in five languages.
+ *
+ * The answer can hold a list under the floor (seen before the survey was
+ * offered in a second language): always read it with commentMayShow.
+ */
+export function commentWritersToShow(
+  comments: { responseId: string; language: string }[],
+  seenBefore: Record<string, string[]> = {},
+): Record<string, string[]> {
+  const writers = new Map<string, Set<string>>();
+  for (const c of comments) {
+    if (!isMixedLanguage(c.language)) writers.set(c.language, (writers.get(c.language) ?? new Set()).add(c.responseId));
+  }
+  return Object.fromEntries(
+    [...writers].flatMap(([language, people]) => {
+      const before = Object.hasOwn(seenBefore, language) ? seenBefore[language] : [];
+      const joined = [...people].filter((id) => !before.includes(id)).length;
+      if (before.length && !safeShift(joined)) return [[language, before]];
+      return before.length || passesFloor(people.size) ? [[language, [...people]]] : [];
+    }),
+  );
+}
+
+/** Whether one comment may show, given commentWritersToShow's answer. */
+export function commentMayShow(comment: { responseId: string; language: string }, writers: Record<string, string[]>): boolean {
+  if (!Object.hasOwn(writers, comment.language)) return false;
+  const people = writers[comment.language];
+  return passesFloor(people.length) && people.includes(comment.responseId);
 }
 
 /** How many responses a set of figures was built from: in total, and per group shown. */

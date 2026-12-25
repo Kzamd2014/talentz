@@ -39,6 +39,9 @@ export const de: RespondentWords = {
   noticeNoContact: "Wenn Sie Fragen zu dieser Umfrage oder Ihren Daten haben, fragen Sie die Person, die sie Ihnen gesendet hat.",
   noticePolicy: "Die vollständige Datenschutzerklärung lesen (öffnet sich in einem neuen Tab)",
   noticeRead: "Datenschutzhinweis lesen",
+  repeatingEmail:
+    "Diese Umfrage wird alle paar Monate wiederholt. Ihre Adresse wird deshalb auch aufbewahrt, um Ihnen die nächste zu senden, egal ob Sie dieses Mal antworten oder nicht. Wenn Sie das nicht möchten, bitten Sie darum, von der Liste genommen zu werden.",
+
   // A survey that stays open
   ongoingPromise:
     "Ihre Antworten werden mit denen anderer Personen zusammengefasst, und niemand kann sehen, welche von Ihnen sind. Diese Umfrage bleibt offen, während Menschen kommen und gehen. Antworten fließen deshalb nur in Gruppen von 5 oder mehr in die Ergebnisse ein, nachdem der Dreimonatszeitraum zu Ende ist, in dem sie gegeben wurden.",
@@ -91,6 +94,16 @@ export const de: RespondentWords = {
   badCodeTitle: "Dieser Code funktioniert nicht",
   badCode: "Prüfen Sie den Code auf Ihrer Karte und geben Sie ihn noch einmal ein. Wenn er immer noch nicht funktioniert, bitten Sie die Person, die Ihnen die Karte gegeben hat, um einen neuen.",
   typeCode: "Code eingeben",
+
+  // 360 feedback: {name} is the first name of the person it is about
+  feedbackWouldLike:
+    "{org} bittet um Ihre Rückmeldung dazu, wie {name} arbeitet.",
+  feedbackTitle:
+    "Rückmeldung zu {name}",
+  feedbackInstructions:
+    "Geben Sie bei jeder Aussage an, wie sehr Sie zustimmen, ausgehend von dem, was Sie von der Arbeit von {name} gesehen haben. Wählen Sie „Weiß nicht“, wenn Sie es nicht gesehen haben.",
+  feedbackPromise:
+    "Ihre Antworten werden mit denen von mindestens 4 anderen Personen zusammengefasst und nie einzeln gezeigt. {name} sieht die Ergebnisse einer Gruppe nur, wenn 5 oder mehr Personen daraus geantwortet haben, und Kommentare nur als Themen, nie im Wortlaut. Niemand kann sehen, welche Antworten von Ihnen sind.",
 
   // Codes from a printed card: the page to type one, and the card itself
   codeTitle: "Geben Sie Ihren Code ein",

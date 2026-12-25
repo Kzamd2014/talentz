@@ -2,7 +2,7 @@
 title: Spot groups with too much change
 summary: See which groups face several changes at once, and where go-live dates bunch up.
 section: change
-order: 8
+order: 9
 keywords: change load fatigue saturation overlap overlapping calendar portfolio too many changes timing capacity
 related: who-is-affected, stakeholder-map, readiness, change-projects
 open: /dashboard/changes/load Open change load

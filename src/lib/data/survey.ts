@@ -29,6 +29,8 @@ export type LinkState =
       closeAt: Date | null;
       /** It stays open as people come and go, so answers and addresses are handled differently. */
       ongoing: boolean;
+      /** It repeats with the same people, so their addresses are kept for the next round. */
+      repeats: boolean;
       privacy: PrivacySettings;
       /** Whether the organization has an AI provider set up, so the notice can say so. */
       aiOn: boolean;
@@ -63,6 +65,7 @@ export async function lookUpLink(db: Db, token: string, now = new Date()): Promi
       kind: assessment.kind,
       inviteKind: invite.kind,
       ongoing: assessment.ongoing,
+      repeats: assessment.repeatPeople,
     })
     .from(invite)
     .innerJoin(assessment, eq(assessment.id, invite.assessmentId))
@@ -83,6 +86,7 @@ export async function lookUpLink(db: Db, token: string, now = new Date()): Promi
     orgName: row.orgName,
     closeAt: row.ongoing ? answerBy(row.sentAt, row.closeAt) : row.closeAt,
     ongoing: row.ongoing,
+    repeats: row.repeats === true,
     privacy: { contact: row.privacyContact, policyUrl: row.privacyPolicyUrl },
     // Comments in an ongoing survey are never sent to an AI service.
     aiOn: Boolean(row.aiProvider) && !row.ongoing,
@@ -91,7 +95,8 @@ export async function lookUpLink(db: Db, token: string, now = new Date()): Promi
   };
 }
 
-export type SurveySection = { name: string | null; items: SurveyItem[] };
+/** `id` is the competency's; the open questions at the end have neither an id nor a name. */
+export type SurveySection = { id: string | null; name: string | null; items: SurveyItem[] };
 
 /** The questions, in order, grouped by competency or theme. Open questions come last. */
 export async function getSurveySections(db: Db, assessmentId: string): Promise<SurveySection[]> {
@@ -108,10 +113,10 @@ export async function getSurveySections(db: Db, assessmentId: string): Promise<S
 
   const strip = ({ id, type, text, allowDontKnow }: (typeof items)[number]): SurveyItem => ({ id, type, text, allowDontKnow });
   const sections: SurveySection[] = comps
-    .map((c) => ({ name: c.name, items: items.filter((i) => i.competencyId === c.id && i.type === "rating").map(strip) }))
+    .map((c) => ({ id: c.id, name: c.name, items: items.filter((i) => i.competencyId === c.id && i.type === "rating").map(strip) }))
     .filter((s) => s.items.length > 0);
   const open = items.filter((i) => i.type === "comment").map(strip);
-  if (open.length) sections.push({ name: null, items: open });
+  if (open.length) sections.push({ id: null, name: null, items: open });
   return sections;
 }
 

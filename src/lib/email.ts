@@ -14,6 +14,10 @@ function getTransporter(): Transporter {
     auth: process.env.SMTP_USER
       ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASSWORD ?? "" }
       : undefined,
+    // A stalled mail server fails an email rather than holding up everyone after it.
+    connectionTimeout: 15_000,
+    greetingTimeout: 15_000,
+    socketTimeout: 30_000,
   });
   return transporter;
 }
@@ -150,35 +154,52 @@ export function surveyEmail(opts: {
   reminder: boolean;
   /** The practitioner's time zone, for showing the close date. */
   timeZone?: string;
-  /** The survey's language. */
+  /** The survey's main language. */
   language?: LanguageCode;
+  /** Other languages people can choose, with the survey's name in each. The email repeats itself in every one. */
+  also?: { language: LanguageCode; title: string }[];
   /** The survey stays open as people come and go. */
   ongoing?: boolean;
 }): Email {
-  const { to, url, orgName, assessmentName, closeAt, reminder, timeZone, language = "en", ongoing = false } = opts;
-  const words = wordsFor(language, ongoing);
-  const names = { org: orgName, title: assessmentName };
-  const intro = fill(reminder ? words.emailReminder : words.emailInvite, names);
-  const linkNote = reminder ? words.emailReminderLinkNote : words.emailLinkNote;
-  const closing = closeDateText(closeAt, timeZone, language);
+  const { to, url, orgName, assessmentName, closeAt, reminder, timeZone, language = "en", also = [], ongoing = false } = opts;
+  const main = { language, title: assessmentName };
 
-  const text = [words.emailHello, "", intro, "", words.emailAnswerHere, url, "", words.promise, linkNote, closing]
-    .filter((line, i, all) => line !== "" || all[i - 1] !== "")
-    .join("\n")
-    .trim();
-
-  const safeUrl = escapeHtml(url);
-  const html = `<!doctype html>
-<html lang="${language}" dir="${LANGUAGES[language].dir}"><body style="font-family: system-ui, sans-serif; color: #171717; line-height: 1.5;">
+  // Everyone gets the same email, so Talentz never needs to know who reads which language.
+  const parts = [main, ...also].map((version) => {
+    const words = wordsFor(version.language, { ongoing });
+    const intro = fill(reminder ? words.emailReminder : words.emailInvite, { org: orgName, title: version.title });
+    const linkNote = reminder ? words.emailReminderLinkNote : words.emailLinkNote;
+    const closing = closeDateText(closeAt, timeZone, version.language);
+    // After "#", so browsers never send the language to the server.
+    const link = also.length ? `${url}#lang=${version.language}` : url;
+    const text = [words.emailHello, "", intro, "", words.emailAnswerHere, link, "", words.promise, linkNote, closing]
+      .filter((line, i, all) => line !== "" || all[i - 1] !== "")
+      .join("\n")
+      .trim();
+    const safeUrl = escapeHtml(link);
+    const { dir, own } = LANGUAGES[version.language];
+    const html = `<div lang="${version.language}" dir="${dir}">
+  ${also.length ? `<h2 style="font-size: 18px;">${escapeHtml(own)}</h2>` : ""}
   <p>${escapeHtml(words.emailHello)}</p>
   <p>${escapeHtml(intro)}</p>
   <p><a href="${safeUrl}" style="display: inline-block; background: #171717; color: #ffffff; padding: 10px 16px; border-radius: 6px; text-decoration: none;">${escapeHtml(words.emailButton)}</a></p>
-  <p>${escapeHtml(words.emailCopyLink)}<br><a href="${safeUrl}" dir="ltr">${safeUrl}</a></p>
+  <p>${escapeHtml(words.emailCopyLink)}<br><a href="${safeUrl}" dir="ltr" style="word-break: break-all;">${safeUrl}</a></p>
   <p>${escapeHtml(words.promise)}</p>
   <p>${escapeHtml(linkNote)} ${escapeHtml(closing)}</p>
+</div>`;
+    return { language: version.language, own, button: words.emailButton, link, text: also.length ? `${own}\n\n${text}` : text, html };
+  });
+
+  // Several languages: say so first, so nobody stops at one they can't read.
+  const names = parts.map((p) => p.own).join(" · ");
+  const words = RESPONDENT_WORDS[language];
+  const text = also.length ? [names, ...parts.map((p) => p.text)].join("\n\n----------\n\n") : parts[0].text;
+  const html = `<!doctype html>
+<html lang="${language}" dir="${LANGUAGES[language].dir}"><body style="font-family: system-ui, sans-serif; color: #171717; line-height: 1.5;">
+${also.length ? `<p dir="ltr">${parts.map((p) => `<a href="${escapeHtml(p.link)}" lang="${p.language}" dir="${LANGUAGES[p.language].dir}">${escapeHtml(p.button)} (${escapeHtml(p.own)})</a>`).join("<br>")}</p>\n<hr>\n` : ""}${parts.map((p) => p.html).join("\n<hr>\n")}
 </body></html>`;
 
-  return { to, subject: fill(reminder ? words.emailReminderSubject : words.emailSubject, names), text, html };
+  return { to, subject: fill(reminder ? words.emailReminderSubject : words.emailSubject, { org: orgName, title: assessmentName }), text, html };
 }
 
 /** The private link to a person's own development plan. */
@@ -264,6 +285,27 @@ export function practitionerCheckInEmail(opts: { to: string; personName: string;
   <p><a href="${safeUrl}">Open the plan</a></p>
 </body></html>`;
   return { to, subject: `Check-in due: ${personName}, ${longDay(dueOn)}`, text, html };
+}
+
+/** To practitioners, a week before a repeating survey opens by itself. */
+export function scheduledRoundEmail(opts: { to: string; name: string; opensOn: string; late: boolean; people: number; url: string }): Email {
+  const { to, name, opensOn, late, people, url } = opts;
+  const intro = late
+    ? `"${name}" was due to open on ${longDay(opensOn)}, but it isn't ready.`
+    : `The next round of "${name}" opens by itself on ${longDay(opensOn)}.`;
+  const what =
+    people === 0
+      ? "Nobody is on its list yet. Add the people you want to ask. If its day has passed, it opens the day after you add them."
+      : `${people} ${people === 1 ? "person is" : "people are"} on its list and will be emailed a private link that day. Take off anyone who has left, and add anyone new.${people < 5 ? " Results only show once 5 people have answered, so add more people if you can." : ""}`;
+  const stop = "You can also change the day or stop repeating it on its Overview page.";
+  const text = [intro, "", what, stop, "", url].join("\n");
+  const html = `<!doctype html>
+<html><body style="font-family: system-ui, sans-serif; color: #171717; line-height: 1.5;">
+  <p>${escapeHtml(intro)}</p>
+  <p>${escapeHtml(what)} ${escapeHtml(stop)}</p>
+  <p><a href="${escapeHtml(url)}">Check the list</a></p>
+</body></html>`;
+  return { to, subject: `${late ? "Waiting for you" : "Opening soon"}: ${name}`, text, html };
 }
 
 /** The person's link to their own 360 page (Release 4). */

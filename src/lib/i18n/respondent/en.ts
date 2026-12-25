@@ -48,6 +48,10 @@ export const en = {
   noticePolicy: "Read the full privacy policy (opens in a new tab)",
   noticeRead: "Read the privacy notice",
 
+  // Added to noticeEmail when the survey repeats with the same people (see wordsFor)
+  repeatingEmail:
+    "This survey is repeated every few months, so your address is also kept to send you the next one, whether or not you answer this time. Ask to be taken off the list if you don't want that.",
+
   // A survey that stays open as people join or leave: these take the place of
   // promise, noticeCollect, noticeWho and noticeEmail (see wordsFor)
   ongoingPromise:
@@ -107,6 +111,16 @@ export const en = {
   badCode:
     "Check the code on your card and type it again. If it still doesn't work, ask the person who gave you the card for a new one.",
   typeCode: "Type your code",
+
+  // 360 feedback: {name} is the first name of the person it is about
+  feedbackWouldLike:
+    "{org} would like your feedback on how {name} works.",
+  feedbackTitle:
+    "Feedback for {name}",
+  feedbackInstructions:
+    "For each statement, choose how much you agree, from what you have seen of {name}'s work. Choose \"Don't know\" if you haven't seen it.",
+  feedbackPromise:
+    "Your answers are combined with at least 4 other people's and never shown on their own. {name} sees each group's results only where 5 or more people in it answered, and comments only as themes, never word for word. Nobody can see which answers are yours.",
 
   // Codes from a printed card: the page to type one, and the card itself
   codeTitle: "Enter your code",

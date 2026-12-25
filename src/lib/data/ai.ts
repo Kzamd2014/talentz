@@ -108,7 +108,7 @@ export async function generateAiThemes(db: Db, orgId: string, assessmentId: stri
   if (results.state === "not-found") return { ok: false, error: "This assessment wasn't found." };
   if (results.state === "locked") return { ok: false, error: "Themes can be written once 5 people have answered." };
   if (results.ongoing) return { ok: false, error: AI_ONGOING };
-  if (results.comments.length === 0) return { ok: false, error: "Nobody left a comment." };
+  if (results.comments.length === 0) return { ok: false, error: "There are no comments to group." };
   const ai = await aiClient(db, orgId, client);
   if (!ai) return { ok: false, error: "Add an AI provider in Settings first." };
 

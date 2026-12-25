@@ -628,6 +628,20 @@ export const assessment = pgTable("assessment", {
   closeAt: timestamp("close_at", { withTimezone: true }),
   /** Stays open while people are added a few at a time (joiners, leavers). See src/lib/survey/ongoing.ts. */
   ongoing: boolean("ongoing").notNull().default(false),
+  /**
+   * A round that opens by itself (src/lib/data/schedule.ts). On a draft,
+   * `opensOn` is the day the daily job opens it. The rest say how it repeats
+   * and stay on the round once it is open, with the day it opened.
+   */
+  opensOn: date("opens_on"),
+  /** The first day chosen. Later rounds are counted from it, so the 31st doesn't become the 28th for good. */
+  repeatFrom: date("repeat_from"),
+  openedOn: date("opened_on"),
+  repeatMonths: integer("repeat_months"),
+  openDays: integer("open_days"),
+  repeatPeople: boolean("repeat_people"),
+  /** The opening day practitioners were last told about, so each is announced once. */
+  scheduleNoticeFor: date("schedule_notice_for"),
   // The change this assessment belongs to, if any, and its place in it
   // (for example "Baseline" or "After go-live").
   changeId: uuid("change_id").references(() => change.id, { onDelete: "set null" }),
@@ -702,6 +716,11 @@ export type FrozenResults = {
   seen?: Record<string, number>;
   /** Server-only, never returned: the responses the figures were worked out from, so team views use the same ones. */
   included?: string[];
+  /**
+   * Server-only, never returned: in a survey offered in several languages, the
+   * responses whose comments are shown, by language (commentWritersToShow).
+   */
+  commentWriters?: Record<string, string[]>;
 };
 export type FrozenTeamResults = { version: number; frozenAt: string; teams: Record<string, unknown> };
 
@@ -741,6 +760,33 @@ export const item = pgTable("item", {
   allowDontKnow: boolean("allow_dont_know").notNull().default(true),
   position: integer("position").notNull().default(0),
 }, (t) => [index("item_assessment").on(t.assessmentId), index("item_competency").on(t.competencyId)]);
+
+/**
+ * One sentence of a translation: the original it was made from, so a later
+ * edit to the question shows, and whether the words are still the AI's.
+ */
+export type TranslationEntry = { from: string; text: string; ai?: boolean };
+/** Keyed "title", "c:<competency id>" or "i:<item id>" (src/lib/i18n/translation.ts). */
+export type TranslationContent = Record<string, TranslationEntry>;
+
+/**
+ * A survey's questions in another language. People can choose it only once a
+ * person has marked it as reviewed (`reviewed_at`) and nothing is missing.
+ */
+export const surveyTranslation = pgTable(
+  "survey_translation",
+  {
+    id: id(),
+    assessmentId: uuid("assessment_id")
+      .notNull()
+      .references(() => assessment.id, { onDelete: "cascade" }),
+    language: text("language").notNull(),
+    content: jsonb("content").$type<TranslationContent>().notNull().default({}),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [unique("survey_translation_language").on(t.assessmentId, t.language)],
+);
 
 /**
  * How a person got their private link: by email, or as a printed access code
@@ -948,6 +994,31 @@ export const managerTeam = pgTable(
       .references(() => team.id, { onDelete: "cascade" }),
   },
   (t) => [primaryKey({ columns: [t.userId, t.teamId] })],
+);
+
+/**
+ * The one action a manager agreed with a team after talking through a
+ * survey's results. Written by the manager, read by practitioners. Holds no
+ * link to who answered.
+ */
+export const teamAction = pgTable(
+  "team_action",
+  {
+    id: id(),
+    assessmentId: uuid("assessment_id")
+      .notNull()
+      .references(() => assessment.id, { onDelete: "cascade" }),
+    teamId: uuid("team_id")
+      .notNull()
+      .references(() => team.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    dueOn: date("due_on"),
+    status: devActionStatus("status").notNull().default("not_started"),
+    doneOn: date("done_on"),
+    createdAt: createdAt(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [unique("team_action_one_each").on(t.assessmentId, t.teamId), index("team_action_team").on(t.teamId)],
 );
 
 /**

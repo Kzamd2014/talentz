@@ -135,6 +135,7 @@ async function emailLinks(
           reminder,
           timeZone,
           language: result.language,
+          also: result.also,
           ongoing: result.ongoing,
         }),
       );
@@ -211,6 +212,7 @@ export async function changeStatusAction(assessmentId: string, change: StatusCha
   if (result === "no-questions") return { error: "Add at least one question before opening." };
   if (result === "not-allowed") return { error: "That can't be done right now. Reload the page." };
   if (result === "not-found") return { error: "This assessment no longer exists." };
+  if (result === "scheduled") return { error: "This round opens by itself on its day. Change the day, or stop repeating it, on the Overview tab." };
   if (result === "ongoing") return { error: "An ongoing survey can't be reopened once it has closed. Run it again instead." };
   if (result === "data-deleted")
     return { error: REOPEN_AFTER_DELETE };
