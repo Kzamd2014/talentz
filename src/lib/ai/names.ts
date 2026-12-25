@@ -11,36 +11,60 @@ const ROLE_WORDS = new Set([
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+const APOSTROPHES = /['’‘ʼ]/g;
+const bothCases = (c: string) => {
+  const [low, high] = [c.toLowerCase(), c.toUpperCase()];
+  return low !== high && low.length === c.length && high.length === c.length ? `(?:${low}|${high})` : escape(c);
+};
+
+/**
+ * A name as people really type it: with or without its accents, with straight
+ * or curly apostrophes (or none), and any kind of hyphen. For text in NFD.
+ * With `capitals`, letters after the first match in either case.
+ */
+function spellings(name: string, capitals = false): string {
+  return [...name.normalize("NFD").replace(/\p{M}/gu, "")]
+    .map((c, n) => {
+      if (/['’‘ʼ]/.test(c)) return "['’‘ʼ]?";
+      if (/[-‐‑‒–]/.test(c)) return "[-‐‑‒–]";
+      return `${capitals && n > 0 ? bothCases(c) : escape(c)}\\p{M}*`;
+    })
+    .join("");
+}
+
 export type Hidden = { text: string; restore: (answer: string) => string };
 
 export function hideNames(text: string, knownNames: string[]): Hidden {
   const found: string[] = [];
-  const token = (value: string) => {
+  const token = (match: string) => {
+    const value = match.normalize("NFC");
     let n = found.indexOf(value);
     if (n < 0) n = found.push(value) - 1;
     return `PERSON_${n + 1}`;
   };
+  // Accents apart from their letters while matching, and back together at the end.
   let out = text
-    .normalize("NFC")
-    .replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, token)
+    .normalize("NFD")
+    .replace(/[\p{L}\p{M}\p{N}_.+-]+@[\p{L}\p{M}\p{N}_-]+(?:\.[\p{L}\p{M}\p{N}_-]+)+/gu, token)
     .replace(/\bhttps?:\/\/\S+|\bwww\.\S+/gi, token)
     .replace(/(?<![\w])\+?\d[\d\s().-]{6,}\d/g, token);
 
   const isRole = (w: string) => ROLE_WORDS.has(w.toLowerCase());
-  const names = knownNames.map((n) => n.normalize("NFC").trim()).filter(Boolean);
+  const names = knownNames.map((n) => n.normalize("NFC").replace(APOSTROPHES, "'").trim()).filter(Boolean);
   const hide = (patterns: string[], flags: string) => {
     if (!patterns.length) return;
     const any = [...new Set(patterns)].sort((a, b) => b.length - a.length).join("|");
-    out = out.replace(new RegExp(`(?<![\\p{L}\\p{N}_])(?:${any})(?![\\p{L}\\p{N}_])`, flags), token);
+    out = out.replace(new RegExp(`(?<![\\p{L}\\p{N}\\p{M}_])(?:${any})(?![\\p{L}\\p{N}\\p{M}_])`, flags), token);
   };
   // Full names in any case and spacing, unless every word is a job title.
   const full = names.map((n) => n.split(/\s+/)).filter((words) => words.length > 1 && !words.every(isRole));
-  hide(full.map((words) => words.map(escape).join("\\s+")), "giu");
-  // Then each word of a name, only as a name is written ("Mark" or "MARK", so "mark the date" stays).
+  hide(full.map((words) => words.map((w) => spellings(w)).join("\\s+")), "giu");
+  // Then each word of a name, only as a name is written ("Mark" or "MARK", so "mark the date" stays),
+  // even when the list holds it all in capitals.
   const words = names
     .flatMap((n) => n.split(/[^\p{L}']+/u))
     .filter((w) => w.length >= 2 && !isRole(w) && !/^\p{Lu}{2}$/u.test(w))
     .map((w) => w.charAt(0).toUpperCase() + w.slice(1));
-  hide([...words, ...words.filter((w) => w.length >= 3).map((w) => w.toUpperCase())].map(escape), "gu");
-  return { text: out, restore: (answer) => answer.replace(/PERSON_(\d+)/g, (_, n: string) => found[Number(n) - 1] ?? "[name]") };
+  hide(words.map((w) => spellings(w, w.length >= 3)), "gu");
+  return { text: out.normalize("NFC"), restore: (answer) => answer.replace(/PERSON_(\d+)/g, (_, n: string) => found[Number(n) - 1] ?? "[name]") };
 }

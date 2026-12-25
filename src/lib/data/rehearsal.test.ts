@@ -5,7 +5,7 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createDb } from "@/db";
-import { answer, assessment, competency, item, organization, person, response, template } from "@/db/schema";
+import { answer, assessment, competency, item, organization, person, response, template, user } from "@/db/schema";
 import type { AiClient } from "@/lib/ai/provider";
 import { CONCERNS, SAMPLE_DRAFT } from "@/lib/rehearsal/concerns";
 import { createAssessment } from "./builder";
@@ -30,10 +30,12 @@ describe.skipIf(!hasDb)("change rehearsal (database)", () => {
     [{ id: orgA }] = await db.insert(organization).values({ name: "Rehearsal A" }).returning();
     [{ id: orgB }] = await db.insert(organization).values({ name: "Rehearsal B" }).returning();
     await db.insert(person).values({ orgId: orgA, name: "Jordan Lee", email: "jordan@example.com", code: "P-1" });
+    await db.insert(user).values({ id: `rehearsal-${orgA}`, name: "Morgan Vale", email: `rehearsal-${orgA}@example.com`, emailVerified: true, organizationId: orgA, organizationRole: "manager" });
   });
 
   afterAll(async () => {
     if (!hasDb) return;
+    await db.delete(user).where(eq(user.organizationId, orgA));
     await db.delete(organization).where(inArray(organization.id, [orgA, orgB].filter(Boolean)));
     await client.end();
   });
@@ -112,12 +114,12 @@ describe.skipIf(!hasDb)("change rehearsal (database)", () => {
       await createStakeholder(db, orgA, changeId, { name, group: "Board", notes: "Unhappy", influence: 5, support: 1, action: null, actionOwner: "Kim Woo" });
     }
     const completeJson = vi.fn<AiClient["completeJson"]>(async () => JSON.stringify(good));
-    const result = await rehearse(db, orgA, changeId, `${SAMPLE_DRAFT}\nThanks to Jordan Lee, Priya and Kim.`, { client: { completeJson } });
+    const result = await rehearse(db, orgA, changeId, `${SAMPLE_DRAFT}\nThanks to Jordan Lee, Priya, Kim and Morgan.`, { client: { completeJson } });
     expect(result.ok && result.rehearsal).toMatchObject({ source: "ai", rewrite: "A plainer version." });
     expect(result.ok && result.rehearsal.audiences.map((a) => a.title)).toEqual(["Field crew and Ops", "Influential people with doubts"]);
     expect(completeJson).toHaveBeenCalledTimes(1);
     const { system, prompt } = completeJson.mock.calls[0][0];
-    for (const secret of ["Ops", "Field crew", "2.00", "Baseline", "New rota", "Board", "Unhappy", "Jordan", "Lee", "Priya", "Omar", "Kim"]) {
+    for (const secret of ["Ops", "Field crew", "2.00", "Baseline", "New rota", "Board", "Unhappy", "Jordan", "Lee", "Priya", "Omar", "Kim", "Morgan"]) {
       expect(system + prompt).not.toContain(secret);
     }
   });

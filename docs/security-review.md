@@ -205,3 +205,31 @@ Done for Release 6 task 7 (issue #216) on December 25, 2026, before Release 6.0.
 - The connection, department, preview and notice pages and the calendar buttons were checked for keyboard use, labels, focus after actions, announcements, contrast and small screens while they were built. Axe runs on each state in the browser tests, at normal width and with checks for sideways scrolling at 320 pixels.
 - **Fixed:** focus was lost while reading again and after connecting in the demo; dates on settings pages could show the server's time zone; headers on Home, Assessments and Change projects ran off small screens.
 - Known, from before Release 6: the app-wide input border is a light tint; fields are also labelled.
+
+# Review of the December 25 additions
+
+Done on December 25, 2026, after Release 6.0. It covers succession what-ifs (PR 226), change rehearsal (PR 228), Asana and Jira files (PR 227), template packs (PR 229) and talent pools (PR 231): access between organizations and roles, the 5-response floor, untrusted files, spreadsheet formulas, what reaches an AI provider, and the demo. The AI was a stand-in, and no file was tried in a real Asana or Jira.
+
+## Checked and sound
+- **Access:** every new page, action and download starts with `requirePractitioner()`, which sends managers away, and takes the organization from the session. Another organization's plan, template, pool, person or change is "not found". No manager, leader link, person's page or open API route uses any of it.
+- **The floor:** change rehearsal reads group figures only through `getResults` and the readiness view, so groups under 5, and groups that could be worked out by subtraction, are left out. An action plan can be downloaded only while its results pass the floor, and a 360 is refused.
+- **Succession what-ifs:** the plan is sent without notes, and the choice of person stays in the browser. Links that depend on the choice aren't prefetched.
+- **AI:** only change rehearsal sends anything new: the draft, with known names hidden. No group, score, comment or stakeholder detail is sent. The answer is checked field by field and shown as plain text. AI settings are off in the demo.
+- **Spreadsheet formulas:** every cell in the Asana and Jira files goes through `csvCell`, so a value starting with `=`, `+`, `-` or `@` isn't read as a formula.
+- **Template files:** size, counts and lengths are limited, only known fields are copied, the file is read again on the server when it is added, and it can't pass as a bundled template.
+- **Talent pools** use nothing from surveys, 360s or talent review placements. Job titles are hidden in pseudonymous mode, entries go when a person is removed, and a person's data download includes them.
+
+## Fixed during review
+- **Names could reach the AI in change rehearsal.** A name typed without its accents ("Jose Garcia"), with a curly apostrophe ("O’Brien" pasted from Word), or held in capitals on the people list wasn't always hidden. Owners, practitioners and managers who aren't on the people list weren't hidden either. All are now.
+- **Asana and Jira files, before merging:** an action naming someone on the private stakeholder map without their accents wasn't left out. The manager's view of a change uses the same check, so it is fixed there too.
+TEMPLATES_LINE
+
+## Open
+- **Pseudonymous mode can be sidestepped through a change plan** (found in this review, older than these features). If a practitioner types a stakeholder's real name into a change plan and saves it, the plan comes back with that person's code. Only owners should be able to match a name to a code, and each time should be recorded.
+
+## Known limits (accepted)
+- **Names nobody listed**, nicknames, and single names in lower case can still reach the AI in a rehearsal. The page asks people to leave them out.
+- **Asana and Jira files** don't catch a two-letter part of a longer name ("Bo" for "Bo Li"), or a letter such as ø or ł typed as o or l. The practitioner sees which actions are left out and is told to check the rest.
+- **A saved plan's wording is the practitioner's own.** Once a file is in Asana or Jira, that tool's access rules apply.
+- **Template files are cleaned, not guaranteed clean.** First names and team names are pointed out, not removed, and in pseudonymous mode they aren't pointed out. The practitioner sees the whole file first.
+- **Talent pools show development plan actions beside a readiness judgement.** The same people could already see both, but the notice a person reads on their plan doesn't mention talent pools or succession.

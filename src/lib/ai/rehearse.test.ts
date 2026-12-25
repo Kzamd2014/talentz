@@ -25,6 +25,15 @@ describe("hideNames", () => {
     expect(text).toMatch(/^Ask PERSON_\d or PERSON_\d\. PERSON_\d, PERSON_\d and PERSON_\d agree, as do PERSON_\d, PERSON_\d and PERSON_\d\.$/);
   });
 
+  it("hides names typed without accents, with curly apostrophes or from a list in capitals", () => {
+    const names = ["Mary O'Brien", "José García", "ANA RUIZ", "Siobhán D’Arcy", "Anne-Marie Cole"];
+    const draft = "Mary O’Brien and O’Brien, Jose Garcia and Garcia, Ana and Ruiz, Siobhan D'Arcy and mary obrien, Anne‑Marie. Write to josé@example.com.";
+    const { text, restore } = hideNames(draft, names);
+    for (const secret of ["Mary", "Brien", "brien", "Jose", "Garcia", "Ana", "Ruiz", "Siobhan", "Arcy", "Anne", "Marie", "example"]) expect(text).not.toContain(secret);
+    expect(restore(text)).toBe(draft);
+    expect(hideNames("Café plans: ana lysis, D day.", names).text).toBe("Café plans: ana lysis, D day.");
+  });
+
   it("leaves job titles and lower-case words alone", () => {
     expect(hideNames("The Sales director will mark the date.", ["Sales director", "Mark Hill"]).text).toBe("The Sales director will mark the date.");
   });
