@@ -13,6 +13,7 @@ Talentz helps talent practitioners diagnose their teams and show the impact of t
 The last 10 pull requests merged into `main`, added automatically when each one merges. The full list is in [docs/changelog.md](docs/changelog.md).
 
 <!-- recent-changes:start -->
+- 2026-12-25: Succession what-ifs: see which key roles lose cover if someone leaves or moves ([#226](https://github.com/Kzamd2014/talentz/pull/226))
 - 2026-12-25: Release 6 check and version 6.0.0 (#217) ([#225](https://github.com/Kzamd2014/talentz/pull/225))
 - 2026-12-25: Release 6 security review, and fixes from it (#216) ([#224](https://github.com/Kzamd2014/talentz/pull/224))
 - 2026-12-25: Made-up staff directory for the demo, and a setup guide (#215) ([#223](https://github.com/Kzamd2014/talentz/pull/223))
@@ -22,7 +23,6 @@ The last 10 pull requests merged into `main`, added automatically when each one 
 - 2026-12-25: Calendar buttons for practitioners and managers ([#219](https://github.com/Kzamd2014/talentz/pull/219))
 - 2026-12-25: Add to calendar: survey closing dates and plan check-ins ([#218](https://github.com/Kzamd2014/talentz/pull/218))
 - 2026-12-23: Publish the template research table and note the changed answer labels ([#208](https://github.com/Kzamd2014/talentz/pull/208))
-- 2026-12-23: Be plain about template limits and add published readiness questions ([#207](https://github.com/Kzamd2014/talentz/pull/207))
 <!-- recent-changes:end -->
 
 ## What it does
@@ -76,7 +76,7 @@ Release 4 adds talent reviews (plan: [docs/release-4-plan.md](docs/release-4-pla
 - **360 feedback** on a named person from their manager, peers, direct reports and others, with the person's own ratings beside them. Raters stay anonymous; nothing shows until the 360 closes with 5 or more raters.
 - **360 reruns and cohorts.** Run a 360 again to show change, and see combined figures for a group such as a leadership program.
 - **Talent reviews** on a 9-box grid of performance and potential, with managers' proposals, **calibration meetings** with a logged reason for every move, and a printable grid report.
-- **Succession** for key roles, with ready-now and ready-later successors and bench strength.
+- **Succession** for key roles, with ready-now and ready-later successors, bench strength, and what-ifs that show which roles lose cover if someone leaves or moves.
 - **People import and an open API.** Load people and teams from an HR export, and read or update them from your own systems.
 - **Optional AI drafting** of a 360 summary and of actions for a 9-box next step, never with names, notes or comments.
 
@@ -156,6 +156,7 @@ In the demo, open **Succession** to see three key roles with their bench.
 1. **Add a key role** with its team and current holder.
 2. **Name successors** from the People list as ready now, ready in 1-2 years or ready in 3+ years, with a private note.
 3. **Check bench strength.** The summary lists roles with no one ready now. Managers see roles on their own teams: their own people by name and only a count of anyone else.
+4. **Try a what-if.** Choose someone to see which roles would open or lose cover if they left or moved, who is named for several roles, and where the gaps are. Nothing is saved.
 
 ## Showing impact
 

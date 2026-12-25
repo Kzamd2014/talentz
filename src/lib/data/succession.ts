@@ -15,15 +15,12 @@
 import { aliasedTable, and, asc, eq, inArray, type SQL, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import { devPlan, keyRole, managerTeam, organization, person, successor, team } from "@/db/schema";
+import { type Bench, benchOf, READINESS, READINESS_LABELS, type Readiness } from "@/lib/succession/readiness";
+import type { PlanRole } from "@/lib/succession/what-if";
 import { personLabel } from "./pseudonyms";
 
-export const READINESS = ["ready_now", "one_to_two_years", "three_plus_years"] as const;
-export type Readiness = (typeof READINESS)[number];
-export const READINESS_LABELS: Record<Readiness, string> = {
-  ready_now: "Ready now",
-  one_to_two_years: "Ready in 1-2 years",
-  three_plus_years: "Ready in 3+ years",
-};
+export { READINESS, READINESS_LABELS };
+export type { Bench, Readiness };
 export const TITLE_MAX = 120;
 export const SUCCESSOR_NOTE_MAX = 500;
 
@@ -31,15 +28,9 @@ export function readReadiness(v: unknown): Readiness | null {
   return READINESS.includes(v as Readiness) ? (v as Readiness) : null;
 }
 
-export type Bench = { readyNow: number; readyLater: number };
-
-function benchOf(rows: { readiness: Readiness }[]): Bench {
-  const readyNow = rows.filter((r) => r.readiness === "ready_now").length;
-  return { readyNow, readyLater: rows.length - readyNow };
-}
-
 const holder = aliasedTable(person, "holder");
 const holderOrg = aliasedTable(organization, "holder_org");
+const holderTeam = aliasedTable(team, "holder_team");
 /** personLabel for the role holder (aliased tables). */
 const holderLabel = sql<string | null>`case when ${holderOrg.pseudonymous} then ${holder.code} else ${holder.name} end`;
 
@@ -60,11 +51,13 @@ async function roleRows(db: Db, orgId: string, where?: SQL) {
       team: team.name,
       holderId: keyRole.holderPersonId,
       holder: holderLabel,
+      holderTeam: holderTeam.name,
     })
     .from(keyRole)
     .leftJoin(team, and(eq(team.id, keyRole.teamId), eq(team.orgId, orgId)))
     .leftJoin(holder, and(eq(holder.id, keyRole.holderPersonId), eq(holder.orgId, orgId)))
     .leftJoin(holderOrg, eq(holderOrg.id, holder.orgId))
+    .leftJoin(holderTeam, and(eq(holderTeam.id, holder.teamId), eq(holderTeam.orgId, orgId)))
     .where(and(eq(keyRole.orgId, orgId), where))
     .orderBy(asc(keyRole.title));
   return roles;
@@ -101,6 +94,22 @@ export async function listRoles(db: Db, orgId: string): Promise<RoleSummary[]> {
     team: r.team,
     holder: r.holder,
     bench: benchOf(succ.filter((s) => s.roleId === r.id)),
+  }));
+}
+
+/**
+ * The whole plan for the what-if page: who holds each role and who is named
+ * for it, without notes. Practitioners and owners only, never managers.
+ */
+export async function getPlanRoles(db: Db, orgId: string): Promise<PlanRole[]> {
+  const roles = await roleRows(db, orgId);
+  const succ = await successorRows(db, orgId, roles.map((r) => r.id));
+  return roles.map((r) => ({
+    id: r.id,
+    title: r.title,
+    team: r.team,
+    holder: r.holderId && r.holder ? { id: r.holderId, label: r.holder, team: r.holderTeam } : null,
+    successors: succ.filter((s) => s.roleId === r.id).map((s) => ({ personId: s.personId, label: s.person, team: s.team, readiness: s.readiness })),
   }));
 }
 
