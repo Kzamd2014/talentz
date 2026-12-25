@@ -23,13 +23,13 @@ export type AiTheme = AiThemesContent["themes"][number];
 export const MAX_AI_THEMES = 8;
 export const MAX_QUOTES = 3;
 
-const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
-const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().replace(/\s+/g, " ").slice(0, max) : "");
+export const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+export const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().replace(/\s+/g, " ").slice(0, max) : "");
 const ids = (v: unknown, size: number) =>
   Array.isArray(v) ? [...new Set(v.filter((n): n is number => Number.isInteger(n) && n >= 1 && n <= size))] : [];
 
 /** Run one AI request, giving up after the timeout. */
-async function ask(client: AiClient, system: string, prompt: string, schema: Record<string, unknown>, timeoutMs: number) {
+export async function ask(client: AiClient, system: string, prompt: string, schema: Record<string, unknown>, timeoutMs: number) {
   const signal = AbortSignal.timeout(timeoutMs);
   const answer = client.completeJson({ system, prompt, schema, signal });
   const timeout = new Promise<never>((_, reject) =>

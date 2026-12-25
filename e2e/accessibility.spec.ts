@@ -106,6 +106,7 @@ test("every page passes the accessibility check", async ({ page }) => {
     ["/stakeholders", "stakeholder map"],
     ["/adoption", "adoption"],
     ["/plan", "change plan"],
+    ["/rehearsal", "rehearsal"],
     ["/report", "change report"],
   ] as const) {
     await page.goto(change + path);
