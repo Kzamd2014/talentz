@@ -137,7 +137,7 @@ const cellClass = (count: number) => (count >= 3 ? "bg-brass/40" : count === 2 ?
 
 function Months({ view }: { view: LoadView }) {
   return (
-    <section aria-labelledby="months-heading" className="space-y-3">
+    <section aria-labelledby="months-heading" className="space-y-3 print:break-inside-avoid">
       <h2 id="months-heading" className="text-xl font-semibold">
         Month by month
       </h2>
@@ -145,8 +145,8 @@ function Months({ view }: { view: LoadView }) {
         The most changes each group has at the same time in a month. &quot;Live&quot; marks a month with a go-live. Two or more are shaded, and
         three or more are shaded darker.
       </p>
-      <ScrollTable label="Table of changes by group and month" className="rounded-xl border bg-card shadow-sm">
-        <table className="w-full text-sm" data-testid="load-months">
+      <ScrollTable label="Table of changes by group and month" className="relative rounded-xl border bg-card shadow-sm print:overflow-visible">
+        <table className="w-full text-sm print:text-xs" data-testid="load-months">
           <caption className="sr-only">Changes at the same time, by group and month</caption>
           <thead>
             <tr className="border-b bg-secondary/60">
@@ -169,6 +169,7 @@ function Months({ view }: { view: LoadView }) {
                 {g.months.map((m) => (
                   <td key={m.month} className={cn("px-2 py-2 text-center align-top tabular-nums", cellClass(m.count))}>
                     {m.count}
+                    {m.goLives.length ? <span className="sr-only"> at once, </span> : null}
                     {m.goLives.length ? <span className="block text-xs">{m.goLives.length > 1 ? `${m.goLives.length} live` : "Live"}</span> : null}
                   </td>
                 ))}
@@ -189,8 +190,8 @@ function Gaps({ view }: { view: LoadView }) {
         Where this comes from
       </h2>
       <p className="max-w-2xl text-sm text-muted-foreground">
-        Groups come from each change&apos;s stakeholder map and from the groups you gave people invited to its surveys. No survey answers or
-        stakeholder names are used.
+        Groups come from each change&apos;s stakeholder map and from the groups you gave people invited to its surveys by email. Groups on
+        access codes, survey answers and stakeholder names aren&apos;t used.
       </p>
       {view.withoutGroups.length ? (
         <p className="text-sm" data-testid="without-groups">
@@ -200,7 +201,7 @@ function Gaps({ view }: { view: LoadView }) {
       ) : null}
       {view.withoutGoLive.length ? (
         <p className="text-sm" data-testid="without-go-live">
-          Counted as still running, because there is no go-live date: <ChangeLinks changes={view.withoutGoLive} />.
+          Counted from the start date with no end, because there is no go-live date: <ChangeLinks changes={view.withoutGoLive} />.
         </p>
       ) : null}
     </section>

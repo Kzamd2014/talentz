@@ -19,14 +19,15 @@ test("a practitioner sees which group has overlapping changes and close go-lives
   await page.getByRole("link", { name: "See change load" }).click();
   await expect(page.getByRole("heading", { name: "Change load", level: 1 })).toBeVisible();
   await expect(page.getByTestId("no-load")).toBeVisible();
+  await expectAccessible(page);
 
   const sql = db();
   try {
     const [{ organization_id: orgId }] = await sql`select organization_id from "user" where email = ${owner}`;
-    for (const [n, name] of ["New rota", "New pay system", "Office move"].entries()) {
-      const goLive = n === 2 ? null : inDays(40 + n * 10);
+    for (const [n, name] of ["New rota", "New pay system", "Office move", "New scanners"].entries()) {
+      const goLive = n === 2 ? null : inDays(n === 3 ? 120 : 40 + n * 10);
       const [c] = await sql`insert into change (org_id, name, start_date, go_live_date) values (${orgId}, ${name}, ${inDays(-20)}, ${goLive}) returning id`;
-      if (n < 2)
+      if (n !== 2)
         await sql`insert into stakeholder (org_id, change_id, name, "group", influence, support, code) values (${orgId}, ${c.id}, 'Quillon Zebedee', 'Warehouse', 3, 3, ${`S-${1000 + n}`})`;
     }
   } finally {
@@ -34,7 +35,7 @@ test("a practitioner sees which group has overlapping changes and close go-lives
   }
 
   await page.goto("/dashboard/changes/load");
-  await expect(page.getByTestId("overlaps")).toContainText("Warehouse: 2 changes at once");
+  await expect(page.getByTestId("overlaps")).toContainText("Warehouse: 3 changes at once");
   await expect(page.getByTestId("bunches")).toContainText("2 go-lives within 10 days");
   await expect(page.getByTestId("bunches")).toContainText("Affected by more than one of these: Warehouse.");
   await expect(page.getByTestId("load-months").getByRole("row", { name: /Warehouse/ })).toContainText("Live");

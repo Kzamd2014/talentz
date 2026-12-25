@@ -245,7 +245,7 @@ Deleting an organization deletes everything under it.
 
 ## Change load
 - `/dashboard/changes/load` ("See change load" on Change projects), practitioners only, no table of its own. `getChangeLoad` (`src/lib/data/change-load.ts`) gathers each change's dates and affected groups; `loadView` (`src/lib/changes/load.ts`) does the date math: each group's most changes at once per month for 12 months, its busiest time, and go-lives within 30 days of each other. A change counts from its start until 30 days after go-live, or as still running with no go-live date.
-- Groups come from stakeholder groups and survey invite group tags, shown as the team a tag belongs to. Stakeholder names and responses are never read (a group with answers would give away counts under the floor), and 360 rater groups are left out.
+- Groups come from stakeholder groups and emailed survey invites' group tags, shown as the team a tag belongs to. Access code groups are left out: withdrawing unused codes keeps the used ones, so their groups would show who answered. Stakeholder names and responses are never read (a group with answers would give away counts under the floor), and 360 rater groups are left out.
 - The demo's two overlapping changes (`src/db/sample-overlap.ts`) are dated from the day they are loaded, so there is always an overlap to see.
 
 ## Stakeholder map

@@ -32,7 +32,7 @@ describe.skipIf(!hasDb)("change load (database)", () => {
     await client.end();
   });
 
-  it("joins map groups, invite tags and teams, and leaves out names, responses, 360s and other organizations", async () => {
+  it("joins map groups, invite tags and teams, and leaves out names, responses, access codes, 360s and other organizations", async () => {
     const first = await createChange(db, orgA, { ...details, name: "First" });
     const second = await createChange(db, orgA, { ...details, name: "Second" });
     const theirs = await createChange(db, orgB, { ...details, name: "Theirs" });
@@ -49,6 +49,7 @@ describe.skipIf(!hasDb)("change load (database)", () => {
       .returning({ id: assessment.id });
     await db.insert(invite).values([
       { assessmentId: survey.id, email: "a@load.test", groupTag: "Sales", tokenHash: randomUUID() },
+      { assessmentId: survey.id, kind: "code", email: "", groupTag: "Night shift", used: true, tokenHash: randomUUID() },
       { assessmentId: feedback.id, email: "b@load.test", groupTag: "Direct reports", tokenHash: randomUUID() },
     ]);
     await db.insert(response).values({ assessmentId: survey.id, groupTag: "Only in answers", submittedOn: "2027-01-05" });
@@ -58,7 +59,7 @@ describe.skipIf(!hasDb)("change load (database)", () => {
     expect(view.groups.map((g) => g.name)).toEqual(["Field Sales"]);
     expect(view.groups[0].busiest?.changes.map((c) => c.name)).toEqual(["First", "Second"]);
     expect(view.bunches[0].sharedGroups).toEqual(["Field Sales"]);
-    expect(JSON.stringify(view)).not.toMatch(/Quillon|Wilhelmina|Theirs|Their group|Direct reports|Only in answers/);
+    expect(JSON.stringify(view)).not.toMatch(/Quillon|Wilhelmina|Theirs|Their group|Direct reports|Night shift|Only in answers/);
   });
 
   it("the sample changes always overlap, whatever the date", async () => {

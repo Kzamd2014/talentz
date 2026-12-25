@@ -1,8 +1,9 @@
 /**
  * Change load across an organization's change projects. Who a change affects
  * comes only from what practitioners typed: the groups on its stakeholder map
- * and the group tags on its survey invites, with tags shown as the team they
- * belong to. Stakeholder names are never read, and neither are responses:
+ * and the group tags on its emailed survey invites, with tags shown as the
+ * team they belong to. Access codes are left out: withdrawing unused ones
+ * keeps the used ones, so their groups would show who has answered. Stakeholder names are never read, and neither are responses:
  * saying a group has answered would give away response counts under the floor.
  * 360s are left out, since their tags are rater groups. Practitioners only.
  */
@@ -27,7 +28,7 @@ export async function getChangeLoad(db: Db, orgId: string, now = new Date()): Pr
       .selectDistinct({ changeId: assessment.changeId, group: invite.groupTag })
       .from(invite)
       .innerJoin(assessment, eq(assessment.id, invite.assessmentId))
-      .where(and(eq(assessment.orgId, orgId), eq(assessment.kind, "survey"), isNotNull(assessment.changeId), isNotNull(invite.groupTag)))
+      .where(and(eq(assessment.orgId, orgId), eq(assessment.kind, "survey"), eq(invite.kind, "email"), isNotNull(assessment.changeId), isNotNull(invite.groupTag)))
       .orderBy(asc(invite.groupTag)),
     db.select({ name: team.name, tags: team.groupTags }).from(team).where(eq(team.orgId, orgId)),
   ]);
