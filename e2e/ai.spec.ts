@@ -153,6 +153,8 @@ test("AI is optional: off by default, then themes and a plan from the org's own 
   await expect(page.getByTestId("plan-status")).toContainText("Plan saved");
 
   // Ask a question: the AI picks what to look up, and gets no scores or comments.
+  const sql = db();
+  await sql`update assessment set status = 'open' where id = ${id}`.finally(() => sql.end());
   requests.length = 0;
   await page.goto("/dashboard/ask");
   await expect(page.getByTestId("ask-ai")).toContainText("go to your AI provider");
