@@ -4,6 +4,9 @@ All notable changes to Talentz. Updated on every merge.
 
 ## Unreleased
 
+### Added
+- Succession what-ifs. From Succession, "Try a what-if" lets a practitioner choose someone in the plan and see what would happen if they left or moved into another key role: which roles would open, which would lose their only ready-now successor, and who is still named, including when stepping in would open another role. It also lists people named for several roles and roles with thin cover today. It is worked out on the page, so the choice is never sent, saved or logged; it informs only and suggests no decision. Practitioners and owners only. The sample succession plan now has one person named for two roles.
+
 ## 6.0.0 (2026-12-25)
 Release 6: fits the tools you already use. "Add to calendar" buttons for survey closing dates, check-ins, talent reviews and go-live dates, and an optional, read-only connection to a Microsoft 365 or Google Workspace staff directory that keeps the people list up to date, with every change previewed first. The directory connection is a Preview: it hasn't been tried with a real organization's directory yet. Nothing about the anonymity rules changes, and everything still works with no accounts or keys.
 
