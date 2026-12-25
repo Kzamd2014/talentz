@@ -88,3 +88,21 @@ test("a link that can't be used answers in the browser's language", async ({ bro
   await expectNoAxeViolations(page);
   await context.close();
 });
+
+test("a code page in the reader's language, with a picker", async ({ browser }) => {
+  const context = await browser.newContext({ locale: "es-MX", viewport: { width: 320, height: 740 } });
+  const page = await context.newPage();
+  await page.goto("/code");
+  await expect(page.getByRole("heading", { name: "Escriba su código" })).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("lang", "es");
+  await page.getByLabel("Su código").fill("hola");
+  await page.getByRole("button", { name: "Empezar" }).click();
+  await expect(page.getByTestId("code-error")).toContainText("no parece un código");
+  await expectNoAxeViolations(page);
+  await page.getByLabel("Idioma").selectOption("ar");
+  await expect(page.getByTestId("code-error")).toContainText("K7MQ2-XR4TB");
+  await expect(page.locator("html")).toHaveAttribute("lang", "ar");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await expectNoAxeViolations(page);
+  await context.close();
+});

@@ -38,7 +38,7 @@ test("make access codes, answer with one on a phone, and see counts only", async
   await expect(p.getByTestId("code-error")).toContainText("doesn't work");
   await p.getByLabel("Your code").fill(codes[0].replace("-", " ").toLowerCase());
   await p.getByRole("button", { name: "Start" }).click();
-  await expect(p).toHaveURL(new RegExp(`/s/${codes[0]}$`));
+  await expect(p).toHaveURL(new RegExp(`/s/${codes[0]}#lang=en$`));
   await expect(p.getByRole("heading", { name: "Warehouse pulse" })).toBeVisible();
   const statements = p.locator("form fieldset");
   const total = await statements.count();

@@ -16,7 +16,7 @@ export const ptBR: RespondentWords = {
   computerTranslated:
     "Os textos do próprio Talentz nesta página, como os botões e o aviso de privacidade, foram traduzidos por um computador e não foram revisados por uma pessoa. Se algo não estiver claro, pergunte à pessoa que enviou esta pesquisa a você.",
   commentsByLanguage:
-    "Esta pesquisa é oferecida em mais de um idioma. Os comentários em um idioma só aparecem quando pelo menos 5 pessoas escreveram comentários nesse idioma.",
+    "Esta pesquisa é oferecida em mais de um idioma. Os comentários em um idioma só aparecem quando pelo menos 5 pessoas escreveram comentários nesse idioma. O Talentz identifica o idioma pelas palavras, então às vezes pode errar.",
   noticeTitle: "Aviso de privacidade: o que é coletado e quem vê",
   noticeCollectHeading: "O que coletamos",
   noticeCollect:
@@ -30,7 +30,7 @@ export const ptBR: RespondentWords = {
   noticeAi:
     "{org} usa um serviço de inteligência artificial de sua escolha para agrupar os comentários por temas. Nomes, e-mails e telefones são retirados dos comentários antes do envio, e só depois que pelo menos 5 pessoas responderam.",
   noticeLanguage:
-    "O idioma em que você responde nunca aparece com as suas respostas. Se você escrever um comentário, o idioma dele é guardado junto, apenas para que os comentários em um idioma fiquem ocultos até que pelo menos 5 pessoas tenham escrito nesse idioma.",
+    "O idioma que você escolhe não é registrado. Os comentários em um idioma ficam ocultos até que pelo menos 5 pessoas tenham escrito nesse idioma.",
   noticeEmailHeading: "Seu e-mail",
   noticeEmail:
     "Ele é usado apenas para enviar a você este link privado e lembretes, e para registrar se o seu link já foi usado, para que não seja usado duas vezes. Depois que você envia suas respostas, nada as liga ao seu e-mail.",
@@ -81,6 +81,24 @@ export const ptBR: RespondentWords = {
   badCodeTitle: "Este código não funciona",
   badCode: "Verifique o código no seu cartão e digite de novo. Se ainda não funcionar, peça um novo à pessoa que lhe deu o cartão.",
   typeCode: "Digitar seu código",
+
+  // Codes from a printed card: the page to type one, and the card itself
+  codeTitle: "Digite seu código",
+  codeIntro: "Digite o código do cartão que você recebeu para começar a pesquisa.",
+  codeLabel: "Seu código",
+  codeHint: "10 letras e números. Maiúsculas, espaços e o hífen não fazem diferença.",
+  codeStart: "Começar",
+  codeChecking: "Verificando…",
+  codeEmpty: "Digite o código do seu cartão.",
+  codeFormat: "Isso não parece um código. Os códigos têm 10 letras e números, como K7MQ2-XR4TB.",
+  codeWrong: "Esse código não funciona. Confira cada letra e número com o seu cartão e tente de novo.",
+  codeUsed: "Este código já foi usado para enviar respostas. Obrigado.",
+  codeRandom: "Os cartões são distribuídos ao acaso, então ninguém pode ver qual você recebeu. Suas respostas são combinadas com as de todos, e os resultados só aparecem quando pelo menos 5 pessoas responderam.",
+  codeOnce: "Cada código funciona uma vez. As respostas não são salvas no meio do caminho, então responda de uma vez e envie quando terminar.",
+  codeLost: "Perdeu o cartão ou o código não funciona? Peça um novo à pessoa que o entregou.",
+  cardLabel: "Seu código particular",
+  cardHow: "Digite em {address} ou escaneie o quadrado.",
+  cardPrivacy: "Ninguém pode ver qual cartão você recebeu. O código funciona uma vez.",
   emailHello: "Olá,",
   emailInvite: "{org} gostaria de saber a sua opinião em “{title}”.",
   emailReminder: "Um lembrete: {org} ainda gostaria de saber a sua opinião em “{title}”.",

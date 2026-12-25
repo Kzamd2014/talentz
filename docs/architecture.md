@@ -167,7 +167,8 @@ People can answer in English, Spanish, French, German, Brazilian Portuguese, Sim
 - `assessment.language` is the language the questions are written in, set on `/dashboard/assessments/[id]/languages` while the survey is a draft. The survey page, preview, invitations and reminders follow it. New rounds copy it.
 - `SurveyView` sets `lang` and `dir` on the survey, so the layout mirrors for Arabic. Use logical classes (`ps-`, `text-start`) in anything a respondent sees.
 - Pages for links that can't be used follow the browser's language, which is read and never stored, because they must say nothing about the survey.
-- 360 feedback and the `/code` page are in English for now.
+- The `/code` page starts in the browser's language with a picker for all of them; the choice is passed to the survey after "#", so it stays in the browser. Printed cards are in the survey's own language.
+- 360 feedback is in English for now.
 
 ## Calendar files (Release 6)
 - `src/lib/calendar/ics.ts` writes standard `.ics` files itself: whole-day entries with no time zone, marked private and not busy. The same entry always gets the same id, so adding it twice doesn't duplicate it.

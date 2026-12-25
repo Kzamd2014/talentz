@@ -4,22 +4,30 @@ import { useActionState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import type { LanguageCode } from "@/lib/i18n/languages";
+import type { RespondentWords } from "@/lib/i18n/respondent";
 import { type CodeState, enterCodeAction } from "./actions";
 
-export function CodeForm() {
+export function CodeForm({ words, language }: { words: RespondentWords; language: LanguageCode }) {
   const [state, formAction, pending] = useActionState<CodeState, FormData>(enterCodeAction, {});
   const input = useRef<HTMLInputElement>(null);
   // After a code that didn't work, put the cursor back in the box.
   useEffect(() => {
     if (state.error) input.current?.focus();
+    // After "#", so the language stays in the browser.
+    // A full page load, so the survey page sees it from the start.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    if (state.open) window.location.assign(`${state.open}#lang=${language}`);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state]);
   return (
     <form action={formAction} className="space-y-4" noValidate>
       <div className="space-y-2">
-        <Label htmlFor="code">Your code</Label>
+        <Label htmlFor="code">{words.codeLabel}</Label>
         <Input
           ref={input}
           id="code"
+          dir="ltr"
           name="code"
           inputMode="text"
           autoComplete="off"
@@ -37,15 +45,15 @@ export function CodeForm() {
         />
         {state.error ? (
           <p id="code-error" role="alert" className="text-sm text-destructive" data-testid="code-error">
-            {state.error}
+            {words[state.error]}
           </p>
         ) : null}
         <p id="code-hint" className="text-sm text-muted-foreground">
-          10 letters and numbers. Capitals, spaces and the dash don&apos;t matter.
+          {words.codeHint}
         </p>
       </div>
-      <Button type="submit" className="h-11 w-full" disabled={pending}>
-        {pending ? "Checking…" : "Start"}
+      <Button type="submit" className="h-11 w-full" disabled={pending || Boolean(state.open)}>
+        {pending || state.open ? words.codeChecking : words.codeStart}
       </Button>
     </form>
   );
