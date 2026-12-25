@@ -9,7 +9,7 @@ const OTHERS = LANGUAGE_CODES.filter((l) => l !== "en");
 const textsOf = (key: string) => {
   const t = bundledTemplates.find((b) => b.key.startsWith(key));
   if (!t) throw new Error(key);
-  return [...t.content.competencies.flatMap((c) => [c.name, ...c.items.map((i) => i.text)]), ...(t.content.commentQuestions ?? [])];
+  return [...t.content.competencies.flatMap((c) => [c.name, ...c.items.map((i) => i.text)]), ...(t.content.extraQuestions ?? []).map((q) => q.text), ...(t.content.commentQuestions ?? [])];
 };
 
 describe("first translations of Talentz's own templates", () => {

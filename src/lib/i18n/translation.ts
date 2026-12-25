@@ -5,12 +5,12 @@
  */
 import type { TranslationContent } from "@/db/schema";
 
-export type SourceKind = "title" | "section" | "statement" | "question";
-/** One text to translate. `key` is "title", "c:<competency id>" or "i:<item id>". */
+export type SourceKind = "title" | "section" | "statement" | "question" | "choice";
+/** One text to translate. `key` is "title", "c:<competency id>", "i:<item id>" or "o:<item id>:<place of the option>". */
 export type Source = { key: string; kind: SourceKind; text: string };
 
 /** Longest translation of each kind. Other languages often need more room than English. */
-export const TRANSLATION_LIMITS: Record<SourceKind, number> = { title: 300, section: 200, statement: 800, question: 800 };
+export const TRANSLATION_LIMITS: Record<SourceKind, number> = { title: 300, section: 200, statement: 800, question: 800, choice: 300 };
 
 export type TranslationRow = Source & {
   /** The translation, or "" when there is none yet. */

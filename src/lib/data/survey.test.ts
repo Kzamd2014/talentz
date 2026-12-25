@@ -111,7 +111,7 @@ describe.skipIf(!hasDb)("answering a survey (database)", () => {
     expect(JSON.stringify(created)).not.toContain("one@example.com");
 
     const stored = await db.select().from(answer).where(eq(answer.responseId, created.id));
-    expect(Object.keys(stored[0]).sort()).toEqual(["comment", "dontKnow", "id", "itemId", "rating", "responseId"]);
+    expect(Object.keys(stored[0]).sort()).toEqual(["choice", "comment", "dontKnow", "id", "itemId", "rating", "responseId"]);
     expect(stored.length).toBe(Object.keys(all).length);
 
     // Saved progress is gone and the link is used.

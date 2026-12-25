@@ -28,7 +28,7 @@ export const en = {
   noticeTitle: "Privacy notice: what is collected and who sees it",
   noticeCollectHeading: "What we collect",
   noticeCollect:
-    "Your answers to the statements, any comments you write, the group you were added to (such as a team or location) if there is one, and the date you send your answers. The time is not recorded.",
+    "Your answers to the questions, any comments you write, the group you were added to (such as a team or location) if there is one, and the date you send your answers. The time is not recorded.",
   noticeProgress:
     "While you're still answering, your progress is saved with your private link so you can come back to it. When you send your answers, that saved copy is deleted and your answers are stored without your name or email address.",
   noticeWhoHeading: "Who sees what",
@@ -57,7 +57,7 @@ export const en = {
   ongoingPromise:
     "Your answers are combined with other people's, and nobody can see which are yours. This survey stays open as people come and go, so answers join the results only in groups of 5 or more, after the three-month period they were given in has ended.",
   ongoingCollect:
-    "Your answers to the statements, any comments you write, and which three-month period you send them in. The day and time are not recorded.",
+    "Your answers to the questions, any comments you write, and which three-month period you send them in. The day and time are not recorded.",
   ongoingWho:
     "{org} sees only combined results, and isn't told how many answers are waiting to join them. New answers join only when there are at least 5 of them.",
   ongoingEmail:
@@ -74,6 +74,15 @@ export const en = {
   openHint: "These are optional. Please don't include names.",
   chooseAnswer: "Please choose an answer.",
   answeredCount: "{n} of {total} statements answered",
+  // Recommend scores and choice questions. The "All" lines are for surveys that have them
+  moreHeading: "A few more questions",
+  moreHint: "Your answers are counted together with everyone else's. A choice that only a few people made is never shown.",
+  preferNot: "Prefer not to say",
+  recommendLow: "Not at all likely",
+  recommendHigh: "Extremely likely",
+  answeredCountAll: "{n} of {total} questions answered",
+  missingOneAll: "Please answer 1 more question before sending. It's marked below.",
+  missingManyAll: "Please answer {n} more questions before sending. They're marked below.",
 
   // Saving and sending
   submit: "Send my answers",

@@ -85,14 +85,16 @@ export function surveyName(stage: Stage, programName: string): string {
 export function contentFor(stage: PeopleStage, asked: TemplateContent | null): TemplateContent {
   const bundled = trainingProgramSurvey.content;
   const base = (asked ?? bundled).competencies.filter((c) => c.name !== PROGRAM_ITSELF.name);
-  if (stage === "before") return { competencies: base, commentQuestions: bundled.commentQuestions };
+  // Recommend and choice questions carry over too, so their figures can be compared.
+  const extras = asked?.extraQuestions?.length ? { extraQuestions: asked.extraQuestions } : {};
+  if (stage === "before") return { ...extras, competencies: base, commentQuestions: bundled.commentQuestions };
   if (stage === "after") {
-    return { competencies: [...base.filter((c) => c.name !== USING_IT), PROGRAM_ITSELF], commentQuestions: AFTER_QUESTIONS };
+    return { ...extras, competencies: [...base.filter((c) => c.name !== USING_IT), PROGRAM_ITSELF], commentQuestions: AFTER_QUESTIONS };
   }
   // Copied from the survey right after, which leaves this section out.
   const usingIt = bundled.competencies.find((c) => c.name === USING_IT)!;
   const copiedFromAfter = asked?.competencies.some((c) => c.name === PROGRAM_ITSELF.name) && !base.some((c) => c.name === USING_IT);
-  return { competencies: copiedFromAfter ? [...base, usingIt] : base, commentQuestions: LATER_QUESTIONS };
+  return { ...extras, competencies: copiedFromAfter ? [...base, usingIt] : base, commentQuestions: LATER_QUESTIONS };
 }
 
 export type StageSurvey = { status: "draft" | "open" | "closed" } | null;

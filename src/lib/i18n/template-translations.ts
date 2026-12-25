@@ -18,6 +18,9 @@ type Row = [en: string, es: string, fr: string, de: string, ptBR: string, zhHans
 const COLUMNS: LanguageCode[] = ["en", "es", "fr", "de", "pt-BR", "zh-Hans", "ar"];
 
 const ROWS: Row[] = [
+  // The recommend question, in the joiner and leaver surveys and new in the builder
+  ["How likely are you to tell a friend that this is a good place to work?", "¿Qué probabilidad hay de que le diga a un amigo que este es un buen lugar para trabajar?", "Quelle est la probabilité que vous disiez à un ami que c'est un bon endroit où travailler ?", "Wie wahrscheinlich ist es, dass Sie Freunden sagen, dass man hier gut arbeiten kann?", "Qual é a probabilidade de você dizer a um amigo que este é um bom lugar para trabalhar?", "您有多大可能告诉朋友这是一个工作的好地方？", "ما مدى احتمال أن تخبر صديقًا بأن هذا مكان جيد للعمل؟"],
+
   // Engagement pulse
   ["Clarity", "Claridad", "Clarté", "Klarheit", "Clareza", "清晰度", "الوضوح"],
   ["My priorities for the next few weeks are clear to me.", "Tengo claras mis prioridades para las próximas semanas.", "Mes priorités pour les prochaines semaines sont claires pour moi.", "Meine Prioritäten für die nächsten Wochen sind mir klar.", "Minhas prioridades para as próximas semanas estão claras para mim.", "我清楚自己未来几周的工作重点。", "أولوياتي للأسابيع القليلة القادمة واضحة لي."],

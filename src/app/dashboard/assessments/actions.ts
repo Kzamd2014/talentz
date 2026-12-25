@@ -58,5 +58,6 @@ export async function saveDraftAction(id: string, json: string): Promise<SaveSta
   const saved = await saveDraft(getDb(), practitioner.orgId, id, result.draft);
   if (saved === "not-found") return { errors: ["This assessment no longer exists."] };
   if (saved === "not-draft") return { errors: ["This assessment is no longer a draft, so its questions can't change."] };
+  if (saved === "not-for-360") return { errors: ["Recommend and choice questions can't be used in a 360. Remove them and save again."] };
   return { ok: true, savedAt: new Date().toISOString() };
 }

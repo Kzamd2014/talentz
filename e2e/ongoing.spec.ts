@@ -58,8 +58,10 @@ test("a leaver survey stays open, says nothing when one person answers, and show
   await expect(visitor.getByText("It is deleted about 30 days after the link is sent")).toBeVisible();
   await noViolations(visitor);
   const statements = visitor.locator("form fieldset");
-  await expect(statements).toHaveCount(12);
+  await expect(statements).toHaveCount(13);
   for (let i = 0; i < 12; i++) await statements.nth(i).getByText("Agree", { exact: true }).click();
+  // The last one is a score from 0 to 10.
+  await statements.nth(12).getByRole("radio", { name: "8", exact: true }).check();
   await visitor.getByRole("button", { name: "Send my answers" }).click();
   await expect(visitor.getByRole("heading", { name: /Thank you/ })).toBeVisible();
   expect(await getEmails(leaver)).toHaveLength(1);

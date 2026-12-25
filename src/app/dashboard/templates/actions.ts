@@ -27,7 +27,7 @@ export async function saveTemplateAction(assessmentId: string, _previous: SaveTe
   const made = await assessmentAsTemplate(db, practitioner.orgId, assessmentId, values);
   if (!made) return { error: "This assessment no longer exists.", values };
   const { content } = made.template;
-  if (!content.competencies.length && !content.commentQuestions.length) return { error: "Add questions to this assessment first.", values };
+  if (!content.competencies.length && !content.extraQuestions?.length && !content.commentQuestions.length) return { error: "Add questions to this assessment first.", values };
   const added = await addTemplates(db, practitioner.orgId, [made.template]);
   if (!added.ok) return { error: added.reason === "full" ? FULL : "Your organization could not be found. Reload the page.", values };
   revalidatePath("/dashboard/templates");

@@ -1,3 +1,4 @@
+import { ExtraDetail } from "@/components/template-contents";
 import type { AssessmentDraft } from "@/lib/builder/draft";
 
 const target = (t: number | null) => (t === null ? "No target" : `Target ${t.toFixed(1)}`);
@@ -37,6 +38,20 @@ export function QuestionList({ draft, sectionLabel }: { draft: AssessmentDraft; 
           ))}
         </ol>
       </section>
+      {draft.extraQuestions.length ? (
+        <section aria-labelledby="extras-heading" className="space-y-3">
+          <h2 id="extras-heading" className="text-xl font-semibold">
+            Recommend and choice questions
+          </h2>
+          <ol className="list-decimal space-y-3 rounded-xl border bg-card p-5 pl-10 text-sm shadow-sm">
+            {draft.extraQuestions.map((q) => (
+              <li key={q.id}>
+                {q.text} <ExtraDetail type={q.type} options={q.options} />
+              </li>
+            ))}
+          </ol>
+        </section>
+      ) : null}
       {draft.commentQuestions.length ? (
         <section aria-labelledby="open-heading" className="space-y-3">
           <h2 id="open-heading" className="text-xl font-semibold">

@@ -29,7 +29,7 @@ const SCHEMA = {
   additionalProperties: false,
 };
 
-const KINDS: Record<SourceKind, string> = { title: "survey name", section: "section name", statement: "statement", question: "open question" };
+const KINDS: Record<SourceKind, string> = { title: "survey name", section: "section name", statement: "statement", question: "question", choice: "one of the choices for the question before it" };
 
 const system = (from: LanguageCode, to: LanguageCode) => `You translate a workplace survey from ${LANGUAGES[from].english} into ${LANGUAGES[to].english}.
 People rate each statement from "Strongly disagree" to "Strongly agree", so scores can be compared only if the meaning and its strength stay exactly the same.

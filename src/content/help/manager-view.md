@@ -33,7 +33,7 @@ Managers have their own page, **Your teams**. An owner in your organization invi
 
 ## Talk about results with your team
 
-Open the survey's results and choose **Talk about this with** your team. You get a short guide to print, with three things to say, three questions to ask and ideas for one action. It holds no scores or comments.
+Open the survey's results and choose **Talk about this with** your team. You get a short talk guide to print, with three things to say, three questions to ask and ideas for one action. It holds no scores or comments.
 
 After the meeting, write the action your team agreed under **What we will do** and choose **Save this action**. It joins your open actions. The people who run surveys in your organization can read it, and so can anyone who manages the team later, so don't write scores or who said what. You can remove it at any time.
 

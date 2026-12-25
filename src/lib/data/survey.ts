@@ -7,7 +7,7 @@ import { randomInt } from "node:crypto";
 import { asc, eq, inArray, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import { answer, assessment, competency, draftAnswer, invite, item, organization, response } from "@/db/schema";
-import { type Answers, cleanAnswers, missingRatings, type SurveyItem } from "@/lib/survey/answers";
+import { type Answers, cleanAnswers, missingAnswers, type SurveyItem } from "@/lib/survey/answers";
 import { type LanguageCode, toLanguage } from "@/lib/i18n/languages";
 import { answerBy, linkExpired, quarterOf } from "@/lib/survey/ongoing";
 import { linkHash } from "@/lib/invites/code";
@@ -95,8 +95,8 @@ export async function lookUpLink(db: Db, token: string, now = new Date()): Promi
   };
 }
 
-/** `id` is the competency's; the open questions at the end have neither an id nor a name. */
-export type SurveySection = { id: string | null; name: string | null; items: SurveyItem[] };
+/** `id` is the competency's. Recommend and choice questions (`more`), then the open questions, come last, with neither an id nor a name. */
+export type SurveySection = { id: string | null; name: string | null; items: SurveyItem[]; more?: true };
 
 /** The questions, in order, grouped by competency or theme. Open questions come last. */
 export async function getSurveySections(db: Db, assessmentId: string): Promise<SurveySection[]> {
@@ -106,15 +106,17 @@ export async function getSurveySections(db: Db, assessmentId: string): Promise<S
     .where(eq(competency.assessmentId, assessmentId))
     .orderBy(asc(competency.position));
   const items = await db
-    .select({ id: item.id, type: item.type, text: item.text, allowDontKnow: item.allowDontKnow, competencyId: item.competencyId })
+    .select({ id: item.id, type: item.type, text: item.text, allowDontKnow: item.allowDontKnow, options: item.options, competencyId: item.competencyId })
     .from(item)
     .where(eq(item.assessmentId, assessmentId))
     .orderBy(asc(item.position));
 
-  const strip = ({ id, type, text, allowDontKnow }: (typeof items)[number]): SurveyItem => ({ id, type, text, allowDontKnow });
+  const strip = ({ id, type, text, allowDontKnow, options }: (typeof items)[number]): SurveyItem => ({ id, type, text, allowDontKnow, ...(options ? { options } : {}) });
   const sections: SurveySection[] = comps
     .map((c) => ({ id: c.id, name: c.name, items: items.filter((i) => i.competencyId === c.id && i.type === "rating").map(strip) }))
     .filter((s) => s.items.length > 0);
+  const more = items.filter((i) => i.type === "recommend" || i.type === "choice").map(strip);
+  if (more.length) sections.push({ id: null, name: null, items: more, more: true });
   const open = items.filter((i) => i.type === "comment").map(strip);
   if (open.length) sections.push({ id: null, name: null, items: open });
   return sections;
@@ -123,7 +125,7 @@ export async function getSurveySections(db: Db, assessmentId: string): Promise<S
 /** Saved progress for an invite, in the shape the survey form uses. */
 export async function getDraftAnswers(db: Db, inviteId: string): Promise<Answers> {
   const rows = await db.select().from(draftAnswer).where(eq(draftAnswer.inviteId, inviteId));
-  return Object.fromEntries(rows.map((r) => [r.itemId, { rating: r.rating, dontKnow: r.dontKnow, comment: r.comment }]));
+  return Object.fromEntries(rows.map((r) => [r.itemId, { rating: r.rating, dontKnow: r.dontKnow, comment: r.comment, ...(r.choice === null ? {} : { choice: r.choice }) }]));
 }
 
 const allItems = (sections: SurveySection[]) => sections.flatMap((s) => s.items);
@@ -220,7 +222,7 @@ export async function submitResponse(db: Db, token: string, input: unknown, now 
 
     const items = allItems(await getSurveySections(tx as unknown as Db, row.assessmentId));
     const answers = cleanAnswers(items, input);
-    const missing = missingRatings(items, answers);
+    const missing = missingAnswers(items, answers);
     if (missing.length) return { ok: false, reason: "missing", missing: missing.map((m) => m.id) } as const;
 
     const [created] = await tx

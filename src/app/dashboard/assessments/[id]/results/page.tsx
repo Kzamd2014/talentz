@@ -34,6 +34,7 @@ import { listShares } from "@/lib/data/shares";
 import { isDemo } from "@/lib/demo";
 import { BehindNote, FrozenNote } from "./frozen-note";
 import { PrintButton } from "./print-button";
+import { ExtraResults } from "@/components/report/extra-results";
 import { GapChart } from "@/components/report/gap-chart";
 import { SlidesButton } from "@/components/report/slides-button";
 import { ScoreDial } from "@/components/report/score-dial";
@@ -267,6 +268,14 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
           responses={results.responses}
         />
       </section>
+
+      {results.extras?.length ? (
+        <ExtraResults
+          extras={results.extras}
+          responses={results.responses}
+          before={comparison.state === "ready" && comparison.recommend ? { round: comparison.round, scores: comparison.recommend } : undefined}
+        />
+      ) : null}
 
       <ChangeSinceLastRound comparison={comparison} label={label} />
 

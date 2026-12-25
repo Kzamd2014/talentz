@@ -24,6 +24,8 @@ type AssessmentKind = "survey" | "feedback_360";
 const ownSurvey = (orgId: string, id: string) =>
   and(eq(assessment.orgId, orgId), eq(assessment.id, id));
 
+const optionKey = (itemId: string, n: number) => `o:${itemId}:${n}`;
+
 /** Everything in a survey that needs translating, in the order people see it. */
 async function sourcesOf(db: Db, assessmentId: string, survey: { name: string; kind: AssessmentKind }): Promise<Source[]> {
   const comps = await db
@@ -32,7 +34,7 @@ async function sourcesOf(db: Db, assessmentId: string, survey: { name: string; k
     .where(eq(competency.assessmentId, assessmentId))
     .orderBy(asc(competency.position));
   const items = await db
-    .select({ id: item.id, type: item.type, text: item.text, competencyId: item.competencyId })
+    .select({ id: item.id, type: item.type, text: item.text, options: item.options, competencyId: item.competencyId })
     .from(item)
     .where(eq(item.assessmentId, assessmentId))
     .orderBy(asc(item.position));
@@ -45,6 +47,11 @@ async function sourcesOf(db: Db, assessmentId: string, survey: { name: string; k
       const own = items.filter((i) => i.competencyId === c.id && i.type === "rating");
       return own.length ? [{ key: `c:${c.id}`, kind: "section" as const, text: c.name }, ...own.map(statement)] : [];
     }),
+    ...items.flatMap((i): Source[] =>
+      i.type === "recommend" || i.type === "choice"
+        ? [{ key: `i:${i.id}`, kind: "question", text: i.text }, ...(i.options ?? []).map((o, n): Source => ({ key: optionKey(i.id, n), kind: "choice", text: o }))]
+        : [],
+    ),
     ...items.filter((i) => i.type === "comment").map((i): Source => ({ key: `i:${i.id}`, kind: "question", text: i.text })),
   ];
 }
@@ -232,10 +239,10 @@ export async function copyTranslations(tx: Db, fromId: string, toId: string, new
   for (const t of rows) {
     const content: TranslationContent = {};
     for (const [key, entry] of Object.entries(t.content)) {
-      const [kind, oldId] = key.split(":");
+      const [kind, oldId, ...rest] = key.split(":");
       const id = oldId && newIds.get(oldId);
       if (key === "title") content.title = entry;
-      else if (id) content[`${kind}:${id}`] = entry;
+      else if (id) content[[kind, id, ...rest].join(":")] = entry;
     }
     await tx.insert(surveyTranslation).values({ assessmentId: toId, language: t.language, content, reviewedAt: t.reviewedAt });
   }
@@ -272,7 +279,11 @@ export async function offeredVersions(db: Db, assessmentId: string, sections: Su
           sections: sections.map((s) => ({
             ...s,
             name: s.name === null ? null : text(`c:${s.id}`, s.name),
-            items: s.items.map((i) => ({ ...i, text: text(`i:${i.id}`, i.text) })),
+            items: s.items.map((i) => ({
+              ...i,
+              text: text(`i:${i.id}`, i.text),
+              ...(i.options ? { options: i.options.map((o, n) => text(optionKey(i.id, n), o)) } : {}),
+            })),
           })),
         },
       ];
