@@ -337,6 +337,13 @@ People can answer in English, Spanish, French, German, Brazilian Portuguese, Sim
 - "Nothing planned just for them yet" lists groups with a medium or large change and no message, or no training where tasks, tools or skills change that much.
 - "Rehearse" opens the change rehearsal with the message's text (`?message=`), which can be saved back. A calendar entry (`comms` kind) carries only the kind and title.
 
+## Sponsor and risk checks
+- `/dashboard/changes/[id]/checks` ("Sponsor and risk" on the change page): two short checks the practitioner fills in, with fixed choices and no free text. Table `change_check`, one row per change and kind; `previous` keeps the answers from the last earlier day. `src/lib/data/change-checks.ts` locks the change while saving.
+- Questions and suggested actions are in `src/lib/checks/questions.ts` (original wording). `src/lib/checks/result.ts` turns answers into words with fixed rules: an area is the average of the answers that aren't "Not sure", the whole is the weakest area, and a check with a "Not sure" is never called good. It is not a validated measure, and the page says so.
+- The risk check shows, as hints only, the groups on "Who is affected" and other changes running at the same time for the same groups (`overlapping` in `src/lib/changes/load.ts`). No survey answers are read.
+- `addGapsToPlan` (`src/lib/data/change-plan.ts`) adds chosen gaps to the change plan under fixed action ids (`check-sponsor-…`, `check-risk-…`), so none is added twice and statuses set elsewhere stay. With no saved plan it saves the draft with them. A fresh draft also suggests up to three clear gaps.
+- The checks are practitioner-only: not in the change report, slides, manager view or AI prompts. A sponsor is one real person, so sponsor actions carry `stakeholder: true` and follow the same rules as actions about people on the map.
+
 ## Stakeholder map
 - `src/lib/data/stakeholders.ts`: list (most influential first, with each one's previous position), create (records a move), update (records a move only when the grid position changes) and delete, all checked against the organization; input checks in `src/lib/stakeholders/validate.ts`. Migration `drizzle/0010_stakeholders.sql`.
 - `/dashboard/changes/[id]/stakeholders` shows a privacy note, an influence-by-support grid (hidden from screen readers) with a "Focus" corner (influence 4 or more, support 2 or less), a table with the same data and each last move, and an add form that places people with menus (keyboard only, no drag). `/dashboard/changes/[id]/stakeholders/[sid]/edit` edits or removes one after a confirmation.

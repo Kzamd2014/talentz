@@ -1,15 +1,22 @@
 /**
  * Two more sample changes for the change load page. They overlap each other,
  * and the scheduling change while it runs, for Operations, and the first one
- * has messages and training planned. Dates follow the
+ * has messages and training planned and both checks filled in. Dates follow the
  * day they are loaded, so the demo always shows an overlap.
  */
 import { addSuggestedComms } from "../lib/data/change-comms";
+import { saveCheck } from "../lib/data/change-checks";
 import { createImpact } from "../lib/data/change-impacts";
 import { createChange } from "../lib/data/changes";
 import { createStakeholder } from "../lib/data/stakeholders";
 import { addDays, isoDay } from "../lib/dev-plans/check-ins";
+import type { CheckAnswers, CheckKind } from "../lib/checks/questions";
 import type { Db } from "./index";
+
+const sampleChecks: Record<CheckKind, CheckAnswers> = {
+  sponsor: { present: 1, decides: 0, example: 2, leaders: 0, managers: 1, doubts: 0, time: 0, budget: 0, priority: 2 },
+  risk: { reach: 1, depth: 1, pace: 0, past: 1, trust: "unsure", others: 1, busy: 2 },
+};
 
 /** Stakeholders by role only. */
 export const sampleOverlap = [
@@ -74,5 +81,8 @@ export async function loadSampleOverlap(db: Db, orgId: string, now = new Date())
     for (const i of impacts)
       if ((await createImpact(db, orgId, changeId, i)) !== "saved") throw new Error("Could not add a sample affected group.");
     if (planned && (await addSuggestedComms(db, orgId, changeId, now)).result !== "saved") throw new Error("Could not add the sample messages.");
+    if (planned)
+      for (const kind of ["sponsor", "risk"] as const)
+        if (!(await saveCheck(db, orgId, changeId, kind, sampleChecks[kind], today))) throw new Error("Could not add a sample check.");
   }
 }

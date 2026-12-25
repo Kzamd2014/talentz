@@ -21,6 +21,7 @@ export const PAGE_GUIDES: [pattern: string, slug: string][] = [
   ["/dashboard/changes/*/comms", "messages-and-training"],
   ["/dashboard/changes/load", "change-load"],
   ["/dashboard/changes/*/affected", "who-is-affected"],
+  ["/dashboard/changes/*/checks", "sponsor-and-risk"],
   ["/dashboard/changes/*/stakeholders", "stakeholder-map"],
   ["/dashboard/changes/*/adoption", "track-adoption"],
   ["/dashboard/changes/*/plan", "change-plan"],

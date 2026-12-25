@@ -193,7 +193,7 @@ export function ChangePlanEditor({ changeId, initial, progress = {}, saved, aiEn
                             </h3>
                             {r.stakeholder ? (
                               <p className="text-xs text-muted-foreground" data-testid="private-action">
-                                About someone on the stakeholder map, so it stays out of the change report unless the map is included.
+                                About the sponsor or someone on the stakeholder map, so it stays out of the change report unless the map is included.
                               </p>
                             ) : null}
                           </div>
