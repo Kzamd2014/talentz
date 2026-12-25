@@ -4,6 +4,8 @@
  * getPlan, so one under the anonymity floor is left out, and change plans
  * through getSavedChangePlan, which hides names in pseudonymous mode.
  *
+ * Actions managers agreed with their teams (team-actions.ts) are listed too.
+ *
  * It includes actions about people on the private stakeholder map, marked as
  * such: never use it for managers, share links or files. Managers have their
  * own reader in team-changes.ts.
@@ -13,10 +15,14 @@ import type { Db } from "@/db";
 import { actionPlan, assessment, change, changePlan } from "@/db/schema";
 import type { ActionStatus } from "@/lib/dev-plans/validate";
 import { type PlanProgress } from "@/lib/plan/progress";
-import { plainDay, type TaskPlan } from "@/lib/tasks/file";
+import { plainDay, TASK_PLANS } from "@/lib/tasks/file";
 import { getSavedChangePlan } from "./change-plan";
 import { getPlan } from "./plan";
 import { writeProgress } from "./plan-progress";
+import { listTeamActions, setTeamActionStatusAsPractitioner } from "./team-actions";
+
+export const ACTION_SOURCES = [...TASK_PLANS, "team-action"] as const;
+export type ActionSource = (typeof ACTION_SOURCES)[number];
 
 export type PlanAction = {
   id: string;
@@ -29,8 +35,8 @@ export type PlanAction = {
   doneOn: string | null;
   /** About someone on the stakeholder map. */
   aboutStakeholder: boolean;
-  /** The survey or change project the plan belongs to. */
-  source: { kind: TaskPlan; id: string; name: string };
+  /** The survey or change project the action came from. A "team-action" has its survey here. */
+  source: { kind: ActionSource; id: string; name: string };
 };
 
 type Item = { id?: string; title: string; owner?: string; due?: string; stakeholder?: boolean };
@@ -55,7 +61,7 @@ const byDue = (a: PlanAction, b: PlanAction) => (a.dueOn ?? "9999").localeCompar
 
 /** Soonest due first; actions with no date last, in plan order. */
 export async function listPlanActions(db: Db, orgId: string): Promise<PlanAction[]> {
-  const [surveys, changes] = await Promise.all([
+  const [surveys, changes, agreed] = await Promise.all([
     db
       .select({ id: assessment.id })
       .from(actionPlan)
@@ -68,6 +74,7 @@ export async function listPlanActions(db: Db, orgId: string): Promise<PlanAction
       .innerJoin(change, eq(change.id, changePlan.changeId))
       .where(eq(change.orgId, orgId))
       .orderBy(asc(change.createdAt)),
+    listTeamActions(db, orgId),
   ]);
   const lists = await Promise.all([
     ...surveys.map(async ({ id }) => {
@@ -80,11 +87,25 @@ export async function listPlanActions(db: Db, orgId: string): Promise<PlanAction
       return (saved?.content.items ?? []).map((i) => toAction(i, saved!.progress, { kind: "change-plan", id, name }));
     }),
   ]);
-  return lists.flat().sort(byDue);
+  const teams = agreed.map(
+    (a): PlanAction => ({
+      id: a.id,
+      title: a.title,
+      owner: `Manager of ${a.team.name}`,
+      dueOn: a.dueOn,
+      duePhrase: null,
+      status: a.status,
+      doneOn: a.doneOn,
+      aboutStakeholder: false,
+      source: { kind: "team-action", ...a.survey },
+    }),
+  );
+  return [...lists.flat(), ...teams].sort(byDue);
 }
 
 /** Set one action's status. `sourceId` is the survey's or the change's id. False when the action isn't in a plan of the organization's. */
-export async function setActionStatus(db: Db, orgId: string, kind: TaskPlan, sourceId: string, actionId: string, status: ActionStatus): Promise<boolean> {
+export async function setActionStatus(db: Db, orgId: string, kind: ActionSource, sourceId: string, actionId: string, status: ActionStatus): Promise<boolean> {
+  if (kind === "team-action") return setTeamActionStatusAsPractitioner(db, orgId, actionId, status);
   let items: Item[] = [];
   let planId: string | undefined;
   if (kind === "action-plan") {

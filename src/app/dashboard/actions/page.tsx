@@ -18,9 +18,9 @@ export default function ActionsPage({ searchParams }: PageProps<"/dashboard/acti
   return (
     <div className="space-y-8">
       <header className="space-y-3">
-        <h1 className="text-3xl font-semibold">Actions</h1>
+        <h1 id="page-heading" tabIndex={-1} className="outline-hidden text-3xl font-semibold">Actions</h1>
         <p className="max-w-2xl text-sm text-muted-foreground">
-          Every action from your saved survey and change plans, so you can see what&apos;s late and what&apos;s next. Change an owner or a due
+          Every action from your saved survey and change plans, and what managers agreed with their teams, so you can see what&apos;s late and what&apos;s next. Change an owner or a due
           date in the plan itself.
         </p>
         <PrintPageButton />
