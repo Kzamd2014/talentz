@@ -175,7 +175,9 @@ export function effectSentence(e: RoleEffect): string {
     ? "No successor would be named."
     : e.after.readyNow
       ? `${count(e.after.readyNow, "successor", "successors")} ready now.`
-      : "No one would be ready now.";
+      : e.before.readyNow
+        ? "No one would be ready now."
+        : "As today, no one is ready now.";
   if (e.kind === "opens") return `This role would be open. ${cover}`;
   if (e.kind === "fills") {
     const now = e.currentHolder ? `${e.currentHolder} holds this role today; the what-if doesn't assume where they go.` : "This role is open today and would be filled.";

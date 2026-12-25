@@ -69,6 +69,8 @@ describe("succession what-ifs", () => {
   it("only says other roles when some were already mentioned", () => {
     const plan: PlanRole[] = [{ ...roles[2], successors: [succ("ben", "three_plus_years"), succ("cy", "ready_now")] }];
     expect(whatIfSummary(whatIf(plan, "ben", null)!)).toBe("If BEN left: 1 role would have one fewer successor.");
+    const later: PlanRole[] = [{ ...roles[2], successors: [succ("ben", "three_plus_years"), succ("cy", "one_to_two_years")] }];
+    expect(effectSentence(whatIf(later, "ben", null)!.effects[0])).toBe("This role would lose a named successor. As today, no one is ready now.");
   });
 
   it("refuses people outside the plan, unknown roles and a move into their own role", () => {
