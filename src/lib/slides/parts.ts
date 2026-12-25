@@ -1,4 +1,6 @@
 /** Slides the survey and change decks share. Sizes are in inches and points. */
+import { detailForLeaders } from "@/lib/plan/leaders";
+import { dueWords, type PlanProgress, progressWords } from "@/lib/plan/progress";
 import type { SummaryPart } from "@/lib/report/summary";
 import type { Paragraph, Shape, Slide, TableCell } from "./pptx";
 import type { Color } from "./theme";
@@ -103,6 +105,8 @@ export function barsAndTable(input: {
   /** What the figures are, for the spoken descriptions. */
   what: string;
   foot?: string;
+  /** Width of each figure column, in inches. */
+  figureWidth?: number;
   notes: string;
 }): Slide[] {
   const groups = pages(input.categories, ROWS_PER_SLIDE);
@@ -111,13 +115,13 @@ export function barsAndTable(input: {
     const from = n * size;
     const rows = input.rows.slice(from, from + size);
     const others = input.head.length - 1;
-    const narrow = 1;
+    const narrow = input.figureWidth ?? 1;
     const tableWidth = 5.5;
     const height = rowHeight(rows.length);
     return {
       layout: "content",
       title: paged(input.title, n, groups.length),
-      notes: [input.notes, ...full(categories, 42)].join("\n"),
+      notes: [input.notes, ...full(categories, 34)].join("\n"),
       shapes: [
         {
           kind: "chart",
@@ -151,6 +155,17 @@ export function barsAndTable(input: {
 
 /** `status` is in words, such as "In progress"; empty until someone starts the action. */
 export type Action = { title: string; detail?: string; owner?: string; due?: string; status?: string };
+
+/** Saved plan actions as a slide shows them: dates and status in words, no comment counts under 5. */
+export function planActions(plan: { content: { items: (Action & { id?: string })[] }; progress: PlanProgress } | null): Action[] {
+  return (plan?.content.items ?? []).map((i) => ({
+    title: i.title,
+    detail: i.detail && detailForLeaders(i.detail),
+    owner: i.owner,
+    due: i.due && dueWords(i.due),
+    status: progressWords(plan!.progress[i.id ?? ""]),
+  }));
+}
 
 /** Actions as numbered cards, up to five to a slide. Long details are cut on the slide and whole in the notes. */
 export function actionSlides(title: string, actions: Action[], intro: string): Slide[] {
