@@ -15,6 +15,7 @@ Talentz helps talent practitioners diagnose their teams and show the impact of t
 The last 10 pull requests merged into `main`, added automatically when each one merges. The full list is in [docs/changelog.md](docs/changelog.md).
 
 <!-- recent-changes:start -->
+- 2026-12-25: Phone tables that show the column that matters ([#273](https://github.com/Kzamd2014/talentz/pull/273))
 - 2026-12-25: Messages and training: plan who hears what, when, and who practices ([#272](https://github.com/Kzamd2014/talentz/pull/272))
 - 2026-12-25: Group the sidebar links and close the phone menu on an outside tap ([#270](https://github.com/Kzamd2014/talentz/pull/270))
 - 2026-12-25: Ongoing surveys for joiners and leavers, with results in batches ([#261](https://github.com/Kzamd2014/talentz/pull/261))
@@ -24,7 +25,6 @@ The last 10 pull requests merged into `main`, added automatically when each one 
 - 2026-12-25: Changelog batch, and role tables that fit a phone ([#264](https://github.com/Kzamd2014/talentz/pull/264))
 - 2026-12-25: Code page and printed cards in 7 languages ([#265](https://github.com/Kzamd2014/talentz/pull/265))
 - 2026-12-25: Help: a guide for every other feature ([#258](https://github.com/Kzamd2014/talentz/pull/258))
-- 2026-12-25: Company sign-in: sign in with Okta, Entra ID and others (Preview) ([#257](https://github.com/Kzamd2014/talentz/pull/257))
 <!-- recent-changes:end -->
 
 ## What it does
