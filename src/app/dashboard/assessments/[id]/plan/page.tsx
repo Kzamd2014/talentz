@@ -8,6 +8,7 @@ import { getPlan } from "@/lib/data/plan";
 import { isUuid } from "@/lib/ids";
 import { PlanEditor } from "./plan-editor";
 import { PageSkeleton } from "@/components/page-skeleton";
+import { SendToTasks } from "@/components/tasks/send-to-tasks";
 
 export const metadata: Metadata = { title: "Action plan · Talentz" };
 
@@ -55,6 +56,7 @@ async function Plan({ params }: { params: Promise<{ id: string }> }) {
         </p>
       </header>
       <PlanEditor assessmentId={id} initial={view.plan.items} saved={view.saved} aiEnabled={ai.hasKey} />
+      <SendToTasks kind="action-plan" id={id} saved={view.saved} count={view.plan.items.length} />
     </div>
   );
 }

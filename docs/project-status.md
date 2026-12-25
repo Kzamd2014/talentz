@@ -8,6 +8,7 @@ Release 5 released as 5.0.0 (Dec 22, 2026; docs/release-5-plan.md, issues #175-#
 Release 3 complete as 3.0.0 (development plans, manager view, privacy groundwork; docs/v3-plan.md, issues #69-#81), released on GitHub. Release 2 (2.0.0) released on GitHub (Dec 13, 2026).
 
 ## Done
+- Plans as import files for Asana and Jira (`src/lib/tasks/file.ts`, `src/lib/data/task-files.ts`, `/dashboard/task-files/[tool]/[kind]/[id]`) (Dec 25, 2026). Not tried in a real Asana or Jira. Microsoft Planner has no file import, so it was left out.
 - Release 6 task 8 (#217): release check, version 6.0.0 (Dec 25, 2026). Release 6 is built. Both directory providers are labelled Preview in the app and README until each has been tried with a real organization.
 - Release 6 task 7 (#216): security review in docs/security-review.md; one high finding fixed (360 cohort roll-ups after a team move) (Dec 25, 2026).
 - Release 6 task 6 (#215): the demo's made-up directory (`src/lib/directory/demo.ts`, `src/lib/data/directory-demo.ts`) and the README setup guide, which nobody outside the project has followed yet (Dec 25, 2026). Stage 2 is ready to try in the demo.

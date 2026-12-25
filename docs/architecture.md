@@ -152,6 +152,10 @@ Deleting an organization deletes everything under it.
 - The survey page shows the closing time in the reader's own time zone (`src/components/calendar/survey-closing.tsx`), worked out in the browser.
 - Signed-in people get theirs from `/dashboard/calendar/[kind]/[id]` and `/manager/calendar/[kind]/[id]` (kinds: survey, check-in, review, go-live). `src/lib/data/calendar.ts` builds each entry from the same read as the page it sits on, so organization, team, sharing and pseudonymous rules hold. A 360's entry says only that 360 feedback closes. The entry's id comes from the record, not the date, so adding it again after a change can replace the old one. Names someone typed for a survey, review or change go in as typed, as on the page, and a file already downloaded keeps what it said (for example a name, before pseudonymous mode was turned on).
 
+## Plans in Asana and Jira
+- `/dashboard/task-files/[tool]/[kind]/[id]` turns a saved action plan or change plan into a CSV file in the tool's own import format (`src/lib/tasks/file.ts`). Nothing is sent to the tool.
+- `src/lib/data/task-files.ts` decides what may go in: an action plan goes through `getPlan`, so the anonymity floor holds, and a change plan goes through `reportPlan` with the stakeholder map always off, because a task tool is often open to the whole team. An action that names someone on the map only by part of their name isn't caught, as in the change report, so the page asks people to check first.
+
 ## Staff directory connection (Release 6)
 - Optional, one per organization, owners only: `directory_connection` holds the provider, the provider's id for the organization, the encrypted lasting key (`src/lib/ai/crypto.ts`), chosen departments, who connected it and its status. Deleted on disconnect. It refers to no invite, response or answer.
 - `src/lib/directory/providers.ts` is the only code that talks to Microsoft or Google. It asks for one read-only permission, checks what was granted, and turns every failure into a short reason of our own; a provider's words, keys and staff details are never logged or shown.

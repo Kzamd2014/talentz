@@ -4,6 +4,9 @@ All notable changes to Talentz. Updated on every merge.
 
 ## Unreleased
 
+### Added
+- Action plans and change plans as files Asana and Jira can import, with the steps for each. Only a saved plan can be downloaded, and only by a practitioner. Actions about people on the private stakeholder map are always left out, even when the change report includes the map, and the page says how many. A due date is filled in only when it is a full date that can mean one day; phrases and names go in the task's description. Cells that a spreadsheet would run as a formula are made harmless. Talentz sends nothing to either tool and needs no account or key. Microsoft Planner is left out because it can't import a file. The files follow each tool's import guide and haven't been tried in a real Asana or Jira yet.
+
 ## 6.0.0 (2026-12-25)
 Release 6: fits the tools you already use. "Add to calendar" buttons for survey closing dates, check-ins, talent reviews and go-live dates, and an optional, read-only connection to a Microsoft 365 or Google Workspace staff directory that keeps the people list up to date, with every change previewed first. The directory connection is a Preview: it hasn't been tried with a real organization's directory yet. Nothing about the anonymity rules changes, and everything still works with no accounts or keys.
 

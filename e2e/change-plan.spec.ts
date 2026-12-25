@@ -75,6 +75,12 @@ test("draft, edit and save a change plan with no AI key", async ({ page }) => {
   await expect(sustain.getByLabel("Action", { exact: true }).last()).toHaveValue("Celebrate the first month");
   await expect(launch.getByTestId("change-plan-item")).toHaveCount(0);
 
+  // The file for another tool leaves out the action about someone on the map.
+  await expect(page.getByTestId("tasks-left-out")).toContainText("1 action about someone on the stakeholder map is left out");
+  const file = await (await page.request.get((await page.getByRole("link", { name: "Download for Jira" }).getAttribute("href"))!)).text();
+  expect(file).toContain('"Celebrate the first month"');
+  expect(file).not.toContain("Sales director");
+
   // A blank action is refused, and its field is marked and focused.
   await page.getByRole("button", { name: "Add an action to Launch" }).click();
   await page.getByRole("button", { name: "Save plan" }).click();
