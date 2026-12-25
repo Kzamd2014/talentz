@@ -23,7 +23,9 @@ export function AskForm({ examples }: { examples: string[] }) {
   const ready = useMounted();
   const [question, setQuestion] = useState("");
   const [items, setItems] = useState<Item[]>([]);
-  const [error, setError] = useState("");
+  // Numbered, so the same message is read out again.
+  const [error, setErrorState] = useState({ text: "", n: 0 });
+  const setError = (text: string) => setErrorState((before) => ({ text, n: before.n + 1 }));
   const [status, setStatus] = useState("");
   const [pending, start] = useTransition();
   const box = useRef<HTMLInputElement>(null);
@@ -33,6 +35,8 @@ export function AskForm({ examples }: { examples: string[] }) {
   useEffect(() => {
     if (!focusOn.current) return;
     (focusOn.current === "answer" ? newest : box).current?.focus();
+    // On a phone the heading would otherwise land at the bottom, with the answer below the screen.
+    if (focusOn.current === "answer") newest.current?.scrollIntoView?.({ block: "start" });
     focusOn.current = null;
   });
 
@@ -73,21 +77,26 @@ export function AskForm({ examples }: { examples: string[] }) {
               id="ask-question"
               ref={box}
               value={question}
-              maxLength={QUESTION_LIMIT}
               disabled={!ready}
               autoComplete="off"
               className="h-11 min-w-0 flex-1 basis-72"
-              aria-invalid={error ? true : undefined}
-              aria-describedby={error ? "ask-error" : undefined}
-              onChange={(e) => setQuestion(e.target.value)}
+              aria-invalid={error.text ? true : undefined}
+              aria-describedby={error.text ? "ask-hint ask-error" : "ask-hint"}
+              onChange={(e) => {
+                setQuestion(e.target.value);
+                if (error.text) setError("");
+              }}
             />
             <Button type="submit" className="h-11 px-6 aria-disabled:opacity-60" aria-disabled={pending || undefined}>
               {pending ? "Looking…" : "Ask"}
             </Button>
           </div>
-          {error ? (
-            <p id="ask-error" role="alert" className="text-sm text-destructive">
-              {error}
+          <p id="ask-hint" className="text-sm text-muted-foreground">
+            Up to {QUESTION_LIMIT} characters.
+          </p>
+          {error.text ? (
+            <p key={error.n} id="ask-error" role="alert" className="text-sm text-destructive">
+              {error.text}
             </p>
           ) : null}
           <p role="status" className="sr-only">
@@ -131,7 +140,7 @@ export function AskForm({ examples }: { examples: string[] }) {
       </div>
 
       {items.length ? (
-        <ol className="space-y-10" data-testid="ask-answers">
+        <ol aria-label="Answers, newest first" className="space-y-10" data-testid="ask-answers">
           {items.map((item, n) => (
             <li key={item.id}>
               <AnswerView item={item} headingRef={n === 0 ? newest : undefined} />
@@ -152,19 +161,20 @@ function AnswerView({ item, headingRef }: { item: Item; headingRef?: React.Ref<H
           id={`answer-${item.id}`}
           ref={headingRef}
           tabIndex={-1}
-          className="text-2xl font-semibold outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+          aria-describedby={`answer-${item.id}-about`}
+          className="scroll-mt-6 text-2xl font-semibold focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
         >
           {item.question}
         </h2>
         {answer.state === "answered" ? (
-          <p className="text-sm text-muted-foreground" data-testid="ask-reading">
+          <p id={`answer-${item.id}-about`} className="text-sm text-muted-foreground" data-testid="ask-reading">
             Talentz looked up: {answer.reading}.
             {unused.length ? ` It didn't use: ${unused.join(", ")}. If that is a person, Talentz answers about groups, never about one person.` : ""}
           </p>
         ) : null}
       </div>
       {answer.state === "refused" ? (
-        <p className="max-w-prose rounded-xl border bg-secondary p-4 text-sm" data-testid="ask-refused">
+        <p id={`answer-${item.id}-about`} className="max-w-prose rounded-xl border bg-secondary p-4 text-sm" data-testid="ask-refused">
           {answer.message}
         </p>
       ) : (
@@ -198,7 +208,7 @@ function PartView({ part }: { part: Part }) {
       </div>
       {table?.rows.length ? (
         <ScrollTable label={table.caption} className="relative rounded-lg border">
-          <table className="w-full text-sm">
+          <table className="w-full text-sm wrap-normal">
             <caption className="sr-only">{table.caption}</caption>
             <thead>
               <tr className="border-b bg-secondary/60 text-left">
@@ -236,7 +246,7 @@ function PartView({ part }: { part: Part }) {
       <p className="text-sm font-medium">
         <Link href={part.link.href} className={linkClass}>
           {part.link.label}
-          <span className="sr-only"> for {part.title}</span>
+          {part.basis ? <span className="sr-only"> for {part.title}</span> : null}
         </Link>
       </p>
     </div>

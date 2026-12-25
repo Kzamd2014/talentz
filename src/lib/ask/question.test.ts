@@ -32,7 +32,7 @@ describe("readQuestion", () => {
     ["Which groups are least ready, and why?", { topic: "groups", order: "low", areas: [], changesOnly: true }],
     ["which teams are most ready", { topic: "groups", order: "high" }],
     ["who is least ready?", { topic: "groups" }],
-    ["Which areas are furthest below target?", { topic: "areas", order: "low", changesOnly: false }],
+    ["Which areas are furthest below target?", { topic: "areas", order: "low", byGap: true, changesOnly: false }],
     ["Which themes are lowest?", { topic: "areas" }],
     ["What themes come up?", { topic: "themes" }],
     ["What are people's comments about?", { topic: "themes" }],

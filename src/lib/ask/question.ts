@@ -39,6 +39,8 @@ export type Query = {
   groups: string[];
   /** Compare with the first round instead of the one before. */
   sinceStart: boolean;
+  /** Areas by their gap to target rather than their score. */
+  byGap: boolean;
   /** Only change projects, when no source is named. */
   changesOnly: boolean;
 };
@@ -111,6 +113,7 @@ export const defaultQuery = (topic: Topic): Query => ({
   areas: [],
   groups: [],
   sinceStart: false,
+  byGap: false,
   changesOnly: false,
 });
 
@@ -178,6 +181,7 @@ export function readQuestion(raw: string, catalog: Catalog, people: string[] = [
   query.areas = areas;
   query.groups = groups;
   query.sinceStart = /\b(since|from) (the )?(start|beginning|baseline|first)|first round|overall change/.test(rest);
+  query.byGap = query.topic === "areas" && /\bgaps?\b|\btargets?\b/.test(rest) && query.order === "low";
   query.changesOnly = !sources.length && /\bread(y|iness|iest)\b|\bchange projects?\b|\b(which|our|the) changes?\b/.test(rest);
   return { ok: true, query, unused };
 }

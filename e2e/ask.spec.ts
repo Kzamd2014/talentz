@@ -42,8 +42,9 @@ test("ask about results with no AI key: figures, links, refusals and phones", as
   await expect(page.locator("#ask-error")).toHaveText("Type a question first.");
   await expect(box).toBeFocused();
 
-  await page.getByRole("button", { name: "Which groups score lowest, and why?" }).click();
+  await page.getByRole("button", { name: "Which groups score lowest, and why?" }).press("Enter");
   await expect(page.getByRole("heading", { level: 2, name: "Which groups score lowest, and why?" })).toBeFocused();
+  expect(await page.evaluate(() => getComputedStyle(document.activeElement!).outlineStyle)).not.toBe("none");
   await expect(page.getByTestId("ask-part")).toContainText("Kitchen is lowest, at 2.00, followed by Office at 4.00.");
   await expectAccessible(page);
 
@@ -55,6 +56,10 @@ test("ask about results with no AI key: figures, links, refusals and phones", as
 
   // Nothing scrolls the page sideways on a small phone.
   await page.setViewportSize({ width: 320, height: 700 });
+  await box.fill("Which areas are lowest?");
+  await box.press("Enter");
+  await expect(page.getByTestId("ask-answer")).toHaveCount(3);
+  await expect(page.getByTestId("ask-part").first().getByRole("heading")).toBeInViewport();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   await expectAccessible(page);
 

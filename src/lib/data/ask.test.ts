@@ -120,9 +120,44 @@ describe.skipIf(!hasDb)("ask (database)", () => {
     for (const q of ["Which groups score lowest?", "How is Office doing?", "How is Kitchen doing?", "Compare Kitchen and Office"]) {
       const [part] = parts(await answerTo(org, q));
       expect(part.table, q).toBeUndefined();
-      expect(part.notes.join(" "), q).toMatch(/protect anonymity/);
+      expect(part.notes.join(" "), q).toMatch(/protect anonymity/i);
       expect(part.sentences.join(" "), q).not.toMatch(/(Kitchen|Office)[^.]*\d\.\d\d/);
     }
+  });
+
+  it("gives one message for a hidden group and an invited one where nobody answered", async () => {
+    const org = await newOrg();
+    await pulse(org, "Pulse", [["Kitchen", 8, 2], ["Office", 2, 5], ["Garage", 0, 0]]);
+    const about = async (g: string) => JSON.stringify(parts(await answerTo(org, `How is ${g} doing?`))).replaceAll(g, "x");
+    expect(await about("Garage")).toBe(await about("Office"));
+  });
+
+  it("answers at exactly 5, leaves out statements under 5 ratings, and movement for a group hidden in one round", async () => {
+    const org = await newOrg();
+    const change = await createChange(db, org, { name: "New rota", description: null, startDate: "2026-10-10", goLiveDate: null });
+    const first = await pulse(org, "Rota baseline", [["Kitchen", 2, 2], ["Office", 6, 3]]);
+    const second = await pulse(org, "Rota check", [["Kitchen", 5, 4]]);
+    await attachAssessment(db, org, change, first, "Baseline");
+    await attachAssessment(db, org, change, second, "Mid-point");
+    const [lowest] = await db.select().from(item).where(and(eq(item.assessmentId, second), eq(item.type, "rating")));
+    const [r] = await db.select().from(response).where(eq(response.assessmentId, second));
+    await db.update(answer).set({ rating: null, dontKnow: true }).where(and(eq(answer.itemId, lowest.id), eq(answer.responseId, r.id)));
+
+    const [statements] = parts(await answerTo(org, "What are the highest statements in the rota?"));
+    expect(statements.basis).toContain("5 responses");
+    expect(statements.table!.rows.length).toBeGreaterThan(0);
+    expect(JSON.stringify(statements)).not.toContain(lowest.text);
+
+    const [moved] = parts(await answerTo(org, "How did Kitchen move in the rota?"));
+    expect(moved.sentences).toEqual(["Kitchen can't be compared between these rounds, because it isn't shown in both."]);
+    expect(moved.table).toBeUndefined();
+  });
+
+  it("leaves groups that are only on access codes out of the catalog", async () => {
+    const org = await newOrg();
+    const id = await pulse(org, "Pulse", [["Kitchen", 6, 2]]);
+    await db.insert(invite).values({ assessmentId: id, kind: "code", email: "", groupTag: "Garage", tokenHash: crypto.randomUUID() });
+    expect((await askCatalog(db, org)).groups).toEqual(["Kitchen"]);
   });
 
   it("reads only the surveys an answer needs, since reading an open one counts as showing it", async () => {

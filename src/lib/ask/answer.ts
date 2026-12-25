@@ -67,31 +67,19 @@ function base(read: RoundRead, section: string, label: string): Part {
   };
 }
 
-/** Whether a group's scores leave out statements that everyone's include. */
-const leavesOut = (all: Scores, groups: Shown[]) => {
-  const rated = (s: Scores) => new Set(areasOf(s).flatMap((c) => c.items.flatMap((i) => (i.mean === null ? [] : [i.itemId]))));
-  const everyone = [...rated(all)];
-  return groups.some((g) => {
-    const mine = rated(g.scores);
-    return everyone.some((id) => !mine.has(id));
-  });
-};
-const PARTIAL = "Some statements are left out of group scores to protect anonymity, so a group's score and everyone's may not cover the same statements. Small differences may come from that.";
+/** On every answer with group scores, so it says nothing about one group. */
+const PARTIAL = "Group scores may leave out some statements to protect anonymity, so a group and everyone may not be scored on the same statements. Small differences can come from that.";
 
 const hiddenNote = (r: Ready) => {
   const hidden = hiddenGroups(r);
   return hidden.length ? [`Hidden to protect anonymity (${HIDDEN_WHY}): ${listOf(hidden)}.`] : [];
 };
 
-/** Groups asked for by name that this round can't show. */
-function missingGroups(r: Ready, asked: string[]): string[] {
-  return asked.flatMap((name) => {
-    if (shownGroups(r).some((g) => sameName(g.name, name))) return [];
-    return hiddenGroups(r).some((h) => sameName(h, name))
-      ? [`${name} can't be shown here, to protect anonymity (${HIDDEN_WHY}).`]
-      : [`${name} isn't a group in this survey.`];
-  });
-}
+/** Groups asked for by name that this round doesn't show. One message for every reason, so it doesn't say whether anyone in the group answered. */
+const missingGroups = (r: Ready, asked: string[]): string[] =>
+  asked
+    .filter((name) => !shownGroups(r).some((g) => sameName(g.name, name)))
+    .map((name) => `There are no scores to show for ${name} here. To protect anonymity, a group shows only when enough people in it answered and it can't reveal a smaller group.`);
 
 /** One group's areas beside everyone's. */
 function groupDetail(read: RoundRead, group: Shown, order: Query["order"]): Part {
@@ -113,7 +101,7 @@ function groupDetail(read: RoundRead, group: Shown, order: Query["order"]): Part
       return [c.name, two(c.mean), cell(mean), mean === null ? "Not shown" : signed(round2(c.mean - mean))];
     }),
   };
-  if (leavesOut(read.results.scores, [group])) part.notes.push(PARTIAL);
+  part.notes.push(PARTIAL);
   part.notes.push(CAUSE);
   return part;
 }
@@ -154,14 +142,15 @@ function groupsPart(read: RoundRead, query: Query): Part {
     else if (first.length === ranked.length) part.sentences.push(`${listOf(first.map((g) => g.name))} are level at ${two(first[0].value)}.`);
     else {
       const next = ranked[first.length];
-      const lead = first.length > 1 ? `${listOf(first.map((g) => g.name))} are ${word}, level at ${two(first[0].value)}` : `${first[0].name} is ${word}, at ${two(first[0].value)}`;
+      const of = r.groups.some((g) => !g.shown) ? " of the groups shown" : "";
+      const lead = first.length > 1 ? `${listOf(first.map((g) => g.name))} are ${word}${of}, level at ${two(first[0].value)}` : `${first[0].name} is ${word}${of}, at ${two(first[0].value)}`;
       part.sentences.push(`${lead}, followed by ${next.name} at ${two(next.value)}.`);
       if (Math.abs(round2(next.value - first[0].value)) < STEADY) part.notes.push("That is a small difference, so don't read much into the order.");
     }
     if (!area) {
       for (const g of first.slice(0, 2)) {
         const picks = byScore(scored(g.scores), (c) => c.mean, query.order).slice(0, 2);
-        if (picks.length) part.sentences.push(`${query.order === "low" ? "What pulls" : "What lifts"} ${g.name} ${query.order === "low" ? "down" : "up"} most: ${listOf(picks.map((c) => `${c.name} (${two(c.mean)})`))}.`);
+        if (picks.length) part.sentences.push(`${query.order === "low" ? "Lowest" : "Highest"} areas in ${g.name}: ${listOf(picks.map((c) => `${c.name} (${two(c.mean)})`))}.`);
       }
       part.notes.push(CAUSE);
     }
@@ -174,7 +163,7 @@ function groupsPart(read: RoundRead, query: Query): Part {
       }),
     };
   }
-  if (ranked.length && leavesOut(r.scores, ranked)) part.notes.push(PARTIAL);
+  if (ranked.length) part.notes.push(PARTIAL);
   if (!query.groups.length) part.notes.push(...hiddenNote(r));
   return part;
 }
@@ -189,14 +178,22 @@ function areasPart(read: RoundRead, query: Query): Part {
     part.sentences.push("No area has enough ratings to show a score.");
     return part;
   }
-  part.sentences.push(`${query.order === "low" ? "Lowest" : "Highest"} for everyone: ${listOf(list.slice(0, 2).map((c) => `${c.name} (${two(c.mean)})`))}.`);
   const gaps = list.filter((c) => c.gap !== null && c.gap > 0).sort((a, b) => b.gap! - a.gap! || a.name.localeCompare(b.name));
-  if (gaps.length) part.sentences.push(`Furthest below target: ${gaps[0].name}, at ${two(gaps[0].mean)} against a target of ${two(gaps[0].target!)}.`);
-  else if (list.some((c) => c.gap !== null)) part.sentences.push("Every area with a target is on or above it.");
+  const ends = `${query.order === "low" ? "Lowest" : "Highest"} for everyone: ${listOf(list.slice(0, 2).map((c) => `${c.name} (${two(c.mean)})`))}.`;
+  const target = gaps.length
+    ? `Furthest below target: ${gaps[0].name}, at ${two(gaps[0].mean)} against a target of ${two(gaps[0].target!)}.`
+    : list.some((c) => c.gap !== null)
+      ? "Every area with a target is on or above it."
+      : query.byGap
+        ? "No targets were set for this survey."
+        : null;
+  part.sentences.push(...(query.byGap ? [target, ends] : [ends, target]).filter((x) => x !== null));
+  // Largest shortfall first when the question is about targets; areas without one last.
+  const rows = query.byGap ? [...list].sort((a, b) => (b.gap ?? -Infinity) - (a.gap ?? -Infinity) || a.name.localeCompare(b.name)) : list;
   part.table = {
-    caption: `Score by area, ${query.order === "low" ? "lowest" : "highest"} first`,
+    caption: query.byGap ? "Score by area, furthest below target first" : `Score by area, ${query.order === "low" ? "lowest" : "highest"} first`,
     columns: ["Area", "Score", "Target", "Gap to target"],
-    rows: list.map((c) => [c.name, two(c.mean), c.target === null ? "No target" : two(c.target), c.gap === null ? "No gap" : formatGap(c.gap)]),
+    rows: rows.map((c) => [c.name, two(c.mean), c.target === null ? "No target" : two(c.target), c.gap === null ? "No gap" : formatGap(c.gap)]),
   };
   return part;
 }
@@ -259,7 +256,7 @@ function movementPart(read: RoundRead, query: Query): Part {
     columns: ["Area", "Before", "Now", "Change"],
     rows: list.map((r) => [r.name, cell(r.before), cell(r.after), signed(r.change)]),
   };
-  if (name && (leavesOut(results.scores, [{ name, scores: to }]) || leavesOut(before.results.scores, [{ name, scores: from }]))) part.notes.push(PARTIAL);
+  if (name) part.notes.push(PARTIAL);
   part.notes.push("Different people may have answered each time, so treat small changes with care.");
   return part;
 }
@@ -389,7 +386,7 @@ export function readingText(query: Query, titles: string[]): string {
   const what: Record<Query["topic"], string> = {
     overview: "how things look",
     groups: query.groups.length === 1 && !query.areas.length ? "one group's scores" : `scores by group, ${ORDER[query.order]}`,
-    areas: `scores by area, ${ORDER[query.order]}`,
+    areas: query.byGap ? "scores by area, furthest below target first" : `scores by area, ${ORDER[query.order]}`,
     statements: `scores by statement, ${ORDER[query.order]}`,
     movement: query.sinceStart ? "change since the first round" : "change since the round before",
     compare: `${query.changesOnly ? "change projects" : "surveys"} side by side, ${ORDER[query.order]}`,
