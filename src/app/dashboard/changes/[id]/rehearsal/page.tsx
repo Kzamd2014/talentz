@@ -65,7 +65,8 @@ async function RehearsalView({
         </p>
         {planned ? (
           <p className="max-w-prose text-sm" data-testid="rehearsal-planned">
-            This is &ldquo;{planned.title}&rdquo; for {planned.audience}. Fill in anything in [square brackets] first.
+            This is &ldquo;{planned.title}&rdquo; for {planned.audience}. Fill in anything in [square brackets] first. A suggested message can include
+            what you recorded under Who is affected, and its topic can come from your overall readiness results.
           </p>
         ) : (
           <p className="max-w-prose text-sm text-muted-foreground">

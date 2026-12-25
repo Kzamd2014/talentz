@@ -37,6 +37,7 @@ export function RehearsalForm({
   // The draft as it was before "Use this rewrite", so it can be put back.
   const [replaced, setReplaced] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  const [saving, setSaving] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const box = useRef<HTMLTextAreaElement>(null);
   const focusOn = useRef<"results" | "draft" | null>(null);
@@ -77,10 +78,18 @@ export function RehearsalForm({
   const saveToPlan = () => {
     if (pending || !planned) return;
     setError("");
+    setBadDraft(false);
+    // Said each time, so a second save is announced too.
+    setStatus("Saving.");
+    setSaving(true);
     const sent = draft;
     start(async () => {
       const result = await orOffline(saveCommBodyAction(changeId, planned.id, sent), { error: OFFLINE_KEPT });
-      if (result.error) return setError(result.error);
+      setSaving(false);
+      if (result.error) {
+        setStatus("");
+        return setError(result.error);
+      }
       setSaved(sent);
       setStatus("Draft saved to your plan.");
     });
@@ -121,11 +130,11 @@ export function RehearsalForm({
         ) : null}
         <div className="flex flex-wrap items-center gap-3">
           <Button type="submit" aria-disabled={pending || undefined} className="aria-disabled:opacity-60">
-            {pending ? "Rehearsing…" : run ? "Rehearse again" : "Rehearse"}
+            {pending && !saving ? "Rehearsing…" : run ? "Rehearse again" : "Rehearse"}
           </Button>
           {planned ? (
             <Button type="button" variant="outline" aria-disabled={pending || draft === saved || undefined} className="aria-disabled:opacity-60" onClick={() => draft !== saved && saveToPlan()}>
-              Save draft to the plan
+              {saving ? "Saving…" : "Save draft to the plan"}
             </Button>
           ) : null}
           {!draft.trim() ? (

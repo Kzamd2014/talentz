@@ -50,7 +50,7 @@ test("plan messages and training for a change, and rehearse one", async ({ page 
   await expect(page.getByTestId("comm-status")).toHaveText('"Quick word" was added.');
   const quick = page.getByTestId("comm").filter({ hasText: "Quick word" });
   await expect(quick).toContainText("Overdue");
-  await quick.getByRole("button", { name: "Mark done: Quick word" }).click();
+  await quick.getByRole("button", { name: "Mark done Quick word" }).click();
   await expect(quick).toContainText("Done");
   await expect(quick).not.toContainText("Overdue");
   await expect(page.getByTestId("comms-count")).toHaveText("1 of 7 done");
@@ -71,6 +71,16 @@ test("plan messages and training for a change, and rehearse one", async ({ page 
   await page.getByRole("button", { name: "Save draft to the plan" }).click();
   await expect(page.getByTestId("rehearsal-status")).toHaveText("Draft saved to your plan.");
   await expectAccessible(page);
+
+  // A save that never arrives says so, and nothing claims it was saved.
+  await draft.press("End");
+  await draft.pressSequentially(" MORE");
+  await page.context().setOffline(true);
+  await page.getByRole("button", { name: "Save draft to the plan" }).click();
+  await expect(page.locator("#rehearsal-error")).toContainText("nothing was saved");
+  await expect(page.getByTestId("rehearsal-status")).toHaveText("");
+  await expect(draft).toHaveValue(/MORE$/);
+  await page.context().setOffline(false);
   await page.getByRole("link", { name: "Messages and training" }).first().click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Messages and training: New rota");
   const planned = page.getByTestId("comm").filter({ hasText: "What changes for Warehouse" });
@@ -82,6 +92,7 @@ test("plan messages and training for a change, and rehearse one", async ({ page 
   await expectAccessible(page);
   await page.getByRole("button", { name: "Remove from the plan" }).click();
   await expect(page.getByRole("button", { name: "Keep it" })).toBeFocused();
+  await expectAccessible(page);
   await page.getByRole("button", { name: "Yes, remove it" }).click();
   await expect(page.getByTestId("comms-done")).toHaveText("Removed from the plan.");
   await expect(page.getByTestId("uncovered")).toContainText("Warehouse");

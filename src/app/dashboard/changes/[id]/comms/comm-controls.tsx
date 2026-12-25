@@ -60,6 +60,16 @@ export function CommForm({
 
   return (
     <div className="space-y-3">
+      <p role="status" className="text-sm" data-testid={`${idPrefix}-status`}>
+        {state.errors?.length ? (
+          <span className="text-destructive">
+            {state.fieldErrors ? `Please fix ${state.errors.length === 1 ? "1 problem" : `${state.errors.length} problems`}: ` : ""}
+            {state.errors.join(" ")}
+          </span>
+        ) : (
+          (state.message ?? "")
+        )}
+      </p>
       <form action={formAction} className="space-y-5" noValidate key={`${state.saved ?? 0}-${JSON.stringify(state.values ?? null)}`}>
         <div className="grid gap-5 sm:grid-cols-2">
           <div className="space-y-2">
@@ -131,16 +141,6 @@ export function CommForm({
           {pending ? "Saving…" : submitLabel}
         </Button>
       </form>
-      <p role="status" className="text-sm" data-testid={`${idPrefix}-status`}>
-        {state.errors?.length ? (
-          <span className="text-destructive">
-            {state.fieldErrors ? `Please fix ${state.errors.length === 1 ? "1 problem" : `${state.errors.length} problems`}: ` : ""}
-            {state.errors.join(" ")}
-          </span>
-        ) : (
-          (state.message ?? "")
-        )}
-      </p>
     </div>
   );
 }
@@ -160,8 +160,9 @@ export function SuggestButton({ changeId, count, first }: { changeId: string; co
         <Button
           type="button"
           variant={first ? "default" : "outline"}
-          disabled={pending}
-          onClick={() => start(async () => setResult(await orOffline(addSuggestedAction(changeId), { error: OFFLINE })))}
+          aria-disabled={pending || undefined}
+          className="aria-disabled:opacity-60"
+          onClick={() => !pending && start(async () => setResult(await orOffline(addSuggestedAction(changeId), { error: OFFLINE })))}
         >
           {pending ? "Adding…" : `Add ${count} ${count === 1 ? "suggestion" : "suggestions"}`}
         </Button>
@@ -190,7 +191,7 @@ export function DoneButton({ changeId, commId, title, done }: { changeId: string
         }}
       >
         {done ? "Mark not done" : "Mark done"}
-        <span className="sr-only">: {title}</span>
+        <span className="sr-only">{title}</span>
       </Button>
       {error ? (
         <p role="alert" className="w-full text-sm text-destructive">
@@ -225,9 +226,10 @@ export function DeleteCommButton({ changeId, commId, title }: { changeId: string
           <Button
             variant="destructive"
             aria-describedby="remove-comm-question"
-            className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-            disabled={pending}
+            className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-disabled:opacity-60"
+            aria-disabled={pending || undefined}
             onClick={() =>
+              !pending &&
               start(async () => {
                 const result = await orOffline(deleteCommAction(changeId, commId), { error: OFFLINE });
                 if (result?.error) setError(result.error);
