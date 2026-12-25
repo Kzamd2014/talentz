@@ -4,6 +4,8 @@
  * scores and no AI. It only chooses what to look up; the figures come later,
  * from the results readers (src/lib/data/ask.ts).
  */
+import { isNameWord, nameAt, nameWords, plainText } from "@/lib/ai/names";
+
 export const QUESTION_LIMIT = 300;
 
 export const TOPICS = ["overview", "groups", "areas", "statements", "movement", "compare", "adoption", "load", "themes", "responses"] as const;
@@ -47,7 +49,7 @@ export type Query = {
 
 export type Reading =
   | { ok: true; query: Query; /** Words the rules made nothing of. */ unused: string[] }
-  | { ok: false; reason: Refusal; word?: string };
+  | { ok: false; reason: Refusal; word?: string; unused?: string[] };
 
 const PLAIN_WORDS = new Set(
   `a about above across action actions after again against all already also am among an and any anyone anything are area areas around as ask at average averages
@@ -60,7 +62,7 @@ const PLAIN_WORDS = new Set(
   seems several she should show showing shown since so some something staff start started still summarise summarize summary survey surveys tell than that the their them
   then there these they thing things think this those through time times to today together too top toward towards two under until up us use used using very was way we well
   were what what's whats when where which while who whole whose why will with within work workforce working worried worry worst would year yet you your
-  talentz project projects assessment assessments team teams department departments employees pulse sample data`.split(/\s+/),
+  rank explain describe identify highlight provide display check talentz project projects assessment assessments team teams department departments employees pulse sample data`.split(/\s+/),
 );
 
 /** Lowercase words, keeping apostrophes inside them, with a possessive 's taken off. */
@@ -118,11 +120,12 @@ export const defaultQuery = (topic: Topic): Query => ({
 });
 
 /**
- * `people` are the names on the people list, only to notice a question about
- * one person. Pass none in pseudonymous mode, where an answer must not show
+ * `people` are names Talentz knows, only to notice a question about one
+ * person. Pass none in pseudonymous mode, where an answer must not show
  * whether a typed name is on the list.
  */
-export function readQuestion(raw: string, catalog: Catalog, people: string[] = []): Reading {
+export function readQuestion(typed: string, catalog: Catalog, people: string[] = []): Reading {
+  const raw = plainText(typed);
   const text = flat(raw);
   const words = wordsOf(raw);
   const asked = { text, stems: new Set(words.map((w) => stem(w.toLowerCase()))) };
@@ -155,20 +158,27 @@ export function readQuestion(raw: string, catalog: Catalog, people: string[] = [
   const known = new Set(named.flatMap((n) => wordsOf(n).map((w) => stem(w.toLowerCase()))));
   const isRuleWord = (w: string) => RULES.some(([, rule]) => rule.test(` ${w} `));
   const isPlain = (w: string) => PLAIN_WORDS.has(w) || known.has(stem(w)) || isRuleWord(w) || /^\d+$/.test(w);
-  const personWords = new Set(people.flatMap((p) => wordsOf(p).map((w) => w.toLowerCase()).filter((w) => w.length >= 2)));
+  const personWords = nameWords(people);
 
   const starts = new Set((raw.match(/(?:^|[.!?]\s+)["“(]*[\p{L}\p{M}'’]+/gu) ?? []).map((m) => wordsOf(m).at(-1)));
   const unused: string[] = [];
+  // A name typed in pieces, such as "mc tavish".
+  for (let i = 0; i < words.length; i++) {
+    const pieces = words.slice(i, i + nameAt(words, i, personWords));
+    if (pieces.some((p) => !isPlain(p.toLowerCase()))) return { ok: false, reason: "unknown-name", word: pieces.join(" ") };
+  }
   for (const word of words) {
     const w = word.toLowerCase();
-    if (isPlain(w)) continue;
+    const listed = isNameWord(word, personWords);
     const looksLikeName = /^\p{Lu}[\p{Ll}\p{M}'-]/u.test(word) && !starts.has(word);
-    if (looksLikeName || personWords.has(w)) return { ok: false, reason: "unknown-name", word };
-    if (w.length >= 3 && !unused.includes(w)) unused.push(w);
+    // "How is Rose doing?" is about Rose, though "rose" is also a plain word.
+    if (isPlain(w) && !(listed && looksLikeName && !known.has(stem(w)))) continue;
+    if (looksLikeName || listed) return { ok: false, reason: "unknown-name", word };
+    if ((w.length >= 3 || /^\p{Lu}./u.test(word)) && !unused.includes(w)) unused.push(w);
   }
 
   const topic = RULES.find(([, rule]) => rule.test(rest))?.[0] ?? (areas.length || groups.length || sources.length ? "overview" : null);
-  if (!topic) return { ok: false, reason: "unclear" };
+  if (!topic) return { ok: false, reason: "unclear", unused };
   const query = defaultQuery(topic);
   // "Which themes are lowest?" is about scores, "what themes come up?" about comments.
   const ranked = /low|high|worst|best|weak|strong|gap|target|behind|ahead/.test(rest);

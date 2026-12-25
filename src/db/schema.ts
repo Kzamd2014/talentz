@@ -33,6 +33,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import type { ImpactSizes } from "../lib/affected/validate";
 
 const id = () => uuid("id").primaryKey().defaultRandom();
 const createdAt = () =>
@@ -419,6 +420,33 @@ export const stakeholder = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index("stakeholder_change").on(t.changeId), unique("stakeholder_org_code").on(t.orgId, t.code)],
+);
+
+/**
+ * How a change affects one group: how many people, what changes for them and
+ * how much. Typed by the practitioner about a group, never about a person,
+ * and never worked out from invites, responses or answers.
+ */
+export const changeImpact = pgTable(
+  "change_impact",
+  {
+    id: id(),
+    orgId: uuid("org_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    changeId: uuid("change_id")
+      .notNull()
+      .references(() => change.id, { onDelete: "cascade" }),
+    group: text("group").notNull(),
+    /** Roughly how many people, as the practitioner knows it. */
+    people: integer("people"),
+    /** Only the parts that change, each 1 (small) to 3 (large). */
+    sizes: jsonb("sizes").$type<ImpactSizes>().notNull(),
+    before: text("before"),
+    after: text("after"),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("change_impact_group").on(t.changeId, sql`lower(${t.group})`)],
 );
 
 /** Each place a stakeholder has been put on the grid, so shifts show over time. */

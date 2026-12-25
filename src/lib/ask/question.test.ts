@@ -80,6 +80,12 @@ describe("readQuestion", () => {
     expect(read("how is zorblax doing")).toMatchObject({ ok: true, unused: ["zorblax"] });
   });
 
+  it("reads a listed name as a person even when it is also a plain word", () => {
+    expect(read("How is Rose doing?", ["Rose Tan"])).toMatchObject({ ok: false, reason: "unknown-name" });
+    expect(read("how is jose doing?", ["José García"])).toMatchObject({ ok: false, word: "jose" });
+    expect(read("Will Sales be ready?", ["Will Sales"])).toMatchObject({ ok: true });
+  });
+
   it("copes with odd input", () => {
     for (const q of ["", "???", "a".repeat(300), "(((", "\\d+ [a-z", "WHICH GROUPS ARE LEAST READY"]) expect(() => read(q)).not.toThrow();
     expect(query("WHICH GROUPS ARE LEAST READY").topic).toBe("groups");
