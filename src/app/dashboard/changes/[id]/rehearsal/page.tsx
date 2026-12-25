@@ -55,7 +55,7 @@ async function RehearsalView({ params }: { params: Promise<{ id: string }> }) {
         </p>
         <p className="max-w-prose text-sm text-muted-foreground" data-testid="rehearsal-privacy">
           {ai.hasKey
-            ? "Your draft goes to your AI provider. Names on your people list and stakeholder map, email addresses and phone numbers are hidden first; nicknames and other people's names may not be, so leave them out. Group results, comments and your stakeholder map are never sent."
+            ? "Your draft goes to your AI provider. Names on your people list and stakeholder map, names of people who sign in to Talentz here, email addresses and phone numbers are hidden first; nicknames and other people's names may not be, so leave them out. Group results, comments and your stakeholder map are never sent."
             : "No AI is used here: the guesses come from Talentz's built-in rules, and your draft isn't sent to anyone else. An owner can add an AI provider in Settings for guesses written about your exact words."}{" "}
           Nothing on this page is saved, so keep a copy of your draft.
         </p>

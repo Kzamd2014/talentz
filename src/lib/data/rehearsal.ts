@@ -10,7 +10,7 @@
  */
 import { and, eq } from "drizzle-orm";
 import type { Db } from "@/db";
-import { person, stakeholder } from "@/db/schema";
+import { person, stakeholder, user } from "@/db/schema";
 import type { AiClient } from "@/lib/ai/provider";
 import { rehearseWithAi } from "@/lib/ai/rehearse";
 import { type ReadinessView, readinessView } from "@/lib/readiness/view";
@@ -61,8 +61,12 @@ export async function rehearse(
   let notice: string | undefined;
   const ai = await aiClient(db, orgId, opts.client);
   if (ai) {
-    const people = await db.select({ name: person.name }).from(person).where(eq(person.orgId, orgId));
-    const names = [...people.map((p) => p.name), ...map.flatMap((s) => [s.name, s.owner ?? ""])].filter(Boolean);
+    const [people, colleagues] = await Promise.all([
+      db.select({ name: person.name }).from(person).where(eq(person.orgId, orgId)),
+      // Owners, practitioners and managers, who may not be on the people list.
+      db.select({ name: user.name }).from(user).where(eq(user.organizationId, orgId)),
+    ]);
+    const names = [...[...people, ...colleagues].map((p) => p.name), ...map.flatMap((s) => [s.name, s.owner ?? ""])].filter(Boolean);
     try {
       guesses = await rehearseWithAi(ai, check.draft, names, opts.timeoutMs);
     } catch (error) {
