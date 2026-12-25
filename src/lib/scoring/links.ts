@@ -6,10 +6,13 @@
  *
  * A link is named only when the number of people makes it reasonably sure (the
  * low end of the usual 95% range is above zero) AND it would still be named
- * with any 4 people left out. Before that, people are put in bands of at least
- * 5 per section and only the band counts. Without these, one person who
- * answered unlike the rest could decide the word, by agreeing or by not, and
- * it would say how they answered elsewhere. What leaves this file is a word per pair, never the figure or an
+ * with any 4 people left out.
+ *
+ * The page also shows how many people chose each rating, so a word could tell
+ * how someone who answered one statement unlike the rest answered another.
+ * So every statement's answers are first put in bands of at least 5 people
+ * (inBands), and everything below reads only the band: nobody's answer can be
+ * told from those of at least 4 others. What leaves this file is a word per pair, never the figure or an
  * order within a word, which would give the same thing away.
  */
 import { enoughForLinks, passesFloor, PEOPLE_A_LINK_SURVIVES } from "@/lib/privacy/floor";
@@ -60,25 +63,32 @@ export function holdsWithout(pairs: [number, number][], t: number, leaveOut: num
   return q.reduce((x, y) => x + y, 0) - largest(q) - correction > 1e-9;
 }
 
-/** Each person's average replaced by the average of their band: neighbouring averages put together until at least 5 people share the band. */
-export function inBands(averages: Map<number, number>): Map<number, number> {
-  const bands: [number, number][][] = [];
-  let open: [number, number][] = [];
-  const sorted = [...averages].sort((x, y) => x[1] - y[1]);
-  sorted.forEach((person, n) => {
-    open.push(person);
-    // People with the same average always share a band.
-    const ends = n === sorted.length - 1 || sorted[n + 1][1] - person[1] > 1e-9;
-    if (ends && passesFloor(open.length)) {
+/**
+ * One statement's answers, by person, with each replaced by the average of
+ * its band: neighbouring ratings put together until at least 5 people share
+ * the band. The bands come only from how many people chose each rating. Up to
+ * 4 people with no rating join the largest band, as leaving them out would
+ * show; 5 or more stay out together, as null.
+ */
+export function inBands(ratings: (number | null)[]): (number | null)[] {
+  const bands: { upTo: number; people: number; sum: number }[] = [];
+  let open = { upTo: 0, people: 0, sum: 0 };
+  for (const value of [...new Set(ratings)].filter((x) => x !== null).sort((x, y) => x - y)) {
+    const people = ratings.filter((x) => x === value).length;
+    open = { upTo: value, people: open.people + people, sum: open.sum + value * people };
+    if (passesFloor(open.people)) {
       bands.push(open);
-      open = [];
+      open = { upTo: 0, people: 0, sum: 0 };
     }
-  });
-  if (open.length) bands.push([...(bands.pop() ?? []), ...open]);
-  return new Map(bands.flatMap((band) => {
-    const middle = band.reduce((sum, [, x]) => sum + x, 0) / band.length;
-    return band.map(([who]) => [who, middle] as const);
-  }));
+  }
+  if (open.people) {
+    const last = bands.pop() ?? { people: 0, sum: 0 };
+    bands.push({ upTo: open.upTo, people: last.people + open.people, sum: last.sum + open.sum });
+  }
+  const average = (band: { people: number; sum: number }) => band.sum / band.people;
+  const skipped = ratings.filter((x) => x === null).length;
+  const largest = bands.length && !passesFloor(skipped) ? average(bands.reduce((x, y) => (y.people > x.people ? y : x))) : null;
+  return ratings.map((x) => (x === null ? largest : average(bands.find((band) => x <= band.upTo)!)));
 }
 
 export function linkLevel(pairs: [number, number][]): LinkLevel {
@@ -92,33 +102,32 @@ export function linkLevel(pairs: [number, number][]): LinkLevel {
 
 /**
  * Every pair of sections that enough people rated both of, by word and then in
- * the survey's order. A person counts for a section only when they rated at
+ * the survey's order. A person counts for a section only when they have at
  * least half of its statements. `items` are the rating statements whose own
- * scores may be shown.
+ * scores may be shown. Reads answers only through inBands.
  */
 export function themeLinks(sections: { id: string }[], items: { id: string; competencyId: string | null }[], people: { answers: ScoringAnswer[] }[]): ThemeLinks {
-  const statements = new Map(sections.map((s) => [s.id, items.filter((i) => i.competencyId === s.id).map((i) => i.id)]));
-  const ratings = people.map((p) => new Map(p.answers.flatMap((x) => (!x.dontKnow && isRating(x.rating) ? [[x.itemId, x.rating] as const] : []))));
+  const given = people.map((p) => new Map(p.answers.flatMap((x) => (!x.dontKnow && isRating(x.rating) ? [[x.itemId, x.rating] as const] : []))));
   const averages = new Map(
     sections.map(({ id }) => {
-      const ids = statements.get(id)!;
-      const mine = new Map<number, number>();
-      ratings.forEach((rated, who) => {
-        const given = ids.flatMap((i) => rated.get(i) ?? []);
-        if (given.length && given.length * 2 >= ids.length) mine.set(who, given.reduce((x, y) => x + y, 0) / given.length);
-      });
-      return [id, inBands(mine)] as const;
+      const statements = items.filter((i) => i.competencyId === id).map((i) => inBands(given.map((g) => g.get(i.id) ?? null)));
+      return [
+        id,
+        people.map((_, who) => {
+          const mine = statements.flatMap((banded) => banded[who] ?? []);
+          return mine.length && mine.length * 2 >= statements.length ? mine.reduce((x, y) => x + y, 0) / mine.length : null;
+        }),
+      ] as const;
     }),
   );
   const links: ThemeLink[] = [];
   const counts: Record<string, number> = {};
   sections.forEach(({ id: a }, n) => {
     for (const { id: b } of sections.slice(n + 1)) {
-      const [first, second] = [averages.get(a)!, averages.get(b)!];
-      const pairs = [...first].flatMap(([who, x]): [number, number][] => (second.has(who) ? [[x, second.get(who)!]] : []));
+      const second = averages.get(b)!;
+      const pairs = averages.get(a)!.flatMap((x, who): [number, number][] => (x === null || second[who] === null ? [] : [[x, second[who]]]));
       counts[pairKey(a, b)] = pairs.length;
-      // The fewest people who can have rated both. The true number would show whether the ones who skipped each section are the same people.
-      if (enoughForLinks(first.size + second.size - people.length)) links.push({ a, b, level: linkLevel(pairs) });
+      if (enoughForLinks(pairs.length)) links.push({ a, b, level: linkLevel(pairs) });
     }
   });
   return { links: byWord(links), counts };

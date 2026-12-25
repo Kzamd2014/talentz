@@ -56,13 +56,12 @@ describe("which themes move together", () => {
     expect(counts[pairKey("e", "g")]).toBe(30);
   });
 
-  it("needs 30 people who rated both sections, each at least half answered", () => {
-    const some = people(30);
-    some[0].answers = some[0].answers.map((a) => (a.itemId[0] === "g" ? rate(a.itemId, null) : a));
-    expect(levels(themeLinks(sections, items, some))).toEqual(["ew opposite"]);
+  it("needs 30 people who rated both sections, and leaves people out only 5 at a time", () => {
+    const skip = (count: number, item: string) => people(34).map((p, n) => ({ answers: p.answers.map((a) => (n < count && a.itemId.startsWith(item) ? rate(a.itemId, null) : a)) }));
+    expect(levels(themeLinks(sections, items, skip(5, "g")))).toEqual(["ew opposite"]);
+    expect(themeLinks(sections, items, skip(4, "g")).links).toHaveLength(3);
     // One of two statements is half.
-    some[0].answers = people(1)[0].answers.map((a) => (a.itemId === "g1" ? rate("g1", null) : a));
-    expect(themeLinks(sections, items, some).links).toHaveLength(3);
+    expect(themeLinks(sections, items, skip(5, "g1")).links).toHaveLength(3);
   });
 
   it("gives nothing away about up to 4 people who answered unlike the rest", () => {
@@ -96,17 +95,64 @@ describe("which themes move together", () => {
     }
   });
 
-  it("puts a rare answer in a band with at least 4 others, wherever it sits", () => {
-    const values = [...Array(6).fill(1), 3, ...Array(20).fill(5), 5.5];
-    const bands = [...inBands(new Map(values.map((x, n) => [n, x]))).values()];
-    for (const x of new Set(bands)) expect(bands.filter((y) => y === x).length).toBeGreaterThanOrEqual(5);
-    expect(new Set(bands).size).toBe(2);
+  it("puts every answer in a band with at least 4 others, wherever it sits", () => {
+    const random = seededRandom(3);
+    for (let round = 0; round < 300; round++) {
+      const lean = random() * 5;
+      const bands = inBands(Array.from({ length: 30 }, () => (random() < 0.1 ? null : Math.min(5, 1 + Math.floor(random() * random() * 3 + lean)))));
+      for (const x of new Set(bands)) expect(bands.filter((y) => y === x).length).toBeGreaterThanOrEqual(5);
+    }
+    expect(inBands([1, 1, 1, 1, 1, 3, 5, 5, 5, 5, 5, null])).toEqual([1, 1, 1, 1, 1, ...Array(7).fill(28 / 6)]);
   });
 
-  it("lists a pair the same whether the people who skipped each section are the same or not", () => {
-    const skip = (e: number, g: number) =>
-      themeLinks(sections, items, people(31).map((p, n) => ({ answers: p.answers.map((a) => ((n === e && a.itemId[0] === "e") || (n === g && a.itemId[0] === "g") ? rate(a.itemId, null) : a)) }))).links.map((l) => l.a + l.b);
-    expect(skip(3, 3)).toEqual(skip(3, 4));
+  it("reads the same when two people in a band trade answers to one statement", () => {
+    const random = seededRandom(11);
+    const ids = items.map((i) => i.id);
+    const seen = new Set<string>();
+    for (let round = 0; round < 150; round++) {
+      const total = 30 + Math.floor(random() * 6);
+      const table = Array.from({ length: total }, () => {
+        const mood = random() < 0.25 ? 1 : 5;
+        return new Map<string, number | null>(ids.map((id) => [id, random() < 0.03 ? null : random() < 0.1 ? 1 + Math.floor(random() * 5) : mood]));
+      });
+      const read = () => themeLinks(sections, items, table.map((row) => ({ answers: ids.map((id) => rate(id, row.get(id)!)) })));
+      const before = read();
+      for (const l of before.links) seen.add(l.level);
+      for (const id of ids) {
+        const bands = inBands(table.map((row) => row.get(id)!));
+        // The person whose answer is rarest trades with everyone who shares their band.
+        const count = (x: number | null) => table.filter((row) => row.get(id) === x).length;
+        const odd = table.map((_, n) => n).sort((x, y) => count(table[x].get(id)!) - count(table[y].get(id)!))[0];
+        for (const [other, band] of bands.entries()) {
+          if (band !== bands[odd]) continue;
+          const [x, y] = [table[odd].get(id)!, table[other].get(id)!];
+          if (x === y) continue;
+          table[odd].set(id, y);
+          table[other].set(id, x);
+          expect(read()).toEqual(before);
+          table[odd].set(id, x);
+          table[other].set(id, y);
+        }
+      }
+    }
+    expect([...seen]).toEqual(expect.arrayContaining(["close", "some", "unclear"]));
+  });
+
+  it("closes the cases the privacy review found", () => {
+    const table = (rows: { e1: number | null; e2: number | null; g: number }[]) => themeLinks(sections, items, rows.map((r) => ({ answers: [rate("e1", r.e1), rate("e2", r.e2), rate("g1", r.g), rate("g2", r.g)] })));
+    // One person said "Don't know": their other answer must not show.
+    const skipper = (theirs: number) => table(Array.from({ length: 31 }, (_, n) => {
+      const g = n === 0 ? theirs : n === 7 ? 6 - theirs : n < 7 ? 1 : 5;
+      const e = n === 0 ? null : n < 6 ? 1 : 5;
+      return { e1: e, e2: e, g };
+    }));
+    expect(skipper(1)).toEqual(skipper(5));
+    // One person gave the first statement a 1: their answer to the second must not show.
+    const second = (theirs: number) => table(Array.from({ length: 31 }, (_, n) => ({ e1: n === 0 ? 1 : 5, e2: n === 0 ? theirs : n === 6 ? 6 - theirs : n < 6 ? 1 : 5, g: n >= 1 && n < 6 ? 1 : 5 })));
+    expect(second(1)).toEqual(second(5));
+    // Whether one person skipped both statements or two skipped one each.
+    const skips = (other: number) => table(Array.from({ length: 30 }, (_, n) => ({ e1: n === 0 ? null : 1 + (n % 5), e2: n === other ? null : 1 + (n % 5), g: 1 + (n % 5) })));
+    expect(skips(0).links.map((l) => l.a + l.b)).toEqual(skips(5).links.map((l) => l.a + l.b));
   });
 
   it("moves a pair on only when nobody or at least 5 people were added to it", () => {
