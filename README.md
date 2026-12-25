@@ -192,6 +192,9 @@ In the demo, open **Team pulse (sample)**, then **People and links**: 10 printed
 2. **Turn it on per survey.** On a team survey's **People and links**, tick **Also remind in the team channel** and **Preview the messages** first. The demo shows the preview but posts nothing.
 3. **What gets posted:** when a survey opens, with each reminder and the day before it closes. Messages never include a link, a code, a name or a figure; people use the link in their email or the code on their card.
 
+## Sharing templates
+Under **Templates**, keep your own survey and 360 question sets and share them as files. **Save as a template** on an assessment's Questions page, read it through, and download it. Someone at another organization adds the file to their Talentz after checking every question. Files hold questions, targets and suggested actions only, never people or answers. See [docs/template-packs.md](docs/template-packs.md) for what is taken out and the file format.
+
 ## Importing people and using the API
 
 - **Import:** on **People**, choose **Import a CSV file**. Match the columns (name, email, team, job title, level, location, manager's email, and any fairness fields), check the preview of adds, changes and people not in the file, then confirm. Nothing is saved before that, and importing the same file again changes nothing. A [sample file](public/samples/people-sample.csv) shows the layout.

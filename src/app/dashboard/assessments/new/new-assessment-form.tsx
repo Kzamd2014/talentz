@@ -13,19 +13,23 @@ type TemplateOption = {
   name: string;
   description: string | null;
   license: string | null;
+  own: boolean;
 };
 
 export function NewAssessmentForm({
   templates,
+  initial,
   change,
 }: {
   templates: TemplateOption[];
+  /** The template to start with chosen, when the page was opened from one. */
+  initial?: string;
   change?: { id: string; name: string } | null;
 }) {
   const [state, formAction, pending] = useActionState<CreateState, FormData>(createAssessmentAction, {});
-  const [source, setSource] = useState(templates[0]?.id ?? "blank");
+  const [source, setSource] = useState((templates.find((t) => t.id === initial) ?? templates[0])?.id ?? "blank");
   const options = [
-    ...templates.map((t) => ({ value: t.id, title: t.name, description: t.description, license: t.license })),
+    ...templates.map((t) => ({ value: t.id, title: t.own ? `${t.name} (your organization's)` : t.name, description: t.description, license: t.license })),
     { value: "blank", title: "Start blank", description: "Write your own sections and questions.", license: null },
   ];
 
