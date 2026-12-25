@@ -3,6 +3,7 @@ import { PLACEMENT_LIMITS } from "@/lib/report/limits";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { AddToCalendar } from "@/components/calendar/add-to-calendar";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { CalibrationLog } from "@/components/reviews/calibration-log";
 import { placementText } from "@/components/reviews/levels";
@@ -10,6 +11,7 @@ import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
 import { listMoves } from "@/lib/data/calibration";
 import { getReview } from "@/lib/data/talent-reviews";
+import { isoDay } from "@/lib/dev-plans/check-ins";
 import { isUuid } from "@/lib/ids";
 import { AcceptProposal, AddJoiners, CloseReview } from "../review-controls";
 import { PractitionerPlacementForm } from "./placement-row";
@@ -58,6 +60,9 @@ async function Review({ params }: { params: Promise<{ id: string }> }) {
         <p id="review-status" tabIndex={-1} className="text-sm font-medium outline-none focus-visible:outline-2 focus-visible:outline-ring" data-testid="review-status">
           {open ? "Open: managers of these teams can propose placements for their own people." : `Closed on ${review.closedAt?.toLocaleDateString("en", { dateStyle: "medium", timeZone: "UTC" })}. Placements are locked.`}
         </p>
+        {open && review.reviewOn >= isoDay(new Date()) ? (
+          <AddToCalendar href={`/dashboard/calendar/review/${review.id}`} label="Add review date to calendar" mayChange />
+        ) : null}
         <p className="max-w-3xl text-sm text-muted-foreground" data-testid="placement-limits">{PLACEMENT_LIMITS}</p>
         {review.placements.length ? (
           <p className="flex flex-wrap gap-4">

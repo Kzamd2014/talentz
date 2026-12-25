@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { AddToCalendar } from "@/components/calendar/add-to-calendar";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { levelsToGo } from "@/components/plans/goal-progress";
 import { getDb } from "@/db";
@@ -55,6 +56,9 @@ async function Plan({ params }: { params: Promise<{ planId: string }> }) {
           {plan.person.name} chose to share this plan with you. If they stop sharing, it disappears from your view straight away.
           {plan.nextCheckInOn && plan.checkInRhythm !== "none" ? ` Next check-in: ${day(plan.nextCheckInOn)}.` : ""}
         </p>
+        {plan.nextCheckInOn && plan.checkInRhythm !== "none" && plan.nextCheckInOn >= isoDay(new Date()) ? (
+          <AddToCalendar href={`/manager/calendar/check-in/${plan.id}`} label="Add check-in to calendar" mayChange />
+        ) : null}
       </header>
 
       <section aria-labelledby="goals-heading" className="space-y-4">

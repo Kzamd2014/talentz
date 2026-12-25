@@ -3,11 +3,13 @@ import { PLACEMENT_LIMITS } from "@/lib/report/limits";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { AddToCalendar } from "@/components/calendar/add-to-calendar";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { placementText } from "@/components/reviews/levels";
 import { getDb } from "@/db";
 import { requireManager } from "@/lib/auth/session";
 import { getManagerReview } from "@/lib/data/talent-reviews";
+import { isoDay } from "@/lib/dev-plans/check-ins";
 import { isUuid } from "@/lib/ids";
 import { ProposalForm } from "./proposal-form";
 
@@ -50,6 +52,9 @@ async function Review({ params }: { params: Promise<{ id: string }> }) {
               ? "Propose where each of your people sits on performance and potential. Your people team agrees the final placement."
               : "Your people team places everyone in this review. You can see the agreed placements for your people."}
         </p>
+        {open && review.reviewOn >= isoDay(new Date()) ? (
+          <AddToCalendar href={`/manager/calendar/review/${review.id}`} label="Add review date to calendar" mayChange />
+        ) : null}
         <p className="max-w-3xl text-sm text-muted-foreground" data-testid="placement-limits">{PLACEMENT_LIMITS}</p>
         {review.shared ? (
           <p className="text-sm font-medium" data-testid="shared-view-note">

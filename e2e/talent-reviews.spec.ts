@@ -48,6 +48,7 @@ test("a practitioner opens a talent review, a manager proposes for their own peo
 
   await expect(page.getByRole("heading", { name: "Mid-year review", level: 1 })).toBeVisible();
   await expect(page.getByTestId("review-summary")).toContainText("0 of 3 placed");
+  await expect(page.getByRole("link", { name: "Add review date to calendar" })).toBeVisible();
   await expectAccessible(page);
   const review = page.url();
   await page.getByRole("form", { name: "Placement for Cy Park" }).getByLabel("Performance").selectOption("medium");
@@ -72,6 +73,7 @@ test("a practitioner opens a talent review, a manager proposes for their own peo
   await expectAccessible(them);
   await them.getByTestId("manager-reviews").getByRole("link", { name: "Mid-year review" }).click();
   await expect(them.getByRole("heading", { name: "Mid-year review", level: 1 })).toBeVisible();
+  expect((await them.request.get((await them.getByRole("link", { name: "Add review date to calendar" }).getAttribute("href"))!)).headers()["content-type"]).toContain("text/calendar");
   const list = them.getByTestId("manager-placements");
   await expect(list).toContainText("Ana Diaz");
   await expect(list).toContainText("Ben Okafor");

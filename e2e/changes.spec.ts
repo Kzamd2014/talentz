@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 import { signUp, uniqueEmail } from "./helpers";
@@ -31,10 +32,21 @@ test("group a change's assessments on one timeline", async ({ page }) => {
   await expect(page.getByLabel("What is changing (optional)")).toHaveValue("Sales moves to one system.");
   await page.locator("#change-name").fill("New CRM");
   await page.getByLabel("Start date").fill("2027-01-10");
-  await page.getByLabel("Go-live date (optional)").fill("2027-04-01");
+  await page.getByLabel("Go-live date (optional)").fill("2037-04-01");
   await page.getByRole("button", { name: "Create change project" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "New CRM" })).toBeVisible();
-  await expect(page.getByTestId("change-dates")).toHaveText("Starts Jan 10, 2027 · Goes live Apr 1, 2027");
+  await expect(page.getByTestId("change-dates")).toHaveText("Starts Jan 10, 2027 · Goes live Apr 1, 2037");
+  await page.setViewportSize({ width: 320, height: 740 });
+  expect((await page.getByRole("link", { name: "Add go-live date to calendar" }).boundingBox())!.width).toBeLessThanOrEqual(288);
+  await expectAccessible(page);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  // The go-live date downloads as a calendar entry, by keyboard too.
+  const downloaded = page.waitForEvent("download");
+  await page.getByRole("link", { name: "Add go-live date to calendar" }).focus();
+  await page.keyboard.press("Enter");
+  const file = await readFile(await (await downloaded).path(), "utf8");
+  expect(file).toContain("DTSTART;VALUE=DATE:20370401");
+  expect(file).toContain("SUMMARY:Go-live: New CRM");
 
   // A new assessment made for the change.
   await page.getByRole("link", { name: "New assessment for this change" }).click();

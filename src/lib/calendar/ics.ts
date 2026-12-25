@@ -2,7 +2,7 @@
  * "Add to calendar" files (.ics, RFC 5545), made here with no outside call.
  * Every entry is a whole day with no time zone, so it lands on the same day
  * wherever the reader is. Other people can often see a calendar, so callers
- * must never pass a private link, a code, a result or the name of the person
+ * must never pass a private link, a survey access code, a result or the name of the person
  * a 360 is about.
  */
 import { createHash } from "node:crypto";

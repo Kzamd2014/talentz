@@ -2,12 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { AddToCalendar } from "@/components/calendar/add-to-calendar";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { TrendChart } from "@/components/report/trend-chart";
 import { getDb } from "@/db";
 import { requireManager } from "@/lib/auth/session";
 import { STAGES } from "@/lib/changes/plan";
 import { getTeamChange, type ManagerMeasure, type TeamReadiness } from "@/lib/data/team-changes";
+import { isoDay } from "@/lib/dev-plans/check-ins";
 import { isUuid } from "@/lib/ids";
 
 export const metadata: Metadata = { title: "Change · Talentz" };
@@ -54,6 +56,9 @@ async function Change({ params }: { params: Promise<{ id: string }> }) {
           Starts {day(view.startDate)}
           {view.goLiveDate ? ` · goes live ${day(view.goLiveDate)}` : ""}
         </p>
+        {view.goLiveDate && view.goLiveDate >= isoDay(new Date()) ? (
+          <AddToCalendar href={`/manager/calendar/go-live/${id}`} label="Add go-live date to calendar" mayChange />
+        ) : null}
       </header>
 
       <section aria-labelledby="readiness-heading" className="space-y-4">

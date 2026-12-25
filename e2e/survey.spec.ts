@@ -195,6 +195,11 @@ test("the closing date can be added to a calendar without saying whose link it w
   await page.locator('input[type="date"]').fill("2030-03-15");
   await page.getByRole("button", { name: "Save close date" }).click();
   await expect(page.getByText(/^Closes at the end of/)).toBeVisible();
+  // The practitioner's own entry names the survey and says calendars don't update.
+  const own = await page.request.get((await page.getByRole("link", { name: "Add closing date to calendar" }).getAttribute("href"))!);
+  expect(await own.text()).toContain("SUMMARY:Survey closes at 23:59: Winter pulse");
+  await expect(page.getByText("If this date changes, add it again.")).toBeVisible();
+  await expectNoAxeViolations(page);
   await context.clearCookies();
 
   await page.setViewportSize({ width: 320, height: 740 });
