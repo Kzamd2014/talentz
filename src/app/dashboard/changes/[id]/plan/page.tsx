@@ -47,7 +47,7 @@ async function Plan({ params }: { params: Promise<{ id: string }> }) {
         <p className="max-w-3xl text-sm text-muted-foreground" data-testid="change-plan-source">
           {view.saved
             ? "Your saved plan."
-            : `A draft built from ${basis}, the stakeholders with high influence and low support, and adoption measures behind target. Edit it and save. Nothing is saved until you do.`}
+            : `A draft built from ${basis}, the stakeholders with high influence and low support, clear gaps in your sponsor and risk checks, and adoption measures behind target. Edit it and save. Nothing is saved until you do.`}
           {ai.hasKey ? " Draft with AI sends only overall scores, theme names, measures and stakeholder positions, never names, groups or notes." : ""}
         </p>
         {view.pseudonymous ? (
