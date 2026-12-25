@@ -13,6 +13,8 @@ Talentz helps talent practitioners diagnose their teams and show the impact of t
 The last 10 pull requests merged into `main`, added automatically when each one merges. The full list is in [docs/changelog.md](docs/changelog.md).
 
 <!-- recent-changes:start -->
+- 2026-12-25: Vercel previews leave the database alone, and no migration is skipped ([#244](https://github.com/Kzamd2014/talentz/pull/244))
+- 2026-12-25: Ask a question about survey and change results ([#243](https://github.com/Kzamd2014/talentz/pull/243))
 - 2026-12-25: Give plan actions a status and a due date ([#239](https://github.com/Kzamd2014/talentz/pull/239))
 - 2026-12-25: Fix CI failing on image downloads, and run browser tests in parallel ([#237](https://github.com/Kzamd2014/talentz/pull/237))
 - 2026-12-25: Change load: spot groups with several changes at once ([#234](https://github.com/Kzamd2014/talentz/pull/234))
@@ -21,8 +23,6 @@ The last 10 pull requests merged into `main`, added automatically when each one 
 - 2026-12-25: Fix phone layouts, keep answers when the connection drops, and add friendly error pages ([#230](https://github.com/Kzamd2014/talentz/pull/230))
 - 2026-12-25: Talent pools: group people for a type of role and spot thin pools ([#231](https://github.com/Kzamd2014/talentz/pull/231))
 - 2026-12-25: Template packs: share surveys and 360 sets as files ([#229](https://github.com/Kzamd2014/talentz/pull/229))
-- 2026-12-25: Change rehearsal: see how a draft announcement may land ([#228](https://github.com/Kzamd2014/talentz/pull/228))
-- 2026-12-25: Succession what-ifs: see which key roles lose cover if someone leaves or moves ([#226](https://github.com/Kzamd2014/talentz/pull/226))
 <!-- recent-changes:end -->
 
 ## What it does
