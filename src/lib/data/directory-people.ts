@@ -8,14 +8,16 @@
  * ever written. Like the rest of the people list, this never touches survey
  * invites, responses or answers, and sends nothing to anyone.
  */
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import type { Db } from "@/db";
 import { directoryConnection, organization, user } from "@/db/schema";
 import { sealText } from "@/lib/ai/crypto";
 import { chooseRows, type Department, type DirectoryProblem, type DirectoryRow, listDepartments } from "@/lib/directory/rows";
 import { type OpenedDirectory, openDirectory, type OpenProblem } from "./directory";
 import { applyPlan, type DirectoryAround, type ImportPlan, type ImportSummary, type LeaverReason, lockOrg, plan } from "./people-import";
+import { isPseudonymous } from "./pseudonyms";
 
+type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 type NewPerson = { email: string; name: string; teamName: string | null };
 export type DirectoryPreview = Pick<ImportPlan, "unchanged" | "newTeams" | "managerLinks" | "managerNotes"> & {
   adds: NewPerson[];
@@ -83,6 +85,44 @@ function toPreview(worked: Worked, rows: DirectoryRow[], chosen: Chosen, pseudon
 const fingerprintOf = (preview: DirectoryPreview, rows: DirectoryRow[], worked: Worked) =>
   sealText(JSON.stringify([preview, rows, worked.leavers.map((l) => [l.id, l.reason]), worked.internal.updates.map((u) => [u.id, u.row.line])]));
 
+/** How many people changes there are, and a keyed fingerprint of which. People added by hand never count as leavers. */
+function pendingOf(worked: Worked) {
+  const left = worked.leavers.filter((l) => l.reason !== "unlinked");
+  const { inserts, updates } = worked.internal;
+  return {
+    counts: { added: inserts.length, changed: updates.length, left: left.length },
+    seal: sealText(JSON.stringify([inserts.map((r) => r.directoryId).sort(), updates.map((u) => [u.id, u.fields, u.row.name, u.row.email, u.row.teamName, u.row.jobTitle, u.row.location]).sort(), left.map((l) => [l.id, l.reason]).sort()])),
+  };
+}
+
+const stillAs = ({ directoryOrgId, checkedAt }: OpenedDirectory) =>
+  and(eq(directoryConnection.directoryOrgId, directoryOrgId), checkedAt ? eq(directoryConnection.checkedAt, checkedAt) : isNull(directoryConnection.checkedAt));
+
+/**
+ * Keep the numbers waiting for an owner, and nothing about who they are.
+ * `decided`: an owner has just applied what they wanted, so the rest isn't
+ * counted again until it changes. Otherwise the answer is dropped if anyone
+ * looked, applied or reconnected since `directory` was read.
+ */
+export async function recordPending(db: Db | Tx, orgId: string, worked: Worked, now: Date, opts: { decided: true } | { directory: OpenedDirectory }) {
+  const { counts, seal } = pendingOf(worked);
+  const [row] = await db.select({ leftAsIs: directoryConnection.leftAsIs }).from(directoryConnection).where(eq(directoryConnection.orgId, orgId));
+  const decided = "decided" in opts;
+  const settled = decided || row?.leftAsIs === seal;
+  await db
+    .update(directoryConnection)
+    .set({ checkedAt: now, problem: null, waiting: settled ? { added: 0, changed: 0, left: 0 } : counts, ...(decided ? { leftAsIs: seal } : {}) })
+    .where(and(eq(directoryConnection.orgId, orgId), decided ? undefined : stillAs(opts.directory)));
+}
+
+/** What the chosen departments would change, for the daily check. Changes nothing. */
+export async function workOutDirectory(db: Db, orgId: string, directory: OpenedDirectory): Promise<{ ok: true; worked: Worked } | { ok: false; reason: "too-many" | "none-chosen" }> {
+  if (!directory.departments) return { ok: false, reason: "none-chosen" };
+  const picked = chooseRows(directory.entries, directory.departments);
+  if (!picked.ok) return { ok: false, reason: "too-many" };
+  return { ok: true, worked: await plan(db, orgId, picked.rows, { owner: true, pseudonymous: await isPseudonymous(db, orgId), directory: around(directory, picked) }) };
+}
+
 /** Read the directory and show what would change. With `departments`, save that choice first. Changes no one. */
 export async function reviewDirectory(db: Db, orgId: string, departments?: string[], fetcher: typeof fetch = fetch): Promise<DirectoryReview> {
   const opened = await openDirectory(db, orgId, fetcher);
@@ -110,6 +150,7 @@ export async function reviewDirectory(db: Db, orgId: string, departments?: strin
   const [org] = await db.select({ pseudonymous: organization.pseudonymous }).from(organization).where(eq(organization.id, orgId));
   if (!org) return { ok: false, reason: "not-connected" };
   const worked = await plan(db, orgId, picked.rows, { owner: true, pseudonymous: org.pseudonymous, directory: around(directory, picked) });
+  await recordPending(db, orgId, worked, new Date(), { directory });
   const preview = toPreview(worked, picked.rows, picked, org.pseudonymous);
   return { ...base, preview, fingerprint: fingerprintOf(preview, picked.rows, worked) };
 }
@@ -173,6 +214,7 @@ export async function applyDirectory(db: Db, who: { orgId: string; userId: strin
     const named = new Set(choices.leavers);
     const remove = leavers.filter((l) => (org.pseudonymous ? choices.allLeavers && l.reason === "gone" : named.has(l.id)));
     const written = await applyPlan(tx, orgId, internal, remove.map((l) => l.id));
+    await recordPending(tx, orgId, await plan(tx, orgId, picked.rows, opts), new Date(), { decided: true });
     return { ok: true, summary: { ...written, leftAlone: 0 } };
   });
 }

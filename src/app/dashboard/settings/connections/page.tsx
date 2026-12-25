@@ -8,7 +8,7 @@ import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
 import { type ConnectionView, getConnection } from "@/lib/data/directory";
 import { isDemo } from "@/lib/demo";
-import { connectResult } from "@/lib/directory/messages";
+import { CHECK_PROBLEMS, connectResult } from "@/lib/directory/messages";
 import { DIRECTORY_LABELS, type DirectoryProvider, enabledDirectoryProviders } from "@/lib/directory/providers";
 import { ConnectButton, DisconnectButton } from "./connection-forms";
 
@@ -95,6 +95,7 @@ function WhatIsRead() {
       </li>
       <li>Access is read-only. Talentz can&apos;t change your directory.</li>
       <li>It never asks for email, files, calendars, phone numbers or photos.</li>
+      <li>After you choose departments, Talentz checks them for changes once a day. It keeps only the number of changes, and nothing changes until an owner applies them.</li>
       <li>Connecting adds nobody and sends nothing to anyone.</li>
       <li>It is never linked to surveys. Answers stay anonymous.</li>
     </ul>
@@ -124,6 +125,8 @@ function NotConnected({ providers }: { providers: DirectoryProvider[] }) {
 
 function Connected({ connection, canReconnect }: { connection: ConnectionView; canReconnect: boolean }) {
   const name = DIRECTORY_LABELS[connection.provider];
+  const { added = 0, changed = 0, left = 0 } = connection.waiting ?? {};
+  const waiting = added + changed + left;
   const ended = connection.status === "needs_reconnect";
   return (
     <section aria-labelledby="directory-heading" className={cardClass} data-testid="directory-connected">
@@ -136,10 +139,16 @@ function Connected({ connection, canReconnect }: { connection: ConnectionView; c
       <p className="text-sm wrap-anywhere text-muted-foreground">
         Connected by {connection.connectedBy ?? "a colleague who has left"} on <LocalTime iso={connection.connectedAt.toISOString()} />.
       </p>
+      {!ended && connection.checkedAt ? (
+        <p className="text-sm" data-testid="directory-checked">
+          {connection.problem ? "Last tried to check for changes on" : "Last checked for changes on"} <LocalTime iso={connection.checkedAt.toISOString()} />.{" "}
+          {connection.problem ? CHECK_PROBLEMS[connection.problem] : waiting ? `${waiting.toLocaleString("en")} ${waiting === 1 ? "change" : "changes"} to your people list to review.` : "Nothing to review."}
+        </p>
+      ) : null}
       {ended ? null : (
         <p className="text-sm">
           <Link href="/dashboard/settings/connections/people" className={linkClass}>
-            Choose departments and bring in people
+            {waiting ? "Review the changes" : "Choose departments and bring in people"}
           </Link>
         </p>
       )}

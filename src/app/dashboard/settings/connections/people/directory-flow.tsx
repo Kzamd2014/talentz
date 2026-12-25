@@ -339,7 +339,10 @@ function Preview({ preview, ticks, setTicks, apply, pending }: { preview: Direct
       ) : null}
 
       {nothing ? null : (
-        <Button id="directory-apply" type="button" className={`min-h-11 ${busyClass}`} onClick={apply} aria-disabled={pending || undefined} data-testid="directory-apply">
+        <p id="directory-unticked" className="max-w-2xl text-sm text-muted-foreground">What you leave unticked stays as it is, and the daily check won&apos;t count it again until something changes.</p>
+      )}
+      {nothing ? null : (
+        <Button id="directory-apply" aria-describedby="directory-unticked" type="button" className={`min-h-11 ${busyClass}`} onClick={apply} aria-disabled={pending || undefined} data-testid="directory-apply">
           {pending ? "Working…" : removing ? `Apply and remove ${people(removing)}` : "Apply"}
         </Button>
       )}

@@ -143,11 +143,11 @@ describe.skipIf(!hasDb)("directory connection (database)", () => {
   it("reconnects to the same directory keeping its departments, and refuses a different one", async () => {
     const connect = async (over = {}) => finishConnection(db, ana, { provider: "google", state: (await start(ana, "google")).state, code: "c" }, provider(over));
     expect(await connect()).toEqual({ ok: true });
-    await db.update(directoryConnection).set({ departments: ["Wards"], status: "needs_reconnect" }).where(eq(directoryConnection.orgId, orgA));
+    await db.update(directoryConnection).set({ departments: ["Wards"], status: "needs_reconnect", problem: "ended", checkedAt: new Date() }).where(eq(directoryConnection.orgId, orgA));
     expect(await connect({ customerId: "C99" })).toEqual({ ok: false, reason: "other-directory" });
     expect(await connect({ refresh: "refresh-token-2" })).toEqual({ ok: true });
     const [row] = await db.select().from(directoryConnection).where(eq(directoryConnection.orgId, orgA));
-    expect(row).toMatchObject({ departments: ["Wards"], status: "connected", directoryOrgId: "C01" });
+    expect(row).toMatchObject({ departments: ["Wards"], status: "connected", directoryOrgId: "C01", problem: null, checkedAt: null });
     expect(decryptSecret(row.refreshTokenEncrypted)).toBe("refresh-token-2");
   });
 

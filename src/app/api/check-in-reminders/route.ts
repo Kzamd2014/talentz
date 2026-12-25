@@ -2,6 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { getDb } from "@/db";
 import { runChannelNotices } from "@/lib/data/channels";
 import { runCheckInReminders } from "@/lib/data/check-in-reminders";
+import { checkDirectories } from "@/lib/data/directory-check";
 
 /**
  * The daily check-in reminders, for hosts with scheduled requests (Vercel
@@ -17,8 +18,24 @@ export async function GET(request: Request) {
   if (sent.length !== expected.length || !timingSafeEqual(sent, expected)) {
     return new Response("Unauthorized", { status: 401 });
   }
-  const totals = await runCheckInReminders(getDb());
-  // Slack or Teams "closing soon" and "closed" messages ride on the same daily call.
-  const channel = await runChannelNotices(getDb());
-  return Response.json({ ok: true, ...totals, channel });
+  try {
+    const totals = await runCheckInReminders(getDb());
+    // Slack or Teams "closing soon" and "closed" messages ride on the same daily call.
+    const channel = await runChannelNotices(getDb());
+    return Response.json({ ok: true, ...totals, channel, directories: await directories() });
+  } catch (error) {
+    await directories();
+    throw error;
+  }
+}
+
+/** The daily staff directory check rides on this call too, last, so a slow directory holds up nothing else. */
+async function directories() {
+  try {
+    return await checkDirectories(getDb(), { budget: 20_000 });
+  } catch {
+    // Not logged in detail: an error can repeat staff details.
+    console.error("Staff directory check failed");
+    return { checked: 0, failed: 0 };
+  }
 }

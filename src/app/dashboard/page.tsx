@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Suspense } from "react";
 import { PageSkeleton } from "@/components/page-skeleton";
+import { DirectoryNotice } from "@/components/directory/directory-notice";
 import { AssessmentList, ChangeList, NewAssessmentButton } from "./lists";
 
 export const metadata: Metadata = { title: "Dashboard · Talentz" };
@@ -14,8 +15,11 @@ export default function DashboardPage() {
         <h1 className="text-3xl font-semibold">Home</h1>
         <p className="text-muted-foreground">Your assessments and change projects, in one place.</p>
       </div>
+      <Suspense fallback={null}>
+        <DirectoryNotice />
+      </Suspense>
       <section aria-labelledby="assessments-heading" className="space-y-4">
-        <div className="flex items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-4">
           <h2 id="assessments-heading" className="text-2xl font-semibold">
             Assessments
           </h2>
@@ -26,7 +30,7 @@ export default function DashboardPage() {
         </Suspense>
       </section>
       <section aria-labelledby="changes-heading" className="space-y-4 pt-4">
-        <div className="flex items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-4">
           <h2 id="changes-heading" className="text-2xl font-semibold">
             Change projects
           </h2>
