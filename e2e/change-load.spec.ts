@@ -29,6 +29,7 @@ test("a practitioner sees which group has overlapping changes and close go-lives
       const [c] = await sql`insert into change (org_id, name, start_date, go_live_date) values (${orgId}, ${name}, ${inDays(-20)}, ${goLive}) returning id`;
       if (n !== 2)
         await sql`insert into stakeholder (org_id, change_id, name, "group", influence, support, code) values (${orgId}, ${c.id}, 'Quillon Zebedee', 'Warehouse', 3, 3, ${`S-${1000 + n}`})`;
+      if (n === 0) await sql`insert into change_impact (org_id, change_id, "group", sizes) values (${orgId}, ${c.id}, 'Warehouse', ${sql.json({ tasks: 3, tools: 1 })})`;
     }
   } finally {
     await sql.end();
@@ -36,6 +37,11 @@ test("a practitioner sees which group has overlapping changes and close go-lives
 
   await page.goto("/dashboard/changes/load");
   await expect(page.getByTestId("overlaps")).toContainText("Warehouse: 3 changes at once");
+  await expect(page.getByTestId("overlaps")).toContainText("Total size 3 or more");
+  await expect(page.getByTestId("overlaps")).toContainText("New rota (large)");
+  await expect(page.getByTestId("overlaps")).toContainText("New pay system (size not recorded)");
+  await expect(page.getByTestId("without-size")).toContainText("New pay system: Warehouse");
+  await expect(page.getByTestId("load-months").getByRole("row", { name: /Warehouse/ })).toContainText("Size 3+");
   await expect(page.getByTestId("bunches")).toContainText("2 go-lives within 10 days");
   await expect(page.getByTestId("bunches")).toContainText("Affected by more than one of these: Warehouse.");
   await expect(page.getByTestId("load-months").getByRole("row", { name: /Warehouse/ })).toContainText("Live");

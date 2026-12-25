@@ -11,12 +11,13 @@
 import { and, asc, eq, isNotNull } from "drizzle-orm";
 import type { Db } from "@/db";
 import { assessment, changeImpact, invite, stakeholder, team } from "@/db/schema";
+import { overallSize } from "@/lib/affected/validate";
 import { groupKey } from "@/lib/changes/load";
 
 export async function affectedGroups(db: Db, orgId: string) {
   const [recorded, mapped, invited, teams] = await Promise.all([
     db
-      .select({ changeId: changeImpact.changeId, group: changeImpact.group })
+      .select({ changeId: changeImpact.changeId, group: changeImpact.group, sizes: changeImpact.sizes })
       .from(changeImpact)
       .where(eq(changeImpact.orgId, orgId))
       .orderBy(asc(changeImpact.group)),
@@ -47,8 +48,20 @@ export async function affectedGroups(db: Db, orgId: string) {
     if (!mine.has(groupKey(name))) mine.set(groupKey(name), name);
     groups.set(changeId, mine);
   }
+  // A team recorded under more than one of its tags counts at its biggest size.
+  const sizes = new Map<string, Record<string, number>>();
+  for (const { changeId, group, sizes: parts } of recorded) {
+    const size = overallSize(parts);
+    if (!size) continue;
+    const key = groupKey(shownAs(group));
+    const mine = sizes.get(changeId) ?? {};
+    mine[key] = Math.max(mine[key] ?? 0, size);
+    sizes.set(changeId, mine);
+  }
   return {
     shownAs,
+    /** How big a change is for each group it was recorded for, 1 to 3, by groupKey. */
+    sizesFor: (changeId: string) => sizes.get(changeId) ?? {},
     /** A change's groups, each named once. */
     namesFor: (changeId: string) => [...(groups.get(changeId)?.values() ?? [])],
   };

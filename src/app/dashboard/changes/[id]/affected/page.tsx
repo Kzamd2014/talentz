@@ -64,7 +64,7 @@ async function Affected({
         </h1>
         {doneMessage ? <FocusOnMount id="affected-heading" /> : null}
         <p className="max-w-2xl text-sm text-muted-foreground">
-          Record what changes for each group and how much. It shows who needs the most help, and adds these groups to{" "}
+          Record what changes for each group and how much. It shows who needs the most help, and adds the size of each change to{" "}
           <Link href="/dashboard/changes/load" className={linkClass}>
             change load
           </Link>
