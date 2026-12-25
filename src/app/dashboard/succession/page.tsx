@@ -55,6 +55,12 @@ async function Roles() {
                 No one ready now: {summary.noReadyNow.map((r) => r.title).join(", ")}
               </p>
             ) : null}
+            <p className="text-sm print:hidden">
+              <Link href="/dashboard/succession/what-if" className={linkClass}>
+                Try a what-if
+              </Link>{" "}
+              to see which roles would lose cover if someone left or moved. Nothing is saved.
+            </p>
           </section>
           <section aria-labelledby="roles-heading" className="space-y-3">
             <h2 id="roles-heading" className="text-xl font-semibold">

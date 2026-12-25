@@ -76,7 +76,7 @@ Release 4 adds talent reviews (plan: [docs/release-4-plan.md](docs/release-4-pla
 - **360 feedback** on a named person from their manager, peers, direct reports and others, with the person's own ratings beside them. Raters stay anonymous; nothing shows until the 360 closes with 5 or more raters.
 - **360 reruns and cohorts.** Run a 360 again to show change, and see combined figures for a group such as a leadership program.
 - **Talent reviews** on a 9-box grid of performance and potential, with managers' proposals, **calibration meetings** with a logged reason for every move, and a printable grid report.
-- **Succession** for key roles, with ready-now and ready-later successors and bench strength.
+- **Succession** for key roles, with ready-now and ready-later successors, bench strength, and what-ifs that show which roles lose cover if someone leaves or moves.
 - **People import and an open API.** Load people and teams from an HR export, and read or update them from your own systems.
 - **Optional AI drafting** of a 360 summary and of actions for a 9-box next step, never with names, notes or comments.
 
@@ -156,6 +156,7 @@ In the demo, open **Succession** to see three key roles with their bench.
 1. **Add a key role** with its team and current holder.
 2. **Name successors** from the People list as ready now, ready in 1-2 years or ready in 3+ years, with a private note.
 3. **Check bench strength.** The summary lists roles with no one ready now. Managers see roles on their own teams: their own people by name and only a count of anyone else.
+4. **Try a what-if.** Choose someone to see which roles would open or lose cover if they left or moved, who is named for several roles, and where the gaps are. Nothing is saved.
 
 ## Showing impact
 
