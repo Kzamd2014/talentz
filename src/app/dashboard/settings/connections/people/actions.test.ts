@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { recordActivity } from "@/lib/data/activity";
 import { applyDirectory, reviewDirectory } from "@/lib/data/directory-people";
-import * as demo from "@/lib/demo";
 import { DB, expectRedirect, PRACTITIONER, sessionMock, signIn, signOut } from "@/test/actions";
 import { applyDirectoryAction, reviewDirectoryAction } from "./actions";
 
@@ -11,7 +10,6 @@ vi.mock("@/db", async () => (await import("@/test/actions")).dbMock);
 vi.mock("@/lib/auth/session", async () => (await import("@/test/actions")).sessionMock);
 vi.mock("@/lib/data/activity", () => ({ recordActivity: vi.fn() }));
 vi.mock("@/lib/data/directory-people", () => ({ applyDirectory: vi.fn(), reviewDirectory: vi.fn() }));
-vi.mock("@/lib/demo", () => ({ isDemo: vi.fn(() => false) }));
 
 const review = vi.mocked(reviewDirectory);
 const apply = vi.mocked(applyDirectory);
@@ -20,21 +18,16 @@ const READ = { ok: true, departments: [{ name: "Wards", people: 2 }], chosen: ["
 
 beforeEach(() => {
   vi.clearAllMocks();
-  vi.mocked(demo.isDemo).mockReturnValue(false);
   signIn();
 });
 
-it("both need a signed-in owner, outside the demo", async () => {
+it("both need a signed-in owner", async () => {
   signOut();
   await expectRedirect(reviewDirectoryAction(), "/sign-in");
   await expectRedirect(applyDirectoryAction(CHOICES), "/sign-in");
   sessionMock.requirePractitioner.mockResolvedValue({ ...PRACTITIONER, role: "practitioner" });
   expect((await reviewDirectoryAction()).ok).toBe(false);
   expect((await applyDirectoryAction(CHOICES)).ok).toBe(false);
-  signIn();
-  vi.mocked(demo.isDemo).mockReturnValue(true);
-  expect(await reviewDirectoryAction()).toMatchObject({ ok: false, error: expect.stringMatching(/demo/) });
-  expect(await applyDirectoryAction(CHOICES)).toMatchObject({ ok: false, error: expect.stringMatching(/demo/) });
   expect(review).not.toHaveBeenCalled();
   expect(apply).not.toHaveBeenCalled();
 });

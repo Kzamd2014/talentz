@@ -5,8 +5,7 @@ import { PageSkeleton } from "@/components/page-skeleton";
 import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
 import { getConnection } from "@/lib/data/directory";
-import { isDemo } from "@/lib/demo";
-import { DIRECTORY_LABELS } from "@/lib/directory/providers";
+import { directoryName } from "@/lib/directory/demo";
 import { DirectoryFlow } from "./directory-flow";
 
 export const metadata: Metadata = { title: "Bring in people · Talentz" };
@@ -37,7 +36,6 @@ export default function DirectoryPeoplePage() {
 
 async function Flow() {
   const practitioner = await requirePractitioner();
-  if (isDemo()) return <p className="text-sm">Connecting a staff directory is turned off in the demo.</p>;
   if (practitioner.role !== "owner") return <p className="text-sm">Only an owner can bring in people from your staff directory.</p>;
   const connection = await getConnection(getDb(), practitioner.orgId);
   if (!connection) {
@@ -54,7 +52,7 @@ async function Flow() {
   return (
     <>
       <p className="text-sm">
-        Connected to <strong className="font-medium">{DIRECTORY_LABELS[connection.provider]}</strong>.
+        Connected to <strong className="font-medium">{directoryName(connection.provider)}</strong>.
       </p>
       <DirectoryFlow />
     </>

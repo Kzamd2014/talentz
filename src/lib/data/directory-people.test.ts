@@ -296,7 +296,7 @@ describe.skipIf(!hasDb)("directory people (database)", () => {
     expect((await exportPerson(db, orgId, id))?.person.matchedToStaffDirectory).toBe(true);
     // Any new file that names the column has to be looked at.
     const naming = execSync("grep -rlE 'directoryId|directory_id' src --include=*.ts --include=*.tsx", { encoding: "utf8" }).trim().split("\n").filter((f) => !f.includes(".test."));
-    expect(naming.sort()).toEqual(["src/db/schema.ts", "src/lib/data/directory-people.ts", "src/lib/data/directory.ts", "src/lib/data/people-import.ts", "src/lib/data/people.ts", "src/lib/directory/read.ts", "src/lib/directory/rows.ts"]);
+    expect(naming.sort()).toEqual(["src/db/schema.ts", "src/lib/data/directory-demo.ts", "src/lib/data/directory-people.ts", "src/lib/data/directory.ts", "src/lib/data/people-import.ts", "src/lib/data/people.ts", "src/lib/directory/demo.ts", "src/lib/directory/read.ts", "src/lib/directory/rows.ts"]);
   });
 
   it("asks for fewer departments past 5,000 people, and doesn't save that choice", async () => {

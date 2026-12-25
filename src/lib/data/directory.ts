@@ -14,6 +14,8 @@ import type { Db } from "@/db";
 import { directoryConnection, person, user, verification } from "@/db/schema";
 import { decryptSecret, encryptSecret } from "@/lib/ai/crypto";
 import { appUrl } from "@/lib/app-url";
+import { isDemo } from "@/lib/demo";
+import { DEMO_DIRECTORY, readDemoDirectory } from "@/lib/directory/demo";
 import { authorizeUrl, type DirectoryProvider, directorySettings, exchangeCode, readDirectoryId, revokeAccess } from "@/lib/directory/providers";
 import { type DirectoryEntry, readDirectory, type ReadProblem, refreshAccess } from "@/lib/directory/read";
 
@@ -153,6 +155,13 @@ export async function openDirectory(
 ): Promise<{ ok: true; directory: OpenedDirectory } | { ok: false; reason: OpenProblem }> {
   const [row] = await db.select().from(directoryConnection).where(eq(directoryConnection.orgId, orgId));
   if (!row) return { ok: false, reason: "not-connected" };
+  // The demo has its own made-up directory and never calls anyone, whatever is stored or set.
+  if (isDemo()) {
+    if (row.directoryOrgId !== DEMO_DIRECTORY) return { ok: false, reason: "not-set-up" };
+    const { provider, directoryOrgId, departments, checkedAt } = row;
+    const { entries, leftOut } = readDemoDirectory();
+    return { ok: true, directory: { provider, directoryOrgId, checkedAt, departments, entries, leftOut } };
+  }
   if (row.status === "needs_reconnect") return { ok: false, reason: "ended" };
   const settings = directorySettings(row.provider);
   if (!settings || (settings.tenant && settings.tenant !== row.directoryOrgId)) return { ok: false, reason: "not-set-up" };
@@ -196,6 +205,6 @@ export async function disconnectDirectory(db: Db, orgId: string, fetcher: typeof
   });
   if (!row) return null;
   const key = decryptSecret(row.key);
-  if (key) await revokeAccess(row.provider, key, fetcher);
+  if (key && !isDemo()) await revokeAccess(row.provider, key, fetcher);
   return row.provider;
 }

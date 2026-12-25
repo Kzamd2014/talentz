@@ -9,6 +9,7 @@ import { requirePractitioner } from "@/lib/auth/session";
 import { type ConnectionView, getConnection } from "@/lib/data/directory";
 import { isDemo } from "@/lib/demo";
 import { CHECK_PROBLEMS, connectResult } from "@/lib/directory/messages";
+import { directoryName } from "@/lib/directory/demo";
 import { DIRECTORY_LABELS, type DirectoryProvider, enabledDirectoryProviders } from "@/lib/directory/providers";
 import { ConnectButton, DisconnectButton } from "./connection-forms";
 
@@ -45,14 +46,6 @@ export default function ConnectionsPage({ searchParams }: PageProps<"/dashboard/
 async function Connections({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const practitioner = await requirePractitioner();
   const result = connectResult((await searchParams).result);
-  if (isDemo()) {
-    return (
-      <p className="max-w-2xl text-sm" data-testid="demo-connections-off">
-        Connecting a staff directory is turned off in the demo. On your own Talentz install, an owner can connect Microsoft
-        365 or Google Workspace here.
-      </p>
-    );
-  }
   if (practitioner.role !== "owner") {
     return (
       <p className="max-w-2xl text-sm" data-testid="connections-readonly">
@@ -61,7 +54,8 @@ async function Connections({ searchParams }: { searchParams: Promise<Record<stri
     );
   }
   const connection = await getConnection(getDb(), practitioner.orgId);
-  const providers = enabledDirectoryProviders();
+  const demo = isDemo();
+  const providers = demo ? [] : enabledDirectoryProviders();
   // Messages about a connection are only true while it is still there.
   const shown = result?.needsConnection && !connection ? null : result;
   return (
@@ -77,6 +71,8 @@ async function Connections({ searchParams }: { searchParams: Promise<Record<stri
       ) : null}
       {connection ? (
         <Connected connection={connection} canReconnect={providers.includes(connection.provider)} />
+      ) : demo ? (
+        <DemoNotConnected />
       ) : providers.length ? (
         <NotConnected providers={providers} />
       ) : (
@@ -102,12 +98,34 @@ function WhatIsRead() {
   );
 }
 
+function DemoNotConnected() {
+  return (
+    <section aria-labelledby="directory-heading" className={cardClass} data-testid="demo-directory">
+      <h2 id="directory-heading" className="text-xl font-semibold">
+        Staff directory
+      </h2>
+      <p className="text-sm">
+        On your own Talentz, an owner can connect Microsoft 365 or Google Workspace here to keep the people list current.
+        In the demo you can try it with a made-up directory: it has new starters, a team move, a changed email and someone
+        who has left. Nothing is sent to Microsoft or Google.
+      </p>
+      <h3 className="font-medium">What connecting a real one means</h3>
+      <WhatIsRead />
+      <ConnectButton provider="demo" label="Connect the made-up directory" />
+    </section>
+  );
+}
+
 function NotConnected({ providers }: { providers: DirectoryProvider[] }) {
   return (
     <section aria-labelledby="directory-heading" className={cardClass}>
       <h2 id="directory-heading" className="text-xl font-semibold">
         Staff directory
       </h2>
+      <p className="text-sm" data-testid="directory-preview-label">
+        <span className="rounded-md border px-1.5 py-0.5 text-xs font-medium">Preview</span> New, and not yet tried with a real
+        Microsoft 365 or Google Workspace organization. Check each preview before you apply it.
+      </p>
       <p className="text-sm text-muted-foreground">
         Connect your organization&apos;s staff directory to keep your people list current without uploading files. An
         administrator of your Microsoft or Google organization has to approve it.
@@ -124,7 +142,8 @@ function NotConnected({ providers }: { providers: DirectoryProvider[] }) {
 }
 
 function Connected({ connection, canReconnect }: { connection: ConnectionView; canReconnect: boolean }) {
-  const name = DIRECTORY_LABELS[connection.provider];
+  const demo = isDemo();
+  const name = demo ? "Made-up staff directory" : directoryName(connection.provider);
   const { added = 0, changed = 0, left = 0 } = connection.waiting ?? {};
   const waiting = added + changed + left;
   const ended = connection.status === "needs_reconnect";
@@ -137,7 +156,7 @@ function Connected({ connection, canReconnect }: { connection: ConnectionView; c
         {ended ? `${name} has ended Talentz's access. Reconnect to keep your people list current.` : "Connected"}
       </p>
       <p className="text-sm wrap-anywhere text-muted-foreground">
-        Connected by {connection.connectedBy ?? "a colleague who has left"} on <LocalTime iso={connection.connectedAt.toISOString()} />.
+        Connected by {demo ? "you" : (connection.connectedBy ?? "a colleague who has left")} on <LocalTime iso={connection.connectedAt.toISOString()} />.
       </p>
       {!ended && connection.checkedAt ? (
         <p className="text-sm" data-testid="directory-checked">
@@ -155,10 +174,10 @@ function Connected({ connection, canReconnect }: { connection: ConnectionView; c
       <WhatIsRead />
       <div className="flex flex-wrap items-start gap-3">
         {canReconnect ? <ConnectButton provider={connection.provider} label={`Reconnect ${name}`} /> : null}
-        <DisconnectButton name={name} />
+        <DisconnectButton name={directoryName(connection.provider)} />
       </div>
       <p className="text-sm text-muted-foreground">
-        Disconnecting deletes Talentz&apos;s access straight away. {REMOVE_APPROVAL[connection.provider]}
+        {demo ? "This is the demo's made-up directory. Nothing is sent to Microsoft or Google." : `Disconnecting deletes Talentz's access straight away. ${REMOVE_APPROVAL[connection.provider]}`}
       </p>
     </section>
   );
