@@ -12,10 +12,11 @@ export function MainLanguageForm({ assessmentId, language }: { assessmentId: str
   const [state, formAction, pending] = useActionState<LanguageState, FormData>(setLanguageAction.bind(null, assessmentId), {});
   return (
     <div className="space-y-2">
-      <form action={formAction} className="flex flex-wrap items-end gap-3" key={language}>
+      <form action={formAction} className="flex flex-wrap items-end gap-3">
         <div className="space-y-1.5">
           <Label htmlFor="main-language">The questions are written in</Label>
           <select
+            key={language}
             id="main-language"
             name="language"
             defaultValue={language}

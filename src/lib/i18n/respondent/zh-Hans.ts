@@ -12,7 +12,7 @@ export const zhHans: RespondentWords = {
   addToCalendar: "将截止日期添加到日历",
   calendarNote: "如果日期有变，请重新添加。日历不会自动更新。",
   language: "语言",
-  computerTranslated: "本页中 Talentz 自带的文字（例如按钮和隐私说明）由计算机翻译，未经人工审核。如有不清楚之处，以英文版为准。",
+  computerTranslated: "本页中 Talentz 自带的文字（例如按钮和隐私说明）由计算机翻译，未经人工审核。如有不清楚之处，请询问向您发送本问卷的人。",
   commentsByLanguage: "本问卷提供多种语言。只有至少 5 人用某种语言写了意见，该语言的意见才会显示。",
   noticeTitle: "隐私说明：收集哪些信息，谁能看到",
   noticeCollectHeading: "我们收集什么",

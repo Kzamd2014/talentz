@@ -41,6 +41,7 @@ test("a survey in Arabic: the email, the page and its reading direction", async 
   await page.getByLabel("The questions are written in").selectOption("ar");
   await page.getByRole("button", { name: "Save language" }).click();
   await expect(page.getByTestId("language-status")).toContainText("Arabic");
+  await expect(page.getByRole("button", { name: "Save language" })).toBeFocused();
   await expect(page.getByTestId("unreviewed-note")).toContainText("translated by a computer");
   await expectNoAxeViolations(page);
 
@@ -50,13 +51,14 @@ test("a survey in Arabic: the email, the page and its reading direction", async 
   expect(mail.Subject).toContain("معرفة رأيك");
 
   await context.clearCookies();
-  await page.setViewportSize({ width: 375, height: 740 });
+  await page.setViewportSize({ width: 320, height: 740 });
   await page.goto(link);
   const view = page.getByTestId("survey-view");
   await expect(view).toHaveAttribute("dir", "rtl");
   await expect(page.locator("html")).toHaveAttribute("lang", "ar");
+  await expect(page).toHaveTitle("رأيك · Talentz");
   await expect(page.getByTestId("translation-note")).toContainText("translated by a computer");
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   // The circle to tap sits on the right of its label, where reading starts.
   const option = page.locator("form fieldset").first().locator("label").first();
   const box = (await option.boundingBox())!;
@@ -81,6 +83,8 @@ test("a link that can't be used answers in the browser's language", async ({ bro
   const page = await context.newPage();
   await page.goto(`/s/${"A".repeat(43)}`);
   await expect(page.getByRole("heading", { name: "Ce lien ne fonctionne pas" })).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("lang", "fr");
+  await expect(page).toHaveTitle("Ce lien ne fonctionne pas · Talentz");
   await expectNoAxeViolations(page);
   await context.close();
 });

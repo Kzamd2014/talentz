@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect } from "react";
 import { SurveyClosing } from "@/components/calendar/survey-closing";
+import { PageLanguage } from "@/components/page-language";
 import { TranslationNote } from "@/components/translation-note";
 import type { SurveySection } from "@/lib/data/survey";
 import { type LanguageCode, LANGUAGES } from "@/lib/i18n/languages";
@@ -42,18 +42,9 @@ export function SurveyView({
 }) {
   const { language, title, sections, words } = version;
 
-  // Screen readers and browser translation go by the page's own language, not only this part's.
-  useEffect(() => {
-    if (preview) return;
-    const before = document.documentElement.lang;
-    document.documentElement.lang = language;
-    return () => {
-      document.documentElement.lang = before;
-    };
-  }, [language, preview]);
-
   return (
     <div lang={language} dir={LANGUAGES[language].dir} data-testid="survey-view">
+      {preview ? null : <PageLanguage language={language} title={words.pageTitle} />}
       <TranslationNote language={language} words={words} className="mb-6" />
       <SurveyHeader orgName={orgName} assessmentName={title} privacy={privacy} aiOn={aiOn} feedbackFor={feedbackFor} words={words}>
         {closeAt ? <SurveyClosing closeAt={closeAt} language={language} words={words} /> : null}

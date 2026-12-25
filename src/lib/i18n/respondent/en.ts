@@ -20,7 +20,7 @@ export const en = {
   // Languages
   language: "Language",
   computerTranslated:
-    "Talentz's own words on this page, such as buttons and the privacy notice, were translated by a computer and have not been checked by a person. If something is unclear, the English version is the one that counts.",
+    "Talentz's own words on this page, such as buttons and the privacy notice, were translated by a computer and have not been checked by a person. If something is unclear, ask the person who sent you this survey.",
   commentsByLanguage:
     "This survey is offered in more than one language. Comments in a language are shown only when at least 5 people have written comments in it.",
 

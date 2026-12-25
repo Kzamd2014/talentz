@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { CenteredCard } from "@/components/centered-card";
+import { PageLanguage } from "@/components/page-language";
 import { TranslationNote } from "@/components/translation-note";
 import { getDb } from "@/db";
 import { personalizeSections, raterView } from "@/lib/data/feedback";
@@ -38,6 +39,7 @@ async function Message({ title, text, codeLink = false }: { title: keyof Respond
   const words = RESPONDENT_WORDS[language];
   return (
     <div lang={language} dir={LANGUAGES[language].dir} className="flex flex-1 flex-col">
+      <PageLanguage language={language} title={words[title]} />
       <CenteredCard title={words[title]} description={words[text]}>
         {codeLink ? (
           <a href="/code" className="font-medium underline underline-offset-4">

@@ -14,7 +14,7 @@ export const es: RespondentWords = {
   calendarNote: "Si esta fecha cambia, vuelva a añadirla. Los calendarios no se actualizan solos.",
   language: "Idioma",
   computerTranslated:
-    "Los textos propios de Talentz en esta página, como los botones y el aviso de privacidad, los tradujo un ordenador y ninguna persona los ha revisado. Si algo no queda claro, la versión que vale es la inglesa.",
+    "Los textos propios de Talentz en esta página, como los botones y el aviso de privacidad, los tradujo un ordenador y ninguna persona los ha revisado. Si algo no queda claro, pregunte a la persona que le envió esta encuesta.",
   commentsByLanguage:
     "Esta encuesta se ofrece en más de un idioma. Los comentarios en un idioma solo se muestran cuando al menos 5 personas han escrito comentarios en ese idioma.",
   noticeTitle: "Aviso de privacidad: qué se recoge y quién lo ve",

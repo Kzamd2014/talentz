@@ -14,7 +14,7 @@ export const fr: RespondentWords = {
   calendarNote: "Si cette date change, ajoutez-la de nouveau. Les calendriers ne se mettent pas à jour tout seuls.",
   language: "Langue",
   computerTranslated:
-    "Les textes propres à Talentz sur cette page, comme les boutons et l'avis de confidentialité, ont été traduits par un ordinateur et n'ont pas été vérifiés par une personne. Si quelque chose n'est pas clair, c'est la version anglaise qui fait foi.",
+    "Les textes propres à Talentz sur cette page, comme les boutons et l'avis de confidentialité, ont été traduits par un ordinateur et n'ont pas été vérifiés par une personne. Si quelque chose n'est pas clair, demandez à la personne qui vous a envoyé cette enquête.",
   commentsByLanguage:
     "Cette enquête est proposée en plusieurs langues. Les commentaires dans une langue ne sont affichés que lorsqu'au moins 5 personnes ont écrit des commentaires dans cette langue.",
   noticeTitle: "Avis de confidentialité : ce qui est recueilli et qui le voit",
