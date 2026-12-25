@@ -1,6 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "npm run db:migrate && npm run build",
+  "buildCommand": "if [ \"$VERCEL_ENV\" = preview ]; then echo 'Preview: database migrations skipped'; else npm run db:migrate; fi && npm run build",
   "crons": [
     { "path": "/api/retention", "schedule": "17 4 * * *" },
     { "path": "/api/check-in-reminders", "schedule": "23 13 * * *" }
