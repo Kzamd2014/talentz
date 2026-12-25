@@ -245,8 +245,12 @@ Deleting an organization deletes everything under it.
 
 ## Change load
 - `/dashboard/changes/load` ("See change load" on Change projects), practitioners only, no table of its own. `getChangeLoad` (`src/lib/data/change-load.ts`) gathers each change's dates and affected groups; `loadView` (`src/lib/changes/load.ts`) does the date math: each group's most changes at once per month for 12 months, its busiest time, and go-lives within 30 days of each other. A change counts from its start until 30 days after go-live, or as still running with no go-live date.
-- Groups come from stakeholder groups and emailed survey invites' group tags, shown as the team a tag belongs to. Access code groups are left out: withdrawing unused codes keeps the used ones, so their groups would show who answered. Stakeholder names and responses are never read (a group with answers would give away counts under the floor), and 360 rater groups are left out.
+- Groups come from "Who is affected", stakeholder groups and emailed survey invites' group tags (`affectedGroups`), shown as the team a tag belongs to. Access code groups are left out: withdrawing unused codes keeps the used ones, so their groups would show who answered. Stakeholder names and responses are never read (a group with answers would give away counts under the floor), and 360 rater groups are left out.
 - The demo's two overlapping changes (`src/db/sample-overlap.ts`) are dated from the day they are loaded, so there is always an overlap to see.
+
+## Who is affected
+- `/dashboard/changes/[id]/affected` ("Who is affected" on the change page): for each group, about how many people, what changes for them across eight parts of their work (`ASPECTS` in `src/lib/affected/validate.ts`), how much (small, medium or large) and a note on today and after. A group's overall size is its biggest part. Table `change_impact`, one row per change and group; `src/lib/data/change-impacts.ts` locks the change while saving so a group can't be added twice.
+- Everything is typed by the practitioner about a group, never worked out from answers; email addresses are refused. Groups known from the stakeholder map and emailed invites but not recorded yet are offered as links. `affectedGroups` (`src/lib/data/affected-groups.ts`) is the one place that decides which groups a change affects, shared with change load.
 
 ## Stakeholder map
 - `src/lib/data/stakeholders.ts`: list (most influential first, with each one's previous position), create (records a move), update (records a move only when the grid position changes) and delete, all checked against the organization; input checks in `src/lib/stakeholders/validate.ts`. Migration `drizzle/0010_stakeholders.sql`.

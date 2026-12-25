@@ -104,6 +104,7 @@ test("every page passes the accessibility check", async ({ page }) => {
     ["", "change"],
     ["/edit", "edit change"],
     ["/stakeholders", "stakeholder map"],
+    ["/affected", "who is affected"],
     ["/adoption", "adoption"],
     ["/plan", "change plan"],
     ["/rehearsal", "rehearsal"],

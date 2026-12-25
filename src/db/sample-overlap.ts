@@ -3,6 +3,7 @@
  * and the scheduling change while it runs, for Operations. Dates follow the
  * day they are loaded, so the demo always shows an overlap.
  */
+import { createImpact } from "../lib/data/change-impacts";
 import { createChange } from "../lib/data/changes";
 import { createStakeholder } from "../lib/data/stakeholders";
 import { addDays, isoDay } from "../lib/dev-plans/check-ins";
@@ -19,6 +20,22 @@ export const sampleOverlap = [
       { name: "Finance manager", group: "Finance", influence: 4, support: 5 },
       { name: "Depot managers", group: "Operations", influence: 3, support: 3 },
     ],
+    impacts: [
+      {
+        group: "Finance",
+        people: 12,
+        sizes: { tasks: 3, tools: 3, skills: 2, role: 1 },
+        before: "Checks and types in about 300 paper claims a month.",
+        after: "Reviews only the claims the app flags, and answers questions about the new rules.",
+      },
+      {
+        group: "Operations",
+        people: 85,
+        sizes: { tasks: 1, tools: 2 },
+        before: "Keeps paper receipts and posts a form each month.",
+        after: "Takes a photo of each receipt on a phone.",
+      },
+    ],
   },
   {
     name: "New team structure (sample)",
@@ -29,16 +46,28 @@ export const sampleOverlap = [
       { name: "Regional leads", group: "Operations", influence: 4, support: 3 },
       { name: "Account managers", group: "Sales", influence: 3, support: 3 },
     ],
+    // Sales has nothing recorded, so the demo shows what a missing size looks like.
+    impacts: [
+      {
+        group: "Operations",
+        people: 85,
+        sizes: { team: 3, role: 2, place: 1 },
+        before: "Two regional teams, each with its own manager and meetings.",
+        after: "One team, with a new manager for about half the people.",
+      },
+    ],
   },
 ];
 
 export async function loadSampleOverlap(db: Db, orgId: string, now = new Date()) {
   const today = isoDay(now);
-  for (const { name, description, startsIn, goesLiveIn, stakeholders } of sampleOverlap) {
+  for (const { name, description, startsIn, goesLiveIn, stakeholders, impacts } of sampleOverlap) {
     const changeId = await createChange(db, orgId, { name, description, startDate: addDays(today, startsIn), goLiveDate: addDays(today, goesLiveIn) });
     for (const s of stakeholders) {
       if (!(await createStakeholder(db, orgId, changeId, { ...s, notes: null, action: null, actionOwner: null })))
         throw new Error("Could not add a sample stakeholder.");
     }
+    for (const i of impacts)
+      if ((await createImpact(db, orgId, changeId, i)) !== "saved") throw new Error("Could not add a sample affected group.");
   }
 }
