@@ -62,6 +62,7 @@ Release 3 adds development plans, a view for managers and privacy groundwork (pl
 - **Roles, including managers.** Organizations now have owners, practitioners and managers. Owners invite managers from **Settings**; managers sign in to their own page and can't reach the practitioner dashboard.
 - **Teams and people.** A **People** page lists teams (with their survey group tags and managers) and people, added one by one or pasted from a spreadsheet. It is kept apart from survey answers.
 - **Privacy notice.** Every survey shows a plain-language privacy notice, with a privacy contact and policy link that owners set in **Settings**.
+- **Surveys that repeat.** A survey can open by itself every 1, 3 or 6 months, with the same people or a new list, and email everyone their link.
 - **Retention and deletion.** Owners choose how long survey emails and links, comments and development plans are kept. A daily cleanup deletes them after that, and a person's data can be downloaded before removal.
 - **Development plans.** Practitioners build a plan for someone on the People list, with goals (competency, current and target level, why) and actions with due dates. Plans can be closed, reopened and deleted.
 - **The person's own plan page.** The person gets a private link, no account needed. They read the plan notice, give their own view of each goal, tick off actions, add notes and choose whether to share the plan with their manager (off by default).

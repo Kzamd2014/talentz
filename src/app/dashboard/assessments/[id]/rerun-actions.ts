@@ -15,7 +15,10 @@ export async function rerunAction(assessmentId: string): Promise<{ error: string
   const result = await createRerun(getDb(), practitioner.orgId, assessmentId);
   if (!result.ok) {
     return {
-      error: result.reason === "draft" ? "Open this assessment before running it again." : "This assessment wasn't found.",
+      error:
+        result.reason === "scheduled"
+          ? "The next round is already set to open by itself. Reload the page to see it."
+          : result.reason === "draft" ? "Open this assessment before running it again." : "This assessment wasn't found.",
     };
   }
   await recordActivity(getDb(), practitioner, "assessment_rerun", { assessmentId });

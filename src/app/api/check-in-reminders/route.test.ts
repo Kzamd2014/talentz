@@ -14,6 +14,8 @@ vi.mock("@/lib/data/directory-check", () => ({ checkDirectories: vi.fn(async () 
 vi.mock("@/lib/data/activity", () => ({ clearOldSignIns: vi.fn() }));
 vi.mock("@/lib/data/domains", () => ({ recheckDomains: vi.fn(async () => ({ checked: 3, missing: 1, lapsed: 0 })) }));
 
+vi.mock("@/lib/data/schedule", () => ({ runScheduledSurveys: vi.fn(async () => ({ opened: 1, emails: 9, failed: 0, notices: 2 })) }));
+
 const run = vi.mocked(reminders.runCheckInReminders);
 const call = (auth?: string) => GET(new Request("https://talentz.test/api/check-in-reminders", { headers: auth ? { authorization: auth } : {} }));
 
@@ -42,7 +44,7 @@ describe("the scheduled check-in reminders endpoint", () => {
     vi.stubEnv("CRON_SECRET", "s3cret-value");
     const response = await call("Bearer s3cret-value");
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ ok: true, plans: 2, emails: 5, failed: 0, channel: { closingSoon: 1, closed: 0 }, domains: { checked: 3, missing: 1, lapsed: 0 }, directories: { checked: 2, failed: 1 } });
+    expect(await response.json()).toEqual({ ok: true, plans: 2, emails: 5, failed: 0, channel: { closingSoon: 1, closed: 0 }, surveys: { opened: 1, emails: 9, failed: 0, notices: 2 }, domains: { checked: 3, missing: 1, lapsed: 0 }, directories: { checked: 2, failed: 1 } });
     expect(run).toHaveBeenCalledTimes(1);
     expect(channels.runChannelNotices).toHaveBeenCalledTimes(1);
   });

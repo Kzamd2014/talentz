@@ -83,7 +83,7 @@ async function Survey({ params }: { params: Promise<{ token: string }> }) {
     <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:py-12">
       <SurveyView
         token={token}
-        version={{ language: link.language, title: link.assessmentName, sections, words: wordsFor(link.language, link.ongoing) }}
+        version={{ language: link.language, title: link.assessmentName, sections, words: wordsFor(link.language, link) }}
         orgName={link.orgName}
         privacy={link.privacy}
         aiOn={link.aiOn}

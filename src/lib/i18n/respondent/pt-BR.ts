@@ -39,6 +39,9 @@ export const ptBR: RespondentWords = {
   noticeNoContact: "Se você tiver dúvidas sobre esta pesquisa ou sobre seus dados, pergunte à pessoa que a enviou a você.",
   noticePolicy: "Ler a política de privacidade completa (abre em uma nova aba)",
   noticeRead: "Ler o aviso de privacidade",
+  repeatingEmail:
+    "Esta pesquisa se repete a cada poucos meses, por isso seu endereço também é guardado para enviar a próxima a você, quer você responda desta vez ou não. Se não quiser isso, peça para sair da lista.",
+
   // A survey that stays open
   ongoingPromise:
     "Suas respostas são combinadas com as de outras pessoas, e ninguém pode ver quais são suas. Esta pesquisa fica aberta conforme as pessoas chegam e saem, por isso as respostas entram nos resultados somente em grupos de 5 ou mais, depois que termina o período de três meses em que foram dadas.",

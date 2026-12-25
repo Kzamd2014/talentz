@@ -16,6 +16,8 @@ export type NextStepInput = {
   readiness: boolean;
   /** Stays open as people come and go: `responses` counts only those already in the results. */
   ongoing?: boolean;
+  /** A draft that opens by itself: the day, written out. */
+  opensOn?: string;
 };
 
 export type NextStep = {
@@ -81,6 +83,22 @@ export function nextStep(s: NextStepInput): NextStep {
     : { label: "See the results", tab: "results" as const };
 
   if (s.ongoing && (s.status !== "draft" || s.invited === 0)) return ongoingStep(s, unsent, unlocked, report);
+
+  if (s.status === "draft" && s.opensOn) {
+    return s.invited === 0
+      ? {
+          title: "Add the people you want to ask",
+          text: `This round is due to open by itself on ${s.opensOn}, but only if there are people on its list. If that day has passed, it opens the day after you add them.`,
+          action: { label: "Add people", tab: "people" },
+          secondary: { label: "Preview the survey", tab: "preview" },
+        }
+      : {
+          title: `Check the list before ${s.opensOn}`,
+          text: `This round opens by itself that day and emails a link to ${people(s.invited)}. Take off anyone who has left and add anyone new.`,
+          action: { label: "Check the list", tab: "people" },
+          secondary: { label: "Preview the survey", tab: "preview" },
+        };
+  }
 
   if (s.status === "draft") {
     if (s.invited === 0) {

@@ -66,7 +66,7 @@ async function Preview({ params }: { params: Promise<{ id: string }> }) {
       <div className="mx-auto w-full max-w-3xl rounded-2xl border bg-background px-4 py-8 sm:px-8">
         <SurveyView
           token=""
-          version={{ language, title: a.name, sections, words: wordsFor(language, a.ongoing) }}
+          version={{ language, title: a.name, sections, words: wordsFor(language, { ongoing: a.ongoing, repeats: a.repeatPeople === true }) }}
           orgName={practitioner.orgName}
           privacy={privacy}
           feedbackFor={name}

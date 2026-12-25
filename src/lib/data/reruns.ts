@@ -3,7 +3,7 @@
  * round copies the sections, statements, open questions and targets, never
  * the people, links or answers.
  */
-import { and, asc, eq, ne } from "drizzle-orm";
+import { and, asc, eq, isNotNull, ne } from "drizzle-orm";
 import type { Db } from "@/db";
 import { assessment, competency, invite, item } from "@/db/schema";
 import { readRaterGroup } from "@/lib/feedback/groups";
@@ -12,7 +12,7 @@ import { type ChangeRow, compareScores } from "@/lib/scoring/score";
 import { getResults } from "./results";
 import { type FeedbackGroupKey, get360Results } from "./feedback-results";
 
-export type RerunResult = { ok: true; id: string; kind: "survey" | "feedback_360" } | { ok: false; reason: "not-found" | "draft" };
+export type RerunResult = { ok: true; id: string; kind: "survey" | "feedback_360" } | { ok: false; reason: "not-found" | "draft" | "scheduled" };
 
 /**
  * A 360 rerun is for the same person, and its raters are carried over as
@@ -20,6 +20,13 @@ export type RerunResult = { ok: true; id: string; kind: "survey" | "feedback_360
  * emails were deleted under the retention settings can't be carried over.
  */
 export async function createRerun(db: Db, orgId: string, sourceId: string): Promise<RerunResult> {
+  // Its next round already opens by itself: a second one would ask everyone twice.
+  const [scheduled] = await db
+    .select({ id: assessment.id })
+    .from(assessment)
+    .where(and(eq(assessment.orgId, orgId), eq(assessment.parentAssessmentId, sourceId), isNotNull(assessment.opensOn)))
+    .limit(1);
+  if (scheduled) return { ok: false, reason: "scheduled" };
   const result = await copyRound(db, orgId, sourceId);
   if (result.ok && result.kind === "feedback_360") {
     const raters = await db
@@ -36,7 +43,8 @@ export async function createRerun(db: Db, orgId: string, sourceId: string): Prom
   return result;
 }
 
-async function copyRound(db: Db, orgId: string, sourceId: string): Promise<RerunResult> {
+/** A new draft round with the same questions. Exported for scheduled rounds (schedule.ts). */
+export async function copyRound(db: Db, orgId: string, sourceId: string): Promise<RerunResult> {
   return db.transaction(async (tx) => {
     const [source] = await tx
       .select()

@@ -9,7 +9,7 @@
  * - An ongoing survey sends no reminders by hand: with a few people on the
  *   list, even the count would say who has answered.
  */
-import { and, asc, count, eq, gt, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
+import { and, asc, count, eq, gt, inArray, isNotNull, isNull, ne, notInArray, or, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import { answerBy, linkCutoff } from "@/lib/survey/ongoing";
 import { pastPersonHash } from "./ongoing";
@@ -159,7 +159,7 @@ export async function removeUnsentInvite(db: Db, orgId: string, assessmentId: st
   return removed.length > 0;
 }
 
-export type IssuedLink = { email: string; token: string };
+export type IssuedLink = { id: string; email: string; token: string };
 
 export type IssueResult =
   | { ok: false; reason: "not-found" | "not-open" | "ongoing" }
@@ -169,8 +169,15 @@ export type IssueResult =
  * Issue private links to everyone who hasn't been sent one yet, and mark
  * them sent. The tokens are returned once, for emailing or copying.
  */
-export async function issueFirstLinks(db: Db, orgId: string, assessmentId: string): Promise<IssueResult> {
-  return issueLinks(db, orgId, assessmentId, isNull(invite.sentAt));
+export async function issueFirstLinks(
+  db: Db,
+  orgId: string,
+  assessmentId: string,
+  /** The daily job sends a few at a time and skips those that just failed. */
+  some: { limit?: number; except?: string[] } = {},
+): Promise<IssueResult> {
+  const which = and(isNull(invite.sentAt), some.except?.length ? notInArray(invite.id, some.except) : undefined)!;
+  return issueLinks(db, orgId, assessmentId, which, some.limit);
 }
 
 /**
@@ -188,6 +195,7 @@ async function issueLinks(
   orgId: string,
   assessmentId: string,
   which: ReturnType<typeof isNull>,
+  limit?: number,
 ): Promise<IssueResult> {
   return db.transaction(async (tx) => {
     const [a] = await tx
@@ -198,20 +206,24 @@ async function issueLinks(
     if (!a) return { ok: false, reason: "not-found" } as const;
     if (a.status !== "open" || (a.closeAt && a.closeAt <= new Date())) return { ok: false, reason: "not-open" } as const;
 
-    const targets = await tx
+    const found = tx
       .select({ id: invite.id, email: invite.email })
       .from(invite)
       // Access codes are never emailed or re-issued: they have no email.
       .where(and(eq(invite.assessmentId, assessmentId), which, eq(invite.kind, "email"), ne(invite.email, "")));
+    const targets = await (limit ? found.limit(limit) : found);
 
     const links: IssuedLink[] = [];
     for (const t of targets) {
       const token = newToken();
-      await tx
+      const kept = await tx
         .update(invite)
         .set({ tokenHash: hashToken(token), sentAt: sql`coalesce(${invite.sentAt}, now())` })
-        .where(eq(invite.id, t.id));
-      links.push({ email: t.email, token });
+        .where(eq(invite.id, t.id))
+        .returning({ id: invite.id });
+      // Taken off the list a moment ago: no email with a link that doesn't work.
+      if (!kept.length) continue;
+      links.push({ id: t.id, email: t.email, token });
     }
     return { ok: true, assessmentName: a.name, language: toLanguage(a.language), ongoing: a.ongoing, closeAt: a.ongoing ? answerBy(new Date(), a.closeAt) : a.closeAt, links } as const;
   });
