@@ -244,3 +244,18 @@ test("closing freezes the report, and a reopen moves it on only after 5 more ans
   await page.reload();
   await expect(page.getByTestId("report-summary")).toContainText("10 people");
 });
+
+test("results download as slides once 5 people have answered", async ({ page }) => {
+  const id = await newPulse(page);
+  await addResponses(id, Array(4).fill({ rating: 4, group: null }));
+  expect((await page.request.get(`/dashboard/slides/results/${id}`)).status()).toBe(404);
+
+  await addResponses(id, [{ rating: 3, group: null }]);
+  await page.goto(`/dashboard/assessments/${id}/results`);
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "Download slides" }).click()]);
+  expect(download.suggestedFilename()).toBe("spring-pulse.pptx");
+  const file = Buffer.concat(await (await download.createReadStream()).toArray());
+  // A zip file, as every .pptx is.
+  expect(file.subarray(0, 4)).toEqual(Buffer.from([0x50, 0x4b, 3, 4]));
+  await expectAccessible(page);
+});
