@@ -362,7 +362,7 @@ export async function loadSampleTeams(
   for (const plan of plans) {
     const n = plan.content.items.findIndex((i) => i.stage === "launch" && !i.stakeholder);
     if (n < 0) continue;
-    const items = plan.content.items.map((i, k) => (k === n ? { ...i, owner: sampleManager.name } : i));
+    const items = plan.content.items.map((i, k) => (k === n ? { ...i, owner: sampleManager.name, due: i.due ?? addDays(isoDay(now), 6) } : i));
     await db.update(changePlan).set({ content: { ...plan.content, items } }).where(eq(changePlan.id, plan.id));
   }
   return managerId;
