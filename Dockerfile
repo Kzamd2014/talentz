@@ -1,7 +1,7 @@
 # Talentz app image. Used by docker-compose.yml; no third-party accounts needed.
 
 # 1. Install dependencies.
-FROM public.ecr.aws/docker/library/node:22-alpine AS deps
+FROM mirror.gcr.io/library/node:22-alpine AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
@@ -17,7 +17,7 @@ FROM tools AS builder
 RUN npm run build
 
 # 4. Small runtime image with only the standalone server.
-FROM public.ecr.aws/docker/library/node:22-alpine AS runner
+FROM mirror.gcr.io/library/node:22-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
