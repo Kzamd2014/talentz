@@ -34,26 +34,55 @@ import {
 
 export const metadata: Metadata = { title: "Settings · Talentz" };
 
+/** The sections in the order they show, with the heading each link goes to. */
+const SECTIONS = [
+  { id: "colleagues-heading", label: "Colleagues", Section: Colleagues },
+  { id: "company-sign-in-heading", label: "Company sign-in", Section: CompanySignIn },
+  { id: "connections-heading", label: "Staff directory", Section: Connections },
+  { id: "privacy-heading", label: "Privacy notice", Section: Privacy },
+  { id: "pseudonymous-heading", label: "Pseudonymous mode", Section: Pseudonymous },
+  { id: "retention-heading", label: "How long data is kept", Section: Retention },
+  { id: "talent-heading", label: "Talent reviews and succession", Section: Talent },
+  { id: "fairness-heading", label: "Fairness fields", Section: Fairness },
+  { id: "channels-heading", label: "Slack or Teams reminders", Section: Channels },
+  { id: "ai-heading", label: "AI features", Section: AiSettings },
+  { id: "api-heading", label: "API keys", Section: ApiKeys },
+  { id: "activity-heading", label: "Activity", Section: Activity },
+];
+
 export default function SettingsPage() {
   return (
     <div className="space-y-6">
       <h1 className="text-3xl font-semibold">Settings</h1>
-      <Suspense
-        fallback={<p className="text-sm text-muted-foreground">Loading…</p>}
-      >
-        <Colleagues />
-        <Privacy />
-        <Pseudonymous />
-        <Retention />
-        <Talent />
-        <Fairness />
-        <Connections />
-        <CompanySignIn />
-        <Channels />
-        <AiSettings />
-        <ApiKeys />
-        <Activity />
-      </Suspense>
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,42rem)_minmax(0,1fr)]">
+        <nav
+          aria-labelledby="on-this-page"
+          className="max-w-2xl rounded-xl border bg-card p-4 text-sm xl:sticky xl:top-6 xl:col-start-2 xl:row-start-1 xl:max-w-xs print:hidden"
+        >
+          <p id="on-this-page" className="font-semibold">
+            On this page
+          </p>
+          <ul className="mt-2 gap-x-4 sm:columns-2 xl:columns-1">
+            {SECTIONS.map(({ id, label }) => (
+              <li key={id}>
+                <a
+                  href={`#${id}`}
+                  className="inline-block py-1 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                >
+                  {label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <div className="min-w-0 space-y-6 xl:col-start-1 xl:row-start-1 [&_h2]:scroll-mt-8">
+          <Suspense fallback={<p className="text-sm text-muted-foreground">Loading…</p>}>
+            {SECTIONS.map(({ id, Section }) => (
+              <Section key={id} />
+            ))}
+          </Suspense>
+        </div>
+      </div>
     </div>
   );
 }

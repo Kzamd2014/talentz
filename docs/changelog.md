@@ -41,6 +41,7 @@ All notable changes to Talentz. Updated on every merge.
 - Talentz stays fast as an organization grows: the database looks up an assessment's answers, questions and invites directly instead of reading whole tables, and each page asks who is signed in only once.
 - "Try the demo" starts in less than half the time.
 - The public home page shows what Talentz does beyond one survey, with a guide for each part. The dashboard Home lists the newest six assessments and change projects, with a link to the rest.
+- Settings has an "On this page" list that goes to each of its twelve sections, and related settings sit next to each other.
 - A change project's pages are grouped under Understand it, Plan it and Follow it, with a line on what each is for, in place of a row of ten buttons.
 
 ### Fixed
