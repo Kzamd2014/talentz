@@ -43,6 +43,7 @@ export const PAGE_GUIDES: [pattern: string, slug: string][] = [
   ["/manager/reviews", "manager-tasks"],
   ["/manager/plans", "manager-tasks"],
   ["/manager/feedback", "manager-tasks"],
+  ["/dashboard/training", "training-impact"],
   ["/dashboard/roles", "roles-and-paths"],
   ["/manager", "manager-view"],
   ["/s", "answer-a-survey"],
