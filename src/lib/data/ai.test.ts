@@ -5,9 +5,10 @@
 import { eq, inArray } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createDb } from "@/db";
-import { aiThemes, answer, invite, item, organization, response } from "@/db/schema";
+import { aiThemes, answer, assessment, invite, item, organization, response, trainingProgram } from "@/db/schema";
 import type { AiClient } from "@/lib/ai/provider";
 import {
+  AI_AFTER_DELETE,
   clearAiThemes,
   draftAiPlan,
   generateAiThemes,
@@ -125,6 +126,21 @@ describe.skipIf(!hasDb)("AI features (database)", () => {
     expect(await getAiThemes(db, orgB, id, 5)).toBeNull();
     expect(await clearAiThemes(db, orgA, id)).toBe(true);
     expect(await db.select().from(aiThemes).where(eq(aiThemes.assessmentId, id))).toEqual([]);
+  });
+
+  it("for a training program's managers, takes out the names of the people who took part too", async () => {
+    const id = await pulseWith(5);
+    await db.update(invite).set({ email: "a.manager@acme.test" }).where(eq(invite.assessmentId, id));
+    const ai = stub({ themes: [{ name: "Workload", summary: "Workload is heavy.", commentIds: [1, 2, 3, 4, 5], quoteIds: [1] }] });
+    const people = await pulseWith(0);
+    await db.insert(trainingProgram).values({ orgId: orgA, name: "Basics", startsOn: "2027-01-01", endsOn: "2027-01-02", beforeId: people, managersId: id });
+    expect(await generateAiThemes(db, orgA, id, ai.client)).toEqual({ ok: true });
+    expect(ai.completeJson.mock.calls[0][0].prompt).not.toMatch(/priya/i);
+
+    // Once their emails are deleted, their names can't be taken out.
+    await db.update(assessment).set({ invitesDeletedAt: new Date() }).where(eq(assessment.id, people));
+    expect(await generateAiThemes(db, orgA, id, ai.client)).toEqual({ ok: false, error: AI_AFTER_DELETE });
+    expect(ai.completeJson).toHaveBeenCalledTimes(1);
   });
 
   it("falls back when the AI fails", async () => {

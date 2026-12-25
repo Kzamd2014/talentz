@@ -18,6 +18,7 @@ import { isDemo } from "@/lib/demo";
 import { isUuid } from "@/lib/ids";
 import { AddPeopleForm } from "./add-people-form";
 import { RemoveButton } from "./remove-button";
+import { ONGOING_LINK_DAYS } from "@/lib/survey/ongoing";
 import { SendPanel } from "./send-panel";
 import { PageSkeleton } from "@/components/page-skeleton";
 
@@ -44,11 +45,11 @@ async function People({ params }: { params: Promise<{ id: string }> }) {
   const feedback = a.kind === "feedback_360" ? await get360(db, practitioner.orgId, id) : null;
   const suggestions = feedback && a.status !== "closed" ? await listPendingSuggestions(db, practitioner.orgId, id) : [];
   // Access codes are for team surveys only: a 360's raters are chosen by name.
-  const codeCounts = feedback ? null : await getCodeCounts(db, practitioner.orgId, id);
+  const codeCounts = feedback || a.ongoing ? null : await getCodeCounts(db, practitioner.orgId, id);
   // Team channel reminders: team surveys only, once an owner has set up a team channel, never in the demo.
-  const channel = feedback || isDemo() ? null : await getChannelSettings(db, practitioner.orgId);
+  const channel = feedback || a.ongoing || isDemo() ? null : await getChannelSettings(db, practitioner.orgId);
   // The demo can't post anywhere, but shows the messages a team channel would get.
-  const channelService = isDemo() && !feedback ? "Slack" : channel?.kind && channel.team ? (channel.kind === "slack" ? "Slack" : "Teams") : null;
+  const channelService = isDemo() && !feedback && !a.ongoing ? "Slack" : channel?.kind && channel.team ? (channel.kind === "slack" ? "Slack" : "Teams") : null;
 
   return (
     <div className="space-y-10">
@@ -82,6 +83,7 @@ async function People({ params }: { params: Promise<{ id: string }> }) {
           sent={counts.sent}
           responses={counts.responses}
           demo={isDemo()}
+          ongoing={a.ongoing}
         />
       </section>
 
@@ -116,7 +118,7 @@ async function People({ params }: { params: Promise<{ id: string }> }) {
           <h2 id="add-heading" className="text-xl font-semibold">
             {feedback ? "Add raters" : "Add people"}
           </h2>
-          <AddPeopleForm assessmentId={id} raters={Boolean(feedback)} />
+          <AddPeopleForm assessmentId={id} raters={Boolean(feedback)} groups={!a.ongoing} />
         </section>
       ) : null}
 
@@ -140,8 +142,9 @@ async function People({ params }: { params: Promise<{ id: string }> }) {
           Invited ({a.invitesDeletedAt ? counts.invited : invites.length})
         </h2>
         <p className="text-sm text-muted-foreground">
-          This list never shows who has answered. Groups are used to break down results, and only for groups with at
-          least 5 responses.
+          {a.ongoing
+            ? `This list never shows who has answered. People leave it ${ONGOING_LINK_DAYS} days after their link is sent, whether or not they answered, and their address is deleted.`
+            : "This list never shows who has answered. Groups are used to break down results, and only for groups with at least 5 responses."}
         </p>
         {a.invitesDeletedAt ? (
           <p className="text-sm" data-testid="invites-deleted">
@@ -158,7 +161,7 @@ async function People({ params }: { params: Promise<{ id: string }> }) {
               <thead className="bg-muted/50 text-left">
                 <tr>
                   <th scope="col" className="px-4 py-2 font-medium">Email</th>
-                  <th scope="col" className="px-4 py-2 font-medium">Group</th>
+                  {a.ongoing ? null : <th scope="col" className="px-4 py-2 font-medium">Group</th>}
                   <th scope="col" className="px-4 py-2 font-medium">Link</th>
                   <th scope="col" className="px-4 py-2"><span className="sr-only">Actions</span></th>
                 </tr>
@@ -167,9 +170,9 @@ async function People({ params }: { params: Promise<{ id: string }> }) {
                 {invites.map((i) => (
                   <tr key={i.id}>
                     <td className="px-4 py-2">{i.email}</td>
-                    <td className="px-4 py-2">
+                    {a.ongoing ? null : <td className="px-4 py-2">
                       {i.group ? (feedback ? raterGroupLabel(i.group) : i.group) : <span className="text-muted-foreground">None</span>}
-                    </td>
+                    </td>}
                     <td className="px-4 py-2">{i.sent ? "Sent" : "Not sent yet"}</td>
                     <td className="px-4 py-2 text-right">
                       {!i.sent ? <RemoveButton assessmentId={id} inviteId={i.id} email={i.email} /> : null}

@@ -57,8 +57,8 @@ async function Join({ params }: { params: Promise<{ token: string }> }) {
       title={`Join ${invite.orgName}`}
       description={
         invite.role === "manager"
-          ? `You've been invited as a manager, to see ${invite.orgName}'s results for your own teams on Talentz. We'll then email a sign-in link to ${invite.email}.`
-          : `You've been invited to share ${invite.orgName}'s assessments and reports on Talentz. We'll then email a sign-in link to ${invite.email}.`
+          ? `You've been invited as a manager, to see ${invite.orgName}'s results for your own teams on Talentz. We'll then email ${invite.email} how to sign in.`
+          : `You've been invited to share ${invite.orgName}'s assessments and reports on Talentz. We'll then email ${invite.email} how to sign in.`
       }
     >
       <JoinButton token={token} orgName={invite.orgName} />

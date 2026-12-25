@@ -39,6 +39,16 @@ export const de: RespondentWords = {
   noticeNoContact: "Wenn Sie Fragen zu dieser Umfrage oder Ihren Daten haben, fragen Sie die Person, die sie Ihnen gesendet hat.",
   noticePolicy: "Die vollständige Datenschutzerklärung lesen (öffnet sich in einem neuen Tab)",
   noticeRead: "Datenschutzhinweis lesen",
+  // A survey that stays open
+  ongoingPromise:
+    "Ihre Antworten werden mit denen anderer Personen zusammengefasst, und niemand kann sehen, welche von Ihnen sind. Diese Umfrage bleibt offen, während Menschen kommen und gehen. Antworten fließen deshalb nur in Gruppen von 5 oder mehr in die Ergebnisse ein, nachdem der Dreimonatszeitraum zu Ende ist, in dem sie gegeben wurden.",
+  ongoingCollect:
+    "Ihre Antworten zu den Aussagen, Kommentare, die Sie schreiben, und der Dreimonatszeitraum, in dem Sie sie senden. Tag und Uhrzeit werden nicht gespeichert.",
+  ongoingWho:
+    "{org} sieht nur zusammengefasste Ergebnisse und erfährt nicht, wie viele Antworten noch warten. Neue Antworten kommen erst hinzu, wenn es mindestens 5 sind.",
+  ongoingEmail:
+    "Sie wird nur genutzt, um Ihnen diesen privaten Link zu senden und um zu vermerken, ob Ihr Link benutzt wurde, damit er nicht zweimal benutzt werden kann. Sie wird etwa 30 Tage nach dem Versand des Links gelöscht, egal ob Sie antworten oder nicht. Bis die Umfrage endet, wird ein daraus erzeugter verschlüsselter Code aufbewahrt, nur damit niemand zweimal gefragt wird. Sobald Sie Ihre Antworten senden, verbindet sie nichts mehr mit Ihrer E-Mail-Adresse.",
+
   scale1: "Stimme gar nicht zu",
   scale2: "Stimme nicht zu",
   scale3: "Weder noch",

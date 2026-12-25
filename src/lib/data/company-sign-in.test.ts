@@ -10,11 +10,14 @@ import { createDb } from "@/db";
 import { colleagueInvite, companyConnection, companyIdentity, organization, organizationDomain, user } from "@/db/schema";
 import type { Claims } from "@/lib/sso/oidc";
 import { inviteColleague, removeColleague } from "./colleagues";
+import { addDomain, listDomains, recheckDomains, removeDomain, verifyDomain } from "./domains";
+import { companyCoverage, mustUseCompanySignIn } from "./company-required";
 import {
   anyCompanySignIn,
   finishTrial,
   getCompanySignIn,
   removeCompanySignIn,
+  requireCompanySignIn,
   saveCompanySignIn,
   serviceForEmail,
   serviceForTrial,
@@ -214,6 +217,77 @@ describe.skipIf(!hasDb)("company sign-in (database)", () => {
     expect(await removeColleague(db, ana.orgId, ana.userId, pat.userId)).toBe("ok");
     expect(await db.$count(companyIdentity, eq(companyIdentity.orgId, ana.orgId))).toBe(0);
     expect(await settleCompanySignIn(db, service, claims())).toEqual({ ok: false, reason: "no-account" });
+  });
+
+  it("can be required of people at proved domains, never of owners, others or another organization", async () => {
+    expect(await requireCompanySignIn(db, ana, true)).toBe("not-on");
+    await on();
+    expect(await requireCompanySignIn(db, pat, true)).toBe("not-owner");
+    expect(await requireCompanySignIn(db, { userId: bo.userId, orgId: ana.orgId }, true)).toBe("not-owner");
+    const must = (email: string) => mustUseCompanySignIn(db, email);
+    await person(ana.orgId, `max@${domainA}`, "manager");
+    await person(ana.orgId, `old@${domainA}`, null);
+    await person(ana.orgId, `sub@hr.${domainA}`, "practitioner");
+    await person(ana.orgId, `eve@${domainB}`, "practitioner");
+    await person(bo.orgId, `cy@${domainA}`, "practitioner");
+    await person(null, `dee@${domainA}`, null);
+    expect(await must(`pat@${domainA}`)).toBe(false);
+    expect(await requireCompanySignIn(db, ana, true)).toBe("ok");
+    for (const email of [`pat@${domainA}`, ` PAT@${domainA}`, `max@${domainA}`, `old@${domainA}`]) expect(await must(email), email).toBe(true);
+    for (const email of [`ana@${domainA}`, `sub@hr.${domainA}`, `eve@${domainB}`, `cy@${domainA}`, `dee@${domainA}`, `bo@${domainB}`, `nobody@${domainA}`]) expect(await must(email), email).toBe(false);
+    expect(await companyCoverage(db, ana.orgId)).toEqual({ covered: 3, unused: 3, outside: [`eve@${domainB}`, `sub@hr.${domainA}`], owners: 1 });
+    await settleCompanySignIn(db, (await serviceForEmail(db, `pat@${domainA}`))!, claims());
+    expect(await companyCoverage(db, ana.orgId)).toMatchObject({ covered: 3, unused: 2 });
+  });
+
+  it("stops being required when it is off, changed or removed, or the domain lapses, and stays that way", async () => {
+    const must = () => mustUseCompanySignIn(db, `pat@${domainA}`);
+    const required = async () => {
+      await on();
+      expect(await requireCompanySignIn(db, ana, true)).toBe("ok");
+      expect(await must()).toBe(true);
+      expect(await getCompanySignIn(db, ana.orgId)).toMatchObject({ required: true });
+    };
+    await required();
+    await switchCompanySignIn(db, ana, false);
+    expect(await must()).toBe(false);
+    await switchCompanySignIn(db, ana, true);
+    expect(await must()).toBe(false);
+    await required();
+    await saveCompanySignIn(db, ana, { ...settings, clientSecret: "secret-2" });
+    expect(await must()).toBe(false);
+    expect(await getCompanySignIn(db, ana.orgId)).toMatchObject({ enabled: false, required: false });
+    await required();
+    await db.update(organizationDomain).set({ verifiedAt: null }).where(eq(organizationDomain.domain, domainA));
+    expect(await must()).toBe(false);
+    expect(await requireCompanySignIn(db, ana, true)).toBe("no-domain");
+    await db.update(organizationDomain).set({ verifiedAt: new Date() }).where(eq(organizationDomain.domain, domainA));
+    expect(await requireCompanySignIn(db, ana, false)).toBe("ok");
+    expect(await must()).toBe(false);
+    await required();
+    await removeCompanySignIn(db, ana);
+    expect(await must()).toBe(false);
+  });
+
+  it("isn't required again by proving a domain after the last one went, and says when a new one widens it", async () => {
+    await on();
+    expect(await requireCompanySignIn(db, ana, true)).toBe("ok");
+    const prove = async (name: string) => {
+      await addDomain(db, ana, name);
+      const d = (await listDomains(db, ana.orgId)).find((x) => x.domain === name)!;
+      return { id: d.id, result: await verifyDomain(db, ana, d.id, async () => ({ state: "found", values: [d.recordValue] })) };
+    };
+    const second = await prove(`second-${domainA}`);
+    expect(second.result).toMatchObject({ ok: true, required: true });
+    // One of two goes: still required for the other.
+    await removeDomain(db, ana, second.id);
+    expect(await getCompanySignIn(db, ana.orgId)).toMatchObject({ required: true });
+    // The last one lapses.
+    const now = new Date();
+    await db.update(organizationDomain).set({ checkedAt: null, missingSince: new Date(now.getTime() - 8 * 86_400_000) }).where(eq(organizationDomain.domain, domainA));
+    expect(await recheckDomains(db, { now, orgIds: [ana.orgId], resolve: async () => ({ state: "none" }) })).toMatchObject({ lapsed: 1 });
+    expect(await getCompanySignIn(db, ana.orgId)).toMatchObject({ enabled: true, required: false });
+    expect((await prove(`third-${domainA}`)).result).toMatchObject({ ok: true, required: false });
   });
 
   it("removing it deletes the secret and links, and leaves accounts alone", async () => {

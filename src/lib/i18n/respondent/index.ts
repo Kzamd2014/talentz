@@ -27,3 +27,10 @@ export const RESPONDENT_WORDS: Record<LanguageCode, RespondentWords> = {
   "zh-Hans": zhHans,
   ar: isolated(ar),
 };
+
+/** The words for one survey. One that stays open handles answers and addresses differently, and says so. */
+export function wordsFor(language: LanguageCode, ongoing: boolean): RespondentWords {
+  const words = RESPONDENT_WORDS[language];
+  if (!ongoing) return words;
+  return { ...words, promise: words.ongoingPromise, noticeCollect: words.ongoingCollect, noticeWho: words.ongoingWho, noticeEmail: words.ongoingEmail };
+}

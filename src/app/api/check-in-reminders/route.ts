@@ -1,5 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { getDb } from "@/db";
+import { clearOldSignIns } from "@/lib/data/activity";
 import { runChannelNotices } from "@/lib/data/channels";
 import { runCheckInReminders } from "@/lib/data/check-in-reminders";
 import { checkDirectories } from "@/lib/data/directory-check";
@@ -31,9 +32,10 @@ export async function GET(request: Request) {
   }
 }
 
-/** So does the daily look at proved email domains (company sign-in). */
+/** So do clearing sign-ins over a year old from the activity log, and the daily look at proved email domains. */
 async function domains() {
   try {
+    await clearOldSignIns(getDb());
     return await recheckDomains(getDb(), { budget: 8_000 });
   } catch (error) {
     console.error("Email domain check failed", error instanceof Error ? error.message : error);

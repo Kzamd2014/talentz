@@ -29,6 +29,6 @@ This is your own judgment of the change. Nothing here comes from survey answers.
 
 Groups that are on your stakeholder map or invited to this change's surveys, but have nothing recorded, are listed under the table. Choose one to fill it in.
 
-The groups and sizes you record here also count in [change load](change-load.md).
+The groups and sizes you record here also count in [change load](change-load.md), show in the [change report](change-report.md) without your notes, and shape the suggestions in [Messages and training](messages-and-training.md).
 
 > Describe the group, not one person, and don't record what anyone said in a survey.

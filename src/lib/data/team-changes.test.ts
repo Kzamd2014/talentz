@@ -164,7 +164,8 @@ describe.skipIf(!hasDb)("manager change view (database)", () => {
     await db.delete(managerTeam).where(eq(managerTeam.userId, m));
     expect(await setManagerActionStatus(db, orgA, m, changeId, mine, "in_progress")).toBe(false);
 
-    const json = JSON.stringify(view);
+    // Without the sealed action ids: they are random letters, which can spell "S-" by chance.
+    const json = JSON.stringify(view, (key, value) => (key === "actions" ? value.map((a: object) => ({ ...a, id: "" })) : value));
     for (const leak of ["Morgan", "Hale", "Private note", "Coffee chat", "key sponsor", "Someone else", "Secret", "responses", "Pulse 3", "S-"]) {
       expect(json, leak).not.toContain(leak);
     }

@@ -14,7 +14,7 @@ import { offeredVersions } from "@/lib/data/translations";
 import { getSurveySections } from "@/lib/data/survey";
 import { isUuid } from "@/lib/ids";
 import { toLanguage } from "@/lib/i18n/languages";
-import { RESPONDENT_WORDS } from "@/lib/i18n/respondent";
+import { wordsFor } from "@/lib/i18n/respondent";
 import { SurveyView } from "@/app/s/[token]/survey-view";
 
 export const metadata: Metadata = { title: "Preview survey · Talentz" };
@@ -47,7 +47,7 @@ async function Preview({ params }: { params: Promise<{ id: string }> }) {
   const language = toLanguage(a.language);
   // Complete translations show before they are reviewed, so a fluent reader can check them in place.
   const offered = await offeredVersions(db, a.id, rawSections, { drafts: true });
-  const versions = offered.map((v) => ({ ...v, sections: name ? personalizeSections(v.sections, name) : v.sections, words: RESPONDENT_WORDS[v.language] }));
+  const versions = offered.map((v) => ({ ...v, sections: name ? personalizeSections(v.sections, name) : v.sections, words: wordsFor(v.language, a.ongoing) }));
 
   return (
     <div className="space-y-8">

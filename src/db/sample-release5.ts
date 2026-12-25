@@ -48,11 +48,11 @@ const lifted = (scores: Record<string, number>, lift: number) =>
   Object.fromEntries(Object.entries(scores).map(([k, v]) => [k, Math.min(4.8, Math.max(1.2, v + lift))]));
 
 /** Fill an assessment with responses, close it on `closedOn` and freeze its results there. */
-async function runRound(
+export async function runRound(
   db: Db,
   orgId: string,
   assessmentId: string,
-  opts: { closedOn: Date; groups: string[]; scores: Record<string, number>; comments: string[][]; random: () => number; label?: string },
+  opts: { closedOn: Date; groups: (string | null)[]; scores: Record<string, number>; comments: string[][]; random: () => number; label?: string },
 ) {
   const createdAt = new Date(opts.closedOn.getTime() - 21 * DAY);
   // Open with a close date that has passed: the first read freezes the results at that date.

@@ -6,7 +6,16 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { addPeopleAction, type AddPeopleState } from "../invite-actions";
 
-export function AddPeopleForm({ assessmentId, raters = false }: { assessmentId: string; raters?: boolean }) {
+export function AddPeopleForm({
+  assessmentId,
+  raters = false,
+  groups = true,
+}: {
+  assessmentId: string;
+  raters?: boolean;
+  /** Whether people can have a group. Not in an ongoing survey. */
+  groups?: boolean;
+}) {
   const [state, formAction, pending] = useActionState<AddPeopleState, FormData>(
     addPeopleAction.bind(null, assessmentId),
     {},
@@ -26,12 +35,16 @@ export function AddPeopleForm({ assessmentId, raters = false }: { assessmentId: 
           placeholder={
             raters
               ? "sam@example.com, Manager\nkim@example.com, Peer\nlee@example.com, Direct report\nash@example.com, Other"
+              : !groups
+              ? "kim@example.com\nlee@example.com"
               : "kim@example.com, Sales\nlee@example.com, Operations\nsam@example.com"
           }
         />
         <p id="pasted-help" className="text-sm text-muted-foreground">
           {raters
             ? "One person per line, then a comma and how they work with the person: Manager, Peer, Direct report or Other."
+            : !groups
+            ? "One person per line. For someone who is leaving, use an address they can still open after their last day."
             : "One person per line. Add a comma and a group name if you want results broken down by group."}
         </p>
       </div>
@@ -46,7 +59,7 @@ export function AddPeopleForm({ assessmentId, raters = false }: { assessmentId: 
           className="block w-full min-w-0 text-sm file:mr-3 file:rounded-md file:border file:border-input file:bg-background file:px-3 file:py-1.5 file:text-sm"
         />
         <p id="csv-help" className="text-sm text-muted-foreground">
-          {raters ? "Columns: email, then the group. A header row is fine." : "Columns: email, then an optional group. A header row is fine."}
+          {raters ? "Columns: email, then the group. A header row is fine." : !groups ? "One column of email addresses. A header row is fine." : "Columns: email, then an optional group. A header row is fine."}
         </p>
       </div>
       <Button type="submit" disabled={pending}>

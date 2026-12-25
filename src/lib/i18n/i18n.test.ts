@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { fill } from "./fill";
 import { LANGUAGE_CODES, LANGUAGES, matchLanguage, toLanguage } from "./languages";
-import { RESPONDENT_WORDS } from "./respondent";
+import { ONGOING_LINK_DAYS } from "@/lib/survey/ongoing";
+import { RESPONDENT_WORDS, wordsFor } from "./respondent";
 import { en } from "./respondent/en";
 
 const placeholders = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
@@ -20,6 +21,15 @@ describe("respondent words", () => {
     for (const key of Object.keys(en) as (keyof typeof en)[]) {
       if (/\b5\b/.test(en[key])) expect(RESPONDENT_WORDS[code][key], `${code}.${key}`).toMatch(/5/);
     }
+  });
+
+  it.each(LANGUAGE_CODES)("%s says how a survey that stays open works, in place of the usual promises", (code) => {
+    const usual = RESPONDENT_WORDS[code];
+    const ongoing = wordsFor(code, true);
+    expect(wordsFor(code, false)).toBe(usual);
+    for (const key of ["promise", "noticeCollect", "noticeWho", "noticeEmail"] as const) expect(ongoing[key], key).not.toBe(usual[key]);
+    expect(ongoing.noticeEmail).toContain(String(ONGOING_LINK_DAYS));
+    expect(ongoing.submit).toBe(usual.submit);
   });
 
   it("gives five different answers to choose from in each language", () => {

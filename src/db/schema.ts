@@ -34,6 +34,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import type { ImpactSizes } from "../lib/affected/validate";
+import type { CommKind } from "../lib/comms/validate";
 
 const id = () => uuid("id").primaryKey().defaultRandom();
 const createdAt = () =>
@@ -267,6 +268,8 @@ export const companyConnection = pgTable("company_connection", {
   /** When an owner last completed a trial sign-in with these exact settings. */
   testedAt: timestamp("tested_at", { withTimezone: true }),
   enabled: boolean("enabled").notNull().default(false),
+  /** People at a proved domain may only sign in this way. Never applies to owners. */
+  required: boolean("required").notNull().default(false),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -368,6 +371,10 @@ export const activityAction = pgEnum("activity_action", [
   "company_sign_in_off",
   "company_sign_in_removed",
   "company_sign_in_unlinked",
+  "company_sign_in_required",
+  "company_sign_in_optional",
+  "signed_in",
+  "activity_exported",
 ]);
 
 export const activity = pgTable("activity", {
@@ -403,6 +410,8 @@ export type TemplateContent = {
     /** Suggested actions used when drafting an action plan without AI. */
     suggestions?: string[];
   }[];
+  /** An assessment made from it starts as an ongoing survey (src/lib/survey/ongoing.ts). */
+  ongoing?: boolean;
   /** Open questions answered in the respondent's own words. */
   commentQuestions: string[];
 };
@@ -500,6 +509,35 @@ export const changeImpact = pgTable(
   (t) => [uniqueIndex("change_impact_group").on(t.changeId, sql`lower(${t.group})`)],
 );
 
+/**
+ * A message or training session planned for a change: who it's for, what it
+ * says, who gives it, how and when. Typed or accepted by the practitioner.
+ */
+export const changeComm = pgTable(
+  "change_comm",
+  {
+    id: id(),
+    orgId: uuid("org_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    changeId: uuid("change_id")
+      .notNull()
+      .references(() => change.id, { onDelete: "cascade" }),
+    kind: text("kind").$type<CommKind>().notNull(),
+    /** A group, or "Everyone". */
+    audience: text("audience").notNull(),
+    title: text("title").notNull(),
+    sender: text("sender"),
+    channel: text("channel"),
+    onDate: date("on_date"),
+    body: text("body"),
+    /** The day it was marked done, or null while it's still to do. */
+    doneOn: date("done_on"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("change_comm_change").on(t.changeId, t.onDate)],
+);
+
 /** Each place a stakeholder has been put on the grid, so shifts show over time. */
 export const stakeholderMove = pgTable(
   "stakeholder_move",
@@ -588,6 +626,8 @@ export const assessment = pgTable("assessment", {
     { onDelete: "set null" },
   ),
   closeAt: timestamp("close_at", { withTimezone: true }),
+  /** Stays open while people are added a few at a time (joiners, leavers). See src/lib/survey/ongoing.ts. */
+  ongoing: boolean("ongoing").notNull().default(false),
   // The change this assessment belongs to, if any, and its place in it
   // (for example "Baseline" or "After go-live").
   changeId: uuid("change_id").references(() => change.id, { onDelete: "set null" }),
@@ -614,6 +654,41 @@ export const assessment = pgTable("assessment", {
   commentsDeletedAt: timestamp("comments_deleted_at", { withTimezone: true }),
   createdAt: createdAt(),
 }, (t) => [index("assessment_org").on(t.orgId), index("assessment_change").on(t.changeId), index("assessment_template").on(t.templateId), index("assessment_parent").on(t.parentAssessmentId), index("assessment_subject").on(t.subjectPersonId)]);
+
+/**
+ * A training program and the surveys that check whether it worked: one before
+ * it starts, one right after, one some weeks later, and one that asks the
+ * managers of the people who took part. Each is an ordinary survey with its
+ * own links and floor. Nothing here, or in the surveys, links one person's
+ * answers in one survey to their answers in another. Deleting a program keeps
+ * its surveys; deleting a survey leaves a gap that can be filled again.
+ */
+export const trainingProgram = pgTable(
+  "training_program",
+  {
+    id: id(),
+    orgId: uuid("org_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    /** What people should do differently at work afterwards. */
+    goal: text("goal"),
+    startsOn: date("starts_on").notNull(),
+    endsOn: date("ends_on").notNull(),
+    /** Days after the program ends when the later survey is due. */
+    followUpDays: integer("follow_up_days").notNull().default(60),
+    beforeId: uuid("before_id").references(() => assessment.id, { onDelete: "set null" }),
+    afterId: uuid("after_id").references(() => assessment.id, { onDelete: "set null" }),
+    laterId: uuid("later_id").references(() => assessment.id, { onDelete: "set null" }),
+    managersId: uuid("managers_id").references(() => assessment.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("training_program_org").on(t.orgId),
+    check("training_program_dates", sql`${t.endsOn} >= ${t.startsOn}`),
+    check("training_program_follow_up", sql`${t.followUpDays} BETWEEN 7 AND 365`),
+  ],
+);
 
 /** A results snapshot. `version` changes when the shape of results changes. */
 export type FrozenResults = {
@@ -755,6 +830,7 @@ export const response = pgTable("response", {
     .notNull()
     .references(() => assessment.id, { onDelete: "cascade" }),
   groupTag: text("group_tag"),
+  /** The day it was sent. For an ongoing survey, the first day of that quarter, and a fixed date once it is in the results. */
   submittedOn: date("submitted_on").notNull(),
 }, (t) => [index("response_assessment").on(t.assessmentId)]);
 

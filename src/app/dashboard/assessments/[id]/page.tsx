@@ -7,13 +7,17 @@ import { getAssessment, isAcceptingAnswers } from "@/lib/data/assessments";
 import { getCodeCounts } from "@/lib/data/access-codes";
 import { getInviteCounts } from "@/lib/data/invites";
 import { getAssessmentChange } from "@/lib/data/changes";
+import { getSurveyTraining } from "@/lib/data/training";
 import { hasReadinessView } from "@/lib/data/readiness";
+import { getResults } from "@/lib/data/results";
 import { nextStep } from "@/lib/guide/next-step";
 import { ANONYMITY_FLOOR } from "@/lib/privacy/floor";
 import { NextStepCard } from "./next-step-card";
 import { isUuid } from "@/lib/ids";
 import Link from "next/link";
 import { RerunButton } from "./rerun-button";
+import { ONGOING_LINK_DAYS } from "@/lib/survey/ongoing";
+import { OngoingChoice } from "./ongoing-choice";
 import { StatusControls } from "./status-controls";
 import { PageSkeleton } from "@/components/page-skeleton";
 
@@ -34,10 +38,13 @@ async function Overview({ params }: { params: Promise<{ id: string }> }) {
   const db = getDb();
   const a = await getAssessment(db, practitioner.orgId, id);
   if (!a) notFound();
-  const [emailCounts, codeCounts, inChange, readiness] = await Promise.all([
+  // An ongoing survey's count is the one in its results: read them first, so a batch that is due is counted.
+  if (a.ongoing) await getResults(db, practitioner.orgId, id);
+  const [emailCounts, codeCounts, inChange, training, readiness] = await Promise.all([
     getInviteCounts(db, practitioner.orgId, id).then((c) => c!),
     getCodeCounts(db, practitioner.orgId, id).then((c) => c!),
     getAssessmentChange(db, practitioner.orgId, id),
+    getSurveyTraining(db, practitioner.orgId, id),
     hasReadinessView(db, practitioner.orgId, id),
   ]);
   // Access codes count as invited and sent: each one is handed out on a card.
@@ -49,7 +56,7 @@ async function Overview({ params }: { params: Promise<{ id: string }> }) {
   const accepting = isAcceptingAnswers(a);
   const pastCloseDate = a.status === "open" && !accepting;
   const status = pastCloseDate ? "closed" : a.status;
-  const step = nextStep({ status, ...counts, floor: ANONYMITY_FLOOR, readiness });
+  const step = nextStep({ status, ...counts, floor: ANONYMITY_FLOOR, readiness, ongoing: a.ongoing });
 
   return (
     <div className="space-y-8">
@@ -77,17 +84,25 @@ async function Overview({ params }: { params: Promise<{ id: string }> }) {
             </Link>
           </p>
         ) : null}
+        {training ? (
+          <p className="text-sm text-muted-foreground" data-testid="training-link">
+            Part of the training program{" "}
+            <Link href={`/dashboard/training/${training.id}`} className="underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+              {training.name}
+            </Link>
+          </p>
+        ) : null}
       </div>
 
       <NextStepCard step={step} base={`/dashboard/assessments/${a.id}`} />
 
       <dl className="grid divide-y rounded-xl border bg-card shadow-sm sm:grid-cols-3 sm:divide-x sm:divide-y-0">
         <div className="px-5 py-4 sm:px-6 sm:py-5">
-          <dt className="text-sm text-muted-foreground">Responses</dt>
+          <dt className="text-sm text-muted-foreground">{a.ongoing ? "Responses in the results" : "Responses"}</dt>
           <dd className="mt-1 font-serif text-4xl font-semibold tabular-nums" data-testid="response-count">{counts.responses}</dd>
         </div>
         <div className="px-5 py-4 sm:px-6 sm:py-5">
-          <dt className="text-sm text-muted-foreground">People invited</dt>
+          <dt className="text-sm text-muted-foreground">{a.ongoing ? "People on the list now" : "People invited"}</dt>
           <dd className="mt-1 font-serif text-4xl font-semibold tabular-nums">{counts.invited}</dd>
         </div>
         <div className="px-5 py-4 sm:px-6 sm:py-5">
@@ -96,11 +111,17 @@ async function Overview({ params }: { params: Promise<{ id: string }> }) {
         </div>
       </dl>
       <p className="text-sm text-muted-foreground">
+        {a.ongoing
+          ? `This survey stays open as people come and go. New answers are added in batches of 5 or more, once the calendar quarter they were given in has ended, and Talentz doesn't say how many are waiting. People leave the list ${ONGOING_LINK_DAYS} days after their link is sent, whether or not they answered.`
+          : null}
         {codeCounts.codes > 0 ? `Includes ${codeCounts.codes} access ${codeCounts.codes === 1 ? "code" : "codes"}. ` : ""}
-        Talentz counts responses but never shows who has answered. Results appear once at least 5 people respond.
+        {a.ongoing ? null : "Talentz counts responses but never shows who has answered. Results appear once at least 5 people respond."}
       </p>
 
+      {a.status === "draft" && a.kind === "survey" ? <OngoingChoice assessmentId={a.id} ongoing={a.ongoing} /> : null}
+
       <StatusControls
+        ongoing={a.ongoing}
         assessmentId={a.id}
         status={status}
         closeAt={a.closeAt ? a.closeAt.toISOString() : null}

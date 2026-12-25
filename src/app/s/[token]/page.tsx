@@ -13,7 +13,7 @@ import { getDraftAnswers, getSurveySections, lookUpLink } from "@/lib/data/surve
 import { looksLikeCode } from "@/lib/invites/code";
 import { clientIp } from "@/lib/turnstile";
 import { DEFAULT_LANGUAGE, LANGUAGE_CODES, LANGUAGES, matchLanguage } from "@/lib/i18n/languages";
-import { RESPONDENT_WORDS, type RespondentWords } from "@/lib/i18n/respondent";
+import { RESPONDENT_WORDS, type RespondentWords, wordsFor } from "@/lib/i18n/respondent";
 import { SurveyView } from "./survey-view";
 
 export const metadata: Metadata = {
@@ -81,7 +81,7 @@ async function Survey({ params }: { params: Promise<{ token: string }> }) {
   const versions = offered.map(({ language, title, sections }) => ({
     language,
     title,
-    words: RESPONDENT_WORDS[language],
+    words: wordsFor(language, link.ongoing),
     // 360 statements name the person: "{name} listens to concerns" becomes "Kim listens to concerns".
     sections: feedback ? personalizeSections(sections, feedback.firstName) : sections,
   }));

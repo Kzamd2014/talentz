@@ -7,7 +7,9 @@ import { setSessionCookie } from "better-auth/cookies";
 import { getDb, schema } from "@/db";
 import { appUrl } from "@/lib/app-url";
 import { DEMO_EMAIL_DOMAIN } from "@/lib/demo";
-import { sendEmail, signInEmail } from "@/lib/email";
+import { recordSignIn } from "@/lib/data/activity";
+import { mustUseCompanySignIn } from "@/lib/data/company-required";
+import { sendEmail, signInEmail, companySignInEmail } from "@/lib/email";
 import { SIGN_IN_LINK_MINUTES } from "./constants";
 import { socialProvidersConfig } from "./social";
 
@@ -103,6 +105,7 @@ function createAuth() {
     },
     databaseHooks: {
       user: { create: { before: refuseUnconfirmedSocialSignUp } },
+      session: { create: { after: (session, context) => recordSignIn(getDb(), session, context?.path) } },
       account: { create: { before: dropProviderTokens }, update: { before: dropProviderTokens } },
     },
     // Sign-in links are limited to 5 requests a minute. Automated browser
@@ -114,7 +117,10 @@ function createAuth() {
         expiresIn: SIGN_IN_LINK_MINUTES * 60,
         storeToken: "hashed",
         sendMagicLink: async ({ email, url }) => {
-          await sendEmail(signInEmail(email, url, SIGN_IN_LINK_MINUTES));
+          // A link wouldn't get them in (session.ts), so say what will. Only the
+          // inbox learns this: the sign-in page answers the same for everyone.
+          if (await mustUseCompanySignIn(getDb(), email)) await sendEmail(companySignInEmail(email, `${appUrl()}/sign-in/company`));
+          else await sendEmail(signInEmail(email, url, SIGN_IN_LINK_MINUTES));
         },
       }),
       // "Try the demo" on the demo site signs visitors in without an email.

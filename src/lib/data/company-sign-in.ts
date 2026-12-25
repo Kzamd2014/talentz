@@ -20,14 +20,14 @@ import { cleanEmail, isOwner, joinWithInvite } from "./colleagues";
 
 type Owner = { orgId: string; userId: string };
 
-export type CompanySignInView = { issuer: string; clientId: string; testedAt: Date | null; enabled: boolean; linked: number };
+export type CompanySignInView = { issuer: string; clientId: string; testedAt: Date | null; enabled: boolean; required: boolean; linked: number };
 
 /** The settings for an owner's page. Never the secret. */
 export async function getCompanySignIn(db: Db, orgId: string): Promise<CompanySignInView | null> {
   const [row] = await db.select().from(companyConnection).where(eq(companyConnection.orgId, orgId));
   if (!row) return null;
   const linked = await db.$count(companyIdentity, eq(companyIdentity.orgId, orgId));
-  return { issuer: row.issuer, clientId: row.clientId, testedAt: row.testedAt, enabled: row.enabled, linked };
+  return { issuer: row.issuer, clientId: row.clientId, testedAt: row.testedAt, enabled: row.enabled, required: row.enabled && row.required, linked };
 }
 
 export type SaveResult = { ok: true } | { ok: false; reason: "not-owner" | "bad-issuer" | "shared-issuer" | "bad-client-id" | "bad-secret" | "secret-needed" };
@@ -38,8 +38,8 @@ const plain = (raw: unknown, max: number) => {
 };
 
 /**
- * Save the settings. Any change turns company sign-in off until an owner tries
- * it again. A saved secret is only kept for the same service and client id, so
+ * Save the settings. Any change turns company sign-in off, and stops
+ * requiring it, until an owner tries it again. A saved secret is only kept for the same service and client id, so
  * it can't be sent somewhere new by someone who doesn't know it.
  */
 export async function saveCompanySignIn(db: Db, owner: Owner, input: { issuer: unknown; clientId: unknown; clientSecret: unknown }): Promise<SaveResult> {
@@ -65,6 +65,7 @@ export async function saveCompanySignIn(db: Db, owner: Owner, input: { issuer: u
       version: crypto.randomUUID(),
       testedAt: null,
       enabled: false,
+      required: false,
       updatedAt: new Date(),
     };
     await tx.insert(companyConnection).values({ orgId: owner.orgId, ...values }).onConflictDoUpdate({ target: companyConnection.orgId, set: values });
@@ -85,7 +86,24 @@ export async function switchCompanySignIn(db: Db, owner: Owner, on: boolean): Pr
       const proved = await tx.$count(organizationDomain, and(eq(organizationDomain.orgId, owner.orgId), isNotNull(organizationDomain.verifiedAt)));
       if (!proved) return "no-domain";
     }
-    await tx.update(companyConnection).set({ enabled: on, updatedAt: new Date() }).where(eq(companyConnection.orgId, owner.orgId));
+    await tx.update(companyConnection).set({ enabled: on, ...(on ? {} : { required: false }), updatedAt: new Date() }).where(eq(companyConnection.orgId, owner.orgId));
+    return "ok";
+  });
+}
+
+export type RequireResult = "ok" | "not-owner" | "not-on" | "no-domain";
+
+/** Require company sign-in (only while it is on, with a proved domain) or make it optional again. See company-required.ts. */
+export async function requireCompanySignIn(db: Db, owner: Owner, required: boolean): Promise<RequireResult> {
+  return db.transaction(async (tx) => {
+    if (!(await isOwner(tx, owner.orgId, owner.userId))) return "not-owner";
+    const [row] = await tx.select().from(companyConnection).where(eq(companyConnection.orgId, owner.orgId)).for("update");
+    if (required) {
+      if (!row?.enabled || !row.testedAt) return "not-on";
+      const proved = await tx.$count(organizationDomain, and(eq(organizationDomain.orgId, owner.orgId), isNotNull(organizationDomain.verifiedAt)));
+      if (!proved) return "no-domain";
+    }
+    await tx.update(companyConnection).set({ required, updatedAt: new Date() }).where(eq(companyConnection.orgId, owner.orgId));
     return "ok";
   });
 }

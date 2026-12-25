@@ -6,13 +6,14 @@ import { PageSkeleton } from "@/components/page-skeleton";
 import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
 import { type DomainView, listDomains, MAX_DOMAINS, MISSING_DAYS } from "@/lib/data/domains";
+import { companyCoverage, type Coverage } from "@/lib/data/company-required";
 import { type CompanySignInView, getCompanySignIn } from "@/lib/data/company-sign-in";
 import { isDemo } from "@/lib/demo";
 import { LocalTime } from "../local-time";
 import { returnUrl } from "@/lib/sso/attempt";
 import { trialMessage } from "@/lib/sso/messages";
 import { FocusOnMount } from "@/components/focus-on-mount";
-import { RemoveServiceButton, ServiceForm, SwitchButton, TrialButton, UnlinkButton } from "./service-forms";
+import { RemoveServiceButton, RequireButton, ServiceForm, SwitchButton, TrialButton, UnlinkButton } from "./service-forms";
 import { AddDomainForm, DOMAINS_HEADING_ID, RemoveDomainButton, VerifyDomainForm } from "./domain-forms";
 
 export const metadata: Metadata = { title: "Company sign-in · Talentz" };
@@ -53,7 +54,11 @@ async function CompanySignIn({ searchParams }: { searchParams: PageProps<"/dashb
   }
   const raw = (await searchParams).trial;
   const trial = trialMessage(typeof raw === "string" ? raw : undefined);
-  const [domains, service] = await Promise.all([listDomains(getDb(), practitioner.orgId), getCompanySignIn(getDb(), practitioner.orgId)]);
+  const [domains, service, coverage] = await Promise.all([
+    listDomains(getDb(), practitioner.orgId),
+    getCompanySignIn(getDb(), practitioner.orgId),
+    companyCoverage(getDb(), practitioner.orgId),
+  ]);
   // A good result is only true while those settings are still there and tried.
   const shown = trial?.ok && !service?.testedAt ? undefined : trial;
   const proved = domains.some((d) => d.verifiedAt);
@@ -66,7 +71,7 @@ async function CompanySignIn({ searchParams }: { searchParams: PageProps<"/dashb
       <p className="max-w-2xl text-sm text-muted-foreground">
         Let colleagues sign in with your organization&apos;s own service, such as Okta or Microsoft Entra ID, instead of an
         email link. It only opens accounts that are already in your Talentz, or that you have invited. Email links keep
-        working too.
+        working too, unless you require company sign-in.
       </p>
       {shown ? <FocusOnMount id="company-sign-in-heading" /> : null}
       {shown ? (
@@ -81,6 +86,7 @@ async function CompanySignIn({ searchParams }: { searchParams: PageProps<"/dashb
       <Domains domains={domains} />
       <ServiceSection service={service} address={returnUrl(practitioner.orgId)} proved={proved} />
       {service ? <SwitchSection service={service} proved={proved} /> : null}
+      {service?.enabled && proved ? <RequireSection required={service.required} coverage={coverage} /> : null}
     </>
   );
 }
@@ -169,6 +175,46 @@ function SwitchSection({ service, proved }: { service: CompanySignInView; proved
           <UnlinkButton />
         </div>
       ) : null}
+    </section>
+  );
+}
+
+const people = (n: number) => (n === 1 ? "1 person" : `${n.toLocaleString("en")} people`);
+const SHOWN = 20;
+
+function RequireSection({ required, coverage: { covered, unused, outside, owners } }: { required: boolean; coverage: Coverage }) {
+  return (
+    <section aria-labelledby="require-heading" className={cardClass}>
+      <h2 id="require-heading" tabIndex={-1} className="text-xl font-semibold outline-none">
+        Require it
+      </h2>
+      <p className="text-sm" data-testid="company-required-state">
+        {required
+          ? "Company sign-in is required. People at your proved domains, other than owners, can't use an email link, Google or Microsoft."
+          : "Company sign-in is optional. People can still use an email link."}
+      </p>
+      <ul className={STEPS} data-testid="company-coverage">
+        <li>
+          {covered
+            ? `${required ? "It applies to" : "It would apply to"} ${people(covered)}, managers included.`
+            : "Nobody but owners has an address at your proved domains yet. It applies to people who join later."}
+          {unused ? ` ${covered === 1 ? "They haven't" : unused === covered ? "None of them has" : `${unused.toLocaleString("en")} of them ${unused === 1 ? "hasn't" : "haven't"}`} used company sign-in yet, so check that your service lets them in.` : ""}{" "}
+          If you prove another domain, it applies there too.
+        </li>
+        <li>Owners can always use an email link, so you can get back in if your service has a problem.</li>
+        {owners === 1 ? <li>You are the only owner. Give a colleague owner rights in Settings, Colleagues, so your organization has a second way back in.</li> : null}
+        {outside.length ? (
+          <li>
+            {people(outside.length)} at other domains {outside.length === 1 ? "keeps" : "keep"} using email links:{" "}
+            <span className="wrap-anywhere">
+              {outside.slice(0, SHOWN).join(", ")}
+              {outside.length > SHOWN ? `, and ${(outside.length - SHOWN).toLocaleString("en")} more` : ""}
+            </span>
+            .
+          </li>
+        ) : null}
+      </ul>
+      <RequireButton required={required} covered={covered} />
     </section>
   );
 }

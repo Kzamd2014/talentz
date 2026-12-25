@@ -4,6 +4,8 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 import { getDb } from "@/db";
 import { organization, session as sessionTable, user } from "@/db/schema";
+import { mustUseCompany } from "@/lib/data/company-required";
+import { problemCode } from "@/lib/sso/messages";
 import { getAuth } from "./config";
 
 /** Who is signed in, and the one organization every query is limited to. */
@@ -41,13 +43,20 @@ export function companySessionEnded(session: { companyOrgId?: string | null; cre
   return !(now - began < COMPANY_SESSION_HOURS * 3_600_000);
 }
 
+/** The signed-in user, or null. Organization may not be set up yet. */
+export async function getSignedInUser() {
+  const found = await whoIsSignedIn();
+  return found === "company-required" ? null : found;
+}
+
 /**
- * The signed-in user, or null. Organization may not be set up yet. Looked up
- * once per page view: the layout, the title and the page all ask. React's
- * cache lasts for one render only, so signing out or a changed role takes
- * effect on the next request, and server actions always look it up afresh.
+ * Also says when someone is signed in, but not the way their organization
+ * requires. Looked up once per page view: the layout, the title and the page
+ * all ask. React's cache lasts for one render only, so signing out or a
+ * changed role takes effect on the next request, and server actions always
+ * look it up afresh.
  */
-export const getSignedInUser = cache(async function getSignedInUser() {
+const whoIsSignedIn = cache(async function whoIsSignedIn() {
   // Read the request first: during prerendering this stops here, before any
   // database access.
   const requestHeaders = await headers();
@@ -68,6 +77,7 @@ export const getSignedInUser = cache(async function getSignedInUser() {
       orgId: user.organizationId,
       orgName: organization.name,
       role: user.organizationRole,
+      mustUseCompany,
     })
     .from(user)
     .leftJoin(organization, eq(organization.id, user.organizationId))
@@ -75,8 +85,20 @@ export const getSignedInUser = cache(async function getSignedInUser() {
   if (!row) return null;
   // A company sign-in counts only for the organization whose service it was.
   if (session.session.companyOrgId && session.session.companyOrgId !== row.orgId) return null;
-  return row;
+  // Checked on every request, so requiring it reaches people who are already
+  // signed in. The session stays, so a reload can still say why.
+  const { mustUseCompany: must, ...person } = row;
+  if (must && !session.session.companyOrgId) return "company-required" as const;
+  return person;
 });
+
+/** The signed-in user, or off to sign-in, with a reason when there is one. */
+async function signedInOrRedirect() {
+  const found = await whoIsSignedIn();
+  if (!found) redirect("/sign-in");
+  if (found === "company-required") redirect(`/sign-in?error=${problemCode("required")}`);
+  return found;
+}
 
 /**
  * Use at the top of every dashboard page and server action. Sends signed-out
@@ -85,8 +107,7 @@ export const getSignedInUser = cache(async function getSignedInUser() {
  * dashboard action. A missing role (older accounts) counts as practitioner.
  */
 export async function requirePractitioner(): Promise<Practitioner> {
-  const signedIn = await getSignedInUser();
-  if (!signedIn) redirect("/sign-in");
+  const signedIn = await signedInOrRedirect();
   if (!signedIn.orgId || !signedIn.orgName) redirect("/welcome");
   if (signedIn.role === "manager") redirect("/manager");
   return {
@@ -103,8 +124,7 @@ export async function requirePractitioner(): Promise<Practitioner> {
  * owners and practitioners are sent to the dashboard.
  */
 export async function requireManager(): Promise<Manager> {
-  const signedIn = await getSignedInUser();
-  if (!signedIn) redirect("/sign-in");
+  const signedIn = await signedInOrRedirect();
   if (!signedIn.orgId || !signedIn.orgName) redirect("/welcome");
   if (signedIn.role !== "manager") redirect("/dashboard");
   return { userId: signedIn.id, email: signedIn.email, name: signedIn.name, orgId: signedIn.orgId, orgName: signedIn.orgName };

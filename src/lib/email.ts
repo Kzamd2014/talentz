@@ -1,7 +1,7 @@
 import nodemailer, { type Transporter } from "nodemailer";
 import { fill } from "@/lib/i18n/fill";
 import { type LanguageCode, LANGUAGES } from "@/lib/i18n/languages";
-import { RESPONDENT_WORDS } from "@/lib/i18n/respondent";
+import { RESPONDENT_WORDS, wordsFor } from "@/lib/i18n/respondent";
 
 let transporter: Transporter | undefined;
 
@@ -57,6 +57,31 @@ export function signInEmail(to: string, url: string, minutesValid: number): Emai
 </body></html>`;
 
   return { to, subject: "Your Talentz sign-in link", text, html };
+}
+
+/** Sent instead of a sign-in link to someone whose organization requires company sign-in. */
+export function companySignInEmail(to: string, url: string): Email {
+  const text = [
+    "Hello,",
+    "",
+    "Your organization asks you to sign in to Talentz with your work account, so we can't send you a sign-in link. Sign in here:",
+    url,
+    "",
+    "If that doesn't work, ask an owner of your organization's Talentz.",
+    "If you didn't ask to sign in, you can ignore this email.",
+  ].join("\n");
+
+  const safeUrl = escapeHtml(url);
+  const html = `<!doctype html>
+<html><body style="font-family: system-ui, sans-serif; color: #171717; line-height: 1.5;">
+  <p>Hello,</p>
+  <p>Your organization asks you to sign in to Talentz with your work account, so we can't send you a sign-in link.</p>
+  <p><a href="${safeUrl}" style="display: inline-block; background: #171717; color: #ffffff; padding: 10px 16px; border-radius: 6px; text-decoration: none;">Use company sign-in</a></p>
+  <p>Or copy this link into your browser:<br><a href="${safeUrl}">${safeUrl}</a></p>
+  <p>If that doesn't work, ask an owner of your organization's Talentz. If you didn't ask to sign in, you can ignore this email.</p>
+</body></html>`;
+
+  return { to, subject: "Sign in to Talentz with your work account", text, html };
 }
 
 /** The email a colleague receives when an owner invites them. */
@@ -129,13 +154,15 @@ export function surveyEmail(opts: {
   language?: LanguageCode;
   /** Other languages people can choose, with the survey's name in each. The email repeats itself in every one. */
   also?: { language: LanguageCode; title: string }[];
+  /** The survey stays open as people come and go. */
+  ongoing?: boolean;
 }): Email {
-  const { to, url, orgName, assessmentName, closeAt, reminder, timeZone, language = "en", also = [] } = opts;
+  const { to, url, orgName, assessmentName, closeAt, reminder, timeZone, language = "en", also = [], ongoing = false } = opts;
   const main = { language, title: assessmentName };
 
   // Everyone gets the same email, so Talentz never needs to know who reads which language.
   const parts = [main, ...also].map((version) => {
-    const words = RESPONDENT_WORDS[version.language];
+    const words = wordsFor(version.language, ongoing);
     const intro = fill(reminder ? words.emailReminder : words.emailInvite, { org: orgName, title: version.title });
     const linkNote = reminder ? words.emailReminderLinkNote : words.emailLinkNote;
     const closing = closeDateText(closeAt, timeZone, version.language);
