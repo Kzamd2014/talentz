@@ -26,6 +26,8 @@ import { getCohortRollup, getManagerCohortRollup, listCohorts, listManagerCohort
 import { list360s } from "./feedback";
 import { get360Results } from "./feedback-results";
 import { get360Comparison } from "./reruns";
+import { listRoleProfiles } from "./role-profiles";
+import { EXAMPLE_PROFILES } from "@/lib/roles/examples";
 import { listManagerRoles, listRoles } from "./succession";
 import { listPools } from "./talent-pools";
 import { getGrid } from "./talent-grid";
@@ -220,6 +222,7 @@ describe.skipIf(!hasDb)("demo organizations (database)", { timeout: 60_000 }, ()
     expect(grid?.placed).toBe(Object.keys(sampleReviews.placements).length);
     const roles = await listRoles(db, orgId);
     expect(roles.map((r) => r.title).sort()).toEqual(sampleRoles.map((r) => r.title).sort());
+    expect((await listRoleProfiles(db, orgId)).map((r) => r.title)).toEqual(EXAMPLE_PROFILES.map((p) => p.title).sort());
     const pools = await listPools(db, orgId);
     expect(pools.map((p) => [p.name, isThin(p.counts, p.readyAim)])).toEqual([["Future department heads", true], ["Future team leads", false]]);
   });
