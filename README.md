@@ -13,6 +13,7 @@ Talentz helps talent practitioners diagnose their teams and show the impact of t
 The last 10 pull requests merged into `main`, added automatically when each one merges. The full list is in [docs/changelog.md](docs/changelog.md).
 
 <!-- recent-changes:start -->
+- 2026-12-25: Clear keyboard focus and error marks ([#249](https://github.com/Kzamd2014/talentz/pull/249))
 - 2026-12-25: Who is affected: record what each change means for each group ([#240](https://github.com/Kzamd2014/talentz/pull/240))
 - 2026-12-25: Ask a question: help from an organization's own AI ([#246](https://github.com/Kzamd2014/talentz/pull/246))
 - 2026-12-25: Download survey results as PowerPoint slides ([#242](https://github.com/Kzamd2014/talentz/pull/242))
@@ -22,7 +23,6 @@ The last 10 pull requests merged into `main`, added automatically when each one 
 - 2026-12-25: Ask a question about survey and change results ([#243](https://github.com/Kzamd2014/talentz/pull/243))
 - 2026-12-25: Give plan actions a status and a due date ([#239](https://github.com/Kzamd2014/talentz/pull/239))
 - 2026-12-25: Fix CI failing on image downloads, and run browser tests in parallel ([#237](https://github.com/Kzamd2014/talentz/pull/237))
-- 2026-12-25: Change load: spot groups with several changes at once ([#234](https://github.com/Kzamd2014/talentz/pull/234))
 <!-- recent-changes:end -->
 
 ## What it does
