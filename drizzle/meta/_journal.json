@@ -428,6 +428,13 @@
       "when": 1798236939911,
       "tag": "0071_team_action",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1798237882762,
+      "tag": "0072_survey_schedule",
+      "breakpoints": true
     }
   ]
 }

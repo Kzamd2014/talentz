@@ -628,6 +628,20 @@ export const assessment = pgTable("assessment", {
   closeAt: timestamp("close_at", { withTimezone: true }),
   /** Stays open while people are added a few at a time (joiners, leavers). See src/lib/survey/ongoing.ts. */
   ongoing: boolean("ongoing").notNull().default(false),
+  /**
+   * A round that opens by itself (src/lib/data/schedule.ts). On a draft,
+   * `opensOn` is the day the daily job opens it. The rest say how it repeats
+   * and stay on the round once it is open, with the day it opened.
+   */
+  opensOn: date("opens_on"),
+  /** The first day chosen. Later rounds are counted from it, so the 31st doesn't become the 28th for good. */
+  repeatFrom: date("repeat_from"),
+  openedOn: date("opened_on"),
+  repeatMonths: integer("repeat_months"),
+  openDays: integer("open_days"),
+  repeatPeople: boolean("repeat_people"),
+  /** The opening day practitioners were last told about, so each is announced once. */
+  scheduleNoticeFor: date("schedule_notice_for"),
   // The change this assessment belongs to, if any, and its place in it
   // (for example "Baseline" or "After go-live").
   changeId: uuid("change_id").references(() => change.id, { onDelete: "set null" }),

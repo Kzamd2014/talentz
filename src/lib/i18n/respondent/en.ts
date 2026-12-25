@@ -48,6 +48,10 @@ export const en = {
   noticePolicy: "Read the full privacy policy (opens in a new tab)",
   noticeRead: "Read the privacy notice",
 
+  // Added to noticeEmail when the survey repeats with the same people (see wordsFor)
+  repeatingEmail:
+    "This survey is repeated every few months, so your address is also kept to send you the next one, whether or not you answer this time. Ask to be taken off the list if you don't want that.",
+
   // A survey that stays open as people join or leave: these take the place of
   // promise, noticeCollect, noticeWho and noticeEmail (see wordsFor)
   ongoingPromise:

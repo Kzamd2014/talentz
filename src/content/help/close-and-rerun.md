@@ -25,6 +25,8 @@ You can't reopen a survey after its email addresses and links have been deleted.
 2. Add people again on **People and links**. People, links and answers aren't copied, but the questions and targets are.
 3. Open it and send the links as before.
 
+To have rounds open by themselves every few months, see [Repeat a survey every few months](repeat-a-survey.md).
+
 The new report shows the change since the last round for each theme. Both rounds need at least 5 responses.
 
 For a survey in a change project, the button reads **Start the next round for this change**. The new round joins the project's timeline, where you can label it, for example "After go-live".
