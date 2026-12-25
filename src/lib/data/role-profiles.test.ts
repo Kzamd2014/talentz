@@ -25,7 +25,7 @@ describe("role profile code", () => {
   });
 
   it("is not used by any manager, person, leader or API page", () => {
-    for (const dir of ["src/app/manager", "src/app/p", "src/app/i", "src/app/r", "src/app/api", "src/lib/api"]) {
+    for (const dir of ["src/app/manager", "src/app/p", "src/app/i", "src/app/r", "src/app/f", "src/app/s", "src/app/code", "src/app/calendar", "src/app/api", "src/lib/api"]) {
       for (const file of readdirSync(dir, { recursive: true, encoding: "utf8" }).filter((f) => /\.tsx?$/.test(f))) {
         expect(readFileSync(`${dir}/${file}`, "utf8"), `${dir}/${file}`).not.toMatch(/role-profiles|roleProfile/);
       }

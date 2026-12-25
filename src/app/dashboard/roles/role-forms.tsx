@@ -13,7 +13,7 @@ import { ConfirmButton } from "../plans/plan-forms";
 import { addExampleRolesAction, addPathStepAction, deleteRoleProfileAction, removePathStepAction, saveRoleAction, type StepState } from "./actions";
 
 type Row = { key: number; name: string; level: string; looksLike: string };
-const outline = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+const outline = "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 /** The first field to fix, by id. */
 function firstError(errors: ProfileErrors, rows: Row[]): string | null {
@@ -74,9 +74,12 @@ export function RoleEditor({
     const near = rows[n + 1] ?? rows[n - 1];
     focusId.current = near ? `comp-name-${near.key}` : "add-competency";
     setRows(rows.filter((r) => r.key !== gone.key));
-    // Row errors go by position, which has just changed.
-    setErrors((e) => ({ ...e, competencies: undefined }));
-    setStatus({ message: gone.name.trim() ? `${gone.name.trim()} taken out. Save the role to keep this change.` : "Competency taken out." });
+    // Row errors go by position: drop this one's and move the later ones up.
+    setErrors((e) => ({
+      ...e,
+      competencies: Object.fromEntries(Object.entries(e.competencies ?? {}).flatMap(([k, v]) => (Number(k) === n ? [] : [[Number(k) > n ? Number(k) - 1 : Number(k), v]]))),
+    }));
+    setStatus({ message: `Competency ${n + 1}${gone.name.trim() ? `, ${gone.name.trim()},` : ""} taken out. Save the role to keep this change.` });
   };
   const save = () => {
     if (pending) return;
@@ -193,8 +196,8 @@ function CompetencyRow({
 }) {
   const name = { id: `comp-name-${row.key}`, error: errors.name };
   const level = { id: `comp-level-${row.key}`, error: errors.level };
-  const looks = { id: `comp-looks-${row.key}`, error: errors.looksLike };
-  const which = <span className="sr-only"> of competency {n + 1}</span>;
+  const looks = { id: `comp-looks-${row.key}`, error: errors.looksLike, hint: "yes" };
+  const which = <span className="sr-only"> for competency {n + 1}</span>;
   return (
     <li className="space-y-3 rounded-xl border bg-card p-4 shadow-sm" data-testid="competency-row">
       <div className="grid gap-3 sm:grid-cols-[1fr_12rem]">
@@ -219,6 +222,9 @@ function CompetencyRow({
       <div className="space-y-1.5">
         <Label htmlFor={looks.id}>What it looks like in this role (optional){which}</Label>
         <Textarea id={looks.id} disabled={disabled} rows={2} maxLength={ROLE_LIMITS.looksLike} value={row.looksLike} onChange={(e) => onChange({ looksLike: e.target.value })} {...described(looks)} />
+        <p id={`${looks.id}-hint`} className="text-xs text-muted-foreground">
+          About the job, never about someone in it. It is copied into development plans started from this role.
+        </p>
         <FieldError {...looks} />
       </div>
       <Button type="button" size="sm" variant="outline" className={outline} onClick={onRemove}>
@@ -248,6 +254,13 @@ export function LevelGuide() {
 export function AddStepForm({ fromId, roles }: { fromId: string; roles: { id: string; label: string }[] }) {
   const [state, formAction, pending] = useActionState<StepState, FormData>(addPathStepAction.bind(null, fromId), {});
   useFormFocus(state, ["to"], "step");
+  // Adding the last one left takes the list away: stay on the message instead of losing the place.
+  const none = roles.length === 0;
+  const had = useRef(!none);
+  useEffect(() => {
+    if (none && had.current) document.getElementById("step-status")?.focus();
+    had.current = !none;
+  }, [none]);
   const [to, setTo] = useState("");
   const [seen, setSeen] = useState(state);
   if (seen !== state) {
@@ -257,24 +270,28 @@ export function AddStepForm({ fromId, roles }: { fromId: string; roles: { id: st
   const field = { id: "step-to", error: state.fieldErrors?.to };
   return (
     <form action={formAction} className="max-w-xl space-y-3" noValidate onSubmit={(e) => pending && e.preventDefault()}>
-      <div className="space-y-1.5">
-        <Label htmlFor={field.id}>Add a role this one can lead to</Label>
-        <div className="flex flex-wrap gap-2">
-          <select id={field.id} name="to" value={to} onChange={(e) => setTo(e.target.value)} className={`${selectClass} max-w-sm`} {...described(field)}>
-            <option value="">Choose a role</option>
-            {roles.map((r) => (
-              <option key={r.id} value={r.id}>
-                {r.label}
-              </option>
-            ))}
-          </select>
-          <Button type="submit" variant="outline" className={outline} aria-disabled={pending || undefined}>
-            {pending ? "Adding…" : "Add"}
-            <span className="sr-only"> this next role</span>
-          </Button>
+      {none ? (
+        <p className="text-sm text-muted-foreground">Every other role is already on the list.</p>
+      ) : (
+        <div className="space-y-1.5">
+          <Label htmlFor={field.id}>Add a role this one can lead to</Label>
+          <div className="flex flex-wrap gap-2">
+            <select id={field.id} name="to" value={to} onChange={(e) => setTo(e.target.value)} className={`${selectClass} max-w-sm`} {...described(field)}>
+              <option value="">Choose a role</option>
+              {roles.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.label}
+                </option>
+              ))}
+            </select>
+            <Button type="submit" variant="outline" className={outline} aria-disabled={pending || undefined}>
+              {pending ? "Adding…" : "Add"}
+              <span className="sr-only"> this next role</span>
+            </Button>
+          </div>
+          <FieldError {...field} />
         </div>
-        <FieldError {...field} />
-      </div>
+      )}
       <Status id="step-status" error={state.error} message={pending ? undefined : state.message} />
     </form>
   );

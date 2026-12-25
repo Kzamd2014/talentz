@@ -40,7 +40,7 @@ const levels = (n: number) => `${n} ${n === 1 ? "level" : "levels"}`;
 /** "2 levels higher", "New in this role"... */
 export function differenceText(r: ComparedCompetency): string {
   if (r.difference === "new") return "New";
-  if (r.difference === "gone") return "Not asked for";
+  if (r.difference === "gone") return "No longer needed";
   if (r.difference === "same") return "Same level";
   return `${levels(Math.abs(r.to! - r.from!))} ${r.difference}`;
 }

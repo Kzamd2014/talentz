@@ -20,7 +20,7 @@ import { LevelGuide } from "../role-forms";
 export const metadata: Metadata = { title: "Compare two roles · Talentz" };
 
 const linkClass = "underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
-const outline = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+const outline = "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
 const selectClass =
   "h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50";
 type Search = Promise<Record<string, string | string[] | undefined>>;
@@ -57,10 +57,30 @@ async function Compare({ searchParams }: { searchParams: Search }) {
     );
   }
   const asked = params.from !== undefined || params.to !== undefined;
+  const problem = !asked
+    ? null
+    : !from && !to
+      ? "Choose two roles from the lists."
+      : !from || !to
+        ? "Choose the other role to compare."
+        : from.id === to.id
+          ? "Choose two different roles."
+          : null;
+  const compared = from && to && !problem;
   const picker = (name: "from" | "to", label: string, chosen: RoleProfileDetail | null) => (
     <div className="space-y-1.5">
       <Label htmlFor={`compare-${name}`}>{label}</Label>
-      <select id={`compare-${name}`} name={name} required defaultValue={chosen?.id ?? ""} className={selectClass}>
+      <select
+        // A new choice in the address, such as after a swap, shows in the box.
+        key={chosen?.id ?? ""}
+        id={`compare-${name}`}
+        name={name}
+        required
+        defaultValue={chosen?.id ?? ""}
+        className={selectClass}
+        aria-invalid={problem && (name === "to" || !chosen) ? true : undefined}
+        aria-describedby={problem ? "compare-status" : undefined}
+      >
         <option value="">Choose a role</option>
         {roles.map((r) => (
           <option key={r.id} value={r.id}>
@@ -72,20 +92,18 @@ async function Compare({ searchParams }: { searchParams: Search }) {
   );
   return (
     <div className="space-y-8">
-      <Form key={`${from?.id}-${to?.id}`} action="/dashboard/roles/compare" className="grid max-w-3xl gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end print:hidden">
+      <Form action="/dashboard/roles/compare" className="grid max-w-3xl gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end print:hidden">
         {picker("from", "From", from)}
         {picker("to", "To", to)}
         <Button type="submit" className={outline}>
           Compare
         </Button>
       </Form>
-      {from && to && from.id !== to.id ? (
-        <Comparison from={from} to={to} />
-      ) : asked ? (
-        <p role="status" className="text-sm" data-testid="compare-problem">
-          {from && to ? "Choose two different roles." : from || to ? "Choose the other role to compare." : "Choose two roles from the lists."}
-        </p>
-      ) : null}
+      {/* Always here, so a new comparison is read out while focus stays on the button. */}
+      <p id="compare-status" role="status" className={compared ? "sr-only" : "text-sm text-destructive"} data-testid="compare-status">
+        {problem ?? (compared ? `Showing ${from.title} compared with ${to.title}.` : "")}
+      </p>
+      {compared ? <Comparison from={from} to={to} /> : null}
     </div>
   );
 }
@@ -102,6 +120,7 @@ function Comparison({ from, to }: { from: RoleProfileDetail; to: RoleProfileDeta
         {comparisonSummary(rows, from.title, to.title)}
       </p>
       <LevelGuide />
+      <p className="text-sm text-muted-foreground">In the pictures, purple steps are in both roles, orange outlines are extra steps, and pale steps are no longer needed.</p>
       <ScrollTable label={`Table comparing ${from.title} and ${to.title}`} className="rounded-lg border">
         <table className="w-full text-sm" data-testid="comparison">
           <caption className="sr-only">

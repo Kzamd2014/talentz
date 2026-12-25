@@ -36,7 +36,7 @@ async function Roles() {
   const practitioner = await requirePractitioner();
   const roles = await listRoleProfiles(getDb(), practitioner.orgId);
   const add = (
-    <Button asChild className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+    <Button asChild className="focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring">
       <Link href="/dashboard/roles/new">Add a role</Link>
     </Button>
   );
@@ -57,7 +57,7 @@ async function Roles() {
       <div className="flex flex-wrap items-center gap-3 print:hidden">
         {add}
         {roles.length > 1 ? (
-          <Button asChild variant="outline" className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+          <Button asChild variant="outline" className="focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring">
             <Link href="/dashboard/roles/compare">Compare two roles</Link>
           </Button>
         ) : null}

@@ -15,7 +15,7 @@ describe("compareRoles", () => {
       ["New", null, 2, "New"],
       ["Same", 3, 3, "Same level"],
       ["Down", 4, 3, "1 level lower"],
-      ["Only first", 2, null, "Not asked for"],
+      ["Only first", 2, null, "No longer needed"],
     ]);
     expect(rows[0].looksLike).toBe("Plans");
     expect(rows.at(-1)?.looksLike).toBe("old");

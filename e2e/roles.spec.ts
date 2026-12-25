@@ -42,8 +42,16 @@ test("a practitioner writes roles and joins them into a career path; managers ca
   await page.locator("#comp-looks-0").fill("Plans their own week.");
   await page.getByRole("button", { name: "Add a competency" }).click();
   await expect(page.locator("#comp-name-1")).toBeFocused();
+  await page.getByRole("button", { name: "Add a competency" }).click();
   await page.locator("#comp-name-1").fill("Extra");
+  await page.locator("#comp-level-1").selectOption("1");
+  await page.getByRole("button", { name: "Add the role" }).click();
+  await expect(page.locator("#comp-name-2")).toBeFocused();
+  // Taking one out keeps the message on the other.
   await page.getByRole("button", { name: "Take out competency 2, Extra" }).click();
+  await expect(page.locator("#comp-name-2")).toBeFocused();
+  await expect(page.locator("#comp-name-2-error")).toHaveText("Name the competency.");
+  await page.getByRole("button", { name: "Take out competency 2" }).click();
   await expect(page.locator("#comp-name-0")).toBeFocused();
   await expect(page.getByTestId("competency-row")).toHaveCount(1);
   await page.getByRole("button", { name: "Add the role" }).click();
@@ -69,6 +77,9 @@ test("a practitioner writes roles and joins them into a career path; managers ca
   await page.locator("#step-to").selectOption({ label: "Team lead (Operations)" });
   await page.getByRole("button", { name: "Add this next role" }).click();
   await expect(page.getByTestId("next-roles")).toContainText("Team lead");
+  // That was the only other role: the message stays, with focus on it.
+  await expect(page.getByTestId("step-status")).toHaveText("Next role added.");
+  await expect(page.getByTestId("step-status")).toBeFocused();
   await expectAccessible(page);
   await page.getByTestId("next-roles").getByRole("link", { name: "Team lead", exact: true }).click();
   await expect(page.getByTestId("from-roles")).toHaveText("People can come here from Team member.");
@@ -104,6 +115,7 @@ test("two people editing one role can't overwrite each other, and the examples f
   await page.getByRole("link", { name: "Quality lead", exact: true }).click();
   await page.getByRole("link", { name: "Edit the role" }).click();
   await expect(page.locator("#role-summary")).toBeEnabled();
+  await expectAccessible(page);
 
   const second = await context.newPage();
   await second.goto(page.url());
@@ -136,10 +148,13 @@ test("a practitioner compares two roles and starts a development plan from the g
   await page.locator("#compare-from").selectOption({ label: "Operations team lead (Operations)" });
   await page.locator("#compare-to").selectOption({ label: "Operations team lead (Operations)" });
   await page.getByRole("button", { name: "Compare", exact: true }).click();
-  await expect(page.getByTestId("compare-problem")).toHaveText("Choose two different roles.");
+  await expect(page.getByTestId("compare-status")).toHaveText("Choose two different roles.");
+  await expect(page.getByRole("button", { name: "Compare", exact: true })).toBeFocused();
   await page.locator("#compare-to").selectOption({ label: "Operations manager (Operations)" });
   await page.getByRole("button", { name: "Compare", exact: true }).click();
   await expect(page.getByRole("heading", { name: "From Operations team lead to Operations manager" })).toBeVisible();
+  await expect(page.getByTestId("compare-status")).toHaveText("Showing Operations team lead compared with Operations manager.");
+  await expect(page.getByRole("button", { name: "Compare", exact: true })).toBeFocused();
   await expect(page.getByTestId("comparison-summary")).toContainText("Operations manager asks for a higher level in 7");
   await expect(page.getByRole("row", { name: /Looking after money/ })).toContainText("2 levels higher");
   await expectAccessible(page);
@@ -153,6 +168,9 @@ test("a practitioner compares two roles and starts a development plan from the g
   await expectAccessible(page);
   await page.locator("#plan-person").selectOption({ label: "Robin Vale" });
   for (const box of await page.getByRole("checkbox").all()) await box.uncheck();
+  await page.getByRole("button", { name: "Start the plan" }).click();
+  await expect(page.locator("#goal-0")).toBeFocused();
+  await expect(page.locator("#goal-0")).toHaveAccessibleDescription(/Tick at least one competency/);
   await page.getByLabel("Looking after money", { exact: true }).check();
   await page.getByLabel("Where they are now in Looking after money").selectOption("3");
   await page.getByRole("button", { name: "Start the plan" }).click();

@@ -134,7 +134,7 @@ export function RolePlanForm({
                     disabled={!mounted}
                     checked={picked[c.key] ?? false}
                     onChange={(e) => setPicked({ ...picked, [c.key]: e.target.checked })}
-                    aria-describedby={`${id}-about`}
+                    aria-describedby={errors.goals && n === 0 ? `plan-goals-error ${id}-about` : `${id}-about`}
                     className="mt-0.5 size-5 shrink-0 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                   />
                   <div className="space-y-1">
@@ -177,13 +177,13 @@ export function RolePlanForm({
           })}
         </ul>
         <p className="text-sm text-muted-foreground">
-          The person sees these goals if you send them their plan. Three or four goals at a time is
-          usually plenty.
+          Each goal says what the role asks for, in the words above. The person reads it if you send them their plan, and so does their manager
+          if the person shares it. Three or four goals at a time is usually plenty.
         </p>
       </fieldset>
 
       <div className="space-y-2">
-        <Button type="submit" className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" aria-disabled={pending || undefined}>
+        <Button type="submit" className="focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring" aria-disabled={pending || undefined}>
           {pending ? "Starting…" : "Start the plan"}
         </Button>
         <Status id="role-plan-status" error={pending ? undefined : error} />

@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: PageProps<"/dashboard/roles/[
 }
 
 const linkClass = "underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
-const outline = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+const outline = "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 export default function RoleProfilePage({ params }: PageProps<"/dashboard/roles/[id]">) {
   return (
@@ -130,11 +130,11 @@ async function RoleProfile({ params }: { params: Promise<{ id: string }> }) {
           </p>
         ) : null}
         <div className="print:hidden">
-          {open.length ? (
+          {all.length > 1 ? (
             <AddStepForm fromId={role.id} roles={open.map((r) => ({ id: r.id, label: r.family ? `${r.title} (${r.family})` : r.title }))} />
-          ) : all.length === 1 ? (
+          ) : (
             <p className="text-sm text-muted-foreground">Add another role to say where this one can lead.</p>
-          ) : null}
+          )}
         </div>
       </section>
 
