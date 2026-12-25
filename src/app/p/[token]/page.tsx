@@ -114,7 +114,7 @@ async function PersonPlan({ params }: { params: Promise<{ token: string }> }) {
         <div className="flex flex-wrap gap-3 print:hidden">
           <PrintPageButton label="Print a summary" />
           {plan.nextCheckInOn && plan.nextCheckInOn >= today ? (
-            <AddToCalendar href={`/calendar/check-in.ics?on=${plan.nextCheckInOn}`} label="Add check-in to calendar" />
+            <AddToCalendar href={`/calendar/check-in.ics?on=${plan.nextCheckInOn}`} label="Add check-in to calendar" mayChange />
           ) : null}
         </div>
         <div className="print:hidden">

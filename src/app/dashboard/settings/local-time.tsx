@@ -8,7 +8,7 @@ export function LocalTime({ iso }: { iso: string }) {
   const mounted = useMounted();
   return (
     <time key={String(mounted)} dateTime={iso} suppressHydrationWarning>
-      {new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}
+      {new Date(iso).toLocaleString("en", { dateStyle: "medium", timeStyle: "short" })}
     </time>
   );
 }

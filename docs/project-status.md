@@ -8,6 +8,7 @@ Release 5 built as 5.0.0 (Dec 22, 2026; docs/release-5-plan.md, issues #175-#189
 Release 3 complete as 3.0.0 (development plans, manager view, privacy groundwork; docs/v3-plan.md, issues #69-#81), pending the GitHub release. Release 2 (2.0.0) released on GitHub (Dec 13, 2026).
 
 ## Done
+- Release 6 task 7 (#216): security review in docs/security-review.md; one high finding fixed (360 cohort roll-ups after a team move) (Dec 25, 2026).
 - Release 6 task 6 (#215): the demo's made-up directory (`src/lib/directory/demo.ts`, `src/lib/data/directory-demo.ts`) and the README setup guide, which nobody outside the project has followed yet (Dec 25, 2026). Stage 2 is ready to try in the demo.
 - Release 6 task 5 (#214): the daily check (`src/lib/data/directory-check.ts`, migration 0046), notices on Home and People (Dec 25, 2026). On Vercel it rides on the check-in reminders call; a new Vercel cron wasn't added.
 - Release 6 task 4 (#213): choose departments, preview and apply (`src/lib/directory/read.ts` and `rows.ts`, `src/lib/data/directory-people.ts`, migration 0045) (Dec 25, 2026). Which fields Google returns to an admin was taken from its documentation, not a real Workspace; Microsoft's staff list with managers and 999 people a page is also untried.
@@ -146,7 +147,7 @@ Release 3 complete as 3.0.0 (development plans, manager view, privacy groundwork
 - Kelly: have someone who has never seen Talentz run a change in the demo (set up a change, run a readiness round, map stakeholders, record adoption, share the report) without help.
 
 ## Where we left off
-Dec 25, 2026: Release 6 is being built. Stage 1 (calendar buttons, #210 and #211), the Connections page (#212) bringing in people (#213), the daily check (#214), and the demo directory and setup guide (#215) are built; next is task 7 (#216, the security review). Kelly dropped the Google and Microsoft footer line. Still needed before release: one real Microsoft 365 and one real Google Workspace organization to try the connection, or it ships labelled "Preview".
+Dec 25, 2026: Release 6 is being built. Stage 1 (calendar buttons, #210 and #211), the Connections page (#212) bringing in people (#213), the daily check (#214), the demo directory and setup guide (#215), and the security review (#216) are done; next is task 8 (#217, the release check). Kelly dropped the Google and Microsoft footer line. Still needed before release: one real Microsoft 365 and one real Google Workspace organization to try the connection, or it ships labelled "Preview".
 
 Dec 24, 2026: Release 6 plan drafted (docs/release-6-plan.md): Microsoft 365 and Google Workspace staff directory connection, and "Add to calendar" buttons. Kelly approved it the same day, with a daily check for staff changes. Task issues #210-#217, in task order; next is task 1 (#210).
 

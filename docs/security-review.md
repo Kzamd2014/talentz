@@ -170,3 +170,38 @@ Done for Release 5 task 14 (issue #188) on December 22, 2026, before Release 5.0
 - Every Release 5 page was checked for keyboard use, labels, focus after actions, announcements and contrast while it was built: code sheets, code entry, channel settings and preview, the impact dashboard, leader links, the manager trends page, both fairness checks and their print views. Charts are hidden from screen readers and paired with a written summary and a table.
 - Axe runs in the browser tests on the code, channel, impact, leader link, manager, fairness and settings pages with data on them.
 - Known, from before Release 5: the app-wide input border is a light tint, and the input focus ring is a 50% tint of the accent; fields are also labelled.
+
+# Release 6 review
+
+Done for Release 6 task 7 (issue #216) on December 25, 2026, before Release 6.0. A whole-release anonymity review covered calendar files, the staff directory connection, the daily check, the demo directory and how they interact with 360s, cohorts, fairness checks, talent reviews and team results. A security pass covered connection start and return, key storage, organization isolation, logging, departments not chosen and manager links. No path was found from a directory entry to a survey invite, response, answer, 360 rater or comment. One high finding, about 360 cohort roll-ups, was fixed. All of this was tested with stand-ins for Microsoft and Google, not a real organization.
+
+## Checked and sound
+- **Connecting:** owners only, on every page, action and route. The return from the provider needs a random one-time state, stored as a hash, that works once within ten minutes for the same person, organization and provider, with PKCE. Only one read-only permission is requested; a wider or missing grant is refused, on connecting and at every read. Reconnecting must be to the same directory. Microsoft needs the organization's own tenant id.
+- **Keys** are encrypted with AES-256-GCM, never returned to a page, the API, AI, the activity record or a log, and are sent only to fixed provider addresses with redirects refused. A "next page" address from Microsoft must be the staff list itself. Disconnecting deletes the key first, and clears the directory's ids.
+- **What is read and kept:** the whole staff list is held in memory while a page or check runs; only people in chosen departments are stored. Owners see department names and head counts for the rest. A failed or partial read changes nothing. Provider replies and read or save errors aren't logged.
+- **Applying** needs a keyed fingerprint of the preview the owner saw, and rechecks the owner's role inside the locked transaction, so nothing unseen is written. Leavers, manager links and unclear entries start unticked.
+- **Manager links** open only teams the owner ticks. Team results use survey group tags, which the directory never writes, so moving people can't create a small survey group.
+- **Pseudonymous mode:** no code appears beside a directory name, leavers are counts only, and differing office locations aren't pointed out.
+- **The daily check** stores three numbers, a short reason and a keyed fingerprint. It never writes people or teams, and one organization's failure or slow directory doesn't stop the others or the cleanup, which runs first.
+- **Calendar files:** respondents' files are made from a day and time alone, with fixed words and no lookup. Signed-in files use the same reads as their pages. A 360's entry never says who it is about, and check-ins show codes in pseudonymous mode.
+- **The demo** stops before any outside call, whatever keys or connections exist.
+
+## Fixed during review
+- **A team move could expose one person's 360 to a manager.** People whose shared report a manager could read were left out of that manager's cohort roll-up only while sharing was on. After a team move (a renamed department moves a whole team at once) they counted again, and the manager could subtract the reports they had read. Anyone who has ever shared a report now stays out of managers' roll-ups. The same gap existed when someone turned sharing off, or was moved by hand or from a file.
+- **A changed email could put a manager's own 360 back in the figures they see**, because it is matched by their sign-in email. The directory no longer changes the email of someone who signs in as a manager with it; the owner sees why.
+- **Earlier in the build:** the order of leavers sent to the browser in pseudonymous mode could point to a code; office locations were written even with everything unticked; a name change on someone matched only by email didn't show the old name; an older check's answer could replace a newer one after a reconnect.
+
+## Known limits (accepted for Release 6)
+- **Never tried with a real Microsoft 365 or Google Workspace organization.** It is labelled Preview until it is.
+- **Access is to the whole staff list.** Neither provider limits it to departments, so whoever runs the server could read more than Talentz keeps.
+- **The connection belongs to the organization**, not the person who made it: it carries on after they leave Talentz, until their account at the provider loses access or an owner disconnects.
+- **Microsoft access can't be ended from Talentz.** Disconnecting deletes the key here; an administrator removes the approval at Microsoft. Copies of the database (backups) hold the encrypted key until they expire.
+- **Sharing resumes if someone moves back.** Plan and 360 report sharing stops when a person changes team. If they return to the team they shared with, and hadn't turned it off, that team's managers can see it again.
+- **A manager whose sign-in email differs from their email on the people list** still isn't matched to their own 360 (as in Release 4).
+- **Typed names in calendar entries:** the names of surveys, reviews and changes go in as typed, so a name that identifies someone will show on the practitioner's own calendar.
+- **Addresses in access logs:** a respondent's calendar download shows a day and time in hosting logs, and the provider's return address holds a used one-time code.
+
+## Accessibility
+- The connection, department, preview and notice pages and the calendar buttons were checked for keyboard use, labels, focus after actions, announcements, contrast and small screens while they were built. Axe runs on each state in the browser tests, at normal width and with checks for sideways scrolling at 320 pixels.
+- **Fixed:** focus was lost while reading again and after connecting in the demo; dates on settings pages could show the server's time zone; headers on Home, Assessments and Change projects ran off small screens.
+- Known, from before Release 6: the app-wide input border is a light tint; fields are also labelled.

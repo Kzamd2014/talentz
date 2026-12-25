@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { PlanLive } from "@/app/dashboard/plans/plan-forms";
 import { LocalTime } from "@/app/dashboard/settings/local-time";
+import { FocusOnMount } from "@/components/focus-on-mount";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
@@ -60,6 +61,8 @@ async function Connections({ searchParams }: { searchParams: Promise<Record<stri
   const shown = result?.needsConnection && !connection ? null : result;
   return (
     <>
+      {/* The button that was pressed is gone, so land on the heading above the message. */}
+      {shown ? <FocusOnMount id="connections-heading" /> : null}
       {shown ? (
         <p
           role={shown.ok ? "status" : "alert"}
@@ -171,6 +174,7 @@ function Connected({ connection, canReconnect }: { connection: ConnectionView; c
           </Link>
         </p>
       )}
+      <h3 className="font-medium">{demo ? "What connecting a real one means" : "What Talentz reads"}</h3>
       <WhatIsRead />
       <div className="flex flex-wrap items-start gap-3">
         {canReconnect ? <ConnectButton provider={connection.provider} label={`Reconnect ${name}`} /> : null}

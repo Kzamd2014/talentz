@@ -72,7 +72,7 @@ export async function AssessmentList() {
       {pulse ? <StartHere pulseId={pulse.id} readinessId={readinessRound?.id} /> : null}
       <ul className="divide-y rounded-xl border bg-card shadow-sm">
         {assessments.map((a) => (
-          <li key={a.id} className="flex items-center justify-between px-4 py-3">
+          <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
             <Link href={`/dashboard/assessments/${a.id}`} className="font-medium underline-offset-4 hover:underline">
               {a.name}
             </Link>
