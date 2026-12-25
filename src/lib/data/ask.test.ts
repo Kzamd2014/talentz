@@ -239,23 +239,39 @@ describe.skipIf(!hasDb)("ask (database)", () => {
       expect(ai.completeJson).not.toHaveBeenCalled();
 
       const asked = await ask(db, org, "which bunch is most frazzled", ai);
-      expect(asked).toMatchObject({ ok: true, readBy: "ai", unused: [] });
+      expect(asked).toMatchObject({ ok: true, readBy: "ai", unused: ["bunch", "frazzled"] });
       expect(JSON.stringify(asked)).toContain("Kitchen is lowest, at 2.00");
       const { prompt, system } = ai.completeJson.mock.calls[0][0];
       expect(prompt).toContain("Kitchen");
       expect(prompt + system).not.toMatch(/\d\.\d|SECRETCOMMENT|workload is heavy|Quillon|responses?:/i);
     });
 
-    it("hides a listed name in pseudonymous mode, and falls back when the AI fails", async () => {
+    it("isn't used in pseudonymous mode, and falls back when it fails", async () => {
       const org = await newOrg({ pseudonymous: true });
       await pulse(org, "Pulse", [["Kitchen", 6, 2]]);
       await db.insert(person).values({ orgId: org, name: "Quillon Zebedee", email: "q@example.com", code: "P-0003" });
-      const person1 = stub(() => JSON.stringify({ ...reply, topic: "person" }));
-      expect(await ask(db, org, "how is quillon doing?", person1)).toMatchObject({ answer: { state: "refused", reason: "person" } });
-      expect(person1.completeJson.mock.calls[0][0].prompt).not.toMatch(/quillon/i);
-
       const broken = stub(() => "sorry");
+      expect(await ask(db, org, "how is quillon coping?", broken)).toMatchObject({ readBy: "rules" });
+      expect(broken.completeJson).not.toHaveBeenCalled();
+
+      await db.update(organization).set({ pseudonymous: false }).where(eq(organization.id, org));
       expect(await ask(db, org, "are we frazzled overall", broken)).toMatchObject({ readBy: "rules", unused: ["frazzled"], notice: expect.stringContaining("couldn't help"), answer: { state: "answered" } });
+    });
+
+    it("refuses a name known only from a stakeholder map, and keeps the floor and withheld groups", async () => {
+      const org = await newOrg();
+      await pulse(org, "Pulse", [["Kitchen", 6, 2], ["Office", 4, 5]]);
+      const change = await createChange(db, org, { name: "New rota", description: null, startDate: "2026-10-10", goLiveDate: null });
+      await db.insert(stakeholder).values({ orgId: org, changeId: change, name: "José García", group: null, influence: 3, support: 3, code: "S-0009" });
+      const ai = stub(() => JSON.stringify({ ...reply, groups: [1, 2] }));
+      expect(await ask(db, org, "how is garcia coping?", ai)).toMatchObject({ answer: { state: "refused", reason: "unknown-name" } });
+      expect(ai.completeJson).not.toHaveBeenCalled();
+
+      const asked = await ask(db, org, "which bunch is most frazzled", ai);
+      expect(ai.completeJson).toHaveBeenCalledOnce();
+      if (!asked.ok || asked.answer.state !== "answered") throw new Error("not answered");
+      expect(asked.answer.parts[0].table).toBeUndefined();
+      expect(asked.answer.parts[0].sentences.join(" ")).not.toMatch(/(Kitchen|Office)[^.]*\d\.\d\d/);
     });
   });
 

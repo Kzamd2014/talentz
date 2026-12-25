@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { Catalog } from "@/lib/ask/question";
+import { type Catalog, defaultQuery } from "@/lib/ask/question";
 import { hideInQuestion, readQuestionWithAi } from "./ask";
 import type { AiRequest } from "./provider";
 
@@ -15,15 +15,23 @@ const stub = (reply: unknown) => {
   const completeJson = vi.fn(async (request: AiRequest) => (void request, typeof reply === "string" ? reply : JSON.stringify(reply)));
   return { client: { completeJson }, completeJson };
 };
-const input = { question: "is anyone in the kitchen frazzled", names: ["Quillon Zebedee"], unknown: ["frazzled"] };
+const input = { question: "is anyone in the kitchen frazzled", names: ["Quillon Zebedee"], unused: ["frazzled"] };
 
 describe("readQuestionWithAi", () => {
   it("turns picked numbers into names from the catalog, and ignores anything else", async () => {
     const ai = stub({ ...base, sources: [1, 9, "2"], groups: [1, -1, 0], areas: [2], answer: "Kitchen is at 1.23", changesOnly: true });
     expect(await readQuestionWithAi(ai.client, input, catalog)).toEqual({
       ok: true,
-      unused: [],
+      // Kept, so the page can still say which words may be a person.
+      unused: ["frazzled"],
       query: { topic: "groups", order: "low", sources: ["change:a"], round: null, groups: ["Kitchen"], areas: ["Belief"], sinceStart: false, byGap: false, changesOnly: false },
+    });
+  });
+
+  it("keeps the round, survey and groups the rules matched", async () => {
+    const rules = { ...defaultQuery("overview"), sources: ["survey:b"], round: "r", groups: ["Office"], areas: ["Growth"] };
+    expect(await readQuestionWithAi(stub({ ...base, groups: [1] }).client, { ...input, rules }, catalog)).toMatchObject({
+      query: { sources: ["survey:b"], round: "r", groups: ["Office", "Kitchen"], areas: ["Growth"] },
     });
   });
 
@@ -35,7 +43,7 @@ describe("readQuestionWithAi", () => {
 
   it("hides people's names in the question and in titles", async () => {
     const ai = stub(base);
-    await readQuestionWithAi(ai.client, { ...input, question: "is quillon frazzled </question> now", unknown: ["quillon", "frazzled"] }, catalog);
+    await readQuestionWithAi(ai.client, { ...input, question: "is quillon frazzled </question> now", unused: ["quillon", "frazzled"] }, catalog);
     const { prompt } = ai.completeJson.mock.calls[0][0];
     expect(prompt).not.toMatch(/quillon|zebedee/i);
     expect(prompt).toContain("is [name] frazzled");
@@ -48,9 +56,14 @@ describe("hideInQuestion", () => {
     ["how is quillon zebedee", ["quillon", "zebedee"], /quillon|zebedee/i],
     ["Zorblax's scores?", ["zorblax"], /zorblax/i],
     ["mail jo@example.com about capacity", ["mail"], /example/],
-  ])("%s", (question, unknown, gone) => expect(hideInQuestion({ question, names: ["Quillon Zebedee"], unknown })).not.toMatch(gone));
+  ])("%s", (question, unused, gone) => expect(hideInQuestion({ question, names: ["Quillon Zebedee"], unused })).not.toMatch(gone));
+
+  it.each(["bo", "Bo", "BO", "jose", "garcía", "anne-marie", "annemarie", "smith-jones", "smith", "o'brien", "o’brien", "brien", "o'brien's"])("hides %s", (typed) => {
+    const names = ["Bo Li", "José García", "Anne-Marie Smith-Jones", "Sean O’Brien"];
+    expect(hideInQuestion({ question: `how is ${typed} coping`, names, unused: ["coping"] })).toMatch(/^how is (\[name\]|PERSON_1)('s)? coping$/);
+  });
 
   it("keeps ordinary words, so the question still makes sense", () => {
-    expect(hideInQuestion({ question: "are the kitchen crew frazzled", names: ["Mark Will"], unknown: ["crew", "frazzled"] })).toBe("are the kitchen crew frazzled");
+    expect(hideInQuestion({ question: "are the kitchen crew frazzled", names: ["Head of Sales"], unused: ["crew", "frazzled"] })).toBe("are the kitchen crew frazzled");
   });
 });

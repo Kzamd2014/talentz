@@ -6,7 +6,7 @@
  * figure or a claim in one.
  */
 import { type Catalog, defaultQuery, type Query, type Reading, TOPICS } from "@/lib/ask/question";
-import { hideNames } from "./names";
+import { hideNames, isNameWord, nameWords } from "./names";
 import { type AiClient, AiError } from "./provider";
 import { ask, isRecord } from "./write";
 
@@ -49,20 +49,24 @@ export type QuestionToRead = {
   question: string;
   /** Names on the people list and stakeholder maps, and of people who sign in. */
   names: string[];
-  /** Words the rules didn't know. Any that is part of a name, or may be one, is hidden. */
-  unknown: string[];
+  /** What the rules made of it: words they didn't know, and anything they matched. */
+  unused: string[];
+  rules?: Query;
 };
 
+/** Known names out, in any case and spelling, along with contact details. */
+function withoutNames(text: string, names: string[], words = nameWords(names)): string {
+  return hideNames(text, names).text.replace(WORD, (w) => (/^PERSON$/.test(w) || !isNameWord(w, words) ? w : "[name]"));
+}
+const WORD = /[\p{L}\p{M}]+(?:[-‐‑‒–'’‘ʼ´`][\p{L}\p{M}]+)*/gu;
+
 /** The question with anything that is or may be a person's name taken out. */
-export function hideInQuestion({ question, names, unknown }: QuestionToRead): string {
-  const parts = new Set(names.flatMap((n) => n.toLowerCase().normalize("NFC").split(/[^\p{L}\p{M}'’-]+/u)).filter(Boolean));
-  const unknownWords = new Set(unknown.map((w) => w.toLowerCase()));
-  const text = hideNames(question, names).text;
-  return text.replace(/[\p{L}\p{M}]+(?:['’-][\p{L}\p{M}]+)*/gu, (word) => {
-    const bare = word.replace(/['’]s$/i, "").toLowerCase();
-    const pieces = [bare, ...bare.split(/['’-]/)].filter((w) => unknownWords.has(w));
-    // In any case: "how is jane doing" names Jane too.
-    return pieces.some((w) => parts.has(w)) || (pieces.length && /^\p{Lu}\p{Ll}/u.test(word)) ? "[name]" : word;
+export function hideInQuestion({ question, names, unused }: QuestionToRead): string {
+  const unknown = new Set(unused);
+  return withoutNames(question, names).replace(WORD, (word) => {
+    // A capitalized word nobody knows may be a name that isn't on any list.
+    const maybe = /^\p{Lu}[\p{Ll}\p{M}]/u.test(word) && word.toLowerCase().split(/[-‐‑‒–'’‘ʼ´`]/).some((w) => unknown.has(w));
+    return maybe ? "[name]" : word;
   });
 }
 
@@ -70,7 +74,8 @@ export async function readQuestionWithAi(client: AiClient, input: QuestionToRead
   const sources = catalog.sources.slice(0, MAX_LISTED);
   const groups = catalog.groups.slice(0, MAX_LISTED);
   const areas = [...new Set(catalog.sources.flatMap((s) => s.areas))].slice(0, MAX_LISTED);
-  const list = (title: string, names: string[]) => `${title}:\n${names.map((n, i) => `${i + 1}. ${escaped(hideNames(n, input.names).text)}`).join("\n") || "none"}`;
+  const words = nameWords(input.names);
+  const list = (title: string, names: string[]) => `${title}:\n${names.map((n, i) => `${i + 1}. ${escaped(withoutNames(n, input.names, words))}`).join("\n") || "none"}`;
   const prompt = [
     `<question>\n${escaped(hideInQuestion(input))}\n</question>`,
     `<names>\n${[
@@ -87,17 +92,22 @@ export async function readQuestionWithAi(client: AiClient, input: QuestionToRead
 
   const picked = <T>(value: unknown, from: T[]): T[] =>
     Array.isArray(value) ? from.filter((_, i) => value.includes(i + 1)) : [];
-  const chosen = picked(answer.sources, sources);
+  const { rules } = input;
+  // What the rules matched by name stands; the AI fills in the rest.
+  const chosen = picked(answer.sources, sources).map((s) => s.key);
+  const from = chosen.length ? chosen : (rules?.sources ?? []);
+  const areasAsked = picked(answer.areas, areas);
   const query: Query = {
     ...defaultQuery(topic),
     order: answer.order === "high" ? "high" : "low",
-    sources: chosen.map((s) => s.key),
-    groups: picked(answer.groups, groups),
-    areas: picked(answer.areas, areas),
+    sources: from,
+    round: rules?.round ?? null,
+    groups: [...new Set([...(rules?.groups ?? []), ...picked(answer.groups, groups)])],
+    areas: areasAsked.length ? areasAsked : (rules?.areas ?? []),
     sinceStart: answer.sinceStart === true,
     byGap: topic === "areas" && answer.byGap === true,
-    changesOnly: !chosen.length && answer.changesOnly === true,
+    changesOnly: !from.length && answer.changesOnly === true,
   };
   if (query.areas.length && (topic === "areas" || topic === "overview")) query.topic = "groups";
-  return { ok: true, query, unused: [] };
+  return { ok: true, query, unused: input.unused };
 }

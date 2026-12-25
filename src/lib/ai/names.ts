@@ -28,6 +28,28 @@ const key = (word: string) =>
 const wordsOf = (text: string): string[] => text.match(WORD) ?? [];
 const partsOf = (word: string) => word.split(new RegExp(`[${APOSTROPHE}]`));
 
+/**
+ * Every word of these names as key() compares it, whole and in pieces, except
+ * role words. For spotting a name typed in any case, with or without accents,
+ * apostrophes and hyphens. Check a word with isNameWord.
+ */
+export function nameWords(names: string[]): Set<string> {
+  const out = new Set<string>();
+  for (const name of new Set(names)) {
+    for (const joined of name.normalize("NFC").match(/[\p{L}\p{M}]+(?:[-‐‑‒–'’‘ʼ´`][\p{L}\p{M}]+)*/gu) ?? []) {
+      for (const w of [joined.replace(/[-‐‑‒–]/g, ""), ...joined.split(/[-‐‑‒–]/), ...joined.split(/[-‐‑‒–'’‘ʼ´`]/)]) {
+        if (w.length >= 2 && !ROLE_WORDS.has(w.toLowerCase())) out.add(key(w));
+      }
+    }
+  }
+  return out;
+}
+
+export function isNameWord(word: string, names: Set<string>): boolean {
+  const bare = word.replace(/['’‘ʼ´`]s$/i, "");
+  return [bare, bare.replace(/[-‐‑‒–]/g, ""), ...bare.split(/[-‐‑‒–]/), ...bare.split(/[-‐‑‒–'’‘ʼ´`]/)].some((w) => w.length >= 2 && names.has(key(w)));
+}
+
 type Known = { full: Set<string>; longest: number; words: Set<string>; anywhere: string[] };
 
 /** Looked up word by word, never as one big pattern: that takes many seconds with thousands of names. */

@@ -4,6 +4,8 @@
  * scores and no AI. It only chooses what to look up; the figures come later,
  * from the results readers (src/lib/data/ask.ts).
  */
+import { isNameWord, nameWords } from "@/lib/ai/names";
+
 export const QUESTION_LIMIT = 300;
 
 export const TOPICS = ["overview", "groups", "areas", "statements", "movement", "compare", "adoption", "load", "themes", "responses"] as const;
@@ -118,8 +120,8 @@ export const defaultQuery = (topic: Topic): Query => ({
 });
 
 /**
- * `people` are the names on the people list, only to notice a question about
- * one person. Pass none in pseudonymous mode, where an answer must not show
+ * `people` are names Talentz knows, only to notice a question about one
+ * person. Pass none in pseudonymous mode, where an answer must not show
  * whether a typed name is on the list.
  */
 export function readQuestion(raw: string, catalog: Catalog, people: string[] = []): Reading {
@@ -155,15 +157,17 @@ export function readQuestion(raw: string, catalog: Catalog, people: string[] = [
   const known = new Set(named.flatMap((n) => wordsOf(n).map((w) => stem(w.toLowerCase()))));
   const isRuleWord = (w: string) => RULES.some(([, rule]) => rule.test(` ${w} `));
   const isPlain = (w: string) => PLAIN_WORDS.has(w) || known.has(stem(w)) || isRuleWord(w) || /^\d+$/.test(w);
-  const personWords = new Set(people.flatMap((p) => wordsOf(p).map((w) => w.toLowerCase()).filter((w) => w.length >= 2)));
+  const personWords = nameWords(people);
 
   const starts = new Set((raw.match(/(?:^|[.!?]\s+)["“(]*[\p{L}\p{M}'’]+/gu) ?? []).map((m) => wordsOf(m).at(-1)));
   const unused: string[] = [];
   for (const word of words) {
     const w = word.toLowerCase();
-    if (isPlain(w)) continue;
+    const listed = isNameWord(word, personWords);
     const looksLikeName = /^\p{Lu}[\p{Ll}\p{M}'-]/u.test(word) && !starts.has(word);
-    if (looksLikeName || personWords.has(w)) return { ok: false, reason: "unknown-name", word };
+    // "How is Rose doing?" is about Rose, though "rose" is also a plain word.
+    if (isPlain(w) && !(listed && looksLikeName && !known.has(stem(w)))) continue;
+    if (looksLikeName || listed) return { ok: false, reason: "unknown-name", word };
     if (w.length >= 3 && !unused.includes(w)) unused.push(w);
   }
 

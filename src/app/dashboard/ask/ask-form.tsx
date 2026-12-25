@@ -170,7 +170,7 @@ function AnswerView({ item, headingRef }: { item: Item; headingRef?: React.Ref<H
           <p id={`answer-${item.id}-about`} className="text-sm text-muted-foreground" data-testid="ask-reading">
             {item.readBy === "ai" ? "Your AI provider matched this to: " : "Talentz looked up: "}
             {answer.reading}.
-            {unused.length ? ` It didn't use: ${unused.join(", ")}. If that is a person, Talentz answers about groups, never about one person.` : ""}
+            {unused.length ? ` ${item.readBy === "ai" ? "Words Talentz doesn't know" : "It didn't use"}: ${unused.join(", ")}. If that is a person, Talentz answers about groups, never about one person.` : ""}
           </p>
         ) : null}
         {item.notice ? <p className="text-sm">{item.notice}</p> : null}

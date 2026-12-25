@@ -16,12 +16,13 @@
  * - An AI provider, if the organization has one, is asked only when the rules
  *   can't read a question in full. It gets the question and lists of names,
  *   with people's names hidden, and picks from them (src/lib/ai/ask.ts). It
- *   never gets a figure and never writes any of the answer.
+ *   never gets a figure and never writes any of the answer. It isn't used in
+ *   pseudonymous mode: hiding a listed name would show that it is listed.
  * Practitioners only.
  */
 import { and, asc, desc, eq, isNotNull, ne } from "drizzle-orm";
 import type { Db } from "@/db";
-import { assessment, change, competency, invite, organization, person, stakeholder, team, user } from "@/db/schema";
+import { assessment, change, competency, invite, person, stakeholder, team, user } from "@/db/schema";
 import { adoptionPart, type Answer, comparePart, loadPart, type Part, readingText, type Ready, refusal, responsesPart, type RoundRead, roundPart } from "@/lib/ask/answer";
 import { type Catalog, type Query, QUESTION_LIMIT, readQuestion, type Source } from "@/lib/ask/question";
 import { readQuestionWithAi } from "@/lib/ai/ask";
@@ -29,6 +30,7 @@ import type { AiClient } from "@/lib/ai/provider";
 import { listMeasures } from "./adoption";
 import { aiClient } from "./ai";
 import { getChangeLoad } from "./change-load";
+import { isPseudonymous } from "./pseudonyms";
 import { getResults } from "./results";
 
 /** At most this many surveys or changes in one answer. */
@@ -175,7 +177,7 @@ export type Asked = { ok: true; answer: Answer; /** Words the rules didn't use. 
 
 const AI_FAILED = "The AI couldn't help just now, so Talentz read this with its own rules.";
 
-/** Names to hide from the AI: the people list, stakeholder maps, and everyone who signs in. */
+/** Names to notice in a question, and to hide from the AI: the people list, stakeholder maps, and everyone who signs in. */
 async function namesToHide(db: Db, orgId: string): Promise<string[]> {
   const [people, mapped, users] = await Promise.all([
     db.select({ name: person.name }).from(person).where(eq(person.orgId, orgId)),
@@ -189,22 +191,18 @@ export async function ask(db: Db, orgId: string, input: unknown, opts: { client?
   const question = typeof input === "string" ? input.replace(/\s+/g, " ").trim() : "";
   if (!question) return { ok: false, error: "Type a question first." };
   if (question.length > QUESTION_LIMIT) return { ok: false, error: `Keep your question under ${QUESTION_LIMIT} characters.` };
-  const [catalog, [org]] = await Promise.all([
-    askCatalog(db, orgId),
-    db.select({ pseudonymous: organization.pseudonymous }).from(organization).where(eq(organization.id, orgId)),
-  ]);
-  // In pseudonymous mode, an answer mustn't show whether a name is on the people list.
-  const people = org && !org.pseudonymous ? await db.select({ name: person.name }).from(person).where(eq(person.orgId, orgId)) : [];
-  let reading = readQuestion(question, catalog, people.map((p) => p.name));
+  const [catalog, pseudonymous] = await Promise.all([askCatalog(db, orgId), isPseudonymous(db, orgId)]);
+  // In pseudonymous mode, an answer mustn't show whether a name is on a list.
+  const names = pseudonymous ? [] : await namesToHide(db, orgId);
+  let reading = readQuestion(question, catalog, names);
   let readBy: "rules" | "ai" = "rules";
   let notice: string | undefined;
   // The AI is asked only about what the rules couldn't read. What they refuse for privacy stays refused.
-  if (catalog.sources.length && (reading.ok ? reading.unused.length : reading.reason === "unclear")) {
+  if (!pseudonymous && catalog.sources.length && (reading.ok ? reading.unused.length : reading.reason === "unclear")) {
     const ai = await aiClient(db, orgId, opts.client);
     if (ai) {
       try {
-        const names = await namesToHide(db, orgId);
-        reading = await readQuestionWithAi(ai, { question, names, unknown: reading.unused ?? [] }, catalog, opts.timeoutMs);
+        reading = await readQuestionWithAi(ai, { question, names, unused: reading.unused ?? [], ...(reading.ok ? { rules: reading.query } : {}) }, catalog, opts.timeoutMs);
         readBy = "ai";
       } catch (error) {
         console.error("AI question reading failed:", error instanceof Error ? error.message : "unknown error");
