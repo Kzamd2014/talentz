@@ -15,6 +15,7 @@ Talentz helps talent practitioners diagnose their teams and show the impact of t
 The last 10 pull requests merged into `main`, added automatically when each one merges. The full list is in [docs/changelog.md](docs/changelog.md).
 
 <!-- recent-changes:start -->
+- 2026-12-25: Check survey figures against everything shown before ([#280](https://github.com/Kzamd2014/talentz/pull/280))
 - 2026-12-25: Show the whole product on the home page ([#279](https://github.com/Kzamd2014/talentz/pull/279))
 - 2026-12-25: Surveys: a would-you-recommend score and choice questions ([#277](https://github.com/Kzamd2014/talentz/pull/277))
 - 2026-12-25: Group a change project's pages, and catch up the changelog ([#278](https://github.com/Kzamd2014/talentz/pull/278))
@@ -24,7 +25,6 @@ The last 10 pull requests merged into `main`, added automatically when each one 
 - 2026-12-25: Actions page: planned messages and training beside plan actions ([#274](https://github.com/Kzamd2014/talentz/pull/274))
 - 2026-12-25: Offer a survey in several languages, with reviewed translations and AI drafts ([#267](https://github.com/Kzamd2014/talentz/pull/267))
 - 2026-12-25: Phone tables that show the column that matters ([#273](https://github.com/Kzamd2014/talentz/pull/273))
-- 2026-12-25: Messages and training: plan who hears what, when, and who practices ([#272](https://github.com/Kzamd2014/talentz/pull/272))
 <!-- recent-changes:end -->
 
 ## What it does
