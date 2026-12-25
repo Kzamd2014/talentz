@@ -23,4 +23,14 @@ describe("assessment tabs", () => {
     render(<TabLinks links={links} />);
     expect(marks()).toEqual([null, "true"]);
   });
+
+  it("keeps it marked one level further down, but not on a page that only starts the same", () => {
+    path = "/a/preview/es";
+    const { unmount } = render(<TabLinks links={links} />);
+    expect(marks()).toEqual([null, "true"]);
+    unmount();
+    path = "/a/preview-old";
+    render(<TabLinks links={links} />);
+    expect(marks()).toEqual([null, null]);
+  });
 });

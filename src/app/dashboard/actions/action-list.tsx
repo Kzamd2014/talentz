@@ -61,7 +61,7 @@ export function ActionList({ actions, today, show }: { actions: PlanAction[]; to
 
   return (
     <div className="space-y-8">
-      <dl className="flex flex-wrap gap-x-8 gap-y-3" data-testid="action-counts">
+      <dl className="grid grid-cols-2 gap-x-8 gap-y-3 sm:flex sm:flex-wrap" data-testid="action-counts">
         {[
           ["Overdue", counts.overdue],
           [`Due in ${DUE_SOON_DAYS} days`, counts.soon],

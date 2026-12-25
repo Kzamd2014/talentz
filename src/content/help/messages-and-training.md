@@ -25,7 +25,7 @@ Suggestions come from the change's dates, the groups on [Who is affected](who-is
 
 ## Find who is missing out
 
-**Nothing planned just for them yet** lists groups with a medium or large change and no message or training of their own. Choose a link there to add one.
+**Groups missing a message or training** lists groups with a medium or large change and no message or training of their own. Choose a link there to add one.
 
 ## Keep the plan up to date
 

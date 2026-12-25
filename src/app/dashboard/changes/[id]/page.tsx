@@ -32,6 +32,33 @@ const STATUS = { draft: "Draft", open: "Collecting responses", closed: "Closed" 
 const day = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en", { dateStyle: "medium", timeZone: "UTC" });
 const dayOf = (d: Date) => d.toISOString().slice(0, 10);
 
+/** The change's own pages, in the order the work usually goes. Add a new page to the group it fits. */
+const PAGES: { title: string; links: { page: string; label: string; about: string }[] }[] = [
+  {
+    title: "Understand it",
+    links: [
+      { page: "affected", label: "Who is affected", about: "Which groups, and how much changes for them" },
+      { page: "stakeholders", label: "Stakeholder map", about: "Who has influence, and where they stand" },
+      { page: "checks", label: "Sponsor and risk", about: "Whether it has backing, and what could trip it up" },
+    ],
+  },
+  {
+    title: "Plan it",
+    links: [
+      { page: "plan", label: "Change plan", about: "Actions, with who does them and by when" },
+      { page: "comms", label: "Messages and training", about: "Who hears what, and who needs practice" },
+      { page: "rehearsal", label: "Rehearse an announcement", about: "See how a draft may land before you send it" },
+    ],
+  },
+  {
+    title: "Follow it",
+    links: [
+      { page: "adoption", label: "Adoption", about: "Whether people are using the change" },
+      { page: "report", label: "Change report", about: "One page to share with leaders" },
+    ],
+  },
+];
+
 type Event =
   | { kind: "start"; date: string }
   | { kind: "go-live"; date: string }
@@ -62,30 +89,6 @@ async function Change({ params }: { params: Promise<{ id: string }> }) {
           <h1 className="text-3xl font-semibold">{change.name}</h1>
           <div className="flex flex-wrap gap-2">
             <Button asChild variant="outline">
-              <Link href={`/dashboard/changes/${id}/stakeholders`}>Stakeholder map</Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link href={`/dashboard/changes/${id}/affected`}>Who is affected</Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link href={`/dashboard/changes/${id}/checks`}>Sponsor and risk</Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link href={`/dashboard/changes/${id}/adoption`}>Adoption</Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link href={`/dashboard/changes/${id}/plan`}>Change plan</Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link href={`/dashboard/changes/${id}/comms`}>Messages and training</Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link href={`/dashboard/changes/${id}/rehearsal`}>Rehearse an announcement</Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link href={`/dashboard/changes/${id}/report`}>Change report</Link>
-            </Button>
-            <Button asChild variant="outline">
               <Link href={`/dashboard/ask?about=${id}`}>Ask about this change</Link>
             </Button>
             <Button asChild variant="outline">
@@ -102,6 +105,29 @@ async function Change({ params }: { params: Promise<{ id: string }> }) {
           <AddToCalendar href={`/dashboard/calendar/go-live/${id}`} label="Add go-live date to calendar" mayChange />
         ) : null}
       </header>
+
+      <nav aria-label="Pages for this change" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {PAGES.map((group) => (
+          <section key={group.title} aria-labelledby={`change-pages-${group.links[0].page}`} className="space-y-3 rounded-xl border bg-card p-5 shadow-sm">
+            <h2 id={`change-pages-${group.links[0].page}`} className="text-lg font-semibold">
+              {group.title}
+            </h2>
+            <ul className="space-y-2.5">
+              {group.links.map((l) => (
+                <li key={l.page}>
+                  <Link
+                    href={`/dashboard/changes/${id}/${l.page}`}
+                    className="inline-block py-0.5 font-medium underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  >
+                    {l.label}
+                  </Link>
+                  <p className="text-sm text-muted-foreground">{l.about}</p>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </nav>
 
       <section aria-labelledby={TIMELINE_HEADING_ID} className="space-y-4">
         <TimelineChanges>
