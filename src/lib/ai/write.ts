@@ -67,6 +67,7 @@ Group the comments into between 2 and ${MAX_AI_THEMES} themes. For each theme gi
 - summary: one or two calm, neutral sentences on what people said, written for a report shown to leaders. Do not guess who wrote anything.
 - commentIds: the numbers of every comment that belongs to the theme. A comment can be in more than one theme.
 - quoteIds: up to ${MAX_QUOTES} of those numbers whose comments show the theme best.
+Comments may be in several languages. Group them by meaning, whatever the language, and write names and summaries in English. Never mention which language a comment is in.
 Names were replaced with [name] before you received the comments. Never try to work out who anyone is.`;
 
 /** AI-written themes for a list of comments. Quotes are the original comment text. */

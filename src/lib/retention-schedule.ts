@@ -1,4 +1,5 @@
 import { getDb } from "@/db";
+import { clearOldSignIns } from "@/lib/data/activity";
 import { runChannelNotices } from "@/lib/data/channels";
 import { runCheckInReminders } from "@/lib/data/check-in-reminders";
 import { checkDirectories } from "@/lib/data/directory-check";
@@ -29,6 +30,7 @@ export function startRetentionSchedule() {
       console.error("Channel messages failed", error instanceof Error ? error.message : error);
     }
     try {
+      await clearOldSignIns(getDb());
       const d = await recheckDomains(getDb());
       if (d.missing) console.log(`Email domains: ${d.checked} checked, ${d.missing} without their DNS record, ${d.lapsed} no longer proved.`);
     } catch (error) {

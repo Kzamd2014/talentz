@@ -19,15 +19,21 @@
  *   moved by 0 or 5 or more (the share-link rule). So comparing the page
  *   before and after one person answers shows nothing about their answers.
  *   The figures last shown are stored in the same snapshot column, unfrozen.
+ * - An ongoing survey (src/lib/survey/ongoing.ts) follows the same steps, but
+ *   an answer isn't looked at until its quarter is over, and nothing here says
+ *   how many are waiting: not while locked, not beside the figures.
  */
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import type { Db } from "@/db";
-import { assessment, type FrozenResults, template } from "@/db/schema";
-import { ANONYMITY_FLOOR, discloseGroups, enoughNewToRepublish, type GroupFigures, mayReplace, passesFloor, safeShift } from "@/lib/privacy/floor";
+import { assessment, type FrozenResults, response, template } from "@/db/schema";
+import { ANONYMITY_FLOOR, commentMayShow, commentWritersToShow, discloseGroups, enoughNewToRepublish, type GroupFigures, mayReplace, passesFloor, safeShift } from "@/lib/privacy/floor";
 import { settleLinks, type ThemeLink, themeLinks } from "@/lib/scoring/links";
+import { quarterOf, RELEASED_ON } from "@/lib/survey/ongoing";
 import type { Scores } from "@/lib/scoring/score";
 import { type Theme, themeComments } from "@/lib/themes/keywords";
+import { commentLanguage } from "@/lib/i18n/detect";
 import { countResponses, freezeTime, isFinished, loadResponses, storeSnapshot } from "./response-data";
+import { offeredLanguages } from "./translations";
 
 export type GroupResult = GroupFigures;
 
@@ -42,6 +48,8 @@ export type Results =
       needed: number;
       /** When the results were frozen (ISO time). Only present once frozen. */
       frozenAt?: string;
+      /** An ongoing survey: `responses` is always 0 here, whatever came in. */
+      ongoing?: true;
     }
   | {
       state: "ready";
@@ -53,6 +61,12 @@ export type Results =
       responses: number;
       scores: Scores;
       comments: Comment[];
+      /**
+       * The survey was offered in several languages, so comments in a language
+       * with fewer than 5 writers are left out. Says only that the rule
+       * applies, never whether any were left out or in which language.
+       */
+      commentsByLanguage?: true;
       /** Keyword themes from all comments (no AI). */
       themes: Theme[];
       groups: GroupResult[];
@@ -61,6 +75,8 @@ export type Results =
        * them yet: they show once there are 5 or more of them. Absent when 0.
        */
       behind?: number;
+      /** An ongoing survey: `responses` counts only those in these figures, and `behind` is never given. */
+      ongoing?: true;
       items: { id: string; text: string; competencyId: string | null }[];
       /**
        * Which sections move together, for everyone, as words only. Empty with
@@ -85,11 +101,12 @@ type Owned = {
   closeAt: Date | null;
   frozenAt: Date | null;
   frozen: FrozenResults | null;
+  ongoing: boolean;
 };
 type Shown = Exclude<Results, { state: "not-found" }>;
 type Ready = Extract<Shown, { state: "ready" }>;
 
-export async function getResults(db: Db, orgId: string, assessmentId: string): Promise<Results> {
+export async function getResults(db: Db, orgId: string, assessmentId: string, now = new Date()): Promise<Results> {
   const [owned] = await db
     .select({
       id: assessment.id,
@@ -101,6 +118,7 @@ export async function getResults(db: Db, orgId: string, assessmentId: string): P
       frozen: assessment.frozenResults,
       commentsDeletedAt: assessment.commentsDeletedAt,
       assessmentKind: assessment.kind,
+      ongoing: assessment.ongoing,
     })
     .from(assessment)
     .leftJoin(template, eq(template.id, assessment.templateId))
@@ -109,12 +127,11 @@ export async function getResults(db: Db, orgId: string, assessmentId: string): P
   // so no survey reader (team views, share links, the API, AI, exploring) ever shows a 360.
   if (!owned || owned.assessmentKind === "feedback_360") return { state: "not-found" };
 
-  const now = new Date();
   if (!isFinished(owned, now)) {
-    const { results, fresh, snapshot } = await currentResults(db, owned);
+    const { results, fresh, snapshot } = await currentResults(db, owned, now);
     // Store what is shown now, so the next read compares against it.
     if (fresh && results.state === "ready") {
-      if (!(await storeSnapshot(db, owned.id, owned, snapshot, null))) return getResults(db, orgId, assessmentId);
+      if (!(await store(db, owned, snapshot, null))) return getResults(db, orgId, assessmentId, now);
     }
     return results;
   }
@@ -123,7 +140,7 @@ export async function getResults(db: Db, orgId: string, assessmentId: string): P
   if (owned.frozen?.version === RESULTS_VERSION && owned.frozenAt) {
     return { ...(owned.frozen.results as Shown), name: owned.name, frozenAt: owned.frozenAt.toISOString() };
   }
-  const current = await currentResults(db, owned);
+  const current = await currentResults(db, owned, now);
   let { results } = current;
   // Retention may have deleted the comments since an older snapshot was taken:
   // keep that snapshot's comments and themes rather than lose them.
@@ -134,8 +151,25 @@ export async function getResults(db: Db, orgId: string, assessmentId: string): P
   const frozenAt = freezeTime(owned, now);
   const snapshot: FrozenResults = { ...current.snapshot, results };
   // Only the first reader stores it, so two at once can't disagree.
-  if (!(await storeSnapshot(db, owned.id, owned, snapshot, frozenAt))) return getResults(db, orgId, assessmentId);
+  if (!(await store(db, owned, snapshot, frozenAt))) return getResults(db, orgId, assessmentId, now);
   return { ...results, frozenAt: frozenAt.toISOString() };
+}
+
+/**
+ * Store what is shown. Responses in an ongoing survey's results no longer
+ * need their quarter, so in the same transaction they all get the same date.
+ */
+async function store(db: Db, owned: Owned, snapshot: FrozenResults, frozenAt: Date | null): Promise<boolean> {
+  const included = snapshot.included ?? [];
+  if (!owned.ongoing || !included.length) return storeSnapshot(db, owned.id, owned, snapshot, frozenAt);
+  return db.transaction(async (tx) => {
+    if (!(await storeSnapshot(tx as unknown as Db, owned.id, owned, snapshot, frozenAt))) return false;
+    await tx
+      .update(response)
+      .set({ submittedOn: RELEASED_ON })
+      .where(and(eq(response.assessmentId, owned.id), inArray(response.id, included)));
+    return true;
+  });
 }
 
 const figureCounts = (r: Ready) => ({
@@ -190,10 +224,17 @@ export function mayShowNew(before: Ready, after: Ready, seen: Record<string, num
  * what to store: the figures, every count shown so far, and the responses
  * they were worked out from (both server-only).
  */
-async function currentResults(db: Db, owned: Owned): Promise<{ results: Shown; fresh: boolean; snapshot: FrozenResults }> {
-  const { results, included, linkCounts } = await computeResults(db, owned);
+async function currentResults(db: Db, owned: Owned, now: Date): Promise<{ results: Shown; fresh: boolean; snapshot: FrozenResults }> {
+  const { results, included, linkCounts, commentWriters } = await computeResults(db, owned, now);
   const stored = owned.frozen;
-  const held = stored?.version === RESULTS_VERSION ? (stored.results as Shown) : null;
+  // Figures shown by an earlier version are worked out again from the same
+  // responses, so an update never lets in the one or two that came since.
+  const held =
+    stored?.version === RESULTS_VERSION
+      ? (stored.results as Shown)
+      : stored?.included?.length
+        ? (await computeResults(db, owned, now, new Set(stored.included))).results
+        : null;
   const seen = stored?.seen ?? (held?.state === "ready" ? shownCounts(held) : {});
   const fresh = (): { results: Shown; fresh: boolean; snapshot: FrozenResults } => {
     if (results.state !== "ready") return { results, fresh: true, snapshot: { version: RESULTS_VERSION, results } };
@@ -203,7 +244,7 @@ async function currentResults(db: Db, owned: Owned): Promise<{ results: Shown; f
       safeShift,
     );
     const shown: Ready = { ...results, links };
-    return { results: shown, fresh: true, snapshot: { version: RESULTS_VERSION, results: shown, seen: { ...seen, ...shownCounts(shown), ...counts }, included } };
+    return { results: shown, fresh: true, snapshot: { version: RESULTS_VERSION, results: shown, seen: { ...seen, ...shownCounts(shown), ...counts }, included, ...(commentWriters ? { commentWriters } : {}) } };
   };
   if (held?.state !== "ready" || results.state !== "ready") return fresh();
   if (mayShowNew(held, results, seen)) return fresh();
@@ -211,9 +252,15 @@ async function currentResults(db: Db, owned: Owned): Promise<{ results: Shown; f
   const figures: Ready = { ...held, name: owned.name };
   delete figures.behind;
   return {
-    results: behind > 0 ? { ...figures, behind } : figures,
+    results: behind > 0 && !owned.ongoing ? { ...figures, behind } : figures,
     fresh: false,
-    snapshot: { version: RESULTS_VERSION, results: held, seen, ...(stored?.included ? { included: stored.included } : {}) },
+    snapshot: {
+      version: RESULTS_VERSION,
+      results: held,
+      seen,
+      ...(stored?.included ? { included: stored.included } : {}),
+      ...(stored?.commentWriters ? { commentWriters: stored.commentWriters } : {}),
+    },
   };
 }
 
@@ -231,19 +278,36 @@ export async function unfreezeResults(db: Db, assessmentId: string) {
 }
 
 /** Results from the responses as they are now. */
-async function computeResults(db: Db, owned: Owned): Promise<{ results: Shown; included: string[]; linkCounts: Record<string, number> }> {
-  const counted = await countResponses(db, owned.id);
-  if (!passesFloor(counted)) return { results: { state: "locked", name: owned.name, responses: counted, needed: ANONYMITY_FLOOR }, included: [], linkCounts: {} };
+async function computeResults(db: Db, owned: Owned, now: Date, only?: Set<string>): Promise<{ results: Shown; included: string[]; linkCounts: Record<string, number>; commentWriters?: Record<string, string[]> }> {
+  const ongoing = owned.ongoing ? { ongoing: true as const } : {};
+  // While an ongoing survey runs, answers from the current quarter don't exist yet as far as results go.
+  const before = owned.ongoing && !isFinished(owned, now) ? quarterOf(now) : undefined;
+  const counted = await countResponses(db, owned.id, before);
+  if (!passesFloor(counted))
+    return {
+      results: { state: "locked", name: owned.name, responses: owned.ongoing ? 0 : counted, needed: ANONYMITY_FLOOR, ...ongoing },
+      included: [],
+      linkCounts: {},
+    };
 
-  const { competencies, items, responses, answers } = await loadResponses(db, owned.id);
+  const loaded = await loadResponses(db, owned.id, before);
+  const { competencies, items } = loaded;
+  const responses = only ? loaded.responses.filter((r) => only.has(r.id)) : loaded.responses;
+  const answers = only ? loaded.answers.filter((a) => only.has(a.responseId)) : loaded.answers;
   // Count what was loaded: a response submitted after the count is in the figures too.
   const total = responses.length;
   const { scores, groups } = discloseGroups(competencies, items, responses);
 
   const questionText = new Map(items.map((i) => [i.id, i.text]));
   const order = new Map(items.map((i, n) => [i.id, n]));
-  const comments: Comment[] = answers
-    .filter((a) => a.comment)
+  const offered = await offeredLanguages(db, owned.id);
+  // Once the rule has applied it stays, whatever happens to the translations.
+  const byLanguage = offered.length > 1 || Boolean(owned.frozen?.commentWriters);
+  const written = answers.filter((a) => a.comment);
+  const tagged = byLanguage ? written.map((a) => ({ responseId: a.responseId, language: commentLanguage(a.comment!) })) : [];
+  const commentWriters = byLanguage ? commentWritersToShow(tagged, commentsSeen(owned.frozen, tagged)) : undefined;
+  const comments: Comment[] = written
+    .filter((a) => commentShown(a, commentWriters))
     .map((a) => ({ itemId: a.itemId, question: questionText.get(a.itemId) ?? "", text: a.comment! }))
     .sort((a, b) => order.get(a.itemId)! - order.get(b.itemId)! || a.text.localeCompare(b.text));
 
@@ -260,10 +324,29 @@ async function computeResults(db: Db, owned: Owned): Promise<{ results: Shown; i
     responses: total,
     scores,
     comments,
+    ...(byLanguage ? { commentsByLanguage: true as const } : {}),
     themes: themeComments(comments),
     groups,
+    ...ongoing,
     items: items.filter((i) => i.type === "rating").map(({ id, text, competencyId }) => ({ id, text, competencyId })),
     links,
   };
-  return { results, included: responses.map((r) => r.id), linkCounts };
+  return { results, included: responses.map((r) => r.id), linkCounts, commentWriters };
+}
+
+/** Whose comments have been shown already. Before a second language was offered, that was everyone in the figures. */
+function commentsSeen(frozen: FrozenResults | null, comments: { responseId: string; language: string }[]): Record<string, string[]> {
+  if (!frozen?.included || frozen.commentWriters) return frozen?.commentWriters ?? {};
+  const seen = new Set(frozen.included);
+  const writers: Record<string, string[]> = {};
+  for (const c of comments) {
+    if (seen.has(c.responseId) && !writers[c.language]?.includes(c.responseId)) (writers[c.language] ??= []).push(c.responseId);
+  }
+  return writers;
+}
+
+/** Whether a comment may show. No list means the survey is in one language, so the rule doesn't apply. */
+export function commentShown(a: { responseId: string; comment?: string | null }, writers: Record<string, string[]> | undefined): boolean {
+  if (!a.comment || !writers) return Boolean(a.comment);
+  return commentMayShow({ responseId: a.responseId, language: commentLanguage(a.comment) }, writers);
 }

@@ -397,8 +397,36 @@
     {
       "idx": 67,
       "version": "7",
-      "when": 1798234412471,
-      "tag": "0067_team_action",
+      "when": 1798234428210,
+      "tag": "0067_owner_controls",
+      "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1798234897335,
+      "tag": "0068_ongoing_surveys",
+      "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1798235643314,
+      "tag": "0069_change_comms",
+      "breakpoints": true
+    },
+    {
+      "idx": 70,
+      "version": "7",
+      "when": 1798236382580,
+      "tag": "0070_survey_translations",
+      "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "7",
+      "when": 1798236939911,
+      "tag": "0071_team_action",
       "breakpoints": true
     }
   ]

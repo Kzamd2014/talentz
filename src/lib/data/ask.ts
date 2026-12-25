@@ -144,7 +144,7 @@ export async function answerQuery(db: Db, orgId: string, catalog: Catalog, query
       sources.slice(0, MAX_COMPARED).map(async (s) => {
         const round = s.rounds.find((r) => r.id === query.round) ?? s.rounds.at(-1)!;
         const r = await getResults(db, orgId, round.id);
-        return r.state === "not-found" ? null : { name: s.title, round: round.label, responses: r.responses, needed: r.state === "locked" ? r.needed : null };
+        return r.state === "not-found" ? null : { name: s.title, round: round.label, responses: r.responses, needed: r.state === "locked" ? r.needed : null, waiting: r.state === "locked" && Boolean(r.ongoing) };
       }),
     );
     return answered([responsesPart(rows.filter((r) => r !== null))], query.groups.length ? ["Response counts are for the whole survey, not one group."] : []);

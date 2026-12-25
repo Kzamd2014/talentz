@@ -19,6 +19,7 @@ import {
 import { isDemo } from "@/lib/demo";
 import { sendEmail, surveyEmail } from "@/lib/email";
 import { parsePeople, type RowProblem } from "@/lib/invites/parse";
+import { ONGOING_MAX_MONTHS } from "@/lib/survey/ongoing";
 import { surveyUrl } from "@/lib/invites/token";
 
 const MAX_CSV_BYTES = 1_000_000;
@@ -108,6 +109,8 @@ function issueError(result: Extract<IssueResult, { ok: false }>): SendState {
     error:
       result.reason === "not-open"
         ? "Open the assessment first. Links can only be sent while it is open."
+        : result.reason === "ongoing"
+        ? "Ongoing surveys don't send reminders this way: with a few people on the list, it would show who has answered."
         : "This assessment no longer exists.",
   };
 }
@@ -132,6 +135,8 @@ async function emailLinks(
           reminder,
           timeZone,
           language: result.language,
+          also: result.also,
+          ongoing: result.ongoing,
         }),
       );
       sent++;
@@ -207,6 +212,7 @@ export async function changeStatusAction(assessmentId: string, change: StatusCha
   if (result === "no-questions") return { error: "Add at least one question before opening." };
   if (result === "not-allowed") return { error: "That can't be done right now. Reload the page." };
   if (result === "not-found") return { error: "This assessment no longer exists." };
+  if (result === "ongoing") return { error: "An ongoing survey can't be reopened once it has closed. Run it again instead." };
   if (result === "data-deleted")
     return { error: REOPEN_AFTER_DELETE };
   return {};
@@ -228,6 +234,8 @@ export async function setCloseDateAction(assessmentId: string, isoOrEmpty: strin
   const result = await setCloseDate(getDb(), practitioner.orgId, assessmentId, closeAt);
   if (result === "not-found") return { error: "This assessment no longer exists." };
   if (result === "data-deleted") return { error: REOPEN_AFTER_DELETE };
+  if (result === "ongoing-closed") return { error: "This survey has closed, so its close date can't change. Run it again instead." };
+  if (result === "ongoing-needs-date") return { error: `An ongoing survey needs a close date within ${ONGOING_MAX_MONTHS} months of when it was made.` };
   paths(assessmentId);
   return {};
 }

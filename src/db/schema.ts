@@ -34,6 +34,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import type { ImpactSizes } from "../lib/affected/validate";
+import type { CommKind } from "../lib/comms/validate";
 
 const id = () => uuid("id").primaryKey().defaultRandom();
 const createdAt = () =>
@@ -267,6 +268,8 @@ export const companyConnection = pgTable("company_connection", {
   /** When an owner last completed a trial sign-in with these exact settings. */
   testedAt: timestamp("tested_at", { withTimezone: true }),
   enabled: boolean("enabled").notNull().default(false),
+  /** People at a proved domain may only sign in this way. Never applies to owners. */
+  required: boolean("required").notNull().default(false),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -368,6 +371,10 @@ export const activityAction = pgEnum("activity_action", [
   "company_sign_in_off",
   "company_sign_in_removed",
   "company_sign_in_unlinked",
+  "company_sign_in_required",
+  "company_sign_in_optional",
+  "signed_in",
+  "activity_exported",
 ]);
 
 export const activity = pgTable("activity", {
@@ -403,6 +410,8 @@ export type TemplateContent = {
     /** Suggested actions used when drafting an action plan without AI. */
     suggestions?: string[];
   }[];
+  /** An assessment made from it starts as an ongoing survey (src/lib/survey/ongoing.ts). */
+  ongoing?: boolean;
   /** Open questions answered in the respondent's own words. */
   commentQuestions: string[];
 };
@@ -500,6 +509,35 @@ export const changeImpact = pgTable(
   (t) => [uniqueIndex("change_impact_group").on(t.changeId, sql`lower(${t.group})`)],
 );
 
+/**
+ * A message or training session planned for a change: who it's for, what it
+ * says, who gives it, how and when. Typed or accepted by the practitioner.
+ */
+export const changeComm = pgTable(
+  "change_comm",
+  {
+    id: id(),
+    orgId: uuid("org_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    changeId: uuid("change_id")
+      .notNull()
+      .references(() => change.id, { onDelete: "cascade" }),
+    kind: text("kind").$type<CommKind>().notNull(),
+    /** A group, or "Everyone". */
+    audience: text("audience").notNull(),
+    title: text("title").notNull(),
+    sender: text("sender"),
+    channel: text("channel"),
+    onDate: date("on_date"),
+    body: text("body"),
+    /** The day it was marked done, or null while it's still to do. */
+    doneOn: date("done_on"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("change_comm_change").on(t.changeId, t.onDate)],
+);
+
 /** Each place a stakeholder has been put on the grid, so shifts show over time. */
 export const stakeholderMove = pgTable(
   "stakeholder_move",
@@ -588,6 +626,8 @@ export const assessment = pgTable("assessment", {
     { onDelete: "set null" },
   ),
   closeAt: timestamp("close_at", { withTimezone: true }),
+  /** Stays open while people are added a few at a time (joiners, leavers). See src/lib/survey/ongoing.ts. */
+  ongoing: boolean("ongoing").notNull().default(false),
   // The change this assessment belongs to, if any, and its place in it
   // (for example "Baseline" or "After go-live").
   changeId: uuid("change_id").references(() => change.id, { onDelete: "set null" }),
@@ -662,6 +702,11 @@ export type FrozenResults = {
   seen?: Record<string, number>;
   /** Server-only, never returned: the responses the figures were worked out from, so team views use the same ones. */
   included?: string[];
+  /**
+   * Server-only, never returned: in a survey offered in several languages, the
+   * responses whose comments are shown, by language (commentWritersToShow).
+   */
+  commentWriters?: Record<string, string[]>;
 };
 export type FrozenTeamResults = { version: number; frozenAt: string; teams: Record<string, unknown> };
 
@@ -701,6 +746,33 @@ export const item = pgTable("item", {
   allowDontKnow: boolean("allow_dont_know").notNull().default(true),
   position: integer("position").notNull().default(0),
 }, (t) => [index("item_assessment").on(t.assessmentId), index("item_competency").on(t.competencyId)]);
+
+/**
+ * One sentence of a translation: the original it was made from, so a later
+ * edit to the question shows, and whether the words are still the AI's.
+ */
+export type TranslationEntry = { from: string; text: string; ai?: boolean };
+/** Keyed "title", "c:<competency id>" or "i:<item id>" (src/lib/i18n/translation.ts). */
+export type TranslationContent = Record<string, TranslationEntry>;
+
+/**
+ * A survey's questions in another language. People can choose it only once a
+ * person has marked it as reviewed (`reviewed_at`) and nothing is missing.
+ */
+export const surveyTranslation = pgTable(
+  "survey_translation",
+  {
+    id: id(),
+    assessmentId: uuid("assessment_id")
+      .notNull()
+      .references(() => assessment.id, { onDelete: "cascade" }),
+    language: text("language").notNull(),
+    content: jsonb("content").$type<TranslationContent>().notNull().default({}),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [unique("survey_translation_language").on(t.assessmentId, t.language)],
+);
 
 /**
  * How a person got their private link: by email, or as a printed access code
@@ -758,6 +830,7 @@ export const response = pgTable("response", {
     .notNull()
     .references(() => assessment.id, { onDelete: "cascade" }),
   groupTag: text("group_tag"),
+  /** The day it was sent. For an ongoing survey, the first day of that quarter, and a fixed date once it is in the results. */
   submittedOn: date("submitted_on").notNull(),
 }, (t) => [index("response_assessment").on(t.assessmentId)]);
 

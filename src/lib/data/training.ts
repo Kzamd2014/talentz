@@ -18,6 +18,7 @@ import { compareStages, type Comparison, type StageResults } from "@/lib/trainin
 import { contentFor, dueOn, PEOPLE_STAGES, setUpBlock, type Stage, STAGES, surveyName, type TrainingInput } from "@/lib/training/stages";
 import { trainingManagersSurvey, trainingProgramSurvey } from "@/templates/training";
 import { getAssessmentForBuilder, insertContent } from "./builder";
+import { visibleResponses } from "./response-data";
 import { getResults } from "./results";
 
 const COLUMN = { before: "beforeId", after: "afterId", later: "laterId", managers: "managersId" } as const satisfies Record<Stage, string>;
@@ -44,7 +45,7 @@ async function withSurveys(db: Db, orgId: string, rows: Row[]): Promise<Training
           name: assessment.name,
           // Past its close date, a survey takes no more answers.
           status: sql<"draft" | "open" | "closed">`case when ${assessment.status} = 'open' and ${assessment.closeAt} <= now() then 'closed' else ${assessment.status}::text end`,
-          responses: sql<number>`(select count(*) from "response" r where r."assessment_id" = "assessment"."id")`.mapWith(Number),
+          responses: visibleResponses,
         })
         .from(assessment)
         .where(and(eq(assessment.orgId, orgId), inArray(assessment.id, ids)))

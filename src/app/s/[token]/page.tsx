@@ -8,11 +8,12 @@ import { TranslationNote } from "@/components/translation-note";
 import { getDb } from "@/db";
 import { personalizeSections, raterView } from "@/lib/data/feedback";
 import { codeEntryBlocked, recordCodeTry } from "@/lib/data/code-attempts";
+import { offeredVersions } from "@/lib/data/translations";
 import { getDraftAnswers, getSurveySections, lookUpLink } from "@/lib/data/survey";
 import { looksLikeCode } from "@/lib/invites/code";
 import { clientIp } from "@/lib/turnstile";
 import { DEFAULT_LANGUAGE, LANGUAGE_CODES, LANGUAGES, matchLanguage } from "@/lib/i18n/languages";
-import { RESPONDENT_WORDS, type RespondentWords } from "@/lib/i18n/respondent";
+import { RESPONDENT_WORDS, type RespondentWords, wordsFor } from "@/lib/i18n/respondent";
 import { SurveyView } from "./survey-view";
 
 export const metadata: Metadata = {
@@ -76,14 +77,23 @@ async function Survey({ params }: { params: Promise<{ token: string }> }) {
     link.viaCode ? {} : getDraftAnswers(db, link.inviteId),
     link.kind === "feedback_360" ? raterView(db, link.assessmentId) : null,
   ]);
-  // 360 statements name the person: "{name} listens to concerns" becomes "Kim listens to concerns".
-  const sections = feedback ? personalizeSections(rawSections, feedback.firstName) : rawSections;
+  const offered = await offeredVersions(db, link.assessmentId, rawSections);
+  const versions = offered.map(({ language, title, sections }) => ({
+    language,
+    title,
+    words: wordsFor(language, link.ongoing),
+    // 360 statements name the person: "{name} listens to concerns" becomes "Kim listens to concerns".
+    sections: feedback ? personalizeSections(sections, feedback.firstName) : sections,
+  }));
+  // Start in the browser's language when the survey has it. Read here, never stored.
+  const startIn = matchLanguage((await headers()).get("accept-language"), offered.map((v) => v.language)) ?? link.language;
 
   return (
     <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:py-12">
       <SurveyView
         token={token}
-        version={{ language: link.language, title: link.assessmentName, sections, words: RESPONDENT_WORDS[link.language] }}
+        versions={versions}
+        startIn={startIn}
         orgName={link.orgName}
         privacy={link.privacy}
         aiOn={link.aiOn}

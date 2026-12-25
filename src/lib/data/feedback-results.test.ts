@@ -3,6 +3,7 @@
  * never on their own, no word-for-word comments, the self-rating kept apart,
  * and freezing. Database tests skip without DATABASE_URL (always run in CI).
  */
+import { addTranslation, getSurveyLanguages, saveTranslation } from "./translations";
 import { readFileSync } from "node:fs";
 import { asc, eq, inArray } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
@@ -20,7 +21,7 @@ const hasDb = Boolean(process.env.DATABASE_URL);
 describe("360 results code", () => {
   const src = readFileSync("src/lib/data/feedback-results.ts", "utf8");
   it("returns themes without their example comments", () => {
-    expect(src).toMatch(/themeComments\(comments\)\.map\(\(\{ name, count: n, keywords \}\)/);
+    expect(src).toMatch(/themeComments\(comments\)\s*\.map\(\(\{ name, count: n, keywords \}\)/);
     expect(src).not.toMatch(/examples/);
   });
 });
@@ -198,6 +199,24 @@ describe.skipIf(!hasDb)("360 results (database)", () => {
     expect(await get360Results(db, a.orgId, a.id)).toEqual(r);
     const [row] = await db.select({ frozen: assessment.frozenResults }).from(assessment).where(eq(assessment.id, a.id));
     expect(JSON.stringify(row.frozen)).not.toContain("great listener");
+  });
+
+  it("in several languages, leaves out a theme fewer than 5 comments share: it would point to who wrote in English", async () => {
+    const a = await open360("languages");
+    expect(await addTranslation(db, a.orgId, a.id, "es")).toBe("ok");
+    const { rows } = (await getSurveyLanguages(db, a.orgId, a.id))!.translations[0];
+    // The person's code is the 360's name, so it isn't something to translate.
+    expect(rows.some((r) => r.kind === "title")).toBe(false);
+    const typed = Object.fromEntries(rows.map((r) => [r.key, r.text]));
+    expect(await saveTranslation(db, a.orgId, a.id, "es", typed, true)).toEqual({ ok: true });
+    await answers(a, "peer", 4, 4, { comment: "Escucha siempre a todo el equipo" });
+    await answers(a, "peer", 1, 4, { comment: "Kim is a great listener and communicates clearly in meetings" });
+    expect((await closedResults(a)).themes).toEqual([]);
+    await changeAssessmentStatus(db, a.orgId, a.id, "reopen");
+    await answers(a, "peer", 5, 4, { comment: "Kim communicates clearly in meetings" });
+    const { themes } = await closedResults(a);
+    expect(themes[0].themes.length).toBeGreaterThan(0);
+    for (const t of themes[0].themes) expect(t.count).toBeGreaterThanOrEqual(5);
   });
 
   it("after a reopen, keeps the earlier figures if a new group would show or a statement moved by 1-4", async () => {

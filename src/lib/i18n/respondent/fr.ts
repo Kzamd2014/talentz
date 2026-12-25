@@ -39,6 +39,16 @@ export const fr: RespondentWords = {
   noticeNoContact: "Si vous avez des questions sur cette enquête ou sur vos données, adressez-vous à la personne qui vous l'a envoyée.",
   noticePolicy: "Lire la politique de confidentialité complète (s'ouvre dans un nouvel onglet)",
   noticeRead: "Lire l'avis de confidentialité",
+  // A survey that stays open
+  ongoingPromise:
+    "Vos réponses sont regroupées avec celles d'autres personnes, et personne ne peut voir lesquelles sont les vôtres. Cette enquête reste ouverte au fil des arrivées et des départs : les réponses ne rejoignent les résultats que par groupes de 5 ou plus, une fois terminée la période de trois mois où elles ont été données.",
+  ongoingCollect:
+    "Vos réponses aux affirmations, les commentaires que vous écrivez et la période de trois mois pendant laquelle vous les envoyez. Le jour et l'heure ne sont pas enregistrés.",
+  ongoingWho:
+    "{org} ne voit que des résultats regroupés et ne sait pas combien de réponses attendent de les rejoindre. Les nouvelles réponses ne sont ajoutées que lorsqu'il y en a au moins 5.",
+  ongoingEmail:
+    "Elle sert uniquement à vous envoyer ce lien privé et à noter si votre lien a été utilisé afin qu'il ne puisse pas servir deux fois. Elle est supprimée environ 30 jours après l'envoi du lien, que vous répondiez ou non. Jusqu'à la fin de l'enquête, un code brouillé créé à partir de cette adresse est conservé, uniquement pour ne solliciter personne deux fois. Une fois vos réponses envoyées, rien ne les relie à votre adresse e-mail.",
+
   scale1: "Pas du tout d'accord",
   scale2: "Pas d'accord",
   scale3: "Ni d'accord ni pas d'accord",
@@ -81,6 +91,16 @@ export const fr: RespondentWords = {
   badCodeTitle: "Ce code ne fonctionne pas",
   badCode: "Vérifiez le code sur votre carte et saisissez-le de nouveau. S'il ne fonctionne toujours pas, demandez-en un nouveau à la personne qui vous a donné la carte.",
   typeCode: "Saisir votre code",
+
+  // 360 feedback: {name} is the first name of the person it is about
+  feedbackWouldLike:
+    "{org} souhaite recueillir votre avis sur la façon de travailler de {name}.",
+  feedbackTitle:
+    "Avis sur {name}",
+  feedbackInstructions:
+    "Pour chaque affirmation, indiquez à quel point vous êtes d'accord, d'après ce que vous avez vu du travail de {name}. Choisissez « Je ne sais pas » si vous ne l'avez pas vu.",
+  feedbackPromise:
+    "Vos réponses sont regroupées avec celles d'au moins 4 autres personnes et ne sont jamais montrées seules. {name} ne voit les résultats d'un groupe que si 5 personnes ou plus y ont répondu, et les commentaires uniquement sous forme de thèmes, jamais mot pour mot. Personne ne peut voir quelles réponses sont les vôtres.",
 
   // Codes from a printed card: the page to type one, and the card itself
   codeTitle: "Saisissez votre code",

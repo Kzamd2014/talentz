@@ -543,6 +543,16 @@ async function Activity() {
           The last {ACTIVITY_LIMIT} things colleagues did here, newest first. It never records anything about the people
           who answer surveys.
         </p>
+        {practitioner.role === "owner" ? (
+          <p className="text-sm">
+            <Link
+              href="/dashboard/settings/activity"
+              className="font-medium underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              Open the full activity log
+            </Link>
+          </p>
+        ) : null}
       </div>
       {entries.length === 0 ? (
         <p className="text-sm">Nothing yet.</p>

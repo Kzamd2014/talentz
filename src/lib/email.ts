@@ -1,7 +1,7 @@
 import nodemailer, { type Transporter } from "nodemailer";
 import { fill } from "@/lib/i18n/fill";
 import { type LanguageCode, LANGUAGES } from "@/lib/i18n/languages";
-import { RESPONDENT_WORDS } from "@/lib/i18n/respondent";
+import { RESPONDENT_WORDS, wordsFor } from "@/lib/i18n/respondent";
 
 let transporter: Transporter | undefined;
 
@@ -57,6 +57,31 @@ export function signInEmail(to: string, url: string, minutesValid: number): Emai
 </body></html>`;
 
   return { to, subject: "Your Talentz sign-in link", text, html };
+}
+
+/** Sent instead of a sign-in link to someone whose organization requires company sign-in. */
+export function companySignInEmail(to: string, url: string): Email {
+  const text = [
+    "Hello,",
+    "",
+    "Your organization asks you to sign in to Talentz with your work account, so we can't send you a sign-in link. Sign in here:",
+    url,
+    "",
+    "If that doesn't work, ask an owner of your organization's Talentz.",
+    "If you didn't ask to sign in, you can ignore this email.",
+  ].join("\n");
+
+  const safeUrl = escapeHtml(url);
+  const html = `<!doctype html>
+<html><body style="font-family: system-ui, sans-serif; color: #171717; line-height: 1.5;">
+  <p>Hello,</p>
+  <p>Your organization asks you to sign in to Talentz with your work account, so we can't send you a sign-in link.</p>
+  <p><a href="${safeUrl}" style="display: inline-block; background: #171717; color: #ffffff; padding: 10px 16px; border-radius: 6px; text-decoration: none;">Use company sign-in</a></p>
+  <p>Or copy this link into your browser:<br><a href="${safeUrl}">${safeUrl}</a></p>
+  <p>If that doesn't work, ask an owner of your organization's Talentz. If you didn't ask to sign in, you can ignore this email.</p>
+</body></html>`;
+
+  return { to, subject: "Sign in to Talentz with your work account", text, html };
 }
 
 /** The email a colleague receives when an owner invites them. */
@@ -125,33 +150,52 @@ export function surveyEmail(opts: {
   reminder: boolean;
   /** The practitioner's time zone, for showing the close date. */
   timeZone?: string;
-  /** The survey's language. */
+  /** The survey's main language. */
   language?: LanguageCode;
+  /** Other languages people can choose, with the survey's name in each. The email repeats itself in every one. */
+  also?: { language: LanguageCode; title: string }[];
+  /** The survey stays open as people come and go. */
+  ongoing?: boolean;
 }): Email {
-  const { to, url, orgName, assessmentName, closeAt, reminder, timeZone, language = "en" } = opts;
-  const words = RESPONDENT_WORDS[language];
-  const names = { org: orgName, title: assessmentName };
-  const intro = fill(reminder ? words.emailReminder : words.emailInvite, names);
-  const linkNote = reminder ? words.emailReminderLinkNote : words.emailLinkNote;
-  const closing = closeDateText(closeAt, timeZone, language);
+  const { to, url, orgName, assessmentName, closeAt, reminder, timeZone, language = "en", also = [], ongoing = false } = opts;
+  const main = { language, title: assessmentName };
 
-  const text = [words.emailHello, "", intro, "", words.emailAnswerHere, url, "", words.promise, linkNote, closing]
-    .filter((line, i, all) => line !== "" || all[i - 1] !== "")
-    .join("\n")
-    .trim();
-
-  const safeUrl = escapeHtml(url);
-  const html = `<!doctype html>
-<html lang="${language}" dir="${LANGUAGES[language].dir}"><body style="font-family: system-ui, sans-serif; color: #171717; line-height: 1.5;">
+  // Everyone gets the same email, so Talentz never needs to know who reads which language.
+  const parts = [main, ...also].map((version) => {
+    const words = wordsFor(version.language, ongoing);
+    const intro = fill(reminder ? words.emailReminder : words.emailInvite, { org: orgName, title: version.title });
+    const linkNote = reminder ? words.emailReminderLinkNote : words.emailLinkNote;
+    const closing = closeDateText(closeAt, timeZone, version.language);
+    // After "#", so browsers never send the language to the server.
+    const link = also.length ? `${url}#lang=${version.language}` : url;
+    const text = [words.emailHello, "", intro, "", words.emailAnswerHere, link, "", words.promise, linkNote, closing]
+      .filter((line, i, all) => line !== "" || all[i - 1] !== "")
+      .join("\n")
+      .trim();
+    const safeUrl = escapeHtml(link);
+    const { dir, own } = LANGUAGES[version.language];
+    const html = `<div lang="${version.language}" dir="${dir}">
+  ${also.length ? `<h2 style="font-size: 18px;">${escapeHtml(own)}</h2>` : ""}
   <p>${escapeHtml(words.emailHello)}</p>
   <p>${escapeHtml(intro)}</p>
   <p><a href="${safeUrl}" style="display: inline-block; background: #171717; color: #ffffff; padding: 10px 16px; border-radius: 6px; text-decoration: none;">${escapeHtml(words.emailButton)}</a></p>
-  <p>${escapeHtml(words.emailCopyLink)}<br><a href="${safeUrl}" dir="ltr">${safeUrl}</a></p>
+  <p>${escapeHtml(words.emailCopyLink)}<br><a href="${safeUrl}" dir="ltr" style="word-break: break-all;">${safeUrl}</a></p>
   <p>${escapeHtml(words.promise)}</p>
   <p>${escapeHtml(linkNote)} ${escapeHtml(closing)}</p>
+</div>`;
+    return { language: version.language, own, button: words.emailButton, link, text: also.length ? `${own}\n\n${text}` : text, html };
+  });
+
+  // Several languages: say so first, so nobody stops at one they can't read.
+  const names = parts.map((p) => p.own).join(" · ");
+  const words = RESPONDENT_WORDS[language];
+  const text = also.length ? [names, ...parts.map((p) => p.text)].join("\n\n----------\n\n") : parts[0].text;
+  const html = `<!doctype html>
+<html lang="${language}" dir="${LANGUAGES[language].dir}"><body style="font-family: system-ui, sans-serif; color: #171717; line-height: 1.5;">
+${also.length ? `<p dir="ltr">${parts.map((p) => `<a href="${escapeHtml(p.link)}" lang="${p.language}" dir="${LANGUAGES[p.language].dir}">${escapeHtml(p.button)} (${escapeHtml(p.own)})</a>`).join("<br>")}</p>\n<hr>\n` : ""}${parts.map((p) => p.html).join("\n<hr>\n")}
 </body></html>`;
 
-  return { to, subject: fill(reminder ? words.emailReminderSubject : words.emailSubject, names), text, html };
+  return { to, subject: fill(reminder ? words.emailReminderSubject : words.emailSubject, { org: orgName, title: assessmentName }), text, html };
 }
 
 /** The private link to a person's own development plan. */

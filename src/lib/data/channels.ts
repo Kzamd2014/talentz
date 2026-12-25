@@ -198,7 +198,7 @@ export async function setChannelReminders(db: Db, orgId: string, assessmentId: s
   const updated = await db
     .update(assessment)
     .set({ channelReminders: on })
-    .where(and(eq(assessment.orgId, orgId), eq(assessment.id, assessmentId), eq(assessment.kind, "survey")))
+    .where(and(eq(assessment.orgId, orgId), eq(assessment.id, assessmentId), eq(assessment.kind, "survey"), eq(assessment.ongoing, false)))
     .returning({ id: assessment.id });
   return updated.length > 0;
 }

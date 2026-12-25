@@ -1,5 +1,5 @@
 {
-  "id": "4046a707-de9c-4ac3-94ab-dad5d40d5bc4",
+  "id": "38fd06ac-a8f9-41fd-bce0-c636a0b3966b",
   "prevId": "c43350fa-2ede-479d-b40b-1e8c64506108",
   "version": "7",
   "dialect": "postgresql",
@@ -2066,6 +2066,13 @@
         },
         "enabled": {
           "name": "enabled",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "required": {
+          "name": "required",
           "type": "boolean",
           "primaryKey": false,
           "notNull": true,
@@ -6249,130 +6256,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.team_action": {
-      "name": "team_action",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "assessment_id": {
-          "name": "assessment_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "team_id": {
-          "name": "team_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "title": {
-          "name": "title",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "due_on": {
-          "name": "due_on",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "status": {
-          "name": "status",
-          "type": "dev_action_status",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'not_started'"
-        },
-        "done_on": {
-          "name": "done_on",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "team_action_team": {
-          "name": "team_action_team",
-          "columns": [
-            {
-              "expression": "team_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "team_action_assessment_id_assessment_id_fk": {
-          "name": "team_action_assessment_id_assessment_id_fk",
-          "tableFrom": "team_action",
-          "tableTo": "assessment",
-          "columnsFrom": [
-            "assessment_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "team_action_team_id_team_id_fk": {
-          "name": "team_action_team_id_team_id_fk",
-          "tableFrom": "team_action",
-          "tableTo": "team",
-          "columnsFrom": [
-            "team_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "team_action_one_each": {
-          "name": "team_action_one_each",
-          "nullsNotDistinct": false,
-          "columns": [
-            "assessment_id",
-            "team_id"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.template": {
       "name": "template",
       "schema": "",
@@ -6888,7 +6771,11 @@
         "company_sign_in_on",
         "company_sign_in_off",
         "company_sign_in_removed",
-        "company_sign_in_unlinked"
+        "company_sign_in_unlinked",
+        "company_sign_in_required",
+        "company_sign_in_optional",
+        "signed_in",
+        "activity_exported"
       ]
     },
     "public.api_key_scope": {

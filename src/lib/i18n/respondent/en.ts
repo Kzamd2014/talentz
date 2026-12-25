@@ -48,6 +48,17 @@ export const en = {
   noticePolicy: "Read the full privacy policy (opens in a new tab)",
   noticeRead: "Read the privacy notice",
 
+  // A survey that stays open as people join or leave: these take the place of
+  // promise, noticeCollect, noticeWho and noticeEmail (see wordsFor)
+  ongoingPromise:
+    "Your answers are combined with other people's, and nobody can see which are yours. This survey stays open as people come and go, so answers join the results only in groups of 5 or more, after the three-month period they were given in has ended.",
+  ongoingCollect:
+    "Your answers to the statements, any comments you write, and which three-month period you send them in. The day and time are not recorded.",
+  ongoingWho:
+    "{org} sees only combined results, and isn't told how many answers are waiting to join them. New answers join only when there are at least 5 of them.",
+  ongoingEmail:
+    "It is used only to send you this private link, and to note whether your link has been used so it can't be used twice. It is deleted about 30 days after the link is sent, whether or not you answer. Until the survey closes, a scrambled code made from it is kept, only so that nobody is asked twice. Once you send your answers, nothing links them to your email address.",
+
   // The questions
   scale1: "Strongly disagree",
   scale2: "Disagree",
@@ -96,6 +107,16 @@ export const en = {
   badCode:
     "Check the code on your card and type it again. If it still doesn't work, ask the person who gave you the card for a new one.",
   typeCode: "Type your code",
+
+  // 360 feedback: {name} is the first name of the person it is about
+  feedbackWouldLike:
+    "{org} would like your feedback on how {name} works.",
+  feedbackTitle:
+    "Feedback for {name}",
+  feedbackInstructions:
+    "For each statement, choose how much you agree, from what you have seen of {name}'s work. Choose \"Don't know\" if you haven't seen it.",
+  feedbackPromise:
+    "Your answers are combined with at least 4 other people's and never shown on their own. {name} sees each group's results only where 5 or more people in it answered, and comments only as themes, never word for word. Nobody can see which answers are yours.",
 
   // Codes from a printed card: the page to type one, and the card itself
   codeTitle: "Enter your code",

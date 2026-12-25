@@ -60,7 +60,7 @@ test("every page passes the accessibility check", async ({ page }) => {
   await expect(page.locator("main")).toHaveAttribute("inert");
   // The page behind is out of reach while the menu is open, so its main area and heading are too.
   await expectAccessible(page, "phone menu", ["landmark-one-main", "page-has-heading-one"]);
-  for (let i = 0; i < 15; i++) {
+  for (let i = 0; i < 24; i++) {
     await page.keyboard.press("Tab");
     expect(await menu.evaluate((el) => el.contains(document.activeElement))).toBe(true);
   }
@@ -69,6 +69,11 @@ test("every page passes the accessibility check", async ({ page }) => {
   await page.keyboard.press("Escape");
   await expect(menu).toBeHidden();
   await expect(page.locator("main")).not.toHaveAttribute("inert");
+  await expect(openMenu).toBeFocused();
+  // Tapping beside the menu closes it too.
+  await openMenu.click();
+  await page.getByTestId("menu-backdrop").click({ position: { x: 350, y: 400 } });
+  await expect(menu).toBeHidden();
   await expect(openMenu).toBeFocused();
   await page.setViewportSize({ width: 1280, height: 720 });
 
@@ -106,6 +111,7 @@ test("every page passes the accessibility check", async ({ page }) => {
     ["/stakeholders", "stakeholder map"],
     ["/affected", "who is affected"],
     ["/adoption", "adoption"],
+    ["/comms", "messages and training"],
     ["/plan", "change plan"],
     ["/rehearsal", "rehearsal"],
     ["/report", "change report"],

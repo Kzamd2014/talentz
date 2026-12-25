@@ -4,7 +4,7 @@ import * as data from "@/lib/data/company-sign-in";
 import * as demo from "@/lib/demo";
 import * as oidc from "@/lib/sso/oidc";
 import { DB, expectRedirect, form, PRACTITIONER, sessionMock, signIn, signOut } from "@/test/actions";
-import { removeServiceAction, saveServiceAction, startTrialAction, switchServiceAction, unlinkServiceAction } from "./service-actions";
+import { removeServiceAction, requireServiceAction, saveServiceAction, startTrialAction, switchServiceAction, unlinkServiceAction } from "./service-actions";
 
 const set = vi.hoisted(() => vi.fn());
 vi.mock("next/cache", async () => (await import("@/test/actions")).cacheMock);
@@ -13,7 +13,7 @@ vi.mock("next/headers", () => ({ cookies: async () => ({ set }) }));
 vi.mock("@/db", async () => (await import("@/test/actions")).dbMock);
 vi.mock("@/lib/auth/session", async () => (await import("@/test/actions")).sessionMock);
 vi.mock("@/lib/data/activity", () => ({ recordActivity: vi.fn() }));
-vi.mock("@/lib/data/company-sign-in", () => ({ saveCompanySignIn: vi.fn(), serviceForTrial: vi.fn(), switchCompanySignIn: vi.fn(), removeCompanySignIn: vi.fn(), unlinkCompanySignIn: vi.fn() }));
+vi.mock("@/lib/data/company-sign-in", () => ({ saveCompanySignIn: vi.fn(), serviceForTrial: vi.fn(), switchCompanySignIn: vi.fn(), removeCompanySignIn: vi.fn(), unlinkCompanySignIn: vi.fn(), requireCompanySignIn: vi.fn() }));
 vi.mock("@/lib/sso/oidc", () => ({ startAtService: vi.fn() }));
 vi.mock("@/lib/demo", () => ({ isDemo: vi.fn(() => false) }));
 
@@ -23,11 +23,12 @@ const m = {
   turn: vi.mocked(data.switchCompanySignIn),
   remove: vi.mocked(data.removeCompanySignIn),
   unlink: vi.mocked(data.unlinkCompanySignIn),
+  require: vi.mocked(data.requireCompanySignIn),
 };
 const startAt = vi.mocked(oidc.startAtService);
 const record = vi.mocked(activity.recordActivity);
 const typed = { issuer: "https://acme.okta.com", clientId: "id", clientSecret: "top-secret" };
-const calls = () => [saveServiceAction({}, form(typed)), startTrialAction(), switchServiceAction(true), removeServiceAction(), unlinkServiceAction()];
+const calls = () => [saveServiceAction({}, form(typed)), startTrialAction(), switchServiceAction(true), removeServiceAction(), unlinkServiceAction(), requireServiceAction(true)];
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -56,10 +57,21 @@ describe("company sign-in settings actions", () => {
     await saveServiceAction({}, form(typed));
     await switchServiceAction(true);
     await switchServiceAction(false);
+    m.require.mockResolvedValue("ok");
+    await requireServiceAction(true);
+    await requireServiceAction(false);
     await unlinkServiceAction();
     await removeServiceAction();
-    for (const fn of [m.save, m.turn, m.remove, m.unlink]) expect(fn.mock.calls[0].slice(0, 2)).toEqual([DB, PRACTITIONER]);
-    expect(record.mock.calls.map((c) => c.slice(2))).toEqual([["company_sign_in_saved"], ["company_sign_in_on"], ["company_sign_in_off"], ["company_sign_in_unlinked"], ["company_sign_in_removed"]]);
+    for (const fn of Object.values(m).filter((fn) => fn !== m.trial)) expect(fn.mock.calls[0].slice(0, 2)).toEqual([DB, PRACTITIONER]);
+    expect(record.mock.calls.map((c) => c.slice(2))).toEqual([["company_sign_in_saved"], ["company_sign_in_on"], ["company_sign_in_off"], ["company_sign_in_required"], ["company_sign_in_optional"], ["company_sign_in_unlinked"], ["company_sign_in_removed"]]);
+  });
+
+  it("say why it can't be required yet", async () => {
+    m.require.mockResolvedValueOnce("not-on");
+    expect((await requireServiceAction(true)).error).toMatch(/Turn on/);
+    m.require.mockResolvedValueOnce("no-domain");
+    expect((await requireServiceAction(true)).error).toMatch(/Prove/);
+    expect(record).not.toHaveBeenCalled();
   });
 
   it("point at the field that is wrong, and never send the secret back", async () => {

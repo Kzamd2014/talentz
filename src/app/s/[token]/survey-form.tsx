@@ -46,6 +46,7 @@ export function SurveyForm({
   preview = false,
   actions,
   words = en,
+  severalLanguages = false,
   noSaving = false,
 }: {
   token: string;
@@ -57,6 +58,8 @@ export function SurveyForm({
   actions?: { save: (answers: unknown) => Promise<SaveState>; submit: (answers: unknown) => Promise<SubmitState> };
   /** Talentz's own words in the reader's language, or with changes for the person rating themselves in a 360. */
   words?: RespondentWords;
+  /** People can choose a language: say how that affects comments. */
+  severalLanguages?: boolean;
   /** An access code: nothing is saved part way, so there is no autosave or "finish later". */
   noSaving?: boolean;
 }) {
@@ -236,7 +239,10 @@ export function SurveyForm({
             {section.name ?? words.openHeading}
           </h2>
           {section.name === null ? (
-            <p className="text-sm text-muted-foreground">{words.openHint}</p>
+            <p id="open-hint" className="text-sm text-muted-foreground">
+              {words.openHint}
+              {severalLanguages ? ` ${words.commentsByLanguage}` : ""}
+            </p>
           ) : null}
           {section.items.map((item) =>
             item.type === "rating" ? (
@@ -258,6 +264,8 @@ export function SurveyForm({
                 <Textarea
                   id={`q-${item.id}`}
                   rows={4}
+                  aria-describedby="open-hint"
+                  dir={answers[item.id]?.comment ? "auto" : undefined}
                   maxLength={COMMENT_MAX}
                   value={answers[item.id]?.comment ?? ""}
                   onChange={(e) => update(item.id, { comment: e.target.value })}

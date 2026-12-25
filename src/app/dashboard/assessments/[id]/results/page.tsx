@@ -96,7 +96,14 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
       <div className="space-y-6">
         <h1 className="text-3xl font-semibold">Results: {results.name}</h1>
         <section className="max-w-xl space-y-3 rounded-xl border bg-card p-6 shadow-sm" data-testid="results-locked">
-          <h2 className="text-xl font-semibold">Results unlock at {results.needed} responses</h2>
+          <h2 className="text-xl font-semibold">{results.ongoing && results.frozenAt ? "Not enough answers for results" : `Results unlock at ${results.needed} responses`}</h2>
+          {results.ongoing ? (
+          <p className="text-sm" data-testid="ongoing-locked">
+            {results.frozenAt
+              ? "This survey closed before enough people answered."
+              : "This survey stays open as people come and go. Results appear after a calendar quarter ends with at least 5 answers in. Talentz doesn't say how many there are so far, because that would show when someone answers."}
+          </p>
+          ) : (
           <p className="text-sm">
             So far{" "}
             <span className="font-semibold" data-testid="locked-count">
@@ -104,12 +111,13 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
             </span>{" "}
             answered. {plural(left, "more response is", "more responses are")} needed.
           </p>
+          )}
           <p className="text-sm text-muted-foreground">
             To protect people&apos;s anonymity, Talentz shows no scores, comments or breakdowns until at least{" "}
             {results.needed} people have answered.
           </p>
         </section>
-        {results.frozenAt ? <FrozenNote frozenAt={results.frozenAt} /> : null}
+        {results.frozenAt ? <FrozenNote frozenAt={results.frozenAt} final={results.ongoing} /> : null}
         {sharing}
       </div>
     );
@@ -176,27 +184,36 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
           </div>
         </div>
       </header>
-      <p className="text-sm text-muted-foreground">
-        Scores are averages on a 1 to 5 scale, where 5 is &ldquo;Strongly agree&rdquo;. &ldquo;Don&apos;t know&rdquo;
-        answers are left out of scores.
-      </p>
-      <p id="slides-note" className="text-sm text-muted-foreground print:hidden">
-        The slides open in PowerPoint, with charts you can edit. They show what leaders see through a share link,
-        so they leave out comments and the scores for single statements. The action plan goes in as you last saved it, so check it first.
-      </p>
-      <p className="text-sm text-muted-foreground" data-testid="results-limits">
-        {resultsLimits(published)}
-      </p>
-      {results.frozenAt ? <FrozenNote frozenAt={results.frozenAt} /> : null}
-      {results.behind ? <BehindNote behind={results.behind} frozen={Boolean(results.frozenAt)} /> : null}
-      <p className="text-sm print:hidden">
-        <Link
-          href={`/dashboard/ask?about=${id}`}
-          className="font-medium underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-        >
-          Ask a question about these results
-        </Link>
-      </p>
+      <div className="space-y-3">
+        <p className="text-sm text-muted-foreground">
+          Scores are averages on a 1 to 5 scale, where 5 is &ldquo;Strongly agree&rdquo;. &ldquo;Don&apos;t know&rdquo;
+          answers are left out of scores.
+        </p>
+        <p id="slides-note" className="text-sm text-muted-foreground print:hidden">
+          The slides open in PowerPoint, with charts you can edit. They show what leaders see through a share link,
+          so they leave out comments and the scores for single statements. The action plan goes in as you last saved it, so check it first.
+        </p>
+        <p className="text-sm text-muted-foreground" data-testid="results-limits">
+          {resultsLimits(published)}
+        </p>
+        {results.frozenAt ? <FrozenNote frozenAt={results.frozenAt} final={results.ongoing} /> : null}
+        {results.ongoing ? (
+          <p className="text-sm text-muted-foreground" data-testid="ongoing-note">
+            {results.frozenAt
+              ? "Answers were added in batches of 5 or more. If fewer than 5 came in after the last batch, they are not in these figures and are never shown."
+              : "This survey is still open. New answers are added in batches of 5 or more, once the calendar quarter they were given in has ended, so a change here is never about one person."}
+          </p>
+        ) : null}
+        {results.behind ? <BehindNote behind={results.behind} frozen={Boolean(results.frozenAt)} /> : null}
+        <p className="text-sm print:hidden">
+          <Link
+            href={`/dashboard/ask?about=${id}`}
+            className="font-medium underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            Ask a question about these results
+          </Link>
+        </p>
+      </div>
 
       <section aria-labelledby="overview-heading" className="space-y-4">
         <h2 id="overview-heading" className="text-xl font-semibold">
@@ -322,9 +339,10 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
         themes={results.themes}
         aiThemes={aiThemes}
         comments={results.comments}
+        byLanguage={Boolean(results.commentsByLanguage)}
         commentsDeletedAt={kept?.commentsDeletedAt ?? null}
         aiButton={
-          ai.hasKey && results.comments.length > 0 && !kept?.invitesDeletedAt ? (
+          ai.hasKey && !results.ongoing && results.comments.length > 0 && !kept?.invitesDeletedAt ? (
             <AiThemesButton assessmentId={id} hasAiThemes={!!aiThemes} />
           ) : null
         }
@@ -514,12 +532,15 @@ function CommentThemes({
   themes,
   aiThemes,
   comments,
+  byLanguage,
   commentsDeletedAt,
   aiButton,
 }: {
   themes: Theme[];
   aiThemes: AiTheme[] | null;
   comments: Comment[];
+  /** Offered in several languages: see commentsByLanguage in results.ts. */
+  byLanguage: boolean;
   commentsDeletedAt: Date | null;
   aiButton: React.ReactNode;
 }) {
@@ -554,8 +575,15 @@ function CommentThemes({
       <h2 id="themes-heading" className="text-xl font-semibold">
         Comment themes
       </h2>
+      {byLanguage ? (
+        <p className="max-w-2xl text-sm text-muted-foreground" data-testid="comments-by-language">
+          This survey was offered in more than one language. Comments in a language are included only when at least 5
+          people wrote in it, so that a comment&apos;s language doesn&apos;t point to its writer. Ones whose language isn&apos;t
+          clear are left out too. Scores include everyone.
+        </p>
+      ) : null}
       {themes.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Nobody left a comment.</p>
+        <p className="text-sm text-muted-foreground">{byLanguage ? "No comments to show." : "Nobody left a comment."}</p>
       ) : (
         <>
           {aiThemes ? (
@@ -585,7 +613,7 @@ function CommentThemes({
                   <ul className="space-y-2">
                     {t.quotes.map((q, n) => (
                       <li key={n}>
-                        <blockquote className="border-l-2 pl-3 text-sm">&ldquo;{q}&rdquo;</blockquote>
+                        <blockquote dir="auto" className="border-s-2 ps-3 text-sm">&ldquo;{q}&rdquo;</blockquote>
                       </li>
                     ))}
                   </ul>
@@ -608,7 +636,7 @@ function CommentThemes({
                   <ul className="space-y-2">
                     {t.examples.map((e, n) => (
                       <li key={n}>
-                        <blockquote className="border-l-2 pl-3 text-sm">&ldquo;{e.text}&rdquo;</blockquote>
+                        <blockquote dir="auto" className="border-s-2 ps-3 text-sm">&ldquo;{e.text}&rdquo;</blockquote>
                       </li>
                     ))}
                   </ul>
@@ -628,7 +656,7 @@ function CommentThemes({
                     {comments
                       .filter((c) => c.question === q)
                       .map((c, n) => (
-                        <li key={n} className="border-l-2 pl-3 text-sm">
+                        <li key={n} dir="auto" className="border-s-2 ps-3 text-sm">
                           {c.text}
                         </li>
                       ))}

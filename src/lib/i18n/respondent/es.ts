@@ -39,6 +39,16 @@ export const es: RespondentWords = {
   noticeNoContact: "Si tiene preguntas sobre esta encuesta o sus datos, consulte a la persona que se la envió.",
   noticePolicy: "Leer la política de privacidad completa (se abre en una pestaña nueva)",
   noticeRead: "Leer el aviso de privacidad",
+  // A survey that stays open
+  ongoingPromise:
+    "Sus respuestas se combinan con las de otras personas y nadie puede ver cuáles son suyas. Esta encuesta permanece abierta a medida que las personas llegan y se van, así que las respuestas se suman a los resultados solo en grupos de 5 o más, cuando ha terminado el periodo de tres meses en que se dieron.",
+  ongoingCollect:
+    "Sus respuestas a las afirmaciones, los comentarios que escriba y el periodo de tres meses en que las envía. El día y la hora no se registran.",
+  ongoingWho:
+    "{org} solo ve resultados combinados y no se le indica cuántas respuestas están esperando para sumarse. Las respuestas nuevas se suman solo cuando hay al menos 5.",
+  ongoingEmail:
+    "Solo se usa para enviarle este enlace privado y para anotar si su enlace ya se ha usado, de modo que no se use dos veces. Se elimina unos 30 días después de enviarse el enlace, tanto si responde como si no. Hasta que se cierre la encuesta se guarda un código cifrado creado a partir de él, solo para no preguntar dos veces a la misma persona. Una vez que envía sus respuestas, nada las relaciona con su correo electrónico.",
+
   scale1: "Muy en desacuerdo",
   scale2: "En desacuerdo",
   scale3: "Ni de acuerdo ni en desacuerdo",
@@ -81,6 +91,16 @@ export const es: RespondentWords = {
   badCodeTitle: "Este código no funciona",
   badCode: "Compruebe el código de su tarjeta y vuelva a escribirlo. Si sigue sin funcionar, pida uno nuevo a la persona que le dio la tarjeta.",
   typeCode: "Escribir su código",
+
+  // 360 feedback: {name} is the first name of the person it is about
+  feedbackWouldLike:
+    "A {org} le gustaría recibir su opinión sobre cómo trabaja {name}.",
+  feedbackTitle:
+    "Opiniones sobre {name}",
+  feedbackInstructions:
+    "En cada frase, elija en qué medida está de acuerdo, según lo que haya visto del trabajo de {name}. Elija «No lo sé» si no lo ha visto.",
+  feedbackPromise:
+    "Sus respuestas se combinan con las de al menos otras 4 personas y nunca se muestran por separado. {name} ve los resultados de cada grupo solo si respondieron 5 o más personas de ese grupo, y los comentarios solo como temas, nunca palabra por palabra. Nadie puede ver qué respuestas son suyas.",
 
   // Codes from a printed card: the page to type one, and the card itself
   codeTitle: "Escriba su código",

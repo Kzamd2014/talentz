@@ -15,6 +15,8 @@ Someone at your organization sent you a link because they'd like your views. You
 3. Write as much or as little as you like in the open questions. They're optional.
 4. Choose **Send my answers**.
 
+If the survey comes in more than one language, choose yours at the top. You can switch at any time and keep your answers. The people running the survey aren't told which you used.
+
 Your answers are saved as you go. To stop and come back, choose **Save and finish later** and open the same link again.
 
 ## Who can see what you say
