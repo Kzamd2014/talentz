@@ -15,6 +15,7 @@ Talentz helps talent practitioners diagnose their teams and show the impact of t
 The last 10 pull requests merged into `main`, added automatically when each one merges. The full list is in [docs/changelog.md](docs/changelog.md).
 
 <!-- recent-changes:start -->
+- 2026-12-25: Role profiles, career paths and development plans from the gap ([#252](https://github.com/Kzamd2014/talentz/pull/252))
 - 2026-12-25: Templates: new joiner survey and leaver survey ([#256](https://github.com/Kzamd2014/talentz/pull/256))
 - 2026-12-25: Download change reports as PowerPoint slides ([#251](https://github.com/Kzamd2014/talentz/pull/251))
 - 2026-12-25: Help section: searchable how-to guides, linked from every page ([#248](https://github.com/Kzamd2014/talentz/pull/248))
@@ -24,7 +25,6 @@ The last 10 pull requests merged into `main`, added automatically when each one 
 - 2026-12-25: Clear keyboard focus and error marks ([#249](https://github.com/Kzamd2014/talentz/pull/249))
 - 2026-12-25: Who is affected: record what each change means for each group ([#240](https://github.com/Kzamd2014/talentz/pull/240))
 - 2026-12-25: Ask a question: help from an organization's own AI ([#246](https://github.com/Kzamd2014/talentz/pull/246))
-- 2026-12-25: Download survey results as PowerPoint slides ([#242](https://github.com/Kzamd2014/talentz/pull/242))
 <!-- recent-changes:end -->
 
 ## What it does
