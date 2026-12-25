@@ -72,7 +72,7 @@ const AREAS = [
   {
     icon: ListChecks,
     title: "Actions with an owner and a date",
-    text: "Follow every action in one list, give managers a talk guide for their team, and download slides for leaders.",
+    text: "Follow survey and change actions in one list, give managers a talk guide for their team, and download slides for leaders.",
     guide: "action-plan",
     link: "How action plans work",
   },

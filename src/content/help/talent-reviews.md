@@ -4,7 +4,7 @@ summary: Place people on performance and potential, check it together and close 
 section: talent
 order: 4
 keywords: talent review calibration meeting performance potential placement proposal manager spread guide close move log
-related: nine-box, fairness-check, succession
+related: nine-box, fairness-check, succession, roles-and-paths
 open: /dashboard/reviews Open talent reviews
 ---
 ## Open a review

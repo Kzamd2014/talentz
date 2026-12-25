@@ -4,7 +4,7 @@ summary: Start from a template or a blank page, set targets and check the questi
 section: surveys
 order: 1
 keywords: onboarding exit joiner leaver assessment template questions statements competency theme target edit wording preview draft blank new pulse leadership open question comment
-related: invite-people, anonymity, read-results
+related: invite-people, languages, repeat-a-survey
 open: /dashboard/assessments/new Start a new assessment
 ---
 ## Start a draft
@@ -34,6 +34,12 @@ On the **Questions** page you can:
 - Add open questions that people answer in their own words.
 
 Choose **Save draft** when you're done. Your changes don't alter the template you started from.
+
+## More ways to run it
+
+- [Offer it in more languages](languages.md), so people answer in the one they know best.
+- [Repeat it](repeat-a-survey.md) by itself every 1, 3 or 6 months.
+- [Keep it open](joiners-and-leavers.md) for people who join or leave.
 
 ## Check it before you send it
 
