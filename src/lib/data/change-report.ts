@@ -14,6 +14,7 @@ import { and, eq } from "drizzle-orm";
 import type { Db } from "@/db";
 import { type ChangePlanContent, change } from "@/db/schema";
 import { needsWinningOver } from "@/lib/changes/plan";
+import type { PlanProgress } from "@/lib/plan/progress";
 import { type Dimension, readinessView } from "@/lib/readiness/view";
 import { listMeasures } from "./adoption";
 import { getSavedChangePlan } from "./change-plan";
@@ -39,7 +40,7 @@ export type ChangeReport = {
   markers: { date: string; label: string }[];
   adoption: ReportMeasure[];
   /** The saved plan. Actions about stakeholders are in it only when the map is, and even then without details or owners. */
-  plan: { content: ChangePlanContent; updatedAt: Date; leftOut: number } | null;
+  plan: { content: ChangePlanContent; progress: PlanProgress; updatedAt: Date; leftOut: number } | null;
   /** Null unless the practitioner chose to include the map. */
   stakeholders: ReportStakeholder[] | null;
 };
@@ -88,11 +89,11 @@ export async function getChangeReport(db: Db, orgId: string, changeId: string): 
 
 /**
  * The plan as leaders see it: actions about people on the map follow the map
- * setting, and never carry the private action or its owner. With the map off,
+ * setting, and never carry the private action, its owner or its status. With the map off,
  * an action that mentions anyone on the map by name is left out too, in case
  * it was typed by hand or saved before actions were marked.
  */
-export function reportPlan(plan: { content: ChangePlanContent; updatedAt: Date }, showsMap: boolean, names: string[]) {
+export function reportPlan(plan: { content: ChangePlanContent; progress?: PlanProgress; updatedAt: Date }, showsMap: boolean, names: string[]) {
   const lower = names.map((n) => n.trim().toLowerCase()).filter((n) => n.length >= 3);
   const mentions = (i: ChangePlanContent["items"][number]) => {
     const text = [i.title, i.detail, i.owner, i.due].filter(Boolean).join(" ").toLowerCase();
@@ -102,7 +103,8 @@ export function reportPlan(plan: { content: ChangePlanContent; updatedAt: Date }
     if (!i.stakeholder) return showsMap || !mentions(i) ? [i] : [];
     return showsMap ? [{ stage: i.stage, title: i.title, ...(i.due ? { due: i.due } : {}) }] : [];
   });
-  return { content: { items }, updatedAt: plan.updatedAt, leftOut: plan.content.items.length - items.length };
+  const progress = Object.fromEntries(items.flatMap((i) => ("id" in i && i.id && plan.progress?.[i.id] ? [[i.id, plan.progress[i.id]]] : [])));
+  return { content: { items }, progress, updatedAt: plan.updatedAt, leftOut: plan.content.items.length - items.length };
 }
 
 /** Turn the stakeholder map in the report on or off. False when the change isn't the organization's. */

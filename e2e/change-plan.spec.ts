@@ -48,7 +48,7 @@ test("draft, edit and save a change plan with no AI key", async ({ page }) => {
   const sustain = page.getByTestId("stage-sustain");
   await expect(prepare.getByLabel("Action", { exact: true })).toHaveValue("Win support from Sales director");
   await expect(launch.getByLabel("Action", { exact: true })).toHaveValue("Brief managers before their teams");
-  await expect(launch.getByLabel("By when (optional)")).toHaveValue("Before Mar 1, 2027");
+  await expect(launch.getByLabel("Due date (optional)")).toHaveValue("2027-02-28");
   await expect(sustain.getByLabel("Action", { exact: true }).first()).toHaveValue("Lift teams on the rota");
   await expectAccessible(page);
 
@@ -68,11 +68,13 @@ test("draft, edit and save a change plan with no AI key", async ({ page }) => {
   await page.getByRole("button", { name: "Add an action to Sustain" }).click();
   await expect(sustain.getByLabel("Action", { exact: true }).last()).toBeFocused();
   await page.keyboard.type("Celebrate the first month");
+  await sustain.getByLabel("Status").last().selectOption("in_progress");
   await page.getByRole("button", { name: "Save plan" }).click();
   await expect(page.getByTestId("change-plan-status")).toContainText("Plan saved.");
   await page.reload();
   await expect(page.getByTestId("change-plan-source")).toHaveText("Your saved plan.");
   await expect(sustain.getByLabel("Action", { exact: true }).last()).toHaveValue("Celebrate the first month");
+  await expect(sustain.getByLabel("Status").last()).toHaveValue("in_progress");
   await expect(launch.getByTestId("change-plan-item")).toHaveCount(0);
 
   // The file for another tool leaves out the action about someone on the map.

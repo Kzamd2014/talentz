@@ -52,7 +52,7 @@ describe.skipIf(!hasDb)("task files (database)", () => {
   it("gives a saved action plan, only to its own organization", async () => {
     const id = await pulseWith(5);
     expect(await planTasks(db, orgA, "action-plan", id)).toBeNull();
-    await savePlan(db, orgA, id, { items: [{ title: "Agree priorities", owner: "Kim" }] });
+    await savePlan(db, orgA, id, { items: [{ id: "x", title: "Agree priorities", owner: "Kim", status: "done" }] });
     expect(await planTasks(db, orgA, "action-plan", id)).toEqual({ tasks: [{ title: "Agree priorities", owner: "Kim" }], leftOut: [] });
     expect(await planTasks(db, orgB, "action-plan", id)).toBeNull();
   });

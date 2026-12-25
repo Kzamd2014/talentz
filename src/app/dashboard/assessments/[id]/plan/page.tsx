@@ -55,7 +55,7 @@ async function Plan({ params }: { params: Promise<{ id: string }> }) {
             : "A draft built from the largest gaps and the biggest comment themes, with ideas from the template. Edit it, put the priorities in order, and save. Nothing is saved until you do."}
         </p>
       </header>
-      <PlanEditor assessmentId={id} initial={view.plan.items} saved={view.saved} aiEnabled={ai.hasKey} />
+      <PlanEditor assessmentId={id} initial={view.plan.items} progress={view.progress} saved={view.saved} aiEnabled={ai.hasKey} />
       <SendToTasks kind="action-plan" id={id} saved={view.saved} count={view.plan.items.length} />
     </div>
   );
