@@ -5,6 +5,8 @@ const nextConfig: NextConfig = {
   output: "standalone",
   cacheComponents: true,
   partialPrefetching: true,
+  // The Help guides are read as files, so keep them beside the server.
+  outputFileTracingIncludes: { "/help/**": ["./src/content/help/*.md"] },
   // Basic protections for every page. No referrer means private survey links
   // never leak to other sites through links on the page.
   async headers() {

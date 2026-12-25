@@ -1,6 +1,6 @@
 /**
  * Change load across an organization's change projects: gathers each change's
- * dates and the groups it affects (see affected-groups.ts for which groups are
+ * dates, the groups it affects and how big it is for each (see affected-groups.ts for which groups are
  * used and which are left out on purpose). Practitioners only.
  */
 import { eq } from "drizzle-orm";
@@ -19,7 +19,7 @@ export async function getChangeLoad(db: Db, orgId: string, now = new Date()): Pr
     affectedGroups(db, orgId),
   ]);
   return loadView(
-    changes.map((c) => ({ ...c, groups: groups.namesFor(c.id) })),
+    changes.map((c) => ({ ...c, groups: groups.namesFor(c.id), sizes: groups.sizesFor(c.id) })),
     isoDay(now),
   );
 }

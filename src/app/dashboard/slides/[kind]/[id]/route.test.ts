@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { getResultsDeck } from "@/lib/data/slides";
+import { getChangeDeck, getResultsDeck } from "@/lib/data/slides";
 import { DB, expectRedirect, ID, signIn, signOut } from "@/test/actions";
 import { GET } from "./route";
 
 vi.mock("next/navigation", async () => (await import("@/test/actions")).navigationMock);
 vi.mock("@/db", async () => (await import("@/test/actions")).dbMock);
 vi.mock("@/lib/auth/session", async () => (await import("@/test/actions")).sessionMock);
-vi.mock("@/lib/data/slides", () => ({ getResultsDeck: vi.fn() }));
+vi.mock("@/lib/data/slides", () => ({ getChangeDeck: vi.fn(), getResultsDeck: vi.fn() }));
 
 const get = (kind: string, id: string) => GET(new Request(`https://talentz.test/dashboard/slides/${kind}/${id}`), { params: Promise.resolve({ kind, id }) });
 
@@ -29,6 +29,15 @@ describe("a report as slides", () => {
     expect(res.headers.get("content-disposition")).toBe('attachment; filename="spring-pulse.pptx"');
     expect(res.headers.get("cache-control")).toBe("no-store");
     expect(await res.text()).toBe("slides");
+  });
+
+  it("downloads their own organization's change report", async () => {
+    vi.mocked(getChangeDeck).mockResolvedValue({ name: "New rota", file: Buffer.from("slides") });
+    const res = await get("change", ID);
+    expect(getChangeDeck).toHaveBeenCalledWith(DB, "org-a", "Org A", ID);
+    expect(res.headers.get("content-disposition")).toBe('attachment; filename="new-rota.pptx"');
+    vi.mocked(getChangeDeck).mockResolvedValue(null);
+    expect((await get("change", ID)).status).toBe(404);
   });
 
   it("is not found for anything else, or when there is nothing to show", async () => {

@@ -1,8 +1,9 @@
 /**
  * Change load: which groups are going through several changes at once, and
  * where go-live dates bunch up. Plain date math on yyyy-mm-dd strings, so the
- * same dates always give the same picture. It counts changes, not effort, and
- * uses no survey answers.
+ * same dates always give the same picture. It counts changes and, where the
+ * practitioner recorded how big each one is for a group, adds up their sizes.
+ * It uses no survey answers.
  */
 import { addDays, addMonths } from "@/lib/dev-plans/check-ins";
 
@@ -12,27 +13,41 @@ export const SETTLING_DAYS = 30;
 export const BUNCH_DAYS = 30;
 export const LOAD_MONTHS = 12;
 
-export type LoadChange = { id: string; name: string; startDate: string; goLiveDate: string | null; groups: string[] };
+export type LoadChange = {
+  id: string;
+  name: string;
+  startDate: string;
+  goLiveDate: string | null;
+  groups: string[];
+  /** How big the change is for a group, 1 (small) to 3 (large), by groupKey. Left out when nobody recorded it. */
+  sizes?: Record<string, number>;
+};
 type ChangeRef = { id: string; name: string };
+/** `size` is null when nobody recorded how big the change is for the group. */
+export type SizedRef = ChangeRef & { size: number | null };
+/** Sizes added up over changes running on the same day. `partial` when some of them have no size, so the real total is higher. */
+export type Load = { size: number; partial: boolean };
 type GoLive = ChangeRef & { on: string };
 
 /** `to` is null when the overlap runs past the months shown. */
-export type Overlap = { changes: ChangeRef[]; from: string; to: string | null };
+export type Overlap = { changes: SizedRef[]; load: Load; from: string; to: string | null };
 export type GroupLoad = {
   name: string;
-  months: { month: string; count: number; goLives: string[] }[];
+  months: { month: string; count: number; load: Load; goLives: string[] }[];
   /** The time with the most changes at once, or null when changes never overlap. */
   busiest: Overlap | null;
 };
 export type Bunch = { goLives: GoLive[]; days: number; sharedGroups: string[] };
 export type LoadView = {
   months: string[];
-  /** Busiest group first. */
+  /** Busiest group first: most changes at once, then the biggest total size. */
   groups: GroupLoad[];
   bunches: Bunch[];
   /** Running or upcoming changes with nobody named as affected. */
   withoutGroups: ChangeRef[];
   withoutGoLive: ChangeRef[];
+  /** Running or upcoming changes with groups whose size nobody recorded. */
+  withoutSize: (ChangeRef & { groups: string[] })[];
   /** Running or upcoming changes. */
   changes: number;
 };
@@ -47,8 +62,16 @@ const runsOn = (c: LoadChange, day: string) => {
   return c.startDate <= day && (last === null || day <= last);
 };
 
+const sizeFor = (c: LoadChange, group: string) => c.sizes?.[groupKey(group)] ?? null;
+const addUp = (running: LoadChange[], group: string): Load => ({
+  size: running.reduce((sum, c) => sum + (sizeFor(c, group) ?? 0), 0),
+  partial: running.some((c) => sizeFor(c, group) === null),
+});
+/** The heavier of two loads; with equal sizes, the one with changes still to size. */
+const heavier = (a: Load, b: Load) => (b.size > a.size || (b.size === a.size && b.partial) ? b : a);
+
 /** The first peak: the most changes on any one day, and how long exactly those changes run together. */
-function busiestTime(changes: LoadChange[], today: string, end: string): Overlap | null {
+function busiestTime(group: string, changes: LoadChange[], today: string, end: string): Overlap | null {
   // The count can only go up on a day a change starts, so those days (and today) are enough.
   const days = [today, ...changes.map((c) => c.startDate).filter((d) => d > today && d <= end)].sort();
   let best: { day: string; running: LoadChange[] } | null = null;
@@ -58,7 +81,7 @@ function busiestTime(changes: LoadChange[], today: string, end: string): Overlap
   }
   if (!best) return null;
   const ends = best.running.map(lastDay).filter((d) => d !== null).sort();
-  return { changes: best.running.map(ref), from: best.day, to: ends.length && ends[0] <= end ? ends[0] : null };
+  return { changes: best.running.map((c) => ({ ...ref(c), size: sizeFor(c, group) })), load: addUp(best.running, group), from: best.day, to: ends.length && ends[0] <= end ? ends[0] : null };
 }
 
 /** Every widest run of two or more go-lives within BUNCH_DAYS of each other. */
@@ -91,6 +114,9 @@ function findBunches(changes: LoadChange[], today: string): Bunch[] {
   return bunches;
 }
 
+/** How strongly to mark a month: 2 for three or more changes or a total size of 6, 1 for two changes or a size of 3. */
+export const loadLevel = ({ count, load }: { count: number; load: Load }) => (count >= 3 || load.size >= 6 ? 2 : count === 2 || load.size >= 3 ? 1 : 0);
+
 /** The load from today on. Each change's `groups` must not name a group twice. */
 export function loadView(all: LoadChange[], today: string): LoadView {
   const firstMonth = `${today.slice(0, 7)}-01`;
@@ -114,16 +140,19 @@ export function loadView(all: LoadChange[], today: string): LoadView {
       const from = n === 0 ? today : month;
       const to = n + 1 < months.length ? addDays(months[n + 1], -1) : end;
       const days = [from, ...mine.map((c) => c.startDate).filter((d) => d > from && d <= to)];
+      const running = days.map((d) => mine.filter((c) => runsOn(c, d)));
       return {
         month,
-        count: Math.max(...days.map((d) => mine.filter((c) => runsOn(c, d)).length)),
+        count: Math.max(...running.map((r) => r.length)),
+        load: running.map((r) => addUp(r, name)).reduce(heavier),
         goLives: mine.filter((c) => c.goLiveDate && c.goLiveDate >= from && c.goLiveDate <= to).map((c) => c.name),
       };
     }),
-    busiest: busiestTime(mine, today, end),
+    busiest: busiestTime(name, mine, today, end),
   }));
   const peak = (g: GroupLoad) => Math.max(...g.months.map((m) => m.count));
-  groups.sort((a, b) => peak(b) - peak(a) || a.name.localeCompare(b.name));
+  const heaviest = (g: GroupLoad) => Math.max(...g.months.map((m) => m.load.size));
+  groups.sort((a, b) => peak(b) - peak(a) || heaviest(b) - heaviest(a) || a.name.localeCompare(b.name));
 
   return {
     months,
@@ -131,6 +160,10 @@ export function loadView(all: LoadChange[], today: string): LoadView {
     bunches: findBunches(changes, today),
     withoutGroups: changes.filter((c) => c.groups.length === 0).map(ref),
     withoutGoLive: changes.filter((c) => !c.goLiveDate).map(ref),
+    withoutSize: changes.flatMap((c) => {
+      const unsized = c.groups.filter((g) => sizeFor(c, g) === null);
+      return unsized.length ? [{ ...ref(c), groups: unsized }] : [];
+    }),
     changes: changes.length,
   };
 }

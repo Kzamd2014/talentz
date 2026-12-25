@@ -1,0 +1,41 @@
+---
+title: Create a survey
+summary: Start from a template or a blank page, set targets and check the questions before anyone sees them.
+section: surveys
+order: 1
+keywords: assessment template questions statements competency theme target edit wording preview draft blank new pulse leadership open question comment
+related: invite-people, anonymity, read-results
+open: /dashboard/assessments/new Start a new assessment
+---
+## Start a draft
+
+1. Select **New assessment**.
+2. Pick a template, or **Start blank** to write your own sections.
+3. Type a name. The people you ask will see it at the top of the survey.
+4. Choose **Create draft**. Nobody is sent anything yet.
+
+## Which template to pick
+
+- **Engagement pulse**: 12 statements on clarity, support, growth, and workload and belonging. About five minutes.
+- **Leadership competencies**: 24 statements on six areas of leadership. About eight minutes.
+- **Change readiness**: 19 statements on how ready a team is for a change. Run it before, during and after. See [See how ready people are for a change](readiness.md).
+- **Readiness for change, published questions**: 18 statements from published research. Keep the wording as it is, because editing a statement means the research behind it no longer applies.
+
+Each template also has two open questions. The statements written for Talentz haven't been tested for reliability or validity, so use the results to start a conversation, not as a measurement on their own.
+
+## Edit the questions
+
+On the **Questions** page you can:
+
+- Change, add or remove statements, and group them under a competency or theme.
+- Set a **Target (1 to 5)** for each theme. The report measures gaps against it. A target is your own aim, not a benchmark from other organizations.
+- Choose whether each statement offers **Don't know**. Those answers are left out of scores.
+- Add open questions that people answer in their own words.
+
+Choose **Save draft** when you're done. Your changes don't alter the template you started from.
+
+## Check it before you send it
+
+Open **Preview the survey as people will see it**. You can click through the whole survey, and nothing is saved or sent.
+
+> Once you open the survey for answers, its questions can't be changed. That keeps everyone's answers comparable.

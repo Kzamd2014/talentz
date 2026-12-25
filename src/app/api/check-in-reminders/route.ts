@@ -3,6 +3,7 @@ import { getDb } from "@/db";
 import { runChannelNotices } from "@/lib/data/channels";
 import { runCheckInReminders } from "@/lib/data/check-in-reminders";
 import { checkDirectories } from "@/lib/data/directory-check";
+import { recheckDomains } from "@/lib/data/domains";
 
 /**
  * The daily check-in reminders, for hosts with scheduled requests (Vercel
@@ -22,10 +23,21 @@ export async function GET(request: Request) {
     const totals = await runCheckInReminders(getDb());
     // Slack or Teams "closing soon" and "closed" messages ride on the same daily call.
     const channel = await runChannelNotices(getDb());
-    return Response.json({ ok: true, ...totals, channel, directories: await directories() });
+    return Response.json({ ok: true, ...totals, channel, domains: await domains(), directories: await directories() });
   } catch (error) {
+    await domains();
     await directories();
     throw error;
+  }
+}
+
+/** So does the daily look at proved email domains (company sign-in). */
+async function domains() {
+  try {
+    return await recheckDomains(getDb(), { budget: 8_000 });
+  } catch (error) {
+    console.error("Email domain check failed", error instanceof Error ? error.message : error);
+    return { checked: 0, missing: 0, lapsed: 0 };
   }
 }
 

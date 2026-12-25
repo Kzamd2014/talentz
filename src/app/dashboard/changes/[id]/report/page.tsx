@@ -7,6 +7,7 @@ import { Suspense } from "react";
 import { FocusOnMount } from "@/components/focus-on-mount";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { levelText, Num, ReadinessRounds } from "@/components/report/readiness-rounds";
+import { SlidesButton } from "@/components/report/slides-button";
 import { StakeholderGrid } from "@/components/report/stakeholder-grid";
 import { TrendChart } from "@/components/report/trend-chart";
 import { getDb } from "@/db";
@@ -91,7 +92,10 @@ async function Report({
             </p>
             {report.description ? <p className="whitespace-pre-line text-[#ddd3ef] print:text-foreground">{report.description}</p> : null}
           </div>
-          <PrintButton />
+          <div className="flex flex-wrap justify-end gap-2">
+            <SlidesButton kind="change" id={id} />
+            <PrintButton />
+          </div>
         </div>
       </header>
 
@@ -103,6 +107,10 @@ async function Report({
           {report.showsMap
             ? "This report includes the stakeholder map: names and where each person stands. Notes, groups and planned actions stay out."
             : "This report leaves out the stakeholder map, which is private to practitioners. Include it only if everyone who will see the report should see it."}
+        </p>
+        <p id="slides-note" className="text-sm">
+          Download slides makes a PowerPoint file of this report, with charts you can edit. This setting applies to it
+          too, and a file you have already shared doesn&apos;t change.
         </p>
         <MapToggle changeId={id} on={report.showsMap} />
         {doneMessage ? <FocusOnMount id="report-options-heading" /> : null}
