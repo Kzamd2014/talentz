@@ -1,9 +1,9 @@
 ---
 title: Share a report with leaders
-summary: Make a read-only link that needs no account, or save the report as a PDF.
+summary: Make a read-only link that needs no account, download slides or save a PDF.
 section: surveys
 order: 6
-keywords: link leader executive send pdf print export expire turn off read only presentation
+keywords: powerpoint pptx slides deck link leader executive send pdf print export expire turn off read only presentation
 related: read-results, anonymity, action-plan
 open: /dashboard/assessments Open your assessments
 ---
@@ -27,6 +27,10 @@ They see nothing while fewer than 5 people have answered. While the survey is op
 ## Turn a link off
 
 Your links are listed in the same place, with when each was last opened. Choose **Turn off** and it stops working at once.
+
+## Download slides
+
+Choose **Download slides** at the top of the results for a PowerPoint file with charts you can edit. It holds what leaders see through a link, so comments and scores for single statements are left out. The action plan goes in as you last saved it, so check it first.
 
 ## Send a PDF instead
 
