@@ -1,8 +1,10 @@
 /**
  * Two more sample changes for the change load page. They overlap each other,
- * and the scheduling change while it runs, for Operations. Dates follow the
+ * and the scheduling change while it runs, for Operations, and the first one
+ * has messages and training planned. Dates follow the
  * day they are loaded, so the demo always shows an overlap.
  */
+import { addSuggestedComms } from "../lib/data/change-comms";
 import { createImpact } from "../lib/data/change-impacts";
 import { createChange } from "../lib/data/changes";
 import { createStakeholder } from "../lib/data/stakeholders";
@@ -14,6 +16,7 @@ export const sampleOverlap = [
   {
     name: "Online expenses (sample)",
     description: "Expense claims move from paper forms to an app.",
+    planned: true,
     startsIn: -30,
     goesLiveIn: 40,
     stakeholders: [
@@ -40,6 +43,7 @@ export const sampleOverlap = [
   {
     name: "New team structure (sample)",
     description: "Two regional teams join into one.",
+    planned: false,
     startsIn: -10,
     goesLiveIn: 55,
     stakeholders: [
@@ -61,7 +65,7 @@ export const sampleOverlap = [
 
 export async function loadSampleOverlap(db: Db, orgId: string, now = new Date()) {
   const today = isoDay(now);
-  for (const { name, description, startsIn, goesLiveIn, stakeholders, impacts } of sampleOverlap) {
+  for (const { name, description, startsIn, goesLiveIn, stakeholders, impacts, planned } of sampleOverlap) {
     const changeId = await createChange(db, orgId, { name, description, startDate: addDays(today, startsIn), goLiveDate: addDays(today, goesLiveIn) });
     for (const s of stakeholders) {
       if (!(await createStakeholder(db, orgId, changeId, { ...s, notes: null, action: null, actionOwner: null })))
@@ -69,5 +73,6 @@ export async function loadSampleOverlap(db: Db, orgId: string, now = new Date())
     }
     for (const i of impacts)
       if ((await createImpact(db, orgId, changeId, i)) !== "saved") throw new Error("Could not add a sample affected group.");
+    if (planned && (await addSuggestedComms(db, orgId, changeId, now)).result !== "saved") throw new Error("Could not add the sample messages.");
   }
 }
