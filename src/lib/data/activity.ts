@@ -113,4 +113,7 @@ export const ACTIVITY_WORDS: Record<ActivityAction, string> = {
   directory_disconnected: "disconnected the staff directory from",
   directory_departments: "chose the staff directory departments to bring in:",
   directory_applied: "brought in people from the staff directory:",
+  domain_added: "started proving the email domain",
+  domain_verified: "proved the email domain",
+  domain_removed: "removed the email domain",
 };

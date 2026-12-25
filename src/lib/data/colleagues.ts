@@ -65,7 +65,7 @@ export async function listColleagues(db: Db, orgId: string): Promise<{ members: 
  * Locks the organization row first, so owner changes in one organization run
  * one at a time (two owners removing each other can't leave it with none).
  */
-async function isOwner(tx: Tx, orgId: string, userId: string) {
+export async function isOwner(tx: Tx, orgId: string, userId: string) {
   await tx.select({ id: organization.id }).from(organization).where(eq(organization.id, orgId)).for("update");
   const [row] = await tx
     .select({ role: user.organizationRole })
