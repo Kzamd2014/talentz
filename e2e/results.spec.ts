@@ -244,3 +244,22 @@ test("closing freezes the report, and a reopen moves it on only after 5 more ans
   await page.reload();
   await expect(page.getByTestId("report-summary")).toContainText("10 people");
 });
+
+test("results download as slides once 5 people have answered", async ({ page }) => {
+  const id = await newPulse(page);
+  await addResponses(id, Array(4).fill({ rating: 4, group: null }));
+  expect((await page.request.get(`/dashboard/slides/results/${id}`)).status()).toBe(404);
+
+  await addResponses(id, [{ rating: 3, group: null }]);
+  // On a small phone the dial keeps its size beside the two buttons.
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto(`/dashboard/assessments/${id}/results`);
+  expect((await page.getByRole("img", { name: /^Overall score/ }).boundingBox())!.width).toBeGreaterThan(140);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "Download slides" }).click()]);
+  expect(download.suggestedFilename()).toBe("spring-pulse.pptx");
+  const file = Buffer.concat(await (await download.createReadStream()).toArray());
+  // A zip file, as every .pptx is.
+  expect(file.subarray(0, 4)).toEqual(Buffer.from([0x50, 0x4b, 3, 4]));
+  await expectAccessible(page);
+});

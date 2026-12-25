@@ -152,12 +152,13 @@ export async function addSampleResponses(
     .orderBy(asc(item.position));
 
   const today = new Date().toISOString().slice(0, 10);
-  for (const [index, group] of groups.entries()) {
-    const [responseRow] = await db
-      .insert(response)
-      .values({ assessmentId, groupTag: group, submittedOn: today })
-      .returning();
-    await db.insert(answer).values([
+  if (!groups.length) return;
+  const rows = await db
+    .insert(response)
+    .values(groups.map((group) => ({ assessmentId, groupTag: group, submittedOn: today })))
+    .returning({ id: response.id });
+  await db.insert(answer).values(
+    rows.flatMap((responseRow, index) => [
       ...ratingItems.map(({ id, theme }) => {
         const dontKnow = random() < 0.05;
         const bias = scores[theme] ?? 3;
@@ -177,8 +178,8 @@ export async function addSampleResponses(
         itemId: id,
         comment: comments[q][index % comments[q].length],
       })),
-    ]);
-  }
+    ]),
+  );
 }
 
 /**
