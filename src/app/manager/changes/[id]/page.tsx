@@ -11,6 +11,7 @@ import { STAGES } from "@/lib/changes/plan";
 import { getTeamChange, type ManagerMeasure, type TeamReadiness } from "@/lib/data/team-changes";
 import { isoDay } from "@/lib/dev-plans/check-ins";
 import { isUuid } from "@/lib/ids";
+import { dueWords } from "@/lib/plan/progress";
 
 export const metadata: Metadata = { title: "Change · Talentz" };
 
@@ -93,7 +94,7 @@ async function Change({ params }: { params: Promise<{ id: string }> }) {
                     <li key={n}>
                       <span className="font-medium">{a.title}</span>
                       {a.detail ? <span className="block text-sm whitespace-pre-line">{a.detail}</span> : null}
-                      {a.due ? <span className="block text-sm text-muted-foreground">When: {a.due}</span> : null}
+                      {a.due ? <span className="block text-sm text-muted-foreground">When: {dueWords(a.due)}</span> : null}
                     </li>
                   ))}
                 </ol>

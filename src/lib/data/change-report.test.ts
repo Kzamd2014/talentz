@@ -88,7 +88,7 @@ describe.skipIf(!hasDb)("change report (database)", () => {
     expect(JSON.stringify(report)).not.toContain("Priya");
     expect(report.latest).toBeNull();
     expect(report.adoption).toEqual([{ name: "Desks booked", unit: "%", target: 80, values: [{ date: "2027-01-31", value: 30 }] }]);
-    expect(report.plan?.content.items).toEqual([{ stage: "launch", title: "Go-live huddles", owner: "Kim" }]);
+    expect(report.plan?.content.items).toMatchObject([{ stage: "launch", title: "Go-live huddles", owner: "Kim" }]);
 
     expect(await setReportShowsMap(db, orgB, changeId, true)).toBe(false);
     expect((await getChangeReport(db, orgA, changeId))!.stakeholders).toBeNull();
@@ -100,15 +100,21 @@ describe.skipIf(!hasDb)("change report (database)", () => {
     // A drafted plan names the stakeholder; the report follows the map setting for those actions.
     const drafted = (await getChangePlan(db, orgA, changeId, { draft: true }))!;
     expect(drafted.plan.items.find((i) => i.stakeholder)?.title).toBe("Win support from Priya Shah");
-    expect(await saveChangePlan(db, orgA, changeId, drafted.plan)).toEqual({ ok: true });
+    const done = { items: drafted.plan.items.map((i) => ({ ...i, status: "done" })) };
+    expect(await saveChangePlan(db, orgA, changeId, done)).toEqual({ ok: true });
+    const secret = drafted.plan.items.find((i) => i.stakeholder)!.id!;
     report = (await getChangeReport(db, orgA, changeId))!;
     expect(report.plan?.content.items).toContainEqual({ stage: "prepare", title: "Win support from Priya Shah" });
+    // The status of an action about a person stays private, map or no map.
+    expect(report.plan?.progress).not.toHaveProperty(secret);
+    expect(Object.keys(report.plan!.progress)).toHaveLength(drafted.plan.items.length - 1);
     expect(report.plan?.leftOut).toBe(0);
     for (const hidden of ["Lunch", "Kim", "Finance", "unhappy"]) expect(JSON.stringify(report.plan)).not.toContain(hidden);
 
     expect(await setReportShowsMap(db, orgA, changeId, false)).toBe(true);
     report = (await getChangeReport(db, orgA, changeId))!;
     expect(report.plan?.leftOut).toBe(1);
+    expect(report.plan?.progress).not.toHaveProperty(secret);
 
     // An untagged action that names someone on the map (typed by hand, or saved before tagging) is left out too.
     await saveChangePlan(db, orgA, changeId, { items: [{ stage: "launch", title: "Coffee with priya shah" }, { stage: "launch", title: "Huddles" }] });

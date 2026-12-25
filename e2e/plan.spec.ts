@@ -68,7 +68,8 @@ test("action plan: locked under 5, drafted, edited, saved and shown in the repor
   // Edit, add, remove and reorder with the keyboard-reachable buttons.
   await page.locator("#title-0").fill("Agree quarterly priorities");
   await page.locator("#owner-0").fill("Team leads");
-  await page.locator("#due-0").fill("End of March");
+  await page.locator("#due-0").fill("2027-03-31");
+  await page.locator("#status-0").selectOption("done");
   await page.getByRole("button", { name: "Remove priority 5" }).click();
   await page.getByRole("button", { name: "Remove priority 4" }).click();
   await page.getByRole("button", { name: "Add a priority" }).click();
@@ -94,7 +95,8 @@ test("action plan: locked under 5, drafted, edited, saved and shown in the repor
   const report = page.getByTestId("report-plan");
   await expect(report.locator("li")).toHaveCount(4);
   await expect(report.locator("li").first()).toContainText("1. Agree quarterly priorities");
-  await expect(report.locator("li").first()).toContainText("Who: Team leads · By when: End of March");
+  await expect(report.locator("li").first()).toContainText("Who: Team leads · By when: Mar 31, 2027 · Done ");
+  await expect(page.getByTestId("plan-progress")).toHaveText("1 of 4 priorities done.");
   await expect(report.locator("li").nth(2)).toContainText("3. Fix slow laptops");
 
   // The saved plan downloads as a file Asana or Jira can import.
@@ -107,7 +109,22 @@ test("action plan: locked under 5, drafted, edited, saved and shown in the repor
   const file = await (await page.request.get(download.url())).text();
   expect(file).toContain('"Name","Description","Assignee","Due Date"');
   expect(file).toContain('"Agree quarterly priorities"');
-  expect(file).toContain("Who: Team leads\nBy when: End of March");
+  expect(file).toContain("Who: Team leads");
+  expect(file).toContain('"03/31/2027"');
+
+  // A plan saved before due dates were dates keeps its phrase until it is replaced or cleared.
+  const sql = db();
+  try {
+    await sql`update action_plan set content = ${sql.json({ items: [{ title: "An older action", due: "end of March" }] })} where assessment_id = ${id}`;
+  } finally {
+    await sql.end();
+  }
+  await page.goto(`/dashboard/assessments/${id}/plan`);
+  await expect(page.getByTestId("plan-item")).toContainText("Saved as “end of March”");
+  await expectAccessible(page);
+  await page.getByRole("button", { name: "Clear “end of March”" }).press("Enter");
+  await expect(page.locator("#due-0")).toBeFocused();
+  await expect(page.getByTestId("plan-item")).not.toContainText("end of March");
 
   // Start over needs a second click, then brings back the draft.
   await page.goto(`/dashboard/assessments/${id}/plan`);
