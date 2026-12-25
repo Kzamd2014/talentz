@@ -161,7 +161,7 @@ export function whatIfSummary(w: WhatIf): string {
   const parts = [
     opens ? `${count(opens, "key role", "key roles")} would open` : null,
     lost ? `${count(lost, "role", "roles")} would no longer have anyone ready now` : null,
-    fewer ? `${count(fewer, "other role", "other roles")} would have one fewer successor` : null,
+    fewer ? `${count(fewer, opens || lost ? "other role" : "role", opens || lost ? "other roles" : "roles")} would have one fewer successor` : null,
   ].filter((p) => p !== null);
   const lead = w.movesTo ? `If ${w.person.label} moved into ${w.movesTo}` : `If ${w.person.label} left`;
   if (!parts.length) return `${lead}, no other key role would open or lose cover.`;

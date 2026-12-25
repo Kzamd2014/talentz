@@ -66,6 +66,11 @@ describe("succession what-ifs", () => {
     expect(whatIfSummary(whatIf(alone, "cy", "sales")!)).toBe("If CY moved into Sales, no other key role would open or lose cover.");
   });
 
+  it("only says other roles when some were already mentioned", () => {
+    const plan: PlanRole[] = [{ ...roles[2], successors: [succ("ben", "three_plus_years"), succ("cy", "ready_now")] }];
+    expect(whatIfSummary(whatIf(plan, "ben", null)!)).toBe("If BEN left: 1 role would have one fewer successor.");
+  });
+
   it("refuses people outside the plan, unknown roles and a move into their own role", () => {
     expect(whatIf(roles, "zed", null)).toBeNull();
     expect(whatIf(roles, "ana", "nope")).toBeNull();
@@ -75,5 +80,7 @@ describe("succession what-ifs", () => {
   it("keeps the choice in the browser: no address, request, storage or server action", () => {
     const view = readFileSync("src/app/dashboard/succession/what-if/what-if-view.tsx", "utf8");
     expect(view).not.toMatch(/fetch\(|useRouter|searchParams|localStorage|sessionStorage|<form|actions"/);
+    // Which role links show depends on the choice, so none may load ahead of a click.
+    expect(view.match(/<Link /g)?.length).toBe(view.match(/prefetch=\{false\}/g)?.length);
   });
 });

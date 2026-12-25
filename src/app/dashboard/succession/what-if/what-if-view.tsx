@@ -9,7 +9,10 @@ import { type Cover, effectSentence, peopleInPlan, type PlanRole, thinCover, typ
 
 const linkClass = "underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
-/** Works out what-ifs in the browser: the choice never leaves the page. */
+/**
+ * Works out what-ifs in the browser: the choice never leaves the page. Role
+ * links don't prefetch, because which ones appear depends on the choice.
+ */
 export function WhatIfView({ roles }: { roles: PlanRole[] }) {
   const [personId, setPersonId] = useState("");
   const [toRoleId, setToRoleId] = useState("");
@@ -113,7 +116,7 @@ function Result({ result }: { result: WhatIf }) {
           <li key={e.id} className="space-y-3 rounded-xl border bg-card p-5 shadow-sm">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h3 className="font-semibold">
-                <Link href={`/dashboard/succession/${e.id}`} className={linkClass}>
+                <Link href={`/dashboard/succession/${e.id}`} prefetch={false} className={linkClass}>
                   {e.title}
                 </Link>
               </h3>
@@ -163,7 +166,7 @@ function ThinCover({ roles }: { roles: PlanRole[] }) {
     <ul className="list-disc space-y-1 pl-5 text-sm">
       {list.map((r) => (
         <li key={r.id}>
-          <Link href={`/dashboard/succession/${r.id}`} className={linkClass}>
+          <Link href={`/dashboard/succession/${r.id}`} prefetch={false} className={linkClass}>
             {r.title}
           </Link>
         </li>
@@ -189,7 +192,7 @@ function ThinCover({ roles }: { roles: PlanRole[] }) {
           <ul className="space-y-2 text-sm">
             {thin.oneReadyNow.map((r) => (
               <li key={r.id}>
-                <Link href={`/dashboard/succession/${r.id}`} className={linkClass}>
+                <Link href={`/dashboard/succession/${r.id}`} prefetch={false} className={linkClass}>
                   {r.title}
                 </Link>
                 : {r.person}

@@ -64,8 +64,12 @@ test("a practitioner keeps a succession plan with bench strength; the manager se
   // What-if: worked out on the page, and nothing about the choice leaves it.
   await page.getByRole("link", { name: "Try a what-if" }).click();
   await expect(page.getByRole("heading", { name: "Succession what-ifs", level: 1 })).toBeVisible();
+  // Load it afresh, so no earlier page is cached or hidden behind it.
+  await page.reload();
+  await expect(page.locator("#what-if-person")).toBeVisible();
+  await page.waitForLoadState("networkidle");
   const sent: string[] = [];
-  page.on("request", (r) => r.method() !== "GET" && sent.push(r.url()));
+  page.on("request", (r) => sent.push(r.url()));
   await expect(async () => {
     await page.locator("#what-if-person").selectOption({ label: "Ben Okafor (Sales)" });
     await expect(page.locator("#what-if-move")).toBeVisible({ timeout: 1000 });
