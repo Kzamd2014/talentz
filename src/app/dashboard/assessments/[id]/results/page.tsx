@@ -187,6 +187,14 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
       </p>
       {results.frozenAt ? <FrozenNote frozenAt={results.frozenAt} /> : null}
       {results.behind ? <BehindNote behind={results.behind} frozen={Boolean(results.frozenAt)} /> : null}
+      <p className="text-sm print:hidden">
+        <Link
+          href={`/dashboard/ask?about=${id}`}
+          className="font-medium underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >
+          Ask a question about these results
+        </Link>
+      </p>
 
       <section aria-labelledby="overview-heading" className="space-y-4">
         <h2 id="overview-heading" className="text-xl font-semibold">

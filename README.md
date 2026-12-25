@@ -33,6 +33,7 @@ The last 10 pull requests merged into `main`, added automatically when each one 
 - Protect anonymity: group results stay hidden until at least 5 people respond.
 - Score results and show gaps automatically.
 - Group open comments into themes, with optional AI using your organization's own API key.
+- Ask a question in your own words, such as "Which groups are least ready, and why?", and get an answer with its figures and links. No AI key needed.
 - View reports with charts in the browser and export them to PDF.
 - Rerun an assessment later and compare results over time.
 - Results are frozen when an assessment closes, so a report you have already shown can't change. Reopening it is the only way to change them.
