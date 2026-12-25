@@ -136,6 +136,13 @@ function Connected({ connection, canReconnect }: { connection: ConnectionView; c
       <p className="text-sm wrap-anywhere text-muted-foreground">
         Connected by {connection.connectedBy ?? "a colleague who has left"} on <LocalTime iso={connection.connectedAt.toISOString()} />.
       </p>
+      {ended ? null : (
+        <p className="text-sm">
+          <Link href="/dashboard/settings/connections/people" className={linkClass}>
+            Choose departments and bring in people
+          </Link>
+        </p>
+      )}
       <WhatIsRead />
       <div className="flex flex-wrap items-start gap-3">
         {canReconnect ? <ConnectButton provider={connection.provider} label={`Reconnect ${name}`} /> : null}

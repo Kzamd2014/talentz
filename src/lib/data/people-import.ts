@@ -20,10 +20,12 @@ import { newCodes } from "./pseudonyms";
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 
 export type ImportChange = {
-  /** Who: their name, or their code in pseudonymous mode. */
+  /** Who: their name; in pseudonymous mode, the line of the file, or the name the directory gives. Never a code beside either. */
   label: string;
   line: number;
-  fields: ("name" | "team" | "jobTitle" | "level" | "location" | "fairness")[];
+  /** From a directory, outside pseudonymous mode: the name on the list now, when it differs. */
+  was?: string;
+  fields: ("name" | "email" | "team" | "jobTitle" | "level" | "location" | "fairness")[];
 };
 export type ImportPlan = {
   adds: { line: number; name: string; teamName: string | null }[];
@@ -36,7 +38,7 @@ export type ImportPlan = {
    * the box. In pseudonymous mode only the count is given (labels are empty):
    * which codes are missing from a file would show whose emails are in it.
    */
-  leavers: { id: string; label: string }[];
+  leavers: { id: string; label: string; reason?: LeaverReason }[];
   /** In pseudonymous mode only an owner may remove people who are not in the file. */
   canRemoveLeavers: boolean;
   newTeams: string[];
@@ -45,13 +47,32 @@ export type ImportPlan = {
   /** Notes about the manager column that didn't lead to a link. */
   managerNotes: string[];
 };
+/**
+ * Why someone on the list isn't among the people read from a staff directory.
+ * gone: they came from it and are no longer there, or their account is off.
+ * moved: they are in a department that wasn't chosen. unlinked: they were
+ * added by hand or from a file, and the directory doesn't have them.
+ */
+export type LeaverReason = "gone" | "moved" | "unlinked";
+/** A row from a staff directory (Release 6) also carries the directory's own id. */
+type Row = ImportRow & { directoryId?: string };
+/** What the rest of the directory says, for people who aren't in the rows. */
+export type DirectoryAround = {
+  /** Everyone with a working account, in any department. */
+  presentIds: Set<string>;
+  presentEmails: Set<string>;
+  /** Everyone in the chosen departments, including those who can't be brought in. */
+  chosenIds: Set<string>;
+};
 export type ImportOptions = {
+  /** Set when the rows come from a staff directory, not a file. */
+  directory?: DirectoryAround;
   /** True for owners: only owners may assign managers to teams. */
   owner: boolean;
   pseudonymous: boolean;
 };
 
-async function lockOrg(tx: Tx, orgId: string) {
+export async function lockOrg(tx: Tx, orgId: string) {
   const [row] = await tx
     .select({ id: organization.id, pseudonymous: organization.pseudonymous })
     .from(organization)
@@ -62,7 +83,15 @@ async function lockOrg(tx: Tx, orgId: string) {
 
 const lower = (s: string) => s.toLowerCase();
 
-async function plan(tx: Tx | Db, orgId: string, rows: ImportRow[], opts: ImportOptions): Promise<ImportPlan & { internal: Internal }> {
+/** Rows from a directory that would mix up two people, named as the directory names them. */
+type Conflict = { who: string; reason: string };
+
+export async function plan(
+  tx: Tx | Db,
+  orgId: string,
+  rows: Row[],
+  opts: ImportOptions,
+): Promise<ImportPlan & { conflicts: Conflict[]; internal: Internal }> {
   const [people, teams, managers] = await Promise.all([
     tx
       .select({
@@ -74,6 +103,7 @@ async function plan(tx: Tx | Db, orgId: string, rows: ImportRow[], opts: ImportO
         jobTitle: person.jobTitle,
         level: person.level,
         location: person.location,
+        directoryId: person.directoryId,
       })
       .from(person)
       .where(eq(person.orgId, orgId)),
@@ -84,6 +114,7 @@ async function plan(tx: Tx | Db, orgId: string, rows: ImportRow[], opts: ImportO
       .where(and(eq(user.organizationId, orgId), eq(user.organizationRole, "manager"))),
   ]);
   const byEmail = new Map(people.map((p) => [p.email, p]));
+  const byDirectoryId = new Map(people.flatMap((p) => (p.directoryId ? [[p.directoryId, p] as const] : [])));
   // Fairness values now held, person id to field id to value (only this organization's fields).
   const held = new Map<string, Record<string, string>>();
   if (rows.some((r) => Object.keys(r.fairness).length)) {
@@ -96,7 +127,7 @@ async function plan(tx: Tx | Db, orgId: string, rows: ImportRow[], opts: ImportO
   const teamByName = new Map(teams.map((t) => [lower(t.name), t]));
   const teamName = new Map(teams.map((t) => [t.id, t.name]));
   // In pseudonymous mode, a code shown beside a line of the file would link it to that line's email.
-  const label = (p: { name: string }, line: number) => (opts.pseudonymous ? `Line ${line}` : p.name);
+  const label = (p: { name: string }, row: Row) => (opts.directory ? row.name : opts.pseudonymous ? `Line ${row.line}` : p.name);
 
   const result: ImportPlan = {
     adds: [],
@@ -109,7 +140,8 @@ async function plan(tx: Tx | Db, orgId: string, rows: ImportRow[], opts: ImportO
     managerLinks: [],
     managerNotes: [],
   };
-  const internal: Internal = { inserts: [], updates: [], newTeams: [] };
+  const internal: Internal = { inserts: [], updates: [], newTeams: [], links: [], quietLocations: [] };
+  const conflicts: Conflict[] = [];
   const newTeamNames = new Map<string, string>();
   const teamKey = (name: string | null) => {
     if (!name) return null;
@@ -120,7 +152,17 @@ async function plan(tx: Tx | Db, orgId: string, rows: ImportRow[], opts: ImportO
   };
 
   for (const row of rows) {
-    const known = byEmail.get(row.email);
+    const linked = row.directoryId ? byDirectoryId.get(row.directoryId) : undefined;
+    const sameEmail = byEmail.get(row.email);
+    const known = linked ?? sameEmail;
+    if (linked && sameEmail && linked.id !== sameEmail.id) {
+      conflicts.push({ who: row.name, reason: "Their email address changed to one that someone else on your list has, so nothing was changed." });
+      continue;
+    }
+    if (row.directoryId && known?.directoryId && known.directoryId !== row.directoryId) {
+      conflicts.push({ who: row.name, reason: "Someone on your list with this email address has a different directory record, so neither was changed." });
+      continue;
+    }
     if (!known) {
       result.adds.push({ line: row.line, name: row.name, teamName: teamKey(row.teamName) });
       internal.inserts.push(row);
@@ -132,8 +174,10 @@ async function plan(tx: Tx | Db, orgId: string, rows: ImportRow[], opts: ImportO
       result.leftAlone++;
       continue;
     }
+    if (row.directoryId && !known.directoryId) internal.links.push({ id: known.id, directoryId: row.directoryId });
     const fields: ImportChange["fields"] = [];
     if (row.name !== known.name) fields.push("name");
+    if (row.email !== known.email) fields.push("email");
     // A blank team or job title keeps what is there, as with a pasted list.
     const currentTeam = known.teamId ? (teamName.get(known.teamId) ?? null) : null;
     if (row.teamName && (!currentTeam || lower(currentTeam) !== lower(row.teamName))) {
@@ -144,18 +188,30 @@ async function plan(tx: Tx | Db, orgId: string, rows: ImportRow[], opts: ImportO
     // In pseudonymous mode a repeatable preview would show whether a guess matches what is held for a known
     // line, so these are always written, never compared.
     if (row.level && (opts.pseudonymous || row.level !== known.level)) fields.push("level");
-    if (row.location && (opts.pseudonymous || row.location !== known.location)) fields.push("location");
+    // From a directory they are written without a word, so that reading it again shows nothing to review.
+    if (row.location && opts.pseudonymous && opts.directory) internal.quietLocations.push({ id: known.id, location: row.location });
+    else if (row.location && (opts.pseudonymous || row.location !== known.location)) fields.push("location");
     const fair = Object.entries(row.fairness);
     if (fair.length && (opts.pseudonymous || fair.some(([id, v]) => held.get(known.id)?.[id] !== v))) fields.push("fairness");
     if (fields.length) {
-      result.changes.push({ label: label(known, row.line), line: row.line, fields });
+      const was = opts.directory && !opts.pseudonymous && fields.includes("name") ? { was: known.name } : {};
+      result.changes.push({ label: label(known, row), line: row.line, ...was, fields });
       internal.updates.push({ id: known.id, row, fields });
     } else result.unchanged++;
   }
   const inFile = new Set(rows.map((r) => r.email));
+  const around = opts.directory;
+  const missing = (p: (typeof people)[number]): { reason?: LeaverReason } | null => {
+    if (!around) return inFile.has(p.email) ? null : {};
+    if (!p.directoryId) return around.presentEmails.has(p.email) ? null : { reason: "unlinked" };
+    if (around.chosenIds.has(p.directoryId)) return null;
+    return { reason: around.presentIds.has(p.directoryId) ? "moved" : "gone" };
+  };
   result.leavers = people
-    .filter((p) => !inFile.has(p.email))
-    .map((p) => ({ id: p.id, label: opts.pseudonymous ? "" : p.name }))
+    .flatMap((p) => {
+      const why = missing(p);
+      return why ? [{ id: p.id, label: opts.pseudonymous ? "" : p.name, ...why }] : [];
+    })
     .sort((a, b) => a.label.localeCompare(b.label) || a.id.localeCompare(b.id));
   result.newTeams = [...newTeamNames.values()];
   internal.newTeams = result.newTeams;
@@ -184,7 +240,7 @@ async function plan(tx: Tx | Db, orgId: string, rows: ImportRow[], opts: ImportO
           continue;
         }
         // The team the person will be on after the import.
-        const known = byEmail.get(row.email);
+        const known = (row.directoryId && byDirectoryId.get(row.directoryId)) || byEmail.get(row.email);
         const team = row.teamName ? teamKey(row.teamName) : known?.teamId ? (teamName.get(known.teamId) ?? null) : null;
         if (!team) {
           noTeam++;
@@ -196,7 +252,12 @@ async function plan(tx: Tx | Db, orgId: string, rows: ImportRow[], opts: ImportO
       }
       result.managerLinks = [...wanted.values()].map(({ team, manager }) => ({ team, manager }));
       internal.managerLinks = [...wanted.values()];
-      if (missing.size) {
+      if (missing.size && opts.directory) {
+        // Only the number: a manager may be in a department nobody chose.
+        result.managerNotes.push(
+          `${missing.size === 1 ? "1 manager in the directory has" : `${missing.size.toLocaleString("en")} managers in the directory have`} no manager account in Talentz. To give someone a view of their team, invite them as a manager in Settings, then come back here.`,
+        );
+      } else if (missing.size) {
         result.managerNotes.push(
           `${missing.size === 1 ? "This manager's email has" : `These ${missing.size} managers' emails have`} no manager account in Talentz yet: ${[...missing].sort().join(", ")}. Invite them as managers in Settings, then import again.`,
         );
@@ -204,17 +265,20 @@ async function plan(tx: Tx | Db, orgId: string, rows: ImportRow[], opts: ImportO
       if (noTeam) result.managerNotes.push(`${noTeam === 1 ? "1 person has" : `${noTeam} people have`} a manager but no team, so no team was linked.`);
     }
   }
-  return { ...result, internal };
+  return { ...result, conflicts, internal };
 }
 
 type Internal = {
-  inserts: ImportRow[];
-  updates: { id: string; row: ImportRow; fields: ImportChange["fields"] }[];
+  inserts: Row[];
+  updates: { id: string; row: Row; fields: ImportChange["fields"] }[];
   newTeams: string[];
-  managerLinks?: { team: string; userId: string }[];
+  managerLinks?: { team: string; manager: string; userId: string }[];
+  /** People already on the list, now matched to their directory entry. */
+  links: { id: string; directoryId: string }[];
+  /** Directory locations written without being shown as changes (pseudonymous mode). */
+  quietLocations: { id: string; location: string }[];
 };
 
-/** What the file would change. Changes nothing. */
 /** Write fairness values from the file: only this organization's fields, only their choices (the file was checked against them). */
 async function setFairness(tx: Tx, orgId: string, items: { personId: string; values: Record<string, string> }[]) {
   const wanted = items.filter((i) => Object.keys(i.values).length);
@@ -231,11 +295,12 @@ async function setFairness(tx: Tx, orgId: string, items: { personId: string; val
       .onConflictDoUpdate({ target: [fairnessValue.fieldId, fairnessValue.personId], set: { value: sql`excluded.value` } });
 }
 
+/** What the file would change. Changes nothing. */
 export async function planImport(db: Db, orgId: string, rows: ImportRow[], opts: Omit<ImportOptions, "pseudonymous">): Promise<ImportPlan | null> {
   const [org] = await db.select({ pseudonymous: organization.pseudonymous }).from(organization).where(eq(organization.id, orgId));
   if (!org) return null;
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { internal: _internal, ...preview } = await plan(db, orgId, rows, { ...opts, pseudonymous: org.pseudonymous });
+  const { internal: _internal, conflicts: _conflicts, ...preview } = await plan(db, orgId, rows, { ...opts, pseudonymous: org.pseudonymous });
   // Ids are for applying only; the preview never needs them.
   return { ...preview, leavers: preview.leavers.map((l) => ({ id: "", label: l.label })) };
 }
@@ -256,75 +321,92 @@ export async function applyImport(
     const org = await lockOrg(tx, orgId);
     if (!org) return null;
     const { internal, leavers, leftAlone, canRemoveLeavers } = await plan(tx, orgId, rows, { owner: opts.owner, pseudonymous: org.pseudonymous });
-    const teamIds = new Map(
-      (await tx.select({ id: team.id, name: team.name }).from(team).where(eq(team.orgId, orgId))).map((t) => [lower(t.name), t.id]),
-    );
-    for (const name of internal.newTeams) {
-      const [row] = await tx.insert(team).values({ orgId, name }).returning({ id: team.id });
-      teamIds.set(lower(name), row.id);
-    }
-    const teamId = (name: string | null) => (name ? (teamIds.get(lower(name)) ?? null) : null);
-    if (internal.inserts.length) {
-      const codes = await newCodes(tx, orgId, "person", internal.inserts.length);
-      const added = await tx
-        .insert(person)
-        .values(
-          internal.inserts.map((r, i) => ({
-            orgId,
-            code: codes[i],
-            name: r.name,
-            email: r.email,
-            jobTitle: r.jobTitle,
-            level: r.level ?? null,
-            location: r.location ?? null,
-            teamId: teamId(r.teamName),
-          })),
-        )
-        .returning({ id: person.id, email: person.email });
-      const idOf = new Map(added.map((a) => [a.email, a.id]));
-      await setFairness(
-        tx,
-        orgId,
-        internal.inserts.map((r) => ({ personId: idOf.get(r.email)!, values: r.fairness })),
-      );
-    }
-    for (const u of internal.updates) {
-      await tx
-        .update(person)
-        .set({
-          ...(u.fields.includes("name") ? { name: u.row.name } : {}),
-          ...(u.fields.includes("jobTitle") ? { jobTitle: u.row.jobTitle } : {}),
-          ...(u.fields.includes("level") ? { level: u.row.level } : {}),
-          ...(u.fields.includes("location") ? { location: u.row.location } : {}),
-          ...(u.fields.includes("team") ? { teamId: teamId(u.row.teamName) } : {}),
-        })
-        .where(and(eq(person.id, u.id), eq(person.orgId, orgId)));
-    }
+    const written = await applyPlan(tx, orgId, internal, opts.removeLeavers && canRemoveLeavers ? leavers.map((l) => l.id) : []);
+    return { ...written, leftAlone };
+  });
+}
+
+/** Set one column for many people at once. */
+async function setForPeople(tx: Tx, orgId: string, column: "directory_id" | "location", items: { id: string; value: string }[]) {
+  for (let i = 0; i < items.length; i += 1000) {
+    const values = sql.join(items.slice(i, i + 1000).map((v) => sql`(${v.id}::uuid, ${v.value}::text)`), sql`, `);
+    await tx.execute(sql`update ${person} set ${sql.identifier(column)} = v.value from (values ${values}) as v(id, value) where ${person.id} = v.id and ${person.orgId} = ${orgId}`);
+  }
+}
+
+/** Write what `plan` worked out, inside the same locked transaction, and remove the people named. */
+export async function applyPlan(tx: Tx, orgId: string, internal: Internal, removeIds: string[]): Promise<Omit<ImportSummary, "leftAlone">> {
+  const teamIds = new Map(
+    (await tx.select({ id: team.id, name: team.name }).from(team).where(eq(team.orgId, orgId))).map((t) => [lower(t.name), t.id]),
+  );
+  for (const name of internal.newTeams) {
+    const [row] = await tx.insert(team).values({ orgId, name }).returning({ id: team.id });
+    teamIds.set(lower(name), row.id);
+  }
+  const teamId = (name: string | null) => (name ? (teamIds.get(lower(name)) ?? null) : null);
+  if (internal.inserts.length) {
+    const codes = await newCodes(tx, orgId, "person", internal.inserts.length);
+    const added = await tx
+      .insert(person)
+      .values(
+        internal.inserts.map((r, i) => ({
+          orgId,
+          code: codes[i],
+          name: r.name,
+          email: r.email,
+          jobTitle: r.jobTitle,
+          level: r.level ?? null,
+          location: r.location ?? null,
+          teamId: teamId(r.teamName),
+          directoryId: r.directoryId ?? null,
+        })),
+      )
+      .returning({ id: person.id, email: person.email });
+    const idOf = new Map(added.map((a) => [a.email, a.id]));
     await setFairness(
       tx,
       orgId,
-      internal.updates.filter((u) => u.fields.includes("fairness")).map((u) => ({ personId: u.id, values: u.row.fairness })),
+      internal.inserts.map((r) => ({ personId: idOf.get(r.email)!, values: r.fairness })),
     );
-    const links = (internal.managerLinks ?? []).flatMap((l) => {
-      const id = teamId(l.team);
-      return id ? [{ teamId: id, userId: l.userId }] : [];
-    });
-    if (links.length) await tx.insert(managerTeam).values(links).onConflictDoNothing();
-    let removed = 0;
-    if (opts.removeLeavers && canRemoveLeavers && leavers.length) {
-      const deleted = await tx
-        .delete(person)
-        .where(and(eq(person.orgId, orgId), inArray(person.id, leavers.map((l) => l.id))))
-        .returning({ id: person.id });
-      removed = deleted.length;
-    }
-    return {
-      added: internal.inserts.length,
-      updated: internal.updates.length,
-      removed,
-      teamsCreated: internal.newTeams.length,
-      managersLinked: links.length,
-      leftAlone,
-    };
+  }
+  for (const u of internal.updates) {
+    await tx
+      .update(person)
+      .set({
+        ...(u.fields.includes("name") ? { name: u.row.name } : {}),
+        ...(u.fields.includes("email") ? { email: u.row.email } : {}),
+        ...(u.fields.includes("jobTitle") ? { jobTitle: u.row.jobTitle } : {}),
+        ...(u.fields.includes("level") ? { level: u.row.level } : {}),
+        ...(u.fields.includes("location") ? { location: u.row.location } : {}),
+        ...(u.fields.includes("team") ? { teamId: teamId(u.row.teamName) } : {}),
+      })
+      .where(and(eq(person.id, u.id), eq(person.orgId, orgId)));
+  }
+  await setFairness(
+    tx,
+    orgId,
+    internal.updates.filter((u) => u.fields.includes("fairness")).map((u) => ({ personId: u.id, values: u.row.fairness })),
+  );
+  await setForPeople(tx, orgId, "directory_id", internal.links.map((l) => ({ id: l.id, value: l.directoryId })));
+  await setForPeople(tx, orgId, "location", internal.quietLocations.map((l) => ({ id: l.id, value: l.location })));
+  const links = (internal.managerLinks ?? []).flatMap((l) => {
+    const id = teamId(l.team);
+    return id ? [{ teamId: id, userId: l.userId }] : [];
   });
+  if (links.length) await tx.insert(managerTeam).values(links).onConflictDoNothing();
+  let removed = 0;
+  if (removeIds.length) {
+    const deleted = await tx
+      .delete(person)
+      .where(and(eq(person.orgId, orgId), inArray(person.id, removeIds)))
+      .returning({ id: person.id });
+    removed = deleted.length;
+  }
+  return {
+    added: internal.inserts.length,
+    updated: internal.updates.length,
+    removed,
+    teamsCreated: internal.newTeams.length,
+    managersLinked: links.length,
+  };
 }

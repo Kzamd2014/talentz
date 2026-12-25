@@ -9,12 +9,13 @@
  * and only for the same person in the same organization.
  */
 import { createHash, randomBytes, randomUUID } from "node:crypto";
-import { and, eq, like, lt } from "drizzle-orm";
+import { and, eq, isNotNull, like, lt } from "drizzle-orm";
 import type { Db } from "@/db";
-import { directoryConnection, user, verification } from "@/db/schema";
+import { directoryConnection, person, user, verification } from "@/db/schema";
 import { decryptSecret, encryptSecret } from "@/lib/ai/crypto";
 import { appUrl } from "@/lib/app-url";
 import { authorizeUrl, type DirectoryProvider, directorySettings, exchangeCode, readDirectoryId, revokeAccess } from "@/lib/directory/providers";
+import { type DirectoryEntry, readDirectory, type ReadProblem, refreshAccess } from "@/lib/directory/read";
 
 const TICKET = "directory-connect:";
 const TICKET_MINUTES = 10;
@@ -117,12 +118,68 @@ export async function getConnection(db: Db, orgId: string): Promise<ConnectionVi
   return row ?? null;
 }
 
+export type OpenProblem = ReadProblem | "not-connected" | "not-set-up";
+export type OpenedDirectory = {
+  provider: DirectoryProvider;
+  directoryOrgId: string;
+  departments: string[] | null;
+  entries: DirectoryEntry[];
+  leftOut: { guests: number; turnedOff: number };
+};
+
+/**
+ * Read the connected directory. Nothing from it is stored here. When the
+ * provider says access has ended, the connection is marked so, and isn't
+ * tried again until an owner reconnects.
+ */
+export async function openDirectory(
+  db: Db,
+  orgId: string,
+  fetcher: typeof fetch = fetch,
+): Promise<{ ok: true; directory: OpenedDirectory } | { ok: false; reason: OpenProblem }> {
+  const [row] = await db.select().from(directoryConnection).where(eq(directoryConnection.orgId, orgId));
+  if (!row) return { ok: false, reason: "not-connected" };
+  if (row.status === "needs_reconnect") return { ok: false, reason: "ended" };
+  const settings = directorySettings(row.provider);
+  if (!settings || (settings.tenant && settings.tenant !== row.directoryOrgId)) return { ok: false, reason: "not-set-up" };
+  // Only while the key is still the one used here, so a reconnect in the meantime is left alone.
+  const ours = and(eq(directoryConnection.orgId, orgId), eq(directoryConnection.refreshTokenEncrypted, row.refreshTokenEncrypted));
+  const ended = async () => {
+    await db.update(directoryConnection).set({ status: "needs_reconnect" }).where(ours);
+    return { ok: false, reason: "ended" } as const;
+  };
+
+  const key = decryptSecret(row.refreshTokenEncrypted);
+  if (!key) return ended();
+  const access = await refreshAccess(settings, key, fetcher);
+  if (!access.ok) return access.reason === "ended" ? ended() : access;
+  if (access.refreshToken && access.refreshToken !== key) {
+    const saved = await db
+      .update(directoryConnection)
+      .set({ refreshTokenEncrypted: encryptSecret(access.refreshToken) })
+      .where(ours)
+      .then(() => true)
+      // Not passed on or logged: a database error repeats what was being saved.
+      .catch(() => false);
+    if (!saved) return { ok: false, reason: "failed" };
+  }
+  const read = await readDirectory(settings, row.directoryOrgId, access.accessToken, fetcher);
+  if (!read.ok) return read;
+  const { provider, directoryOrgId, departments } = row;
+  return { ok: true, directory: { provider, directoryOrgId, departments, entries: read.entries, leftOut: read.leftOut } };
+}
+
 /** Delete the saved key first, then tell the provider. Returns which provider it was, or null when none was connected. */
 export async function disconnectDirectory(db: Db, orgId: string, fetcher: typeof fetch = fetch): Promise<DirectoryProvider | null> {
-  const [row] = await db
-    .delete(directoryConnection)
-    .where(eq(directoryConnection.orgId, orgId))
-    .returning({ provider: directoryConnection.provider, key: directoryConnection.refreshTokenEncrypted });
+  const row = await db.transaction(async (tx) => {
+    const [gone] = await tx
+      .delete(directoryConnection)
+      .where(eq(directoryConnection.orgId, orgId))
+      .returning({ provider: directoryConnection.provider, key: directoryConnection.refreshTokenEncrypted });
+    // The people stay; the directory's ids for them don't.
+    if (gone) await tx.update(person).set({ directoryId: null }).where(and(eq(person.orgId, orgId), isNotNull(person.directoryId)));
+    return gone;
+  });
   if (!row) return null;
   const key = decryptSecret(row.key);
   if (key) await revokeAccess(row.provider, key, fetcher);

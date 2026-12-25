@@ -41,6 +41,8 @@ export default defineConfig({
     // at the provider's address and never reach it.
     env: {
       RETENTION_SCHEDULE: "off",
+      // Stands in for Microsoft's staff directory (see the file).
+      NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ""} --import=./e2e/fake-directory.mjs`.trim(),
       GOOGLE_CLIENT_ID: "e2e-google-id",
       GOOGLE_CLIENT_SECRET: "e2e-google-secret",
       MICROSOFT_CLIENT_ID: "e2e-microsoft-id",

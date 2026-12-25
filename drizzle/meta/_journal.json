@@ -316,6 +316,13 @@
       "when": 1798167952543,
       "tag": "0044_directory_connection",
       "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1798168620929,
+      "tag": "0045_directory_people",
+      "breakpoints": true
     }
   ]
 }

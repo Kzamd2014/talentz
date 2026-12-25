@@ -276,6 +276,8 @@ export const activityAction = pgEnum("activity_action", [
   // The staff directory connection (Release 6). The subject is Microsoft 365 or Google Workspace; never a person.
   "directory_connected",
   "directory_disconnected",
+  "directory_departments",
+  "directory_applied",
 ]);
 
 export const activity = pgTable("activity", {
@@ -745,9 +747,12 @@ export const person = pgTable(
     /** Release 5 fairness check: free text, such as "Manager" or "Leeds". */
     level: text("level"),
     location: text("location"),
+    /** The staff directory's own id for them (Release 6), so a changed email is still the same person. Never shown; cleared on disconnect. */
+    directoryId: text("directory_id"),
     createdAt: createdAt(),
   },
   (t) => [
+    unique("person_org_directory").on(t.orgId, t.directoryId),
     unique("person_org_email").on(t.orgId, t.email),
     unique("person_org_code").on(t.orgId, t.code),
     index("person_team").on(t.teamId),

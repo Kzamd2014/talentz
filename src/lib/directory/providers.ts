@@ -19,7 +19,7 @@ export const DIRECTORY_LABELS: Record<DirectoryProvider, string> = {
 export const isDirectoryProvider = (value: unknown): value is DirectoryProvider =>
   typeof value === "string" && (DIRECTORY_PROVIDERS as readonly string[]).includes(value);
 
-const GRAPH = "https://graph.microsoft.com/";
+export const GRAPH = "https://graph.microsoft.com/";
 
 export type DirectorySettings = {
   provider: DirectoryProvider;
@@ -102,7 +102,7 @@ export function authorizeUrl(settings: DirectorySettings, ask: { state: string; 
 }
 
 /** Microsoft may shorten its own permissions to "User.Read.All". Anything else must match in full. */
-function checkGrant(settings: DirectorySettings, granted: unknown): "ok" | "wider" | "missing" {
+export function checkGrant(settings: DirectorySettings, granted: unknown): "ok" | "wider" | "missing" {
   const scopes = (typeof granted === "string" ? granted : "").split(/\s+/).filter(Boolean);
   const full = scopes.map((s) => (settings.provider === "microsoft" && /^[A-Z][A-Za-z.]*$/.test(s) ? GRAPH + s : s));
   if (full.some((s) => s !== settings.needed && !settings.harmless.includes(s))) return "wider";
@@ -112,7 +112,7 @@ function checkGrant(settings: DirectorySettings, granted: unknown): "ok" | "wide
 const TIMEOUT = 15_000;
 
 /** A JSON answer, or null for anything that isn't one. Never throws. */
-async function getJson(fetcher: typeof fetch, url: string, init: RequestInit): Promise<{ status: number; body: Record<string, unknown> | null }> {
+export async function getJson(fetcher: typeof fetch, url: string, init: RequestInit): Promise<{ status: number; body: Record<string, unknown> | null }> {
   try {
     const res = await fetcher(url, { ...init, redirect: "error", cache: "no-store", signal: AbortSignal.timeout(TIMEOUT) });
     const body: unknown = await res.json().catch(() => null);
