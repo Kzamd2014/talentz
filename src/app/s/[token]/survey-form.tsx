@@ -280,6 +280,7 @@ export function SurveyForm({
                 <Textarea
                   id={`q-${item.id}`}
                   rows={4}
+                  className={CLEAR_OF_BAR}
                   aria-describedby="open-hint"
                   dir={answers[item.id]?.comment ? "auto" : undefined}
                   maxLength={COMMENT_MAX}
@@ -335,9 +336,12 @@ export function SurveyForm({
   );
 }
 
+/** Keeps the field with keyboard focus above the bar that sticks to the bottom of a phone. */
+const CLEAR_OF_BAR = "scroll-mb-64";
+
 /** One answer to pick, as a card around its radio button. */
 const OPTION = cn(
-  "flex cursor-pointer items-center gap-3 rounded-lg border-[1.5px] border-input bg-card px-3 py-2.5 text-sm transition-colors hover:border-primary/60 hover:bg-secondary/50",
+  "flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border-[1.5px] border-input bg-card px-3 py-2.5 text-sm transition-colors hover:border-primary/60 hover:bg-secondary/50",
   "has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2",
   "has-[:checked]:border-primary has-[:checked]:bg-primary has-[:checked]:font-semibold has-[:checked]:text-primary-foreground has-[:checked]:hover:bg-primary",
 );
@@ -390,7 +394,7 @@ function PickQuestion({
   const radio = (key: number | "none") => (
     <input
       type="radio"
-      className="size-4 shrink-0 accent-primary checked:accent-white"
+      className={cn("size-4 shrink-0 accent-primary checked:accent-white", CLEAR_OF_BAR)}
       name={`q-${id}`}
       value={key}
       checked={key === "none" ? Boolean(value?.dontKnow) : !value?.dontKnow && value?.choice === key}
@@ -474,7 +478,7 @@ function RatingQuestion({
           >
             <input
               type="radio"
-              className="size-4 accent-primary checked:accent-white"
+              className={cn("size-4 accent-primary checked:accent-white", CLEAR_OF_BAR)}
               name={`q-${id}`}
               value={o.key}
               checked={selected === o.key}

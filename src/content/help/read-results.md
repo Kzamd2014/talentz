@@ -32,7 +32,7 @@ Each person is counted once. If you reopen a survey, these figures stay as they 
 - **Recommend score**: the percentage of people who answered 9 or 10, minus the percentage who answered 0 to 6. It runs from −100 to +100, and 0 means as many of one as the other. If you ran the survey before with the same question, the earlier score is beside it.
 - **Choice question**: how many people picked each answer.
 
-These are for everyone together, never for a group. **Not shown** beside a choice means fewer than 5 people picked it, or that showing it would let you work out one that fewer than 5 picked. With few people, the whole question may be hidden.
+These are for everyone together, never for a group. **Not shown** beside a choice means fewer than 5 people picked it, or that showing it would let you work out one that fewer than 5 picked. With few people, the whole question may be hidden. A recommend score is also hidden when fewer than 5 people chose "Prefer not to say", because the score could give that number away.
 
 ## Explore by group and round
 

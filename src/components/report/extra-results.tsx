@@ -65,8 +65,8 @@ function Bars({ rows, from }: { rows: { label: string; count: number | null }[];
     <ul className="space-y-3">
       {rows.map((r) => (
         <li key={r.label} className="space-y-1.5 text-sm">
-          <p className="flex justify-between gap-4">
-            <span className="min-w-0 wrap-anywhere">{r.label}</span>
+          <p className="flex flex-wrap justify-between gap-x-4">
+            <span className="min-w-24 flex-1 wrap-anywhere">{r.label}</span>
             <span className="shrink-0 text-right tabular-nums text-muted-foreground">{r.count === null ? "Not shown" : ofPeople(r.count, from)}</span>
           </p>
           <div aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-border print:border">

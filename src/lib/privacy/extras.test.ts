@@ -69,10 +69,10 @@ describe("what a careful reader can work out", () => {
     const range = new Map<string, { low: number[]; high: number[] }>();
     for (let n = 5; n <= most; n++)
       for (const split of splits(n, parts + 1)) {
-        const counts = split.slice(0, parts);
-        const says = `${n} ${JSON.stringify(figure(counts, split[parts]))}`;
-        const r = range.get(says) ?? { low: [...counts], high: [...counts] };
-        range.set(says, { low: r.low.map((x, k) => Math.min(x, counts[k])), high: r.high.map((x, k) => Math.max(x, counts[k])) });
+        // The last part is the people who preferred not to say.
+        const says = `${n} ${JSON.stringify(figure(split.slice(0, parts), split[parts]))}`;
+        const r = range.get(says) ?? { low: split, high: split };
+        range.set(says, { low: r.low.map((x, k) => Math.min(x, split[k])), high: r.high.map((x, k) => Math.max(x, split[k])) });
       }
     const pinned = [...range].filter(([, r]) => r.low.some((x, k) => x >= 1 && r.high[k] <= 4)).map(([says]) => says);
     expect(pinned).toEqual([]);
@@ -95,8 +95,13 @@ describe("recommend scores", () => {
     // 11 high and 1 middle: a score of 92 from 12 people would say exactly that.
     expect(recommend(11, 1, 0).state).toBe("withheld");
     expect(recommend(9, 1, 2).state).toBe("withheld");
-    // One person preferring not to say would be the total minus the bands.
-    expect(recommend(10, 5, 5, 1)).toMatchObject({ score: 25, bands: null });
+  });
+
+  it("are left out when 1 to 4 people preferred not to say, because a score can give that number away", () => {
+    // Every way to get 42 from 20 people has exactly one person who didn't say.
+    expect(recommend(10, 7, 2, 1).state).toBe("withheld");
+    expect(recommend(10, 5, 5, 4).state).toBe("withheld");
+    expect(recommend(10, 5, 5, 5)).toMatchObject({ score: 25, bands: { high: 10, middle: 5, low: 5 } });
   });
 });
 

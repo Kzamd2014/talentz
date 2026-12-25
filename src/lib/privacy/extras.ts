@@ -4,16 +4,17 @@
  * floor itself is src/lib/privacy/floor.ts.
  *
  * Everyone together only, never a group or team. The report doesn't say how
- * many people answered the question or chose "Prefer not to say". A reader can
- * sometimes work that number out from a score, so no rule here relies on it
- * being secret.
+ * many people answered the question or chose "Prefer not to say".
  *
  * - A choice shows how many picked it only at the floor or above, and what is
  *   left over (the other choices and "Prefer not to say" together) must be
  *   nobody, or the floor or more. Otherwise the smallest shown choice is left
  *   out too (setsToShow).
- * - The three bands of a recommend score show all together or not at all: each,
- *   and "Prefer not to say", must be nobody, or the floor or more.
+ * - The three bands of a recommend score show all together or not at all: each
+ *   must be nobody, or the floor or more.
+ * - A recommend score shows only when nobody, or the floor or more, chose
+ *   "Prefer not to say". A score of 42 from 20 people would otherwise say that
+ *   exactly one of them did.
  * - Without its bands, the score shows only when it leaves room for the floor
  *   or more in every band. A score of 92 from 12 people would otherwise say
  *   that exactly one of them wasn't in the top band.
@@ -106,8 +107,8 @@ function recommend(q: AskedExtra, picks: number[], total: number): ExtraFigure {
   for (const p of picks) bands[bandOf(p)]++;
   const answered = picks.length;
   const net = bands.high - bands.low;
-  const showBands = passesFloor(answered) && [...BANDS.map((b) => bands[b]), total - answered].every(safeShift);
-  if (!showBands && !roomInEveryBand(net, answered)) return { id: q.id, text: q.text, type: "recommend", state: "withheld" };
+  const showBands = passesFloor(answered) && BANDS.every((b) => safeShift(bands[b]));
+  if (!safeShift(total - answered) || (!showBands && !roomInEveryBand(net, answered))) return { id: q.id, text: q.text, type: "recommend", state: "withheld" };
   // `|| 0` turns -0 into 0.
   return { id: q.id, text: q.text, type: "recommend", state: "ready", from: total, score: Math.round((net / answered) * 100) || 0, bands: showBands ? bands : null };
 }

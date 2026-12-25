@@ -10,6 +10,7 @@ async function expectAccessible(page: Page) {
 }
 
 test("ask for a recommend score and a choice, answer them, and read only what is safe to show", async ({ page }) => {
+  test.setTimeout(60_000);
   await signUp(page, uniqueEmail("extras"), "Extras Co");
   await page.goto("/dashboard/assessments/new");
   await page.getByRole("radio", { name: /Engagement pulse/ }).check();
@@ -30,6 +31,18 @@ test("ask for a recommend score and a choice, answer them, and read only what is
   await page.getByRole("button", { name: "Add choice", exact: true }).click();
   await page.locator(":focus").fill("Clearer plans");
   await expectAccessible(page);
+  // Moving and removing keeps keyboard focus on the same question or choice, and says what happened.
+  await page.getByRole("button", { name: "Move question 2 up" }).press("Enter");
+  await expect(page.locator(":focus")).toHaveAccessibleName("Move question 1 down");
+  await expect(page.getByText("Question 2 moved to 1 of 2.")).toBeAttached();
+  await page.keyboard.press("Enter");
+  await expect(page.locator(":focus")).toHaveAccessibleName("Move question 2 up");
+  await page.getByRole("button", { name: "Move choice 3 up" }).press("Enter");
+  await expect(page.locator(":focus")).toHaveAccessibleName("Move choice 2 up");
+  await page.getByRole("button", { name: "Remove choice 1" }).press("Enter");
+  await expect(page.locator(":focus")).toHaveValue("Clearer plans");
+  await page.getByRole("button", { name: "Add choice", exact: true }).click();
+  await page.locator(":focus").fill("More time");
   await page.getByRole("button", { name: "Save draft" }).click();
   await expect(page.getByText("Draft saved")).toBeVisible();
 
@@ -56,10 +69,21 @@ test("ask for a recommend score and a choice, answer them, and read only what is
   await expect(page.locator("#survey-error")).toContainText("Please answer 2 more questions");
   await expectAccessible(page);
   const score = page.getByRole("group", { name: /^How likely/ });
-  await score.getByRole("radio", { name: "0, Not at all likely", exact: true }).check();
+  await score.getByRole("radio", { name: /^0 ?, Not at all likely$/ }).check();
   await page.keyboard.press("ArrowRight");
   await expect(score.getByRole("radio", { name: "1", exact: true })).toBeChecked();
   await page.getByRole("group", { name: "What would help you most?" }).getByRole("radio", { name: "Prefer not to say" }).check();
+  // Tabbing never leaves the field with focus behind the bar at the bottom.
+  await page.locator("form fieldset").first().getByRole("radio").nth(3).focus();
+  for (let n = 0; n < total; n++) {
+    const covered = await page.evaluate(() => {
+      const bar = document.querySelector('[data-testid="answered-count"]')!.parentElement!.parentElement!.getBoundingClientRect();
+      const field = document.activeElement!;
+      return !field.closest("form") || field.closest("button") ? 0 : Math.max(0, field.getBoundingClientRect().bottom - bar.top);
+    });
+    expect(covered, `Tab stop ${n + 1}`).toBe(0);
+    await page.keyboard.press("Tab");
+  }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.getByRole("button", { name: "Send my answers" }).click();
   await expect(page.getByTestId("survey-thanks")).toBeVisible();
@@ -74,7 +98,7 @@ test("ask for a recommend score and a choice, answer them, and read only what is
       for (const i of items) {
         if (i.type === "rating") await sql`insert into answer (response_id, item_id, rating) values (${r.id}, ${i.id}, 4)`;
         if (i.type === "recommend") await sql`insert into answer (response_id, item_id, choice) values (${r.id}, ${i.id}, ${n < 12 ? 10 : n < 18 ? 8 : 4})`;
-        if (i.type === "choice" && n < 21) await sql`insert into answer (response_id, item_id, choice) values (${r.id}, ${i.id}, ${n < 10 ? 0 : n < 19 ? 1 : 2})`;
+        if (i.type === "choice" && n < 21) await sql`insert into answer (response_id, item_id, choice) values (${r.id}, ${i.id}, ${n < 10 ? 2 : n < 19 ? 0 : 1})`;
       }
     }
   } finally {
@@ -93,6 +117,6 @@ test("ask for a recommend score and a choice, answer them, and read only what is
   await expect(extras).toContainText("12 of 25 (48%)");
   const pick = extras.getByRole("listitem").filter({ has: page.getByRole("heading", { name: "What would help you most?" }) });
   await expect(pick).toContainText("10 of 25 (40%)");
-  await expect(pick).toContainText("Clearer plansNot shown");
+  await expect(pick).toContainText("Better toolsNot shown");
   await expectAccessible(page);
 });

@@ -8,7 +8,13 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { type DraftExtra, LIMITS, RECOMMEND_QUESTION } from "@/lib/builder/draft";
 
-const KIND = { recommend: "Recommend score, 0 to 10", choice: "One choice from a list" };
+// The same names as in the messages from saving (see src/lib/builder/draft.ts).
+const heading = (q: DraftExtra, n: number) =>
+  q.type === "recommend" ? `Recommend question ${n + 1}: a score from 0 to 10` : `Choice question ${n + 1}: one from a list`;
+
+/** Focus the first of these that is there and can be used, once the list has changed. */
+const focusFirst = (...ids: string[]) =>
+  setTimeout(() => ids.map((id) => document.getElementById(id)).find((el) => el && !(el as HTMLButtonElement).disabled)?.focus());
 
 function swap<T>(list: T[], index: number, by: -1 | 1): T[] {
   const copy = [...list];
@@ -24,6 +30,20 @@ export function ExtraQuestions({ questions, onChange }: { questions: DraftExtra[
     const id = crypto.randomUUID();
     setFocusId(id);
     onChange([...questions, type === "recommend" ? { id, type, text: RECOMMEND_QUESTION, options: [] } : { id, type, text: "", options: ["", ""] }]);
+  };
+  const [note, setNote] = useState("");
+  const move = (n: number, by: -1 | 1) => {
+    const { id } = questions[n];
+    onChange(swap(questions, n, by));
+    setNote(`Question ${n + 1} moved to ${n + by + 1} of ${questions.length}.`);
+    focusFirst(...(by < 0 ? ["up", "down"] : ["down", "up"]).map((way) => `x-${id}-${way}`));
+  };
+  const remove = (n: number) => {
+    const next = questions[n + 1] ?? questions[n - 1];
+    setFocusId(null);
+    onChange(questions.filter((_, k) => k !== n));
+    setNote(`Question ${n + 1} removed.`);
+    focusFirst(next ? `x-${next.id}` : "add-recommend");
   };
   const full = questions.length >= LIMITS.extraQuestions;
 
@@ -45,26 +65,27 @@ export function ExtraQuestions({ questions, onChange }: { questions: DraftExtra[
             return (
               <li key={q.id} className="rounded-xl border bg-card p-5 shadow-sm">
                 <fieldset className="space-y-4">
-                  <legend className="sr-only">{`${KIND[q.type]}, ${label}`}</legend>
+                  <legend className="sr-only">{heading(q, n)}</legend>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p aria-hidden="true" className="text-sm font-medium">
-                      {KIND[q.type]}
+                      {heading(q, n)}
                     </p>
                     <div className="flex gap-1">
-                      <Button type="button" variant="ghost" size="icon" aria-label={`Move ${label} up`} disabled={n === 0} onClick={() => onChange(swap(questions, n, -1))}>
+                      <Button type="button" variant="ghost" size="icon" id={`x-${q.id}-up`} aria-label={`Move ${label} up`} disabled={n === 0} onClick={() => move(n, -1)}>
                         <ArrowUp />
                       </Button>
                       <Button
                         type="button"
                         variant="ghost"
                         size="icon"
+                        id={`x-${q.id}-down`}
                         aria-label={`Move ${label} down`}
                         disabled={n === questions.length - 1}
-                        onClick={() => onChange(swap(questions, n, 1))}
+                        onClick={() => move(n, 1)}
                       >
                         <ArrowDown />
                       </Button>
-                      <Button type="button" variant="ghost" size="icon" aria-label={`Remove ${label}`} onClick={() => onChange(questions.filter((_, k) => k !== n))}>
+                      <Button type="button" variant="ghost" size="icon" aria-label={`Remove ${label}`} onClick={() => remove(n)}>
                         <Trash2 />
                       </Button>
                     </div>
@@ -82,7 +103,7 @@ export function ExtraQuestions({ questions, onChange }: { questions: DraftExtra[
                     />
                     {q.type === "recommend" ? (
                       <p id={`x-${q.id}-hint`} className="text-sm text-muted-foreground">
-                        Start with &ldquo;How likely&rdquo;: people answer from 0, &ldquo;Not at all likely&rdquo;, to 10, &ldquo;Extremely likely&rdquo;.
+                        Start with &ldquo;How likely&rdquo;. People answer from 0 (not at all likely) to 10 (extremely likely).
                       </p>
                     ) : null}
                   </div>
@@ -93,8 +114,11 @@ export function ExtraQuestions({ questions, onChange }: { questions: DraftExtra[
           })}
         </ol>
       ) : null}
+      <p role="status" className="sr-only">
+        {note}
+      </p>
       <div className="flex flex-wrap gap-2">
-        <Button type="button" variant="outline" size="sm" disabled={full} onClick={() => add("recommend")}>
+        <Button id="add-recommend" type="button" variant="outline" size="sm" disabled={full} onClick={() => add("recommend")}>
           <Plus /> Add recommend score
         </Button>
         <Button type="button" variant="outline" size="sm" disabled={full} onClick={() => add("choice")}>
@@ -107,6 +131,8 @@ export function ExtraQuestions({ questions, onChange }: { questions: DraftExtra[
 
 function Choices({ id, options, onChange }: { id: string; options: string[]; onChange: (next: string[]) => void }) {
   const [added, setAdded] = useState(false);
+  const [note, setNote] = useState("");
+  const field = (n: number) => `x-${id}-${n}`;
   return (
     <fieldset className="space-y-2">
       <legend className="mb-2 text-sm font-medium">Choices</legend>
@@ -121,7 +147,11 @@ function Choices({ id, options, onChange }: { id: string; options: string[]; onC
               autoFocus={added && n === options.length - 1}
               onChange={(e) => onChange(options.map((x, k) => (k === n ? e.target.value : x)))}
             />
-            <Button type="button" variant="ghost" size="icon" aria-label={`Move choice ${n + 1} up`} disabled={n === 0} onClick={() => onChange(swap(options, n, -1))}>
+            <Button type="button" variant="ghost" size="icon" aria-label={`Move choice ${n + 1} up`} id={`${field(n)}-up`} disabled={n === 0} onClick={() => {
+              onChange(swap(options, n, -1));
+              setNote(`Choice ${n + 1} moved to ${n} of ${options.length}.`);
+              focusFirst(`${field(n - 1)}-up`, field(n - 1));
+            }}>
               <ArrowUp />
             </Button>
             <Button
@@ -130,13 +160,21 @@ function Choices({ id, options, onChange }: { id: string; options: string[]; onC
               size="icon"
               aria-label={`Remove choice ${n + 1}`}
               disabled={options.length <= 2}
-              onClick={() => onChange(options.filter((_, k) => k !== n))}
+              onClick={() => {
+                setAdded(false);
+                onChange(options.filter((_, k) => k !== n));
+                setNote(`Choice ${n + 1} removed.`);
+                focusFirst(field(Math.min(n, options.length - 2)));
+              }}
             >
               <Trash2 />
             </Button>
           </li>
         ))}
       </ol>
+      <p role="status" className="sr-only">
+        {note}
+      </p>
       <Button
         type="button"
         variant="outline"
