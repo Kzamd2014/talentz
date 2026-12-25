@@ -1,8 +1,10 @@
 /**
  * listPlanActions gives every action in the organization's saved plans, across surveys and change
- * projects, for the practitioners' Actions page. Survey plans go through
+ * projects, and every message and training session planned for a change, for
+ * the practitioners' Actions page. Survey plans go through
  * getPlan, so one under the anonymity floor is left out, and change plans
- * through getSavedChangePlan, which hides names in pseudonymous mode.
+ * through getSavedChangePlan, which hides names in pseudonymous mode. Messages
+ * and training show as typed, as on their own page.
  *
  * Actions managers agreed with their teams (team-actions.ts) are listed too.
  *
@@ -12,16 +14,20 @@
  */
 import { and, asc, eq } from "drizzle-orm";
 import type { Db } from "@/db";
-import { actionPlan, assessment, change, changePlan } from "@/db/schema";
+import { actionPlan, assessment, change, changeComm, changePlan } from "@/db/schema";
+import type { CommKind } from "@/lib/comms/validate";
 import type { ActionStatus } from "@/lib/dev-plans/validate";
+import { isUuid } from "@/lib/ids";
 import { type PlanProgress } from "@/lib/plan/progress";
 import { plainDay, TASK_PLANS } from "@/lib/tasks/file";
+import { setCommDone } from "./change-comms";
 import { getSavedChangePlan } from "./change-plan";
 import { getPlan } from "./plan";
 import { writeProgress } from "./plan-progress";
 import { listTeamActions, setTeamActionStatusAsPractitioner } from "./team-actions";
 
-export const ACTION_SOURCES = [...TASK_PLANS, "team-action"] as const;
+/** Where an action comes from: a saved plan, a change's messages and training, or what a manager agreed with their team. */
+export const ACTION_SOURCES = [...TASK_PLANS, "comms", "team-action"] as const;
 export type ActionSource = (typeof ACTION_SOURCES)[number];
 
 export type PlanAction = {
@@ -35,6 +41,8 @@ export type PlanAction = {
   doneOn: string | null;
   /** About someone on the stakeholder map. */
   aboutStakeholder: boolean;
+  /** Set for a planned message or training session, which is only ever done or not; `owner` is who gives it. */
+  comm?: { kind: CommKind; audience: string };
   /** The survey or change project the action came from. A "team-action" has its survey here. */
   source: { kind: ActionSource; id: string; name: string };
 };
@@ -61,7 +69,7 @@ const byDue = (a: PlanAction, b: PlanAction) => (a.dueOn ?? "9999").localeCompar
 
 /** Soonest due first; actions with no date last, in plan order. */
 export async function listPlanActions(db: Db, orgId: string): Promise<PlanAction[]> {
-  const [surveys, changes, agreed] = await Promise.all([
+  const [surveys, changes, comms, agreed] = await Promise.all([
     db
       .select({ id: assessment.id })
       .from(actionPlan)
@@ -74,6 +82,22 @@ export async function listPlanActions(db: Db, orgId: string): Promise<PlanAction
       .innerJoin(change, eq(change.id, changePlan.changeId))
       .where(eq(change.orgId, orgId))
       .orderBy(asc(change.createdAt)),
+    db
+      .select({
+        id: changeComm.id,
+        kind: changeComm.kind,
+        audience: changeComm.audience,
+        title: changeComm.title,
+        sender: changeComm.sender,
+        onDate: changeComm.onDate,
+        doneOn: changeComm.doneOn,
+        changeId: change.id,
+        changeName: change.name,
+      })
+      .from(changeComm)
+      .innerJoin(change, eq(change.id, changeComm.changeId))
+      .where(and(eq(changeComm.orgId, orgId), eq(change.orgId, orgId)))
+      .orderBy(asc(change.createdAt), asc(changeComm.createdAt)),
     listTeamActions(db, orgId),
   ]);
   const lists = await Promise.all([
@@ -100,12 +124,27 @@ export async function listPlanActions(db: Db, orgId: string): Promise<PlanAction
       source: { kind: "team-action", ...a.survey },
     }),
   );
-  return [...lists.flat(), ...teams].sort(byDue);
+  const planned = comms.map(
+    (c): PlanAction => ({
+      id: c.id,
+      title: c.title,
+      owner: c.sender,
+      dueOn: c.onDate,
+      duePhrase: null,
+      status: c.doneOn ? "done" : "not_started",
+      doneOn: c.doneOn,
+      aboutStakeholder: false,
+      comm: { kind: c.kind, audience: c.audience },
+      source: { kind: "comms", id: c.changeId, name: c.changeName },
+    }),
+  );
+  return [...lists.flat(), ...planned, ...teams].sort(byDue);
 }
 
 /** Set one action's status. `sourceId` is the survey's or the change's id. False when the action isn't in a plan of the organization's. */
 export async function setActionStatus(db: Db, orgId: string, kind: ActionSource, sourceId: string, actionId: string, status: ActionStatus): Promise<boolean> {
-  if (kind === "team-action") return setTeamActionStatusAsPractitioner(db, orgId, actionId, status);
+  if (kind === "team-action") return isUuid(actionId) && setTeamActionStatusAsPractitioner(db, orgId, actionId, status);
+  if (kind === "comms") return isUuid(actionId) && status !== "in_progress" && setCommDone(db, orgId, sourceId, actionId, status === "done");
   let items: Item[] = [];
   let planId: string | undefined;
   if (kind === "action-plan") {

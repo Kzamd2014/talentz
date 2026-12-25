@@ -29,6 +29,8 @@ it("sets a status within the practitioner's organization", async () => {
   set.mockResolvedValue(true);
   expect(await setActionStatusAction("change-plan", ID, "a0", "done")).toEqual({ ok: true });
   expect(set).toHaveBeenCalledWith(DB, "org-a", "change-plan", ID, "a0", "done");
+  expect(await setActionStatusAction("comms", ID, ID, "done")).toEqual({ ok: true });
+  expect(set).toHaveBeenLastCalledWith(DB, "org-a", "comms", ID, ID, "done");
   set.mockResolvedValue(false);
   expect((await setActionStatusAction("change-plan", ID, "a0", "done")).error).toContain("no longer in its plan");
 });
