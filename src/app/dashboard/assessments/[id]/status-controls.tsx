@@ -74,10 +74,7 @@ export function StatusControls({
         onSubmit={(e) => {
           e.preventDefault();
           // Close at the end of the chosen day, in this browser's time zone.
-          // Read from the field itself: a date picked while the page was still loading isn't in `day`.
-          const chosen = String(new FormData(e.currentTarget).get("closeDate") ?? "");
-          setDay(chosen);
-          const iso = chosen ? new Date(`${chosen}T23:59:59`).toISOString() : "";
+          const iso = day ? new Date(`${day}T23:59:59`).toISOString() : "";
           run(() => setCloseDateAction(assessmentId, iso));
         }}
       >
@@ -85,16 +82,17 @@ export function StatusControls({
           <Label htmlFor="close-date">Close date (optional)</Label>
           <Input
             id="close-date"
-            name="closeDate"
             type="date"
             value={day}
             onChange={(e) => setDay(e.target.value)}
             className="w-auto"
+            // Until the page is ready, React would empty a date picked early.
+            disabled={!mounted}
             // The date is shown in this browser's time zone, which the server can't know.
             suppressHydrationWarning
           />
         </div>
-        <Button type="submit" variant="outline" disabled={pending}>
+        <Button type="submit" variant="outline" disabled={pending || !mounted}>
           Save close date
         </Button>
         {closeAt ? (
