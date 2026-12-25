@@ -71,6 +71,9 @@ async function Change({ params }: { params: Promise<{ id: string }> }) {
               <Link href={`/dashboard/changes/${id}/plan`}>Change plan</Link>
             </Button>
             <Button asChild variant="outline">
+              <Link href={`/dashboard/changes/${id}/rehearsal`}>Rehearse an announcement</Link>
+            </Button>
+            <Button asChild variant="outline">
               <Link href={`/dashboard/changes/${id}/report`}>Change report</Link>
             </Button>
             <Button asChild variant="outline">
