@@ -23,12 +23,23 @@ A change project brings together the surveys, stakeholder map, adoption figures 
 
 ## What else is in a project
 
-- [Stakeholder map](stakeholder-map.md): the people and roles who can make or break the change, and what you will do with each.
+The project page groups its other pages in three.
+
+**Understand it**
+
 - [Who is affected](who-is-affected.md): what changes for each group, and how much.
-- [Messages and training](messages-and-training.md): who hears what and when, and who needs practice.
-- [Adoption](track-adoption.md): a few figures that show whether people are using the new way.
+- [Stakeholder map](stakeholder-map.md): the people and roles who can make or break the change, and what you will do with each.
+- [Sponsor and risk](sponsor-and-risk.md): two short checks on whether the change has backing and what could trip it up.
+
+**Plan it**
+
 - [Change plan](change-plan.md): actions to prepare, launch and sustain, drafted from what you know so far.
+- [Messages and training](messages-and-training.md): who hears what and when, and who needs practice.
 - [Rehearse an announcement](rehearse-an-announcement.md): try out a message before you send it.
+
+**Follow it**
+
+- [Adoption](track-adoption.md): a few figures that show whether people are using the new way.
 - [Change report](change-report.md): one page for leaders, which you can also download as PowerPoint slides.
 
 ## A simple rhythm

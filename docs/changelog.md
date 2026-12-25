@@ -26,6 +26,11 @@ All notable changes to Talentz. Updated on every merge.
 - Training. See whether a program made a difference at work: Talentz sets up a short survey for before it starts, right after it ends and 60 days later (you can change the days), plus an optional one for managers. A chart, a table and a few plain sentences compare them, and always say a change doesn't prove the training caused it. Figures cover everyone together, with no groups, comments or names, and the 5-response floor applies. Home says when the next survey is due. The demo has a sample program.
 - Ongoing surveys. A survey can stay open while people are added one or two at a time, such as new joiners and people leaving. New answers join the results only in batches of 5 or more, after the quarter they were given in has ended, and no page says how many are waiting. Groups, access codes, channel messages, AI themes and manual reminders are off for these surveys. Each link works for 30 days, and the survey page and email tell people how it works.
 - Messages and training for a change. Plan who hears what, from whom and when, and who needs to practice. Suggestions come from the project's dates, the affected groups and the lowest readiness area overall, with no AI. A message can be opened in the rehearsal and its draft saved back.
+- One survey in several languages. Add languages on the Languages page, see each question beside its translation, and mark a language as reviewed before people can choose it. Everyone's scores are combined. With the organization's own AI key, empty lines can be drafted; several templates come with a first translation written by AI, and both need a fluent person's check. The language someone picks is never sent or stored, and comments in a language show only from 5 writers.
+- Repeating surveys. A survey can run again by itself every 1, 3 or 6 months, with the same people or a new list. The next round is made ahead of time so it can be checked, and owners and practitioners get an email a week before. The privacy notice says when an address is kept for the next round. Off in the demo, which sends no email.
+- Talk guides for managers. After a survey, a manager can open a one-page guide for their team: three things to say, three questions to ask and ideas for one action. It holds no scores or comments, and a team under 5 answers has none. The action they agree is saved with a date to check back, and shows on the Actions page.
+- Sponsor and risk checks for a change. Two short checks the practitioner fills in: whether the sponsor is taking part, building support and giving resources, and how risky the change is. Results are in words, with what moved since last time, and the page says they are a judgment, not a validated measure. Gaps can become change plan actions. Managers and the change report never show the checks.
+- The Actions page also lists each change's planned messages and training, by due date. They can be marked done there, and Home counts them.
 - Two survey templates in original wording: one for people in their first months and one for people who are leaving. Their statements haven't been validated or matched to published studies.
 
 ### Changed
@@ -34,8 +39,10 @@ All notable changes to Talentz. Updated on every merge.
 - Actions in survey and change plans now have a status and a real due date. Reports show how many are done. Older plans keep what was typed, such as "end of March".
 - Talentz stays fast as an organization grows: the database looks up an assessment's answers, questions and invites directly instead of reading whole tables, and each page asks who is signed in only once.
 - "Try the demo" starts in less than half the time.
+- A change project's pages are grouped under Understand it, Plan it and Follow it, with a line on what each is for, in place of a row of ten buttons.
 
 ### Fixed
+- Files for Asana and Jira hide comment counts under 5, as reports already did.
 - Small links in talent reviews, impact, adoption and 360 cohorts are easier to tap on a phone.
 - It is now clear which button or field the keyboard is on. The mark around it was too faint (2.3:1 contrast) and is now at least 3:1 everywhere we measured, a few messages and headings that had no mark now have one, and Windows high contrast mode shows it too. Fields with an error get a clear red mark while you are in them.
 - A survey close date can't be picked until the page is ready to save it. Before, one picked too early was dropped without a word.

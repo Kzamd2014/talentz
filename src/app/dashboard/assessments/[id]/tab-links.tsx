@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
-/** `also` lists pages opened from a tab that have no tab of their own: the tab stays marked there. */
+/** `also` lists pages opened from a tab that have no tab of their own: the tab stays marked there and on pages below them. */
 export function TabLinks({ links }: { links: { href: string; label: string; also?: string[] }[] }) {
   const pathname = usePathname();
   return (
@@ -12,7 +12,7 @@ export function TabLinks({ links }: { links: { href: string; label: string; also
       {/* On phones the tabs wrap onto a second line, so none of them is hidden off the side. */}
       <ul className="flex flex-wrap gap-x-1 shadow-[inset_0_-1px_0_var(--color-border)]">
         {links.map((l) => {
-          const current = pathname === l.href ? "page" : l.also?.includes(pathname) ? "true" : undefined;
+          const current = pathname === l.href ? "page" : l.also?.some((page) => pathname === page || pathname.startsWith(`${page}/`)) ? "true" : undefined;
           return (
             <li key={l.href}>
               <Link
