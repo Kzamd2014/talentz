@@ -13,6 +13,7 @@ export const leaverSurvey: BundledTemplate = {
   kind: "pulse",
   license: "CC BY 4.0, Talentz contributors",
   content: {
+    ongoing: true,
     competencies: [
       {
         name: "The work",

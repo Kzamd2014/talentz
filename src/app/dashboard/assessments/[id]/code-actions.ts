@@ -25,6 +25,7 @@ const REFUSED = {
   "not-found": "This assessment no longer exists.",
   closed: "This survey is closed. Reopen it to add codes.",
   "feedback-360": "360 feedback raters are chosen by name, so they always get an email link.",
+  ongoing: "Ongoing surveys can't use access codes: the number used would show when someone answers.",
   "too-many": `A survey can have at most ${MAX_CODES} codes. Withdraw unused ones first.`,
   "bad-count": `Choose between 1 and ${MAX_CODES_AT_ONCE} codes.`,
   none: "There are no unused codes to replace.",

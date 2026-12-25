@@ -1,7 +1,7 @@
 "use client";
 
 /** Says when results were frozen, in the reader's own time zone. */
-export function FrozenNote({ frozenAt }: { frozenAt: string }) {
+export function FrozenNote({ frozenAt, final = false }: { frozenAt: string; /** It can't be reopened. */ final?: boolean }) {
   const when = new Date(frozenAt).toLocaleDateString(undefined, { dateStyle: "long" });
   return (
     <p className="text-sm text-muted-foreground" data-testid="results-frozen">
@@ -9,7 +9,7 @@ export function FrozenNote({ frozenAt }: { frozenAt: string }) {
       <time dateTime={frozenAt} suppressHydrationWarning>
         {when}
       </time>
-      , when the assessment closed. They won&apos;t change unless it is reopened.
+      , when the assessment closed. {final ? "They won't change." : "They won't change unless it is reopened."}
     </p>
   );
 }

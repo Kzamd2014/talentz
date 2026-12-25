@@ -24,7 +24,7 @@ export const MAX_CODES = 2000;
 export const MAX_GROUP = 80;
 
 export type AddCodesResult =
-  | { ok: false; reason: "not-found" | "closed" | "feedback-360" | "too-many" | "bad-count" }
+  | { ok: false; reason: "not-found" | "closed" | "feedback-360" | "ongoing" | "too-many" | "bad-count" }
   | { ok: true; codes: string[] };
 
 /**
@@ -37,12 +37,14 @@ export async function addCodes(db: Db, orgId: string, assessmentId: string, n: n
   return db.transaction(async (tx) => {
     // Same lock order as issuing links and submitting.
     const [a] = await tx
-      .select({ status: assessment.status, kind: assessment.kind, closeAt: assessment.closeAt, invitesDeletedAt: assessment.invitesDeletedAt })
+      .select({ status: assessment.status, kind: assessment.kind, ongoing: assessment.ongoing, closeAt: assessment.closeAt, invitesDeletedAt: assessment.invitesDeletedAt })
       .from(assessment)
       .where(and(eq(assessment.orgId, orgId), eq(assessment.id, assessmentId)))
       .for("update");
     if (!a) return { ok: false, reason: "not-found" } as const;
     if (a.kind === "feedback_360") return { ok: false, reason: "feedback-360" } as const;
+    // The number of codes used would move with each answer.
+    if (a.ongoing) return { ok: false, reason: "ongoing" } as const;
     if (a.status === "closed" || a.invitesDeletedAt) return { ok: false, reason: "closed" } as const;
     const [{ have }] = await tx
       .select({ have: count() })

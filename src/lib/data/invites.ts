@@ -6,10 +6,15 @@
  *   emails or the one-time list of links shown to the practitioner.
  * - Nothing returned to the practitioner says whether a particular person has
  *   answered: listInvites has no "used" field, and reminders report a count only.
+ * - An ongoing survey sends no reminders by hand: with a few people on the
+ *   list, even the count would say who has answered.
  */
-import { and, asc, count, eq, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
+import { and, asc, count, eq, gt, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
 import type { Db } from "@/db";
-import { assessment, invite, response } from "@/db/schema";
+import { linkCutoff } from "@/lib/survey/ongoing";
+import { pastPersonHash } from "./ongoing";
+import { visibleResponses } from "./response-data";
+import { assessment, invite } from "@/db/schema";
 import { mailbox, readRaterGroup } from "@/lib/feedback/groups";
 import type { ParsedPerson } from "@/lib/invites/parse";
 import { hashToken, newToken } from "@/lib/invites/token";
@@ -22,6 +27,7 @@ async function ownedAssessment(db: Db, orgId: string, assessmentId: string) {
       name: assessment.name,
       closeAt: assessment.closeAt,
       kind: assessment.kind,
+      ongoing: assessment.ongoing,
       subjectPersonId: assessment.subjectPersonId,
     })
     .from(assessment)
@@ -62,6 +68,18 @@ export async function addInvites(
   /** Needed for a 360: the email of the person it is about. Without it, a 360 takes no one. */
   raters?: { subjectEmail: string },
 ): Promise<AddResult> {
+  // One at a time per assessment, or two calls at once could both add the same person.
+  return db.transaction((tx) => addLocked(tx as unknown as Db, orgId, assessmentId, pasted, raters));
+}
+
+async function addLocked(
+  db: Db,
+  orgId: string,
+  assessmentId: string,
+  pasted: ParsedPerson[],
+  raters?: { subjectEmail: string },
+): Promise<AddResult> {
+  await db.select({ id: assessment.id }).from(assessment).where(and(eq(assessment.orgId, orgId), eq(assessment.id, assessmentId))).for("update");
   const a = await ownedAssessment(db, orgId, assessmentId);
   if (!a) return { ok: false, reason: "not-found" };
   if (a.status === "closed") return { ok: false, reason: "closed" };
@@ -81,6 +99,17 @@ export async function addInvites(
         .where(and(eq(invite.assessmentId, assessmentId), inArray(invite.email, people.map((p) => p.email))))
     ).map((r) => r.email),
   );
+  // In an ongoing survey one person must never count twice, or one person could
+  // fill a whole batch: compare mailboxes, and remember people whose address was deleted.
+  if (a.ongoing) {
+    const now = await db.select({ email: invite.email, hash: invite.tokenHash }).from(invite).where(eq(invite.assessmentId, assessmentId));
+    const mailboxes = new Set(now.filter((i) => i.email).map((i) => mailbox(i.email)));
+    const past = new Set(now.filter((i) => !i.email).map((i) => i.hash));
+    for (const p of people) {
+      if (mailboxes.has(mailbox(p.email)) || past.has(pastPersonHash(assessmentId, p.email))) existing.add(p.email);
+      mailboxes.add(mailbox(p.email));
+    }
+  }
   const fresh = people.filter((p) => !existing.has(p.email));
   if (fresh.length) {
     // Each invite starts with the hash of a token nobody ever sees; a real
@@ -89,7 +118,7 @@ export async function addInvites(
       fresh.map((p) => ({
         assessmentId,
         email: p.email,
-        groupTag: p.group,
+        groupTag: a.ongoing ? null : p.group,
         tokenHash: hashToken(newToken()),
       })),
     );
@@ -102,6 +131,10 @@ export async function addInvites(
   };
 }
 
+/** An ongoing survey's people leave the list when their link runs out, whether or not they answered. */
+const stillListed = (ongoing: boolean) =>
+  ongoing ? and(ne(invite.email, ""), or(isNull(invite.sentAt), gt(invite.sentAt, linkCutoff(new Date())))) : undefined;
+
 /** The invite list as the practitioner sees it: no answered/not-answered status. */
 export async function listInvites(db: Db, orgId: string, assessmentId: string) {
   const a = await ownedAssessment(db, orgId, assessmentId);
@@ -110,7 +143,7 @@ export async function listInvites(db: Db, orgId: string, assessmentId: string) {
     .select({ id: invite.id, email: invite.email, group: invite.groupTag, sent: isNotNull(invite.sentAt).mapWith(Boolean) })
     .from(invite)
     // Rows emptied by the retention cleanup have no email left to show.
-    .where(and(eq(invite.assessmentId, assessmentId), eq(invite.kind, "email"), ne(invite.email, "")))
+    .where(and(eq(invite.assessmentId, assessmentId), eq(invite.kind, "email"), ne(invite.email, ""), stillListed(a.ongoing)))
     .orderBy(asc(invite.email));
 }
 
@@ -128,7 +161,7 @@ export async function removeUnsentInvite(db: Db, orgId: string, assessmentId: st
 export type IssuedLink = { email: string; token: string };
 
 export type IssueResult =
-  | { ok: false; reason: "not-found" | "not-open" }
+  | { ok: false; reason: "not-found" | "not-open" | "ongoing" }
   | { ok: true; assessmentName: string; closeAt: Date | null; links: IssuedLink[] };
 
 /**
@@ -145,6 +178,7 @@ export async function issueFirstLinks(db: Db, orgId: string, assessmentId: strin
  * belongs to the invite, not the link. Callers must only report a count.
  */
 export async function issueReminderLinks(db: Db, orgId: string, assessmentId: string): Promise<IssueResult> {
+  if ((await ownedAssessment(db, orgId, assessmentId))?.ongoing) return { ok: false, reason: "ongoing" };
   return issueLinks(db, orgId, assessmentId, and(isNotNull(invite.sentAt), eq(invite.used, false))!);
 }
 
@@ -190,7 +224,7 @@ export async function getInviteCounts(db: Db, orgId: string, assessmentId: strin
   const [invited] = await db
     .select({ total: count(), sent: count(invite.sentAt) })
     .from(invite)
-    .where(and(eq(invite.assessmentId, assessmentId), eq(invite.kind, "email")));
-  const [responses] = await db.select({ total: count() }).from(response).where(eq(response.assessmentId, assessmentId));
+    .where(and(eq(invite.assessmentId, assessmentId), eq(invite.kind, "email"), stillListed(a.ongoing)));
+  const [responses] = await db.select({ total: visibleResponses }).from(assessment).where(eq(assessment.id, assessmentId));
   return { invited: invited.total, sent: invited.sent, responses: responses.total };
 }

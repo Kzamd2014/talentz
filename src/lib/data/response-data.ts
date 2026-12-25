@@ -6,7 +6,7 @@
  *
  * Nothing here is exported to pages: only the readers above import it.
  */
-import { and, asc, count, eq, isNull, type SQL, sql } from "drizzle-orm";
+import { and, asc, count, eq, isNull, lt, type SQL, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import { answer, assessment, competency, type FrozenResults, item, response } from "@/db/schema";
 import type { ScoringAnswer, ScoringCompetency } from "@/lib/scoring/score";
@@ -23,14 +23,27 @@ export type Loaded = {
   answers: LoadedAnswer[];
 };
 
+/**
+ * The response count a practitioner may see beside an assessment. For an
+ * ongoing survey, only those already in its results: a live count would move
+ * when one person answers. Table names are written out: inside the subquery,
+ * Drizzle would otherwise render both ids as a bare "id".
+ */
+export const visibleResponses = sql<number>`case when "assessment"."ongoing"
+  then coalesce(case when "assessment"."frozen_results"->'results'->>'state' = 'ready' then ("assessment"."frozen_results"->'results'->>'responses')::int end, 0)
+  else (select count(*) from "response" r where r."assessment_id" = "assessment"."id") end`.mapWith(Number);
+
+const inScope = (assessmentId: string, before?: string) =>
+  and(eq(response.assessmentId, assessmentId), before ? lt(response.submittedOn, before) : undefined);
+
 /** How many responses an assessment has. Readers check this against the floor before loading anything else. */
-export async function countResponses(db: Db, assessmentId: string): Promise<number> {
-  const [{ total }] = await db.select({ total: count() }).from(response).where(eq(response.assessmentId, assessmentId));
+export async function countResponses(db: Db, assessmentId: string, before?: string): Promise<number> {
+  const [{ total }] = await db.select({ total: count() }).from(response).where(inScope(assessmentId, before));
   return total;
 }
 
-/** Sections, statements, responses and answers of one assessment. Callers have already checked the organization. */
-export async function loadResponses(db: Db, assessmentId: string): Promise<Loaded> {
+/** Sections, statements, responses and answers of one assessment. Callers have already checked the organization. `before` leaves out responses dated that day or later. */
+export async function loadResponses(db: Db, assessmentId: string, before?: string): Promise<Loaded> {
   const comps = await db
     .select({ id: competency.id, name: competency.name, targetLevel: competency.targetLevel })
     .from(competency)
@@ -44,12 +57,12 @@ export async function loadResponses(db: Db, assessmentId: string): Promise<Loade
   const rows = await db
     .select({ id: response.id, groupTag: response.groupTag })
     .from(response)
-    .where(eq(response.assessmentId, assessmentId));
+    .where(inScope(assessmentId, before));
   const answers = await db
     .select({ responseId: answer.responseId, itemId: answer.itemId, rating: answer.rating, dontKnow: answer.dontKnow, comment: answer.comment })
     .from(answer)
     .innerJoin(response, eq(response.id, answer.responseId))
-    .where(eq(response.assessmentId, assessmentId));
+    .where(inScope(assessmentId, before));
 
   // A response submitted between the two queries has answers but no row: leave it out everywhere.
   const byResponse = new Map<string, ScoringAnswer[]>(rows.map((r) => [r.id, []]));

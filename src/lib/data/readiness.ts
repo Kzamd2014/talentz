@@ -24,7 +24,7 @@ export async function hasReadinessView(db: Db, orgId: string, assessmentId: stri
 
 export type Round =
   | { id: string; name: string; label: string | null; state: "ready"; responses: number; overall: number | null }
-  | { id: string; name: string; label: string | null; state: "locked"; responses: number; needed: number };
+  | { id: string; name: string; label: string | null; state: "locked"; responses: number; needed: number; ongoing?: true };
 
 export type Step =
   | { from: string; to: string; state: "ready"; overall: ChangeRow; rows: ChangeRow[] }
@@ -47,7 +47,7 @@ export async function getReadinessOverTime(db: Db, orgId: string, changeId: stri
       rounds.push({ id: a.id, name: r.name, label: a.label, state: "ready", responses: r.responses, overall: r.scores.overall.mean });
       ready.push(r);
     } else if (r.state === "locked") {
-      rounds.push({ id: a.id, name: r.name, label: a.label, state: "locked", responses: r.responses, needed: r.needed });
+      rounds.push({ id: a.id, name: r.name, label: a.label, state: "locked", responses: r.responses, needed: r.needed, ...(r.ongoing ? { ongoing: true } : {}) });
       ready.push(null);
     }
   });
