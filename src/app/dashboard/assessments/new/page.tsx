@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { QUESTIONS_URL, TEMPLATE_LIMITS } from "@/lib/report/limits";
+import Link from "next/link";
 import { Suspense } from "react";
 import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
@@ -29,6 +30,16 @@ export default function NewAssessmentPage({ searchParams }: PageProps<"/dashboar
             Where the questions come from
           </a>
         </p>
+        <p className="text-sm text-muted-foreground">
+          Got a template file from someone else?{" "}
+          <Link
+            href="/dashboard/templates/import"
+            className="underline underline-offset-4 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            Add it to your templates
+          </Link>
+          .
+        </p>
       </div>
       <Suspense fallback={<p className="text-sm text-muted-foreground">Loading templates…</p>}>
         <TemplateChooser searchParams={searchParams} />
@@ -39,11 +50,17 @@ export default function NewAssessmentPage({ searchParams }: PageProps<"/dashboar
 
 async function TemplateChooser({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const practitioner = await requirePractitioner();
-  const { change: changeParam } = await searchParams;
+  const { change: changeParam, template: templateParam } = await searchParams;
   const changeId = typeof changeParam === "string" && isUuid(changeParam) ? changeParam : null;
   const [templates, change] = await Promise.all([
     listTemplates(getDb(), practitioner.orgId),
     changeId ? getChange(getDb(), practitioner.orgId, changeId) : null,
   ]);
-  return <NewAssessmentForm templates={templates.filter((t) => t.audience !== "360")} change={change ? { id: change.id, name: change.name } : null} />;
+  return (
+    <NewAssessmentForm
+      templates={templates.filter((t) => t.audience !== "360")}
+      initial={typeof templateParam === "string" ? templateParam : undefined}
+      change={change ? { id: change.id, name: change.name } : null}
+    />
+  );
 }

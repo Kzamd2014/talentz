@@ -19,6 +19,7 @@ import { listMeasures } from "./adoption";
 import { getSavedChangePlan } from "./change-plan";
 import { getChangeReport } from "./change-report";
 import { getResults } from "./results";
+import { isThin } from "@/lib/succession/pools";
 import { sampleCohortName, sampleCohortPeople, sampleReviews, sampleRoles } from "@/db/sample-data";
 import { listMoves } from "./calibration";
 import { getCohortRollup, getManagerCohortRollup, listCohorts, listManagerCohorts } from "./cohorts";
@@ -26,6 +27,7 @@ import { list360s } from "./feedback";
 import { get360Results } from "./feedback-results";
 import { get360Comparison } from "./reruns";
 import { listManagerRoles, listRoles } from "./succession";
+import { listPools } from "./talent-pools";
 import { getGrid } from "./talent-grid";
 import { getManagerReview, getReview, listManagerReviews, listReviews } from "./talent-reviews";
 import { sampleCodes, sampleEarlierReview, sampleFairnessField, sampleQuarterlyPulse, sampleSecondChange } from "@/db/sample-data";
@@ -219,6 +221,8 @@ describe.skipIf(!hasDb)("demo organizations (database)", { timeout: 60_000 }, ()
     expect(grid?.placed).toBe(Object.keys(sampleReviews.placements).length);
     const roles = await listRoles(db, orgId);
     expect(roles.map((r) => r.title).sort()).toEqual(sampleRoles.map((r) => r.title).sort());
+    const pools = await listPools(db, orgId);
+    expect(pools.map((p) => [p.name, isThin(p.counts, p.readyAim)])).toEqual([["Future department heads", true], ["Future team leads", false]]);
   });
 
   it("gives a manager visitor a proposal of their own and their team's succession", async () => {

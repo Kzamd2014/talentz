@@ -35,7 +35,7 @@ export default function NewFeedbackPage({ searchParams }: PageProps<"/dashboard/
 
 async function Form({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const practitioner = await requirePractitioner();
-  const { person } = await searchParams;
+  const { person, template } = await searchParams;
   const db = getDb();
   const [people, templates] = await Promise.all([listPeople(db, practitioner.orgId), list360Templates(db, practitioner.orgId)]);
   if (!people.length) {
@@ -53,6 +53,7 @@ async function Form({ searchParams }: { searchParams: Promise<Record<string, str
     <Start360Form
       people={people.map((p) => ({ id: p.id, label: p.teamName ? `${p.name} (${p.teamName})` : p.name }))}
       templates={templates.map((t) => ({ id: t.id, name: t.own ? `${t.name} (your organization's)` : t.name, description: t.description }))}
+      defaultTemplate={templates.find((t) => t.id === template)?.id ?? templates[0]?.id ?? ""}
       defaultPerson={typeof person === "string" && isUuid(person) ? person : ""}
     />
   );

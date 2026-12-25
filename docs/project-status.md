@@ -9,9 +9,12 @@ Release 3 complete as 3.0.0 (development plans, manager view, privacy groundwork
 
 ## Done
 - Security review of the December 25 additions in docs/security-review.md (Dec 25, 2026). Fixed: names that could reach the AI in change rehearsal, and names in change plans in pseudonymous mode.
+- Talent pools (`/dashboard/succession/pools`, `src/lib/data/talent-pools.ts`, migration 0047), with two sample pools in the demo (Dec 25, 2026). Not yet looked at by a practitioner.
 - Change rehearsal at `/dashboard/changes/[id]/rehearsal` (Dec 25, 2026; no schema change). Not tried with a real AI provider yet, only a stand-in. Not built: comparing the guesses with the next pulse survey, which would need rehearsals to be saved.
 - Succession what-ifs (`/dashboard/succession/what-if`, `src/lib/succession/what-if.ts`), no new tables and nothing saved (Dec 25, 2026). Not yet looked at by a practitioner.
+- Template packs: Templates page, save an assessment as a template, download and import as a file (`src/lib/packs/`, `src/lib/data/template-library.ts`, docs/template-packs.md) (Dec 25, 2026). Part of Kelly's two-hour parallel build; not yet tried by a practitioner. A file with only suggested actions, without questions, isn't supported.
 - Release 6 task 8 (#217): release check, version 6.0.0 (Dec 25, 2026). Release 6 is built. Both directory providers are labelled Preview in the app and README until each has been tried with a real organization.
+- Plans as import files for Asana and Jira (`src/lib/tasks/file.ts`, `src/lib/data/task-files.ts`, `/dashboard/task-files/[tool]/[kind]/[id]`) (Dec 25, 2026). Not tried in a real Asana or Jira. Microsoft Planner has no file import, so it was left out.
 - Release 6 task 7 (#216): security review in docs/security-review.md; one high finding fixed (360 cohort roll-ups after a team move) (Dec 25, 2026).
 - Release 6 task 6 (#215): the demo's made-up directory (`src/lib/directory/demo.ts`, `src/lib/data/directory-demo.ts`) and the README setup guide, which nobody outside the project has followed yet (Dec 25, 2026). Stage 2 is ready to try in the demo.
 - Release 6 task 5 (#214): the daily check (`src/lib/data/directory-check.ts`, migration 0046), notices on Home and People (Dec 25, 2026). On Vercel it rides on the check-in reminders call; a new Vercel cron wasn't added.

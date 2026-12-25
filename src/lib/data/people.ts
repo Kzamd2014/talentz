@@ -9,6 +9,7 @@ import { and, asc, count, eq, inArray, ne, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import { movesForExport } from "./calibration";
 import { successionForExport } from "./succession";
+import { poolsForExport } from "./talent-pools";
 import { placementsForExport } from "./talent-reviews";
 import { cohort, cohortMember, managerTeam, organization, person, team, user } from "@/db/schema";
 import type { PastedPerson } from "@/lib/people/validate";
@@ -269,6 +270,8 @@ export type PersonExport = {
   calibrationMoves: Awaited<ReturnType<typeof movesForExport>>;
   /** Key roles they hold, and roles they're named as a possible successor for. */
   succession: Awaited<ReturnType<typeof successionForExport>>;
+  /** Talent pools they are in, with readiness and note. */
+  talentPools: Awaited<ReturnType<typeof poolsForExport>>;
 };
 
 async function fairnessForExport(db: Db, orgId: string, personId: string) {
@@ -329,6 +332,7 @@ export async function exportPerson(db: Db, orgId: string, personId: string, now 
     talentReviews: await placementsForExport(db, orgId, personId),
     calibrationMoves: await movesForExport(db, orgId, personId),
     succession: await successionForExport(db, orgId, personId),
+    talentPools: await poolsForExport(db, orgId, personId),
   };
 }
 

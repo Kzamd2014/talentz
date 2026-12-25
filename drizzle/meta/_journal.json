@@ -330,6 +330,13 @@
       "when": 1798169470271,
       "tag": "0046_directory_check",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1798221308110,
+      "tag": "0047_talent_pools",
+      "breakpoints": true
     }
   ]
 }

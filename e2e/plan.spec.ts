@@ -62,6 +62,7 @@ test("action plan: locked under 5, drafted, edited, saved and shown in the repor
   await expect(items).toHaveCount(5);
   await expect(page.locator("#title-0")).toHaveValue("Improve clarity");
   await expect(page.locator("#detail-0")).toHaveValue(/Ideas: Agree the team's top three priorities/);
+  await expect(page.getByTestId("send-to-tasks")).toContainText("Save the plan first");
   await expectAccessible(page);
 
   // Edit, add, remove and reorder with the keyboard-reachable buttons.
@@ -82,7 +83,7 @@ test("action plan: locked under 5, drafted, edited, saved and shown in the repor
   await expect(page.getByTestId("plan-status")).toHaveText("Priority 5 needs a title.");
   await page.getByRole("button", { name: "Remove priority 5" }).click();
   await page.getByRole("button", { name: "Save plan" }).click();
-  await expect(page.getByTestId("plan-status")).toHaveText("Plan saved. It now appears at the end of the report.");
+  await expect(page.getByTestId("plan-status")).toContainText("Plan saved. It now appears at the end of the report");
 
   // The saved plan comes back after a reload and appears in the report.
   await page.reload();
@@ -95,6 +96,18 @@ test("action plan: locked under 5, drafted, edited, saved and shown in the repor
   await expect(report.locator("li").first()).toContainText("1. Agree quarterly priorities");
   await expect(report.locator("li").first()).toContainText("Who: Team leads · By when: End of March");
   await expect(report.locator("li").nth(2)).toContainText("3. Fix slow laptops");
+
+  // The saved plan downloads as a file Asana or Jira can import.
+  await page.goto(`/dashboard/assessments/${id}/plan`);
+  const tasks = page.getByTestId("send-to-tasks");
+  for (const name of ["Asana", "Jira"]) await tasks.getByText(`How to import into ${name}`).click();
+  await expectAccessible(page);
+  const [download] = await Promise.all([page.waitForEvent("download"), tasks.getByRole("link", { name: "Download for Asana" }).click()]);
+  expect(download.suggestedFilename()).toBe("action-plan-asana.csv");
+  const file = await (await page.request.get(download.url())).text();
+  expect(file).toContain('"Name","Description","Assignee","Due Date"');
+  expect(file).toContain('"Agree quarterly priorities"');
+  expect(file).toContain("Who: Team leads\nBy when: End of March");
 
   // Start over needs a second click, then brings back the draft.
   await page.goto(`/dashboard/assessments/${id}/plan`);

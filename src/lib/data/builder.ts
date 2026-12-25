@@ -17,6 +17,7 @@ export async function listTemplates(db: Db, orgId: string) {
       description: template.description,
       kind: template.kind,
       license: template.license,
+      own: sql<boolean>`${template.orgId} is not null`,
       /** "360" for 360 feedback sets; team surveys don't offer them. */
       audience: sql<"team" | "360">`coalesce(${template.content}->>'audience', 'team')`,
     })
@@ -51,9 +52,9 @@ export async function createAssessment(
           ),
         );
       if (!t) return null;
-      // A bundled 360 set names one person; a bundled team survey doesn't. An organization's own sets fit either.
+      // A 360 set names one person; a team survey doesn't.
       const is360 = t.content.audience === "360";
-      if (t.orgId === null && is360 !== Boolean(feedback)) return null;
+      if (is360 !== Boolean(feedback)) return null;
       content = t.content;
     }
 

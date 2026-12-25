@@ -13,6 +13,8 @@ Talentz helps talent practitioners diagnose their teams and show the impact of t
 The last 10 pull requests merged into `main`, added automatically when each one merges. The full list is in [docs/changelog.md](docs/changelog.md).
 
 <!-- recent-changes:start -->
+- 2026-12-25: Talent pools: group people for a type of role and spot thin pools ([#231](https://github.com/Kzamd2014/talentz/pull/231))
+- 2026-12-25: Template packs: share surveys and 360 sets as files ([#229](https://github.com/Kzamd2014/talentz/pull/229))
 - 2026-12-25: Change rehearsal: see how a draft announcement may land ([#228](https://github.com/Kzamd2014/talentz/pull/228))
 - 2026-12-25: Succession what-ifs: see which key roles lose cover if someone leaves or moves ([#226](https://github.com/Kzamd2014/talentz/pull/226))
 - 2026-12-25: Release 6 check and version 6.0.0 (#217) ([#225](https://github.com/Kzamd2014/talentz/pull/225))
@@ -21,8 +23,6 @@ The last 10 pull requests merged into `main`, added automatically when each one 
 - 2026-12-25: Daily check of the staff directory (#214) ([#222](https://github.com/Kzamd2014/talentz/pull/222))
 - 2026-12-25: Bring in people from the staff directory: departments, preview and apply (#213) ([#221](https://github.com/Kzamd2014/talentz/pull/221))
 - 2026-12-25: Connections page and safe sign-in for a staff directory (#212) ([#220](https://github.com/Kzamd2014/talentz/pull/220))
-- 2026-12-25: Calendar buttons for practitioners and managers ([#219](https://github.com/Kzamd2014/talentz/pull/219))
-- 2026-12-25: Add to calendar: survey closing dates and plan check-ins ([#218](https://github.com/Kzamd2014/talentz/pull/218))
 <!-- recent-changes:end -->
 
 ## What it does
@@ -77,6 +77,7 @@ Release 4 adds talent reviews (plan: [docs/release-4-plan.md](docs/release-4-pla
 - **360 reruns and cohorts.** Run a 360 again to show change, and see combined figures for a group such as a leadership program.
 - **Talent reviews** on a 9-box grid of performance and potential, with managers' proposals, **calibration meetings** with a logged reason for every move, and a printable grid report.
 - **Succession** for key roles, with ready-now and ready-later successors, bench strength, and what-ifs that show which roles lose cover if someone leaves or moves.
+- **Talent pools** of people you are developing for a type of role, showing how ready each pool is, how development plans are going and which pools are thin.
 - **People import and an open API.** Load people and teams from an HR export, and read or update them from your own systems.
 - **Optional AI drafting** of a 360 summary and of actions for a 9-box next step, never with names, notes or comments.
 
@@ -157,6 +158,7 @@ In the demo, open **Succession** to see three key roles with their bench.
 2. **Name successors** from the People list as ready now, ready in 1-2 years or ready in 3+ years, with a private note.
 3. **Check bench strength.** The summary lists roles with no one ready now. Managers see roles on their own teams: their own people by name and only a count of anyone else.
 4. **Try a what-if.** Choose someone to see which roles would open or lose cover if they left or moved, who is named for several roles, and where the gaps are. Nothing is saved.
+5. **Build a talent pool.** Open **Talent pools** to group people for a type of role and set how many you want ready now. A pool with fewer is marked thin. In the demo, "Future team leads" meets its aim and "Future department heads" is thin.
 
 ## Showing impact
 
@@ -192,6 +194,9 @@ In the demo, open **Team pulse (sample)**, then **People and links**: 10 printed
 2. **Turn it on per survey.** On a team survey's **People and links**, tick **Also remind in the team channel** and **Preview the messages** first. The demo shows the preview but posts nothing.
 3. **What gets posted:** when a survey opens, with each reminder and the day before it closes. Messages never include a link, a code, a name or a figure; people use the link in their email or the code on their card.
 
+## Sharing templates
+Under **Templates**, keep your own survey and 360 question sets and share them as files. **Save as a template** on an assessment's Questions page, read it through, and download it. Someone at another organization adds the file to their Talentz after checking every question. Files hold questions, targets and suggested actions only, never people or answers. See [docs/template-packs.md](docs/template-packs.md) for what is taken out and the file format.
+
 ## Importing people and using the API
 
 - **Import:** on **People**, choose **Import a CSV file**. Match the columns (name, email, team, job title, level, location, manager's email, and any fairness fields), check the preview of adds, changes and people not in the file, then confirm. Nothing is saved before that, and importing the same file again changes nothing. A [sample file](public/samples/people-sample.csv) shows the layout.
@@ -205,7 +210,7 @@ In the demo, open **Team pulse (sample)**, then **People and links**: 10 printed
 - **Who sees a plan:** the person and your practitioners. Their manager only while the person shares it.
 - **Retention:** owners choose how long survey emails and links, comments and closed plans are kept. A daily cleanup deletes them after that. A person's data can be downloaded before they are removed.
 - **360 feedback:** raters are anonymous, the person is named. Nothing shows until 5 or more raters answer and the 360 closes, rater groups only with 5 or more, and comment themes, never comments. The report is seen by the person and your practitioners, and by their manager only if the person shares it. Cohorts show combined figures for 5 or more people, never one person's.
-- **Talent reviews and succession:** named, and seen by owners and practitioners. Managers see and propose placements only for their own teams, never another team's notes or proposals, and only a count of other teams' successors. The person sees their own placement only if an owner turns that on. There are no flight-risk fields. Talent data is in a person's data download and deleted when they are removed; placements are also deleted after the retention period an owner sets.
+- **Talent reviews and succession:** named, and seen by owners and practitioners. Managers see and propose placements only for their own teams, never another team's notes or proposals, and only a count of other teams' successors. Talent pools are for owners and practitioners only; managers never see them. The person sees their own placement only if an owner turns that on. There are no flight-risk fields. Talent data is in a person's data download and deleted when they are removed; placements are also deleted after the retention period an owner sets.
 - **Impact:** only figures that already passed the 5-response floor, from finished rounds. Leader links keep the figures from the day they were made and leave out 360 cohorts and talent reviews; managers see only their own teams.
 - **Fairness fields and checks:** optional fields are off by default, added by owners, seen only by owners and practitioners, in the person's data download and deleted with them. Checks compare groups of 5 or more and never name anyone.
 - **Access codes and channels:** codes are stored only as hashes and never tied to names. Channel messages never carry a link, code, name or figure.

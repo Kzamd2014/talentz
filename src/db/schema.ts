@@ -1293,6 +1293,48 @@ export const successor = pgTable(
 );
 
 /**
+ * A talent pool: people being developed for a type of role, such as "Future
+ * team leads", rather than for one key role. `readyAim` is how many ready-now
+ * people the practitioner wants; a pool with fewer is shown as thin.
+ */
+export const talentPool = pgTable(
+  "talent_pool",
+  {
+    id: id(),
+    orgId: uuid("org_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    /** What the pool is for, in the practitioner's words. */
+    purpose: text("purpose").notNull().default(""),
+    readyAim: integer("ready_aim").notNull(),
+    createdAt: createdAt(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("talent_pool_org").on(t.orgId), check("talent_pool_ready_aim", sql`${t.readyAim} BETWEEN 1 AND 99`)],
+);
+
+/** Someone in a talent pool, with readiness for that type of role only. A named judgement, like `successor`. */
+export const talentPoolMember = pgTable(
+  "talent_pool_member",
+  {
+    id: id(),
+    poolId: uuid("pool_id")
+      .notNull()
+      .references(() => talentPool.id, { onDelete: "cascade" }),
+    personId: uuid("person_id")
+      .notNull()
+      .references(() => person.id, { onDelete: "cascade" }),
+    readiness: readiness("readiness").notNull(),
+    /** Practitioners and owners only. */
+    note: text("note").notNull().default(""),
+    createdAt: createdAt(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [unique("talent_pool_member_pool_person").on(t.poolId, t.personId), index("talent_pool_member_person").on(t.personId)],
+);
+
+/**
  * Bench strength over time (Release 5 impact): counts only, taken when a
  * talent review closes and once a month by the daily job. No names.
  */

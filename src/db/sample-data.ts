@@ -346,6 +346,30 @@ export const sampleRoles = [
   { title: "Quality lead", team: "Operations", holder: "Eli Navarro", successors: [] },
 ] as const;
 
+/** Two talent pools: one that meets its aim, and one that is thin. */
+export const samplePools = [
+  {
+    name: "Future team leads",
+    purpose: "Runs a shift or a small team day to day, and coaches the people in it.",
+    readyAim: 1,
+    people: [
+      { person: "Casey Brooks", readiness: "ready_now", note: "Already runs the late shift when needed." },
+      { person: "Priya Shah", readiness: "one_to_two_years", note: "Leading the rota project is good practice." },
+      { person: "Dana Whitfield", readiness: "three_plus_years", note: "" },
+    ],
+  },
+  {
+    name: "Future department heads",
+    purpose: "Owns a budget and leads through other managers.",
+    readyAim: 2,
+    people: [
+      { person: "Jordan Lee", readiness: "one_to_two_years", note: "Next step is owning a budget." },
+      { person: "Kofi Mensah", readiness: "one_to_two_years", note: "" },
+      { person: "Casey Brooks", readiness: "three_plus_years", note: "" },
+    ],
+  },
+] as const;
+
 // --- Release 5 sample: a year of impact, access codes, fairness -------------------
 
 /** A pulse run every quarter for a year, rising slowly. Days ago each round closed, and the lift on typicalScores. */

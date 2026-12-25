@@ -217,6 +217,7 @@ Done on December 25, 2026, after Release 6.0. It covers succession what-ifs (PR 
 - **AI:** only change rehearsal sends anything new: the draft, with known names hidden. No group, score, comment or stakeholder detail is sent. The answer is checked field by field and shown as plain text. AI settings are off in the demo.
 - **Spreadsheet formulas:** every cell in the Asana and Jira files goes through `csvCell`, so a value starting with `=`, `+`, `-` or `@` isn't read as a formula.
 - **Template files:** size, counts and lengths are limited, only known fields are copied, the file is read again on the server when it is added, and it can't pass as a bundled template.
+- **Surveys that lose their connection** (PR 230) keep answers in the open page only and try again. Nothing is stored on the person's device, so a shared phone holds nothing after the page is closed.
 - **Talent pools** use nothing from surveys, 360s or talent review placements. Job titles are hidden in pseudonymous mode, entries go when a person is removed, and a person's data download includes them.
 
 ## Fixed during review
