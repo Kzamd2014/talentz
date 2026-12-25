@@ -13,6 +13,7 @@ Talentz helps talent practitioners diagnose their teams and show the impact of t
 The last 10 pull requests merged into `main`, added automatically when each one merges. The full list is in [docs/changelog.md](docs/changelog.md).
 
 <!-- recent-changes:start -->
+- 2026-12-25: Download survey results as PowerPoint slides ([#242](https://github.com/Kzamd2014/talentz/pull/242))
 - 2026-12-25: Add missing database indexes and start the demo faster ([#247](https://github.com/Kzamd2014/talentz/pull/247))
 - 2026-12-25: One page for open and overdue plan actions, and managers update their own ([#245](https://github.com/Kzamd2014/talentz/pull/245))
 - 2026-12-25: Vercel previews leave the database alone, and no migration is skipped ([#244](https://github.com/Kzamd2014/talentz/pull/244))
@@ -22,7 +23,6 @@ The last 10 pull requests merged into `main`, added automatically when each one 
 - 2026-12-25: Change load: spot groups with several changes at once ([#234](https://github.com/Kzamd2014/talentz/pull/234))
 - 2026-12-25: Same back link, dates and menu scrolling on every page ([#233](https://github.com/Kzamd2014/talentz/pull/233))
 - 2026-12-25: Security review of today's features, and safer name hiding in change rehearsal ([#232](https://github.com/Kzamd2014/talentz/pull/232))
-- 2026-12-25: Fix phone layouts, keep answers when the connection drops, and add friendly error pages ([#230](https://github.com/Kzamd2014/talentz/pull/230))
 <!-- recent-changes:end -->
 
 ## What it does
