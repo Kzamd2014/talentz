@@ -21,7 +21,7 @@ export function WatchTourLink({ className }: { className?: string }) {
       onClick={playTour}
       aria-haspopup="dialog"
       className={cn(
-        "inline-flex h-10 items-center gap-2.5 rounded-md border bg-card px-4 text-sm font-medium shadow-xs hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
+        "inline-flex h-10 items-center gap-2.5 rounded-md border bg-card px-4 text-sm font-medium shadow-xs hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden",
         className,
       )}
     >
@@ -40,7 +40,7 @@ export function TourButton({ className }: { className?: string }) {
       aria-haspopup="dialog"
       data-testid="tour-card"
       className={cn(
-        "group block overflow-hidden rounded-xl border bg-card shadow-[0_22px_44px_-16px_rgb(30_22_51/0.5)] focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
+        "group block overflow-hidden rounded-xl border bg-card shadow-[0_22px_44px_-16px_rgb(30_22_51/0.5)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden",
         className,
       )}
     >

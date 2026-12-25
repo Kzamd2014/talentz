@@ -55,7 +55,7 @@ export function SignInForm({
           ref={noticeRef}
           tabIndex={-1}
           role="alert"
-          className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
         >
           {notice}
         </p>

@@ -145,3 +145,25 @@ test("every page passes the accessibility check", async ({ page }) => {
   await page.goto(`/i/${"x".repeat(43)}`);
   await expectAccessible(page, "broken impact link");
 });
+
+test("keyboard focus shows in Windows high contrast", async ({ page }) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  await page.goto("/sign-in");
+  await expect(page.getByRole("button", { name: "Sign in with Google" })).toBeVisible();
+  const unmarked: string[] = [];
+  let checked = 0;
+  for (let i = 0; i < 12; i++) {
+    await page.keyboard.press("Tab");
+    const mark = await page.evaluate(() => {
+      const el = document.activeElement;
+      if (!el || el === document.body) return null;
+      const style = getComputedStyle(el);
+      return { name: el.textContent?.trim() || el.id || el.tagName, shown: style.outlineStyle !== "none" && parseFloat(style.outlineWidth) >= 1 };
+    });
+    if (!mark) continue;
+    checked++;
+    if (!mark.shown) unmarked.push(mark.name);
+  }
+  expect(checked).toBeGreaterThan(4);
+  expect(unmarked).toEqual([]);
+});

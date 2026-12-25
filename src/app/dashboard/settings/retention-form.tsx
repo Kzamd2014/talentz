@@ -86,7 +86,7 @@ export function RetentionForm({ settings }: { settings: RetentionSettings }) {
           {pending ? "Saving…" : "Save how long data is kept"}
         </Button>
       </form>
-      <p id="retention-status" role="status" tabIndex={-1} className="text-sm outline-none focus-visible:outline-2 focus-visible:outline-ring" data-testid="retention-status">
+      <p id="retention-status" role="status" tabIndex={-1} className="text-sm focus-visible:outline-2 focus-visible:outline-ring" data-testid="retention-status">
         {state.error ? <span className="text-destructive">{state.error}</span> : (state.message ?? "")}
       </p>
     </div>
