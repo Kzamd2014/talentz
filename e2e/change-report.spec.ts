@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
+import { allText } from "../src/test/unzip";
 import { db, signUp, uniqueEmail } from "./helpers";
 
 async function expectAccessible(page: Page) {
@@ -23,6 +24,13 @@ async function addResponses(assessmentId: string, count: number, group: string) 
   } finally {
     await sql.end();
   }
+}
+
+/** Everything in the slides the report page offers, workbooks and notes included. */
+async function slidesText(page: Page) {
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "Download slides" }).click()]);
+  expect(download.suggestedFilename()).toBe("new-rota.pptx");
+  return allText(Buffer.concat(await (await download.createReadStream()).toArray()));
 }
 
 async function newRound(page: Page, changeUrl: string, name: string, label: string) {
@@ -90,6 +98,11 @@ test("a change report keeps the floor, leaves the map out by default and prints"
   await expect(page.locator("main")).not.toContainText("Ward manager");
   await expect(page.locator("main")).not.toContainText("Night shift");
   await expectAccessible(page);
+  // The slides follow the same rules, and don't say how many answered a hidden round.
+  const slides = await slidesText(page);
+  expect(slides).toContain("Brief managers before their teams");
+  expect(slides).toContain("Under 5 responses");
+  for (const leak of ["Ward manager", "Night shift", "3 so far", "worried about cover"]) expect(slides).not.toContain(leak);
 
   // Turned on, only names and positions appear.
   await page.getByRole("button", { name: "Include the map in the report" }).click();
@@ -99,6 +112,9 @@ test("a change report keeps the floor, leaves the map out by default and prints"
   await expect(page.getByTestId("report-map")).toContainText("Ward manager");
   await expect(page.getByTestId("report-map")).toContainText("Focus");
   await expect(page.locator("main")).not.toContainText("worried about cover");
+  const withMap = await slidesText(page);
+  expect(withMap).toContain("Ward manager");
+  expect(withMap).not.toContain("worried about cover");
   await expectAccessible(page);
 
   // Printing hides the page controls and keeps the report.
