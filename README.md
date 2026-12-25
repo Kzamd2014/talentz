@@ -13,6 +13,7 @@ Talentz helps talent practitioners diagnose their teams and show the impact of t
 The last 10 pull requests merged into `main`, added automatically when each one merges. The full list is in [docs/changelog.md](docs/changelog.md).
 
 <!-- recent-changes:start -->
+- 2026-12-25: Fix CI failing on image downloads, and run browser tests in parallel ([#237](https://github.com/Kzamd2014/talentz/pull/237))
 - 2026-12-25: Change load: spot groups with several changes at once ([#234](https://github.com/Kzamd2014/talentz/pull/234))
 - 2026-12-25: Same back link, dates and menu scrolling on every page ([#233](https://github.com/Kzamd2014/talentz/pull/233))
 - 2026-12-25: Security review of today's features, and safer name hiding in change rehearsal ([#232](https://github.com/Kzamd2014/talentz/pull/232))
@@ -22,7 +23,6 @@ The last 10 pull requests merged into `main`, added automatically when each one 
 - 2026-12-25: Change rehearsal: see how a draft announcement may land ([#228](https://github.com/Kzamd2014/talentz/pull/228))
 - 2026-12-25: Succession what-ifs: see which key roles lose cover if someone leaves or moves ([#226](https://github.com/Kzamd2014/talentz/pull/226))
 - 2026-12-25: Release 6 check and version 6.0.0 (#217) ([#225](https://github.com/Kzamd2014/talentz/pull/225))
-- 2026-12-25: Release 6 security review, and fixes from it (#216) ([#224](https://github.com/Kzamd2014/talentz/pull/224))
 <!-- recent-changes:end -->
 
 ## What it does

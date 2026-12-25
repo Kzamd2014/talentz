@@ -24,7 +24,7 @@ jobs:
       RETENTION_SCHEDULE: "off"
     services:
       postgres:
-        image: public.ecr.aws/docker/library/postgres:17-alpine
+        image: mirror.gcr.io/library/postgres:17-alpine
         env:
           POSTGRES_USER: talentz
           POSTGRES_PASSWORD: talentz

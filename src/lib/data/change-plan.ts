@@ -4,16 +4,19 @@
  * getResults, for the latest round that passed the floor. Stakeholders reach
  * the AI only as group and grid position (see changePlanPrompt).
  */
+import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import type { Db } from "@/db";
 import { assessment, type ChangePlanContent, change, changePlan, organization, stakeholder, template } from "@/db/schema";
 import type { AiClient } from "@/lib/ai/provider";
 import { draftChangePlanWithAi } from "@/lib/ai/write";
 import { type ChangePlanInputs, draftChangePlan, validateChangePlan } from "@/lib/changes/plan";
+import { type PlanProgress, statusChanges, withIds } from "@/lib/plan/progress";
 import { readinessView } from "@/lib/readiness/view";
 import { listMeasures } from "./adoption";
 import { aiClient } from "./ai";
 import { getChange } from "./changes";
+import { readProgress, syncProgress } from "./plan-progress";
 import { getResults } from "./results";
 import { listStakeholders } from "./stakeholders";
 import { isPseudonymous, swapNames } from "./pseudonyms";
@@ -25,7 +28,8 @@ import { isPseudonymous, swapNames } from "./pseudonyms";
  * as typed, like other free text: only an owner's recorded reveal may link a
  * name to a code.
  */
-async function hideStakeholderNames(db: Db, orgId: string, changeId: string, content: ChangePlanContent): Promise<ChangePlanContent> {
+async function hideStakeholderNames(db: Db, orgId: string, changeId: string, stored: ChangePlanContent): Promise<ChangePlanContent> {
+  const content = { ...stored, items: withIds(stored.items) };
   if (content.savedWithCodes) return content;
   const pairs = await db
     .select({ name: stakeholder.name, code: stakeholder.code })
@@ -86,6 +90,7 @@ export async function changePlanInputs(db: Db, orgId: string, changeId: string):
 export type ChangePlanView = {
   name: string;
   plan: ChangePlanContent;
+  progress: PlanProgress;
   saved: boolean;
   /** Whether people show as codes. */
   pseudonymous: boolean;
@@ -103,20 +108,20 @@ export async function getChangePlan(db: Db, orgId: string, changeId: string, opt
   const [saved] = options.draft ? [] : await db.select().from(changePlan).where(eq(changePlan.changeId, changeId));
   if (saved) {
     const plan = await hideStakeholderNames(db, orgId, changeId, saved.content);
-    return { name: gathered.name, plan, saved: true, pseudonymous, updatedAt: saved.updatedAt, round };
+    return { name: gathered.name, plan, progress: await readProgress(db, "change-plan", saved.id), saved: true, pseudonymous, updatedAt: saved.updatedAt, round };
   }
-  return { name: gathered.name, plan: draftChangePlan(gathered.inputs), saved: false, pseudonymous, updatedAt: null, round };
+  return { name: gathered.name, plan: { items: withIds(draftChangePlan(gathered.inputs).items) }, progress: {}, saved: false, pseudonymous, updatedAt: null, round };
 }
 
 /** The saved plan for the change report, or null. */
 export async function getSavedChangePlan(db: Db, orgId: string, changeId: string) {
   const [row] = await db
-    .select({ content: changePlan.content, updatedAt: changePlan.updatedAt })
+    .select({ id: changePlan.id, content: changePlan.content, updatedAt: changePlan.updatedAt })
     .from(changePlan)
     .innerJoin(change, eq(change.id, changePlan.changeId))
     .where(and(eq(change.orgId, orgId), eq(change.id, changeId)));
   if (!row) return null;
-  return { ...row, content: await hideStakeholderNames(db, orgId, changeId, row.content) };
+  return { updatedAt: row.updatedAt, progress: await readProgress(db, "change-plan", row.id), content: await hideStakeholderNames(db, orgId, changeId, row.content) };
 }
 
 async function ownsChange(db: Db, orgId: string, changeId: string) {
@@ -137,11 +142,18 @@ export async function saveChangePlan(
   if (!(await ownsChange(db, orgId, changeId))) return { ok: false, error: "This change no longer exists." };
   const check = validateChangePlan(input);
   if (!check.ok) return check;
-  const content: ChangePlanContent = { items: check.plan.items, ...((await isPseudonymous(db, orgId)) ? { savedWithCodes: true } : {}) };
-  await db
-    .insert(changePlan)
-    .values({ changeId, content, generatedBy: source })
-    .onConflictDoUpdate({ target: changePlan.changeId, set: { content, generatedBy: source, updatedAt: new Date() } });
+  const content: ChangePlanContent = {
+    items: check.plan.items.map((i) => ({ ...i, id: i.id ?? randomUUID() })),
+    ...((await isPseudonymous(db, orgId)) ? { savedWithCodes: true } : {}),
+  };
+  await db.transaction(async (tx) => {
+    const [plan] = await tx
+      .insert(changePlan)
+      .values({ changeId, content, generatedBy: source })
+      .onConflictDoUpdate({ target: changePlan.changeId, set: { content, generatedBy: source, updatedAt: new Date() } })
+      .returning({ id: changePlan.id });
+    await syncProgress(tx, "change-plan", plan.id, content.items.map((i) => i.id!), statusChanges(input));
+  });
   return { ok: true };
 }
 

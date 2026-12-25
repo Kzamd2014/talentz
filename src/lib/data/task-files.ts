@@ -19,11 +19,14 @@ import { mentionsStakeholder } from "./team-changes";
 /** `leftOut` holds the titles left out, for the practitioner's own page only. */
 export type PlanTasks = { tasks: Task[]; leftOut: string[] };
 
+/** Only what someone typed: an action's id stays here. */
+const taskText = ({ title, detail, owner, due }: Task): Task => ({ title, ...(detail ? { detail } : {}), ...(owner ? { owner } : {}), ...(due ? { due } : {}) });
+
 /** Null when there is no saved plan, or it isn't the organization's. */
 export async function planTasks(db: Db, orgId: string, kind: TaskPlan, id: string): Promise<PlanTasks | null> {
   if (kind === "action-plan") {
     const view = await getPlan(db, orgId, id);
-    return view.state === "ready" && view.saved ? { tasks: view.plan.items, leftOut: [] } : null;
+    return view.state === "ready" && view.saved ? { tasks: view.plan.items.map(taskText), leftOut: [] } : null;
   }
   const [saved, map] = await Promise.all([
     getSavedChangePlan(db, orgId, id),
@@ -36,7 +39,7 @@ export async function planTasks(db: Db, orgId: string, kind: TaskPlan, id: strin
   for (const { stage, stakeholder: aboutSomeone, ...item } of saved.content.items) {
     const text = [item.title, item.detail, item.owner, item.due].filter(Boolean).join(" ");
     if (aboutSomeone || mentionsStakeholder(text, map)) leftOut.push(item.title);
-    else tasks.push({ ...item, stage: STAGE_WORDS[stage] });
+    else tasks.push({ ...taskText(item), stage: STAGE_WORDS[stage] });
   }
   return { tasks, leftOut };
 }
