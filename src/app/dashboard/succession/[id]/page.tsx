@@ -9,6 +9,7 @@ import { requirePractitioner } from "@/lib/auth/session";
 import { listPeople, listTeams } from "@/lib/data/people";
 import { candidates, getRole, READINESS_LABELS } from "@/lib/data/succession";
 import { isUuid } from "@/lib/ids";
+import { PlanLive } from "../../plans/plan-forms";
 import { AddSuccessorForm, DeleteRole, RemoveSuccessor, RoleForm, SuccessorEditForm } from "../succession-forms";
 
 export const metadata: Metadata = { title: "Key role · Talentz" };
@@ -33,6 +34,7 @@ async function Role({ params }: { params: Promise<{ id: string }> }) {
   const [teams, people, open] = await Promise.all([listTeams(db, practitioner.orgId), listPeople(db, practitioner.orgId), candidates(db, practitioner.orgId, id)]);
   return (
     <div className="space-y-8">
+      <PlanLive />
       <div className="space-y-3">
         <Link href="/dashboard/succession" className={`text-sm print:hidden ${linkClass}`}>
           Back to succession
@@ -45,7 +47,7 @@ async function Role({ params }: { params: Promise<{ id: string }> }) {
       </div>
 
       <section aria-labelledby="successors-heading" className="space-y-4">
-        <h2 id="successors-heading" tabIndex={-1} className="text-xl font-semibold outline-none focus-visible:outline-2 focus-visible:outline-ring">
+        <h2 id="successors-heading" tabIndex={-1} className="text-xl font-semibold focus-visible:outline-2 focus-visible:outline-ring">
           Successors
         </h2>
         {role.successors.length ? (

@@ -102,6 +102,18 @@ async function Roles() {
           No key roles yet.
         </p>
       )}
+      <section aria-labelledby="pools-link-heading" className="space-y-2 print:hidden">
+        <h2 id="pools-link-heading" className="text-xl font-semibold">
+          Talent pools
+        </h2>
+        <p className="text-sm">
+          Developing people for a type of role rather than one job?{" "}
+          <Link href="/dashboard/succession/pools" className={linkClass}>
+            Open talent pools
+          </Link>{" "}
+          to see how ready each group is and which are thin.
+        </p>
+      </section>
       <section aria-labelledby="add-role-heading" className="space-y-4 print:hidden">
         <h2 id="add-role-heading" className="text-xl font-semibold">
           Add a key role

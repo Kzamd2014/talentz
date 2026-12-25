@@ -77,6 +77,7 @@ Release 4 adds talent reviews (plan: [docs/release-4-plan.md](docs/release-4-pla
 - **360 reruns and cohorts.** Run a 360 again to show change, and see combined figures for a group such as a leadership program.
 - **Talent reviews** on a 9-box grid of performance and potential, with managers' proposals, **calibration meetings** with a logged reason for every move, and a printable grid report.
 - **Succession** for key roles, with ready-now and ready-later successors, bench strength, and what-ifs that show which roles lose cover if someone leaves or moves.
+- **Talent pools** of people you are developing for a type of role, showing how ready each pool is, how development plans are going and which pools are thin.
 - **People import and an open API.** Load people and teams from an HR export, and read or update them from your own systems.
 - **Optional AI drafting** of a 360 summary and of actions for a 9-box next step, never with names, notes or comments.
 
@@ -157,6 +158,7 @@ In the demo, open **Succession** to see three key roles with their bench.
 2. **Name successors** from the People list as ready now, ready in 1-2 years or ready in 3+ years, with a private note.
 3. **Check bench strength.** The summary lists roles with no one ready now. Managers see roles on their own teams: their own people by name and only a count of anyone else.
 4. **Try a what-if.** Choose someone to see which roles would open or lose cover if they left or moved, who is named for several roles, and where the gaps are. Nothing is saved.
+5. **Build a talent pool.** Open **Talent pools** to group people for a type of role and set how many you want ready now. A pool with fewer is marked thin. In the demo, "Future team leads" meets its aim and "Future department heads" is thin.
 
 ## Showing impact
 
@@ -208,7 +210,7 @@ Under **Templates**, keep your own survey and 360 question sets and share them a
 - **Who sees a plan:** the person and your practitioners. Their manager only while the person shares it.
 - **Retention:** owners choose how long survey emails and links, comments and closed plans are kept. A daily cleanup deletes them after that. A person's data can be downloaded before they are removed.
 - **360 feedback:** raters are anonymous, the person is named. Nothing shows until 5 or more raters answer and the 360 closes, rater groups only with 5 or more, and comment themes, never comments. The report is seen by the person and your practitioners, and by their manager only if the person shares it. Cohorts show combined figures for 5 or more people, never one person's.
-- **Talent reviews and succession:** named, and seen by owners and practitioners. Managers see and propose placements only for their own teams, never another team's notes or proposals, and only a count of other teams' successors. The person sees their own placement only if an owner turns that on. There are no flight-risk fields. Talent data is in a person's data download and deleted when they are removed; placements are also deleted after the retention period an owner sets.
+- **Talent reviews and succession:** named, and seen by owners and practitioners. Managers see and propose placements only for their own teams, never another team's notes or proposals, and only a count of other teams' successors. Talent pools are for owners and practitioners only; managers never see them. The person sees their own placement only if an owner turns that on. There are no flight-risk fields. Talent data is in a person's data download and deleted when they are removed; placements are also deleted after the retention period an owner sets.
 - **Impact:** only figures that already passed the 5-response floor, from finished rounds. Leader links keep the figures from the day they were made and leave out 360 cohorts and talent reviews; managers see only their own teams.
 - **Fairness fields and checks:** optional fields are off by default, added by owners, seen only by owners and practitioners, in the person's data download and deleted with them. Checks compare groups of 5 or more and never name anyone.
 - **Access codes and channels:** codes are stored only as hashes and never tied to names. Channel messages never carry a link, code, name or figure.

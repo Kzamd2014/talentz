@@ -8,6 +8,7 @@ Release 5 released as 5.0.0 (Dec 22, 2026; docs/release-5-plan.md, issues #175-#
 Release 3 complete as 3.0.0 (development plans, manager view, privacy groundwork; docs/v3-plan.md, issues #69-#81), released on GitHub. Release 2 (2.0.0) released on GitHub (Dec 13, 2026).
 
 ## Done
+- Talent pools (`/dashboard/succession/pools`, `src/lib/data/talent-pools.ts`, migration 0047), with two sample pools in the demo (Dec 25, 2026). Not yet looked at by a practitioner.
 - Change rehearsal at `/dashboard/changes/[id]/rehearsal` (Dec 25, 2026; no schema change). Not tried with a real AI provider yet, only a stand-in. Not built: comparing the guesses with the next pulse survey, which would need rehearsals to be saved.
 - Succession what-ifs (`/dashboard/succession/what-if`, `src/lib/succession/what-if.ts`), no new tables and nothing saved (Dec 25, 2026). Not yet looked at by a practitioner.
 - Template packs: Templates page, save an assessment as a template, download and import as a file (`src/lib/packs/`, `src/lib/data/template-library.ts`, docs/template-packs.md) (Dec 25, 2026). Part of Kelly's two-hour parallel build; not yet tried by a practitioner. A file with only suggested actions, without questions, isn't supported.

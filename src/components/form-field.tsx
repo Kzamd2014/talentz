@@ -44,7 +44,7 @@ export function useFormFocus(
 /** The status line under a form: read out when it changes. */
 export function Status({ id, error, message }: { id: string; error?: string; message?: string }) {
   return (
-    <p id={id} role="status" tabIndex={-1} className="text-sm outline-none focus-visible:outline-2 focus-visible:outline-ring" data-testid={id}>
+    <p id={id} role="status" tabIndex={-1} className="text-sm focus-visible:outline-2 focus-visible:outline-ring" data-testid={id}>
       {error ? <span className="text-destructive">{error}</span> : (message ?? "")}
     </p>
   );

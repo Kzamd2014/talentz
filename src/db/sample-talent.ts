@@ -1,7 +1,7 @@
 /**
  * Release 4 sample data: 360s with a rerun for the leadership program cohort,
  * the cohort itself, two talent review rounds (the second open, with a
- * calibration log and a manager's proposal) and a succession plan. Loaded
+ * calibration log and a manager's proposal), a succession plan and talent pools. Loaded
  * after loadSampleTeams, by the seed script and the demo site.
  *
  * Rater answers go straight into the tables as submitted surveys leave them,
@@ -15,6 +15,7 @@ import { addRaters, list360Templates, start360 } from "../lib/data/feedback";
 import { newCodes } from "../lib/data/pseudonyms";
 import { createRerun } from "../lib/data/reruns";
 import { addSuccessor, createRole } from "../lib/data/succession";
+import { addMember, createPool } from "../lib/data/talent-pools";
 import { closeReview, createReview, proposePlacement, savePlacement } from "../lib/data/talent-reviews";
 import type { Db } from "./index";
 import { seededRandom } from "./sample-org";
@@ -26,6 +27,7 @@ import {
   sample360Self,
   sampleCohortName,
   sampleCohortPeople,
+  samplePools,
   sampleReviews,
   sampleRoles,
   sampleTalentPeople,
@@ -105,6 +107,16 @@ export async function loadSampleTalent(db: Db, orgId: string, opts: { managerId?
     const role = await createRole(db, orgId, { title: r.title, teamId: teams.get(r.team) ?? null, holderPersonId: id(r.holder) });
     if (!role.ok) throw new Error("Could not create a sample key role.");
     for (const s of r.successors) await addSuccessor(db, orgId, role.id, id(s.person), { readiness: s.readiness, note: s.note });
+  }
+
+  // Talent pools.
+  for (const p of samplePools) {
+    const pool = await createPool(db, orgId, { name: p.name, purpose: p.purpose, readyAim: p.readyAim });
+    if (!pool.ok) throw new Error("Could not create a sample talent pool.");
+    for (const m of p.people) {
+      const added = await addMember(db, orgId, pool.id, id(m.person), { readiness: m.readiness, note: m.note });
+      if (added !== "ok") throw new Error("Could not add someone to a sample talent pool.");
+    }
   }
   return { midYearReviewId: mid.id, yearEndReviewId: yearEnd.id };
 }
