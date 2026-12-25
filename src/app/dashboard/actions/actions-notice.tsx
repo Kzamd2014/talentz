@@ -15,7 +15,7 @@ export async function ActionsNotice() {
   const overdue = groups.filter((g) => g === "overdue").length;
   const soon = groups.filter((g) => g === "soon").length;
   if (!overdue && !soon) return null;
-  const parts = [overdue ? `${count(overdue)} overdue` : "", soon ? `${overdue ? soon : count(soon)} due in the next ${DUE_SOON_DAYS} days` : ""].filter(Boolean);
+  const parts = [overdue ? `${count(overdue)} overdue` : "", soon ? `${overdue ? `${soon} ${soon === 1 ? "is" : "are"}` : count(soon)} due in the next ${DUE_SOON_DAYS} days` : ""].filter(Boolean);
   return (
     <p className="rounded-xl border bg-card p-4 text-sm shadow-sm" data-testid="actions-notice">
       {parts.join(", and ")}.{" "}

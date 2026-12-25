@@ -34,7 +34,7 @@ test("one page shows open and overdue actions, and marking one done keeps", asyn
   }
 
   await page.goto("/dashboard");
-  await expect(page.getByTestId("actions-notice")).toContainText("1 action is overdue, and 1 due in the next 14 days.");
+  await expect(page.getByTestId("actions-notice")).toContainText("1 action is overdue, and 1 is due in the next 14 days.");
   await expectAccessible(page);
   await page.getByTestId("actions-notice").getByRole("link", { name: "See actions" }).click();
   await expect(page).toHaveURL(/\/dashboard\/actions$/);
@@ -46,12 +46,20 @@ test("one page shows open and overdue actions, and marking one done keeps", asyn
   await expectAccessible(page);
 
   // Done: the count moves, the action keeps its place and focus stays put.
-  const status = page.getByLabel("Status of Brief the ward leads");
+  const status = page.getByLabel("Status of Brief the ward leads, New rota");
   await status.selectOption("done");
-  await expect(page.getByTestId("action-status")).toHaveText("Saved. “Brief the ward leads”: done.");
+  await expect(page.getByTestId("action-status")).toHaveText("Saved: done.");
   await expect(overdue).toContainText("Done today");
   await expect(page.getByTestId("action-counts")).toContainText(/0\s*Overdue|Overdue\s*0/);
   await expectAccessible(page);
+
+  // With no connection the last saved status comes back, and the message names the action.
+  await page.context().setOffline(true);
+  await status.selectOption("in_progress");
+  await status.selectOption("not_started");
+  await expect(page.getByTestId("action-status")).toContainText("“Brief the ward leads” wasn't saved.");
+  await expect(status).toHaveValue("done");
+  await page.context().setOffline(false);
 
   await page.reload();
   await expect(page.getByTestId("actions-soon")).toBeVisible();

@@ -9,7 +9,7 @@ Release 3 complete as 3.0.0 (development plans, manager view, privacy groundwork
 
 ## Done
 - Security review of the December 25 additions in docs/security-review.md (Dec 25, 2026). Fixed: names that could reach the AI in change rehearsal, and names in change plans in pseudonymous mode.
-- Status and real due dates on survey and change plan actions (`src/lib/plan/progress.ts`, `src/lib/data/plan-progress.ts`, migration 0051) (Dec 25, 2026). Next: one page of open and overdue actions, and managers updating their own.
+- Status and real due dates on survey and change plan actions (`src/lib/plan/progress.ts`, `src/lib/data/plan-progress.ts`, migration 0051) (Dec 25, 2026). One page lists every open and overdue action (`/dashboard/actions`, `src/lib/data/plan-actions.ts`), with a notice on Home. Next: managers updating their own.
 - Talent pools (`/dashboard/succession/pools`, `src/lib/data/talent-pools.ts`, migration 0047), with two sample pools in the demo (Dec 25, 2026). Not yet looked at by a practitioner.
 - Change load across change projects (`/dashboard/changes/load`, `src/lib/changes/load.ts`, `src/lib/data/change-load.ts`; no schema change), with two overlapping sample changes in the demo (Dec 25, 2026). Not yet looked at by a practitioner. It counts changes, not the size of each one.
 - Change rehearsal at `/dashboard/changes/[id]/rehearsal` (Dec 25, 2026; no schema change). Not tried with a real AI provider yet, only a stand-in. Not built: comparing the guesses with the next pulse survey, which would need rehearsals to be saved.

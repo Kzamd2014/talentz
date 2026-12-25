@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { selectClass } from "@/components/plan-fields";
 import { useMounted } from "@/components/report/use-mounted";
 import type { PlanAction } from "@/lib/data/plan-actions";
@@ -35,21 +35,29 @@ export function ActionList({ actions, today, show }: { actions: PlanAction[]; to
   const [statuses, setStatuses] = useState<Record<string, ActionStatus>>({});
   const [message, setMessage] = useState<{ error: boolean; text: string }>({ error: false, text: "" });
   const [, start] = useTransition();
+  // The last status the server took for each action, and its latest request, so a failed save goes back to what is really stored.
+  const saved = useRef<Record<string, ActionStatus>>({});
+  const requests = useRef<Record<string, number>>({});
   const statusOf = (a: PlanAction) => statuses[keyOf(a)] ?? a.status;
 
   const counts: Record<DueGroup, number> = { overdue: 0, soon: 0, later: 0, "no-date": 0, done: 0 };
   for (const a of actions) counts[dueGroup({ dueOn: a.dueOn, status: statusOf(a) }, today)]++;
 
   const setStatus = (a: PlanAction, status: ActionStatus) => {
-    const before = statusOf(a);
-    setStatuses((now) => ({ ...now, [keyOf(a)]: status }));
+    const key = keyOf(a);
+    const request = (requests.current[key] ?? 0) + 1;
+    requests.current[key] = request;
+    setStatuses((now) => ({ ...now, [key]: status }));
     setMessage({ error: false, text: "Saving…" });
     start(async () => {
       const result = await orOffline(setActionStatusAction(a.source.kind, a.source.id, a.id, status), { error: OFFLINE });
-      if (result.ok) setMessage({ error: false, text: `Saved. “${a.title}”: ${ACTION_STATUS_LABELS[status].toLowerCase()}.` });
+      if (result.ok) saved.current[key] = status;
+      // A newer choice for the same action is on its way, so it has the last word.
+      if (requests.current[key] !== request) return;
+      if (result.ok) setMessage({ error: false, text: `Saved: ${ACTION_STATUS_LABELS[status].toLowerCase()}.` });
       else {
-        setStatuses((now) => ({ ...now, [keyOf(a)]: before }));
-        setMessage({ error: true, text: result.error ?? "The status couldn't be saved." });
+        setStatuses((now) => ({ ...now, [key]: saved.current[key] ?? a.status }));
+        setMessage({ error: true, text: `“${a.title}” wasn't saved. ${result.error ?? "Please try again."}` });
       }
     });
   };
@@ -74,7 +82,7 @@ export function ActionList({ actions, today, show }: { actions: PlanAction[]; to
         const items = actions.filter((a) => dueGroup(a, today) === g.key);
         if (!items.length) return null;
         return (
-          <section key={g.key} aria-labelledby={`group-${g.key}`} className="space-y-3" data-testid={`actions-${g.key}`}>
+          <section key={g.key} className={cn("space-y-3", items.every((a) => a.aboutStakeholder) && "print:hidden")} aria-labelledby={`group-${g.key}`} data-testid={`actions-${g.key}`}>
             <h2 id={`group-${g.key}`} className="text-xl font-semibold">
               {g.title}
             </h2>
@@ -84,7 +92,7 @@ export function ActionList({ actions, today, show }: { actions: PlanAction[]; to
                 const status = statusOf(a);
                 const facts = [a.owner ? `Owner: ${a.owner}` : "No owner yet", dueText(a, status, today)].filter(Boolean).join(" · ");
                 return (
-                  <li key={key} className="grid gap-3 p-4 print:break-inside-avoid sm:grid-cols-[1fr_11rem] sm:items-center">
+                  <li key={key} className={cn("grid gap-3 p-4 print:break-inside-avoid sm:grid-cols-[1fr_11rem] sm:items-center", a.aboutStakeholder && "print:hidden")}>
                     <div className="min-w-0 space-y-1">
                       <p id={`action-${key}`} className="font-medium break-words">
                         {a.title}
@@ -92,16 +100,16 @@ export function ActionList({ actions, today, show }: { actions: PlanAction[]; to
                       <p className="text-sm break-words text-muted-foreground">{facts}</p>
                       <p className="text-sm break-words">
                         {a.source.kind === "action-plan" ? "Survey" : "Change project"}:{" "}
-                        <Link href={planHref(a.source)} className={linkClass}>
+                        <Link href={planHref(a.source)} className={cn(linkClass, "scroll-mb-32")}>
                           {a.source.name}
                           <span className="sr-only"> plan</span>
                         </Link>
                       </p>
-                      {a.aboutStakeholder ? <p className="text-xs text-muted-foreground">About someone on the stakeholder map. Managers don&rsquo;t see it.</p> : null}
+                      {a.aboutStakeholder ? <p className="text-xs text-muted-foreground">About someone on the stakeholder map. Managers don&rsquo;t see it, and it&rsquo;s left out when you print.</p> : null}
                     </div>
                     <select
-                      aria-label={`Status of ${a.title}`}
-                      className={selectClass}
+                      aria-label={`Status of ${a.title}, ${a.source.name}`}
+                      className={cn(selectClass, "scroll-mb-32")}
                       disabled={!mounted}
                       value={status}
                       onChange={(e) => setStatus(a, e.target.value as ActionStatus)}
@@ -124,7 +132,7 @@ export function ActionList({ actions, today, show }: { actions: PlanAction[]; to
         data-testid="action-status"
         className={cn(
           "text-sm print:hidden",
-          message.text && "sticky bottom-4 w-fit max-w-full rounded-lg border bg-card px-4 py-2 shadow-md",
+          message.text && "sticky bottom-4 w-fit max-w-full rounded-lg border bg-card px-4 py-2 break-words shadow-md",
           message.error && "text-destructive",
         )}
       >
