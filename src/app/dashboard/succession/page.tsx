@@ -70,25 +70,26 @@ async function Roles() {
                 <caption className="sr-only">Key roles, with how many successors are ready now and ready later</caption>
                 <thead className="bg-muted/50 text-left">
                   <tr>
-                    <th scope="col" className="px-4 py-2 font-medium">Role</th>
-                    <th scope="col" className="px-4 py-2 font-medium">Team</th>
-                    <th scope="col" className="px-4 py-2 font-medium">Current holder</th>
-                    <th scope="col" className="px-4 py-2 text-right font-medium">Ready now</th>
-                    <th scope="col" className="px-4 py-2 text-right font-medium">Ready later</th>
+                    <th scope="col" className="px-2 py-2 sm:px-4 font-medium">Role</th>
+                    <th scope="col" className="hidden px-2 py-2 font-medium sm:table-cell sm:px-4">Team</th>
+                    <th scope="col" className="px-2 py-2 sm:px-4 font-medium">Current holder</th>
+                    <th scope="col" className="px-2 py-2 sm:px-4 text-right font-medium">Ready now</th>
+                    <th scope="col" className="px-2 py-2 sm:px-4 text-right font-medium">Ready later</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y">
                   {roles.map((r) => (
                     <tr key={r.id}>
-                      <th scope="row" className="px-4 py-2 text-left font-normal">
+                      <th scope="row" className="px-2 py-2 sm:px-4 text-left font-normal">
                         <Link href={`/dashboard/succession/${r.id}`} className={linkClass}>
                           {r.title}
                         </Link>
+                        <span className="block text-muted-foreground sm:hidden">{r.team ?? "No team"}</span>
                       </th>
-                      <td className="px-4 py-2">{r.team ?? "No team"}</td>
-                      <td className="px-4 py-2">{r.holder ?? "Open"}</td>
-                      <td className="px-4 py-2 text-right tabular-nums">{r.bench.readyNow}</td>
-                      <td className="px-4 py-2 text-right tabular-nums">{r.bench.readyLater}</td>
+                      <td className="hidden px-2 py-2 sm:table-cell sm:px-4">{r.team ?? "No team"}</td>
+                      <td className="px-2 py-2 sm:px-4">{r.holder ?? "Open"}</td>
+                      <td className="px-2 py-2 sm:px-4 text-right tabular-nums">{r.bench.readyNow}</td>
+                      <td className="px-2 py-2 sm:px-4 text-right tabular-nums">{r.bench.readyLater}</td>
                     </tr>
                   ))}
                 </tbody>

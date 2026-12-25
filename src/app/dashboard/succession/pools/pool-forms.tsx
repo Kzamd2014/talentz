@@ -177,7 +177,7 @@ export function MemberEditForm({ poolId, memberId, person, values }: { poolId: s
           aria-describedby={`${id}-status`}
         />
       </div>
-      <Button type="submit" variant="outline" aria-disabled={pending || undefined}>
+      <Button type="submit" variant="outline" className="justify-self-start" aria-disabled={pending || undefined}>
         Save<span className="sr-only"> {person}</span>
       </Button>
       <div className="sm:col-span-3">
