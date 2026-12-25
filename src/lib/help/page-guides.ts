@@ -16,6 +16,8 @@ export const PAGE_GUIDES: [pattern: string, slug: string][] = [
   ["/dashboard/assessments", "getting-started"],
   ["/dashboard/actions", "action-plan"],
   ["/dashboard/changes", "change-projects"],
+  ["/dashboard/settings/sign-in", "company-sign-in"],
+  ["/dashboard/settings/activity", "activity-log"],
   ["/dashboard/roles", "roles-and-paths"],
   ["/manager", "manager-view"],
   ["/s", "answer-a-survey"],

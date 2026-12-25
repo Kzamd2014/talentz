@@ -386,6 +386,13 @@
       "when": 1798232974729,
       "tag": "0065_company_sign_in",
       "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1798233103733,
+      "tag": "0066_owner_controls",
+      "breakpoints": true
     }
   ]
 }

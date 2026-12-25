@@ -41,7 +41,7 @@ describe("domain actions", () => {
 
   it("work in the signed-in owner's organization, and note what changed", async () => {
     m.add.mockResolvedValue({ ok: true, domain: "example.com" });
-    m.verify.mockResolvedValue({ ok: true, domain: "example.com", already: false });
+    m.verify.mockResolvedValue({ ok: true, domain: "example.com", already: false, required: false });
     m.remove.mockResolvedValue("example.com");
     for (const call of calls()) expect((await call).error).toBeUndefined();
     for (const fn of Object.values(m)) expect(fn.mock.calls[0].slice(0, 2)).toEqual([DB, PRACTITIONER]);
@@ -57,7 +57,7 @@ describe("domain actions", () => {
       m.verify.mockResolvedValueOnce({ ok: false, reason });
       expect((await verifyDomainAction({}, form({ id: ID }))).error).toMatch(text);
     }
-    m.verify.mockResolvedValueOnce({ ok: true, domain: "example.com", already: true });
+    m.verify.mockResolvedValueOnce({ ok: true, domain: "example.com", already: true, required: false });
     await verifyDomainAction({}, form({ id: ID }));
     expect(record).not.toHaveBeenCalled();
     m.verify.mockClear();
