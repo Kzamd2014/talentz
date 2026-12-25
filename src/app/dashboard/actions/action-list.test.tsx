@@ -47,6 +47,23 @@ it("takes a new list from the server over what was chosen before", async () => {
   expect(screen.getByTestId("action-status")).toBeEmptyDOMElement();
 });
 
+it("shows a planned message with who it's for, and only as done or not", () => {
+  render(<ActionList actions={[{ ...action, title: "Why this change", owner: "Sponsor", comm: { kind: "message", audience: "Everyone" }, source: { kind: "comms", id: "c1", name: "New rota" } }]} today="2027-01-05" show="open" />);
+  expect(screen.getByTestId("actions-overdue")).toHaveTextContent("Message for everyone · From Sponsor · Was due Jan 1, 2027");
+  expect(screen.getByRole("link", { name: /New rota\s*messages and training/ })).toHaveAttribute("href", "/dashboard/changes/c1/comms");
+  expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual(["Not started", "Done"]);
+});
+
+it("tells apart two trainings with the same title", async () => {
+  save.mockResolvedValue({ ok: true });
+  const training = (id: string, audience: string): PlanAction => ({ ...action, id, title: "Practice", comm: { kind: "training", audience }, source: { ...action.source, kind: "comms" } });
+  render(<ActionList actions={[training("t1", "Sales"), training("t2", "Finance")]} today="2027-01-05" show="open" />);
+  fireEvent.change(screen.getByLabelText("Status of Practice for Finance, New rota"), { target: { value: "done" } });
+  await waitFor(() => expect(screen.getByTestId("action-status")).toHaveTextContent("“Practice for Finance” saved: done."));
+  expect(save).toHaveBeenCalledWith("comms", "c1", "t2", "done");
+  expect(screen.getByLabelText("Status of Practice for Sales, New rota")).toHaveValue("not_started");
+});
+
 it("goes back to the stored status when a save fails, and names the action", async () => {
   save.mockResolvedValue({ error: "Gone." });
   render(<ActionList actions={[action]} today="2027-01-05" show="open" />);

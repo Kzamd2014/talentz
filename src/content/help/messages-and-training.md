@@ -31,5 +31,5 @@ Suggestions come from the change's dates, the groups on [Who is affected](who-is
 
 - **Rehearse** opens the message in [Rehearse an announcement](rehearse-an-announcement.md). Choose **Save draft to the plan** there to keep your changes.
 - **Add to calendar** downloads an entry with only the kind and title.
-- **Mark done** when it has gone out. Anything past its date shows as overdue.
+- **Mark done** when it has gone out. Anything past its date shows as overdue, here and on **Actions** in the menu.
 - **Print or save as PDF** gives you a copy to share.
