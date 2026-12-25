@@ -47,7 +47,7 @@ export type Query = {
 
 export type Reading =
   | { ok: true; query: Query; /** Words the rules made nothing of. */ unused: string[] }
-  | { ok: false; reason: Refusal; word?: string };
+  | { ok: false; reason: Refusal; word?: string; unused?: string[] };
 
 const PLAIN_WORDS = new Set(
   `a about above across action actions after again against all already also am among an and any anyone anything are area areas around as ask at average averages
@@ -60,7 +60,7 @@ const PLAIN_WORDS = new Set(
   seems several she should show showing shown since so some something staff start started still summarise summarize summary survey surveys tell than that the their them
   then there these they thing things think this those through time times to today together too top toward towards two under until up us use used using very was way we well
   were what what's whats when where which while who whole whose why will with within work workforce working worried worry worst would year yet you your
-  talentz project projects assessment assessments team teams department departments employees pulse sample data`.split(/\s+/),
+  rank explain describe identify highlight provide display check talentz project projects assessment assessments team teams department departments employees pulse sample data`.split(/\s+/),
 );
 
 /** Lowercase words, keeping apostrophes inside them, with a possessive 's taken off. */
@@ -168,7 +168,7 @@ export function readQuestion(raw: string, catalog: Catalog, people: string[] = [
   }
 
   const topic = RULES.find(([, rule]) => rule.test(rest))?.[0] ?? (areas.length || groups.length || sources.length ? "overview" : null);
-  if (!topic) return { ok: false, reason: "unclear" };
+  if (!topic) return { ok: false, reason: "unclear", unused };
   const query = defaultQuery(topic);
   // "Which themes are lowest?" is about scores, "what themes come up?" about comments.
   const ranked = /low|high|worst|best|weak|strong|gap|target|behind|ahead/.test(rest);

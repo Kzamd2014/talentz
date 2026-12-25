@@ -17,7 +17,7 @@ const linkClass = "underline underline-offset-4 focus-visible:outline-2 focus-vi
 /** Answers kept on the page, newest first. */
 const KEPT = 10;
 
-type Item = { id: number; question: string; answer: Answer; unused: string[] };
+type Item = { id: number; question: string; answer: Answer; unused: string[]; readBy: "rules" | "ai"; notice?: string };
 
 export function AskForm({ examples }: { examples: string[] }) {
   const ready = useMounted();
@@ -53,7 +53,7 @@ export function AskForm({ examples }: { examples: string[] }) {
       const result = await orOffline<Asked>(askAction(asked), { ok: false, error: OFFLINE });
       setStatus("");
       if (result.ok) {
-        const item = { id: next.current++, question: asked.trim(), answer: result.answer, unused: result.unused };
+        const item = { id: next.current++, question: asked.trim(), answer: result.answer, unused: result.unused, readBy: result.readBy, notice: result.notice };
         setItems((before) => [item, ...before].slice(0, KEPT));
         focusOn.current = "answer";
       } else {
@@ -168,10 +168,12 @@ function AnswerView({ item, headingRef }: { item: Item; headingRef?: React.Ref<H
         </h2>
         {answer.state === "answered" ? (
           <p id={`answer-${item.id}-about`} className="text-sm text-muted-foreground" data-testid="ask-reading">
-            Talentz looked up: {answer.reading}.
+            {item.readBy === "ai" ? "Your AI provider matched this to: " : "Talentz looked up: "}
+            {answer.reading}.
             {unused.length ? ` It didn't use: ${unused.join(", ")}. If that is a person, Talentz answers about groups, never about one person.` : ""}
           </p>
         ) : null}
+        {item.notice ? <p className="text-sm">{item.notice}</p> : null}
       </div>
       {answer.state === "refused" ? (
         <p id={`answer-${item.id}-about`} className="max-w-prose rounded-xl border bg-secondary p-4 text-sm" data-testid="ask-refused">
