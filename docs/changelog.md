@@ -61,6 +61,7 @@ All notable changes to Talentz. Updated on every merge.
 - The dashboard menu groups its links under Surveys and change, Talent, and Organization, and they are closer together on a computer, so Settings and Help are in view on most laptops. On a phone, tapping beside the open menu closes it.
 - Tables sit closer together on a phone, so results, plans, readiness and training figures mostly fit without scrolling sideways, and Succession shows who is ready now and later. Tables that fit are no longer an extra stop for keyboard users.
 - Labels that wrap onto two lines are easier to read.
+- On a phone, statements and open questions in the question builder use the full width, with their buttons underneath.
 - 360 fairness hides groupings with nobody in them, and a new cohort asks for people first when the people list is empty.
 - Change rehearsal hides more spellings of a name before a draft goes to an organization's AI provider: without accents, with curly apostrophes, in capitals, in more scripts, and names of people who sign in but aren't on the people list.
 - A shortened AI answer in change rehearsal can no longer name the wrong person.

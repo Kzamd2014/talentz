@@ -187,8 +187,8 @@ export function Builder({
                         const itemLabel = `statement ${ii + 1} in ${label}`;
                         return (
                           <li key={it.id} className="space-y-2 rounded-md bg-muted/50 p-3">
-                            <div className="flex items-start gap-2">
-                              <div className="flex-1">
+                            <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:gap-2">
+                              <div className="sm:flex-1">
                                 <Label htmlFor={`i-${it.id}`} className="sr-only">
                                   {`Statement ${ii + 1}`}
                                 </Label>
@@ -318,8 +318,8 @@ export function Builder({
           <legend className="sr-only">Open questions</legend>
           <ol className="space-y-3">
             {draft.commentQuestions.map((q, qi) => (
-              <li key={q.id} className="flex items-start gap-2">
-                <div className="flex-1">
+              <li key={q.id} className="flex flex-wrap items-start gap-2 sm:flex-nowrap">
+                <div className="flex-1 basis-full sm:basis-0">
                   <Label htmlFor={`q-${q.id}`} className="sr-only">{`Open question ${qi + 1}`}</Label>
                   <Input
                     id={`q-${q.id}`}
