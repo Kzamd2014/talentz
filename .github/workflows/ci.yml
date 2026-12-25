@@ -12,44 +12,32 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# Used by the checks and the browser tests.
+env:
+  DATABASE_URL: postgres://talentz:talentz@localhost:5432/talentz
+  APP_URL: http://localhost:3000
+  BETTER_AUTH_URL: http://localhost:3000
+  BETTER_AUTH_SECRET: ci-only-secret-not-used-anywhere-else-0123456789
+  SMTP_HOST: localhost
+  SMTP_PORT: "1025"
+  SMTP_SECURE: "false"
+  EMAIL_FROM: Talentz <no-reply@talentz.local>
+  MAILPIT_URL: http://localhost:8025
+  AUTH_RATE_LIMIT: "off"
+  AI_ALLOW_HTTP_BASE_URL: "on"
+
 jobs:
-  check:
-    name: Lint, test and build
+  checks:
+    name: Lint, types, unit tests and build
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    env:
-      DATABASE_URL: postgres://talentz:talentz@localhost:5432/talentz
-      APP_URL: http://localhost:3000
-      BETTER_AUTH_URL: http://localhost:3000
-      BETTER_AUTH_SECRET: ci-only-secret-not-used-anywhere-else-0123456789
-      SMTP_HOST: localhost
-      SMTP_PORT: "1025"
-      SMTP_SECURE: "false"
-      EMAIL_FROM: Talentz <no-reply@talentz.local>
-      MAILPIT_URL: http://localhost:8025
-      AUTH_RATE_LIMIT: "off"
-      AI_ALLOW_HTTP_BASE_URL: "on"
-    services:
-      postgres:
-        image: public.ecr.aws/docker/library/postgres:17-alpine
-        env:
-          POSTGRES_USER: talentz
-          POSTGRES_PASSWORD: talentz
-          POSTGRES_DB: talentz
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U talentz -d talentz"
-          --health-interval 2s
-          --health-timeout 5s
-          --health-retries 30
-      mailpit:
-        image: ghcr.io/axllent/mailpit:latest
-        ports:
-          - 1025:1025
-          - 8025:8025
     steps:
       - uses: actions/checkout@v7
+
+      - name: Start Postgres and Mailpit
+        run: |
+          .github/pull-images.sh mirror.gcr.io/library/postgres:17-alpine ghcr.io/axllent/mailpit:latest
+          docker compose up -d --wait --wait-timeout 60 db mailpit
 
       - uses: actions/setup-node@v7
         with:
@@ -84,18 +72,68 @@ jobs:
       - name: Build
         run: npm run build
 
+  # The slowest part, so it runs in three parts at once, each with its own
+  # database and inbox.
+  browser:
+    name: Browser tests (${{ matrix.part }} of 3)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Start Postgres and Mailpit
+        run: |
+          .github/pull-images.sh mirror.gcr.io/library/postgres:17-alpine ghcr.io/axllent/mailpit:latest
+          docker compose up -d --wait --wait-timeout 60 db mailpit
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium
 
-      - name: End-to-end tests
-        run: npm run test:e2e
+      - name: Migrate and build
+        run: |
+          npm run db:migrate
+          npm run build
+
+      - name: Browser tests
+        run: npm run test:e2e -- --shard=${{ matrix.part }}/3
+
+  # One result to look at: passes only when every part above passed.
+  check:
+    name: Lint, test and build
+    runs-on: ubuntu-latest
+    needs: [checks, browser]
+    if: always()
+    steps:
+      - name: Every part passed
+        run: test "${{ needs.checks.result }}" = success && test "${{ needs.browser.result }}" = success
 
   docker:
     name: Docker Compose stack starts
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # Empty, so the stack starts with docker-compose.yml's own defaults.
+    env:
+      APP_URL: ""
+      BETTER_AUTH_SECRET: ""
     steps:
       - uses: actions/checkout@v7
+
+      - name: Download images
+        run: |
+          .github/pull-images.sh mirror.gcr.io/library/postgres:17-alpine \
+            mirror.gcr.io/library/node:22-alpine ghcr.io/axllent/mailpit:latest
 
       - name: Start the stack
         run: docker compose up -d --build --wait --wait-timeout 300
