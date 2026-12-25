@@ -146,6 +146,24 @@ test("a manager sees a change affecting their team: readiness, adoption and thei
   await expect(them.getByTestId("team-readiness")).toContainText("4.00");
   await expect(them.getByTestId("manager-measure")).toContainText("75%");
   await expect(them.getByTestId("manager-stage-prepare")).toContainText("Brief the ward leads");
+  // They set the status of their own action, and it is off their list of open actions once done.
+  await them.getByTestId("manager-stage-prepare").getByLabel("Status of Brief the ward leads, New rota").selectOption("in_progress");
+  await expect(them.getByTestId("action-status").filter({ visible: true })).toHaveText("“Brief the ward leads” saved: in progress.");
+  await expectAccessible(them);
+  await them.goto("/manager");
+  const mine = them.getByTestId("manager-actions");
+  await expect(mine).toContainText("When: Week 1");
+  await expect(mine).not.toContainText("Morgan");
+  await expectAccessible(them);
+  await mine.getByLabel("Status of Brief the ward leads, New rota").selectOption("done");
+  await expect(them.getByTestId("action-status")).toHaveText("“Brief the ward leads” saved: done.");
+  await them.reload();
+  await expect(them.getByTestId("manager-changes")).toBeVisible();
+  await expect(mine).toHaveCount(0);
+  await page.goto("/dashboard/actions?show=done");
+  await expect(page.getByTestId("actions-done")).toContainText("Brief the ward leads");
+  await them.getByTestId("manager-changes").getByRole("link", { name: "New rota" }).click();
+  await expect(them.getByTestId("team-readiness")).toBeVisible();
   await expect(them.locator("main")).not.toContainText("Morgan");
   await expect(them.locator("main")).not.toContainText("Riley Park");
   await expectAccessible(them);

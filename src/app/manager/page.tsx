@@ -9,7 +9,9 @@ import { listManagerCohorts } from "@/lib/data/cohorts";
 import { listManagerRoles } from "@/lib/data/succession";
 import { listManagerReviews } from "@/lib/data/talent-reviews";
 import { listTeamPlans } from "@/lib/data/manager-plans";
-import { listTeamChanges } from "@/lib/data/team-changes";
+import { isoDay } from "@/lib/dev-plans/check-ins";
+import { ManagerActions } from "./manager-actions";
+import { listTeamChanges, openManagerActions } from "@/lib/data/team-changes";
 import { managerTeams, teamAssessments } from "@/lib/data/team-results";
 
 export const metadata: Metadata = { title: "Your teams · Talentz" };
@@ -42,6 +44,7 @@ async function ManagerHome() {
     listManagerReviews(db, manager.orgId, manager.userId),
     listManagerRoles(db, manager.orgId, manager.userId),
   ]);
+  const actions = await openManagerActions(db, manager.orgId, manager.userId, changes);
   return (
     <div className="max-w-3xl space-y-8">
       {teams.length === 0 ? (
@@ -59,6 +62,17 @@ async function ManagerHome() {
           <p className="text-sm" data-testid="manager-teams">
             You manage {teams.map((t) => t.name).join(", ")}.
           </p>
+          {actions.length ? (
+            <section aria-labelledby="actions-heading" className="space-y-3" data-testid="manager-actions">
+              <h2 id="actions-heading" className="text-2xl font-semibold">
+                Your open actions
+              </h2>
+              <p className="text-sm text-muted-foreground">
+                From change plans that name you as the owner. The people running the change see the status you set.
+              </p>
+              <ManagerActions today={isoDay(new Date())} groups={[{ key: "open", title: null, actions }]} />
+            </section>
+          ) : null}
           <section aria-labelledby="surveys-heading" className="space-y-3">
             <h2 id="surveys-heading" className="text-2xl font-semibold">
               Survey results
