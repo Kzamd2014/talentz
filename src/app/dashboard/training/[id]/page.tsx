@@ -198,15 +198,15 @@ function Results({ training, impact }: { training: Training; impact: TrainingImp
               <caption className="pb-2 text-left text-muted-foreground">Average score from 1 (low) to 5 (high), everyone combined</caption>
               <thead>
                 <tr className="border-b text-left">
-                  <th scope="col" className="py-2 pr-4 font-medium">
+                  <th scope="col" className="py-2 pr-2 sm:pr-4 font-medium">
                     Area
                   </th>
                   {stages.map((s) => (
-                    <th key={s} scope="col" className="px-3 py-2 text-right font-medium">
+                    <th key={s} scope="col" className="px-1.5 py-2 sm:px-3 text-right font-medium">
                       {STAGE_LABEL[s]}
                     </th>
                   ))}
-                  <th scope="col" className="py-2 pl-3 text-right font-medium">
+                  <th scope="col" className="py-2 pl-1.5 sm:pl-3 text-right font-medium">
                     Change, first to last
                   </th>
                 </tr>
@@ -214,15 +214,15 @@ function Results({ training, impact }: { training: Training; impact: TrainingImp
               <tbody>
                 {comparison.areas.map((a) => (
                   <tr key={a.name} className="border-b last:border-0">
-                    <th scope="row" className="py-2 pr-4 text-left font-medium">
+                    <th scope="row" className="py-2 pr-2 sm:pr-4 text-left font-medium">
                       {a.name}
                     </th>
                     {stages.map((s) => (
-                      <td key={s} className="px-3 py-2 text-right tabular-nums">
+                      <td key={s} className="px-1.5 py-2 sm:px-3 text-right tabular-nums">
                         {a.points.find((p) => p.stage === s)?.score.toFixed(2) ?? <span className="text-muted-foreground">Not asked</span>}
                       </td>
                     ))}
-                    <td className="py-2 pl-3 text-right whitespace-nowrap tabular-nums">
+                    <td className="py-2 pl-1.5 sm:pl-3 text-right sm:whitespace-nowrap tabular-nums">
                       {signed(a.change)} <span className="text-muted-foreground">{{ up: "higher", down: "lower", steady: "about the same" }[direction(a.change)]}</span>
                     </td>
                   </tr>

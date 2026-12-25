@@ -15,104 +15,121 @@ type NavItem = {
   current: (path: string) => boolean;
 };
 
-const MAIN: NavItem[] = [
+const GROUPS: { label?: string; items: NavItem[] }[] = [
   {
-    href: "/dashboard",
-    label: "Home",
-    icon: House,
-    current: (p) => p === "/dashboard",
+    items: [
+      {
+        href: "/dashboard",
+        label: "Home",
+        icon: House,
+        current: (p) => p === "/dashboard",
+      },
+      {
+        href: "/dashboard/ask",
+        label: "Ask a question",
+        icon: MessageCircleQuestionMark,
+        current: (p) => p.startsWith("/dashboard/ask"),
+      },
+      {
+        href: "/dashboard/actions",
+        label: "Actions",
+        icon: CircleCheckBig,
+        current: (p) => p.startsWith("/dashboard/actions"),
+      },
+    ],
   },
   {
-    href: "/dashboard/ask",
-    label: "Ask a question",
-    icon: MessageCircleQuestionMark,
-    current: (p) => p.startsWith("/dashboard/ask"),
+    label: "Surveys and change",
+    items: [
+      {
+        href: "/dashboard/assessments",
+        label: "Assessments",
+        icon: ClipboardList,
+        current: (p) => p.startsWith("/dashboard/assessments"),
+      },
+      {
+        href: "/dashboard/changes",
+        label: "Change projects",
+        icon: Route,
+        current: (p) => p.startsWith("/dashboard/changes"),
+      },
+      {
+        href: "/dashboard/training",
+        label: "Training",
+        icon: GraduationCap,
+        current: (p) => p.startsWith("/dashboard/training"),
+      },
+      {
+        href: "/dashboard/impact",
+        label: "Impact",
+        icon: TrendingUp,
+        current: (p) => p.startsWith("/dashboard/impact"),
+      },
+    ],
   },
   {
-    href: "/dashboard/impact",
-    label: "Impact",
-    icon: TrendingUp,
-    current: (p) => p.startsWith("/dashboard/impact"),
+    label: "Talent",
+    items: [
+      {
+        href: "/dashboard/feedback",
+        label: "360 feedback",
+        icon: MessagesSquare,
+        current: (p) => p.startsWith("/dashboard/feedback"),
+      },
+      {
+        href: "/dashboard/reviews",
+        label: "Talent reviews",
+        icon: Grid3x3,
+        current: (p) => p.startsWith("/dashboard/reviews"),
+      },
+      {
+        href: "/dashboard/succession",
+        label: "Succession",
+        icon: Network,
+        current: (p) => p.startsWith("/dashboard/succession"),
+      },
+      {
+        href: "/dashboard/roles",
+        label: "Roles and paths",
+        icon: Waypoints,
+        current: (p) => p.startsWith("/dashboard/roles"),
+      },
+      {
+        href: "/dashboard/plans",
+        label: "Plans",
+        icon: ListChecks,
+        current: (p) => p.startsWith("/dashboard/plans"),
+      },
+      {
+        href: "/dashboard/people",
+        label: "People",
+        icon: Users,
+        current: (p) => p.startsWith("/dashboard/people"),
+      },
+    ],
   },
   {
-    href: "/dashboard/assessments",
-    label: "Assessments",
-    icon: ClipboardList,
-    current: (p) => p.startsWith("/dashboard/assessments"),
-  },
-  {
-    href: "/dashboard/changes",
-    label: "Change projects",
-    icon: Route,
-    current: (p) => p.startsWith("/dashboard/changes"),
-  },
-  {
-    href: "/dashboard/training",
-    label: "Training",
-    icon: GraduationCap,
-    current: (p) => p.startsWith("/dashboard/training"),
-  },
-  {
-    href: "/dashboard/actions",
-    label: "Actions",
-    icon: CircleCheckBig,
-    current: (p) => p.startsWith("/dashboard/actions"),
-  },
-  {
-    href: "/dashboard/feedback",
-    label: "360 feedback",
-    icon: MessagesSquare,
-    current: (p) => p.startsWith("/dashboard/feedback"),
-  },
-  {
-    href: "/dashboard/reviews",
-    label: "Talent reviews",
-    icon: Grid3x3,
-    current: (p) => p.startsWith("/dashboard/reviews"),
-  },
-  {
-    href: "/dashboard/succession",
-    label: "Succession",
-    icon: Network,
-    current: (p) => p.startsWith("/dashboard/succession"),
-  },
-  {
-    href: "/dashboard/roles",
-    label: "Roles and paths",
-    icon: Waypoints,
-    current: (p) => p.startsWith("/dashboard/roles"),
-  },
-  {
-    href: "/dashboard/people",
-    label: "People",
-    icon: Users,
-    current: (p) => p.startsWith("/dashboard/people"),
-  },
-  {
-    href: "/dashboard/plans",
-    label: "Plans",
-    icon: ListChecks,
-    current: (p) => p.startsWith("/dashboard/plans"),
-  },
-];
-const ORG: NavItem[] = [
-  {
-    href: "/dashboard/templates",
-    label: "Templates",
-    icon: Files,
-    current: (p) => p.startsWith("/dashboard/templates"),
-  },
-  {
-    href: "/dashboard/settings",
-    label: "Settings",
-    icon: Settings,
-    current: (p) => p.startsWith("/dashboard/settings"),
-  },
-  {
-    href: "/help",
-    label: "Help",
-    icon: CircleQuestionMark,
-    current: () => false,
+    label: "Organization",
+    items: [
+      {
+        href: "/dashboard/templates",
+        label: "Templates",
+        icon: Files,
+        current: (p) => p.startsWith("/dashboard/templates"),
+      },
+      {
+        href: "/dashboard/settings",
+        label: "Settings",
+        icon: Settings,
+        current: (p) => p.startsWith("/dashboard/settings"),
+      },
+      {
+        href: "/help",
+        label: "Help",
+        icon: CircleQuestionMark,
+        current: () => false,
+      },
+    ],
   },
 ];
 
@@ -128,6 +145,7 @@ export function DashboardNav({ account }: { account: ReactNode }) {
   const openButton = useRef<HTMLButtonElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLElement>(null);
+  const backdrop = useRef<HTMLDivElement>(null);
 
   // Closing with the button or Escape puts focus back on "Open menu", once the page behind is reachable again.
   const returnFocus = useRef(false);
@@ -150,8 +168,9 @@ export function DashboardNav({ account }: { account: ReactNode }) {
     if (!open) return;
     closeButton.current?.focus();
     // On phones the open menu sits over the page: everything else is out of reach until it closes.
+    // The backdrop stays reachable, because tapping it closes the menu.
     const behind = [...(panel.current?.parentElement?.children ?? [])].filter(
-      (el): el is HTMLElement => el instanceof HTMLElement && el !== panel.current && !el.hasAttribute("inert"),
+      (el): el is HTMLElement => el instanceof HTMLElement && el !== panel.current && el !== backdrop.current && !el.hasAttribute("inert"),
     );
     for (const el of behind) el.inert = true;
     const onKey = (e: KeyboardEvent) => {
@@ -204,9 +223,11 @@ export function DashboardNav({ account }: { account: ReactNode }) {
 
       {open ? (
         <div
+          ref={backdrop}
+          data-testid="menu-backdrop"
           aria-hidden="true"
           className="fixed inset-0 z-40 bg-[#0d0819]/50 lg:hidden"
-          onClick={() => setOpen(false)}
+          onClick={closeMenu}
         />
       ) : null}
 
@@ -221,7 +242,7 @@ export function DashboardNav({ account }: { account: ReactNode }) {
           open ? "fixed inset-y-0 left-0 z-50 flex w-72 overflow-y-auto shadow-xl" : "hidden",
         )}
       >
-        <div className="flex items-center justify-between gap-2 px-2.5 pb-6">
+        <div className="flex items-center justify-between gap-2 px-2.5 pb-6 lg:pb-4">
           <Link href="/dashboard" className={cn("rounded-sm text-white", focusRing)}>
             <Wordmark onDark />
           </Link>
@@ -274,7 +295,7 @@ function NavList({ pathname }: { pathname: string }) {
           href={item.href}
           aria-current={current ? "page" : undefined}
           className={cn(
-            "relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-[15px] text-[#e9e3f5] transition-colors hover:bg-white/5 hover:text-white",
+            "relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-[15px] text-[#e9e3f5] transition-colors lg:py-1.5 hover:bg-white/5 hover:text-white",
             current &&
               "bg-[#33265a] font-semibold text-white before:absolute before:inset-y-2 before:-left-3.5 before:w-1 before:rounded-r before:bg-brass",
             focusRing,
@@ -288,12 +309,15 @@ function NavList({ pathname }: { pathname: string }) {
   };
 
   return (
-    <nav aria-label="Main" className="space-y-4">
-      <ul className="space-y-0.5">{MAIN.map(link)}</ul>
-      <div>
-        <p className="px-3 pb-1.5 text-xs font-medium tracking-wider text-[#a99cc6] uppercase">Organization</p>
-        <ul className="space-y-0.5">{ORG.map(link)}</ul>
-      </div>
+    <nav aria-label="Main" className="space-y-4 lg:space-y-3">
+      {GROUPS.map(({ label, items }) => (
+        <div key={label ?? "start"}>
+          {label ? <p aria-hidden="true" className="px-3 pb-1.5 text-xs font-medium tracking-wider text-[#a99cc6] uppercase lg:pb-1">{label}</p> : null}
+          <ul aria-label={label} className="space-y-0.5">
+            {items.map(link)}
+          </ul>
+        </div>
+      ))}
     </nav>
   );
 }
