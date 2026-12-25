@@ -3,7 +3,7 @@ title: Make an action plan
 summary: Turn the biggest gaps into a few priorities with an owner and a due date.
 section: surveys
 order: 4
-keywords: priorities actions owner due date status done progress asana jira export tasks draft suggestions follow up
+keywords: overdue late priorities actions owner due date status done progress asana jira export tasks draft suggestions follow up
 related: read-results, share-a-report, close-and-rerun
 open: /dashboard/assessments Open your assessments
 ---
@@ -22,7 +22,9 @@ Talentz drafts priorities from your largest gaps and the most common comment the
 
 ## Keep it up to date
 
-Come back and set each priority's **Status** to In progress or Done, then save. The report shows how many are done.
+**Actions** in the menu lists every action from your saved survey and change plans: overdue first, then due soon, later and without a date. Change a **Status** there and it saves straight away. To change an owner or a due date, open the plan itself.
+
+**Home** tells you when something is overdue or due soon, and the report shows how many priorities are done.
 
 ## Use it in Asana or Jira
 

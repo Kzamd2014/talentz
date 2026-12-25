@@ -16,7 +16,8 @@ Managers have their own page, **Your teams**. An owner in your organization invi
 - **Talent reviews** for your own people, where you may be asked to propose a placement.
 - **Succession** for key roles on your teams, to read only.
 - **360 cohort roll-ups**, when 5 or more of the people are on your teams.
-- **Changes affecting your teams**: how ready each team is, whether the change is taking hold, and the plan actions with your name on them.
+- **Changes affecting your teams**: how ready each team is, and whether the change is taking hold.
+- **Your open actions**: anything in a change plan that names you as the owner. Set a status and the people running the change see it.
 
 ## Why a result is missing
 

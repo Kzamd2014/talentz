@@ -13,6 +13,7 @@ export const PAGE_GUIDES: [pattern: string, slug: string][] = [
   ["/dashboard/assessments/*/readiness", "readiness"],
   ["/dashboard/assessments/*/plan", "action-plan"],
   ["/dashboard/assessments", "getting-started"],
+  ["/dashboard/actions", "action-plan"],
   ["/dashboard/changes", "change-projects"],
   ["/manager", "manager-view"],
   ["/s", "answer-a-survey"],
