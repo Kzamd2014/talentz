@@ -1,6 +1,6 @@
 {
-  "id": "8cc34c61-559a-4987-991d-802ee95b9d05",
-  "prevId": "3c23c94c-efa2-4f4b-a101-ff46350b3725",
+  "id": "7cecb61c-8b84-4fdf-9b17-9a3f0bc32f7e",
+  "prevId": "7236df7b-d040-4e9c-ab37-c7bbbb6023d1",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -89,7 +89,23 @@
           "default": "now()"
         }
       },
-      "indexes": {},
+      "indexes": {
+        "account_user": {
+          "name": "account_user",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {
         "account_user_id_user_id_fk": {
           "name": "account_user_id_user_id_fk",
@@ -230,6 +246,21 @@
         }
       },
       "indexes": {
+        "activity_user": {
+          "name": "activity_user",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "activity_org_created": {
           "name": "activity_org_created",
           "columns": [
@@ -336,6 +367,21 @@
         }
       },
       "indexes": {
+        "adoption_measure_org": {
+          "name": "adoption_measure_org",
+          "columns": [
+            {
+              "expression": "org_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "adoption_measure_change": {
           "name": "adoption_measure_change",
           "columns": [
@@ -557,7 +603,23 @@
           "notNull": false
         }
       },
-      "indexes": {},
+      "indexes": {
+        "answer_item": {
+          "name": "answer_item",
+          "columns": [
+            {
+              "expression": "item_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {
         "answer_response_id_response_id_fk": {
           "name": "answer_response_id_response_id_fk",
@@ -923,7 +985,83 @@
           "default": "now()"
         }
       },
-      "indexes": {},
+      "indexes": {
+        "assessment_org": {
+          "name": "assessment_org",
+          "columns": [
+            {
+              "expression": "org_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "assessment_change": {
+          "name": "assessment_change",
+          "columns": [
+            {
+              "expression": "change_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "assessment_template": {
+          "name": "assessment_template",
+          "columns": [
+            {
+              "expression": "template_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "assessment_parent": {
+          "name": "assessment_parent",
+          "columns": [
+            {
+              "expression": "parent_assessment_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "assessment_subject": {
+          "name": "assessment_subject",
+          "columns": [
+            {
+              "expression": "subject_person_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {
         "assessment_org_id_organization_id_fk": {
           "name": "assessment_org_id_organization_id_fk",
@@ -1317,7 +1455,23 @@
           "default": "now()"
         }
       },
-      "indexes": {},
+      "indexes": {
+        "change_org": {
+          "name": "change_org",
+          "columns": [
+            {
+              "expression": "org_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {
         "change_org_id_organization_id_fk": {
           "name": "change_org_id_organization_id_fk",
@@ -1325,6 +1479,124 @@
           "tableTo": "organization",
           "columnsFrom": [
             "org_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.change_impact": {
+      "name": "change_impact",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "org_id": {
+          "name": "org_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "change_id": {
+          "name": "change_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "group": {
+          "name": "group",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "people": {
+          "name": "people",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "sizes": {
+          "name": "sizes",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "before": {
+          "name": "before",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "after": {
+          "name": "after",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "change_impact_group": {
+          "name": "change_impact_group",
+          "columns": [
+            {
+              "expression": "change_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "lower(\"group\")",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "change_impact_org_id_organization_id_fk": {
+          "name": "change_impact_org_id_organization_id_fk",
+          "tableFrom": "change_impact",
+          "tableTo": "organization",
+          "columnsFrom": [
+            "org_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "change_impact_change_id_change_id_fk": {
+          "name": "change_impact_change_id_change_id_fk",
+          "tableFrom": "change_impact",
+          "tableTo": "change",
+          "columnsFrom": [
+            "change_id"
           ],
           "columnsTo": [
             "id"
@@ -1438,7 +1710,23 @@
           "default": "now()"
         }
       },
-      "indexes": {},
+      "indexes": {
+        "cohort_org": {
+          "name": "cohort_org",
+          "columns": [
+            {
+              "expression": "org_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {
         "cohort_org_id_organization_id_fk": {
           "name": "cohort_org_id_organization_id_fk",
@@ -1669,7 +1957,23 @@
           "default": "now()"
         }
       },
-      "indexes": {},
+      "indexes": {
+        "colleague_invite_organization": {
+          "name": "colleague_invite_organization",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {
         "colleague_invite_organization_id_organization_id_fk": {
           "name": "colleague_invite_organization_id_organization_id_fk",
@@ -1755,7 +2059,23 @@
           "default": 0
         }
       },
-      "indexes": {},
+      "indexes": {
+        "competency_assessment": {
+          "name": "competency_assessment",
+          "columns": [
+            {
+              "expression": "assessment_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {
         "competency_assessment_id_assessment_id_fk": {
           "name": "competency_assessment_id_assessment_id_fk",
@@ -2629,7 +2949,23 @@
           "notNull": false
         }
       },
-      "indexes": {},
+      "indexes": {
+        "draft_answer_item": {
+          "name": "draft_answer_item",
+          "columns": [
+            {
+              "expression": "item_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {
         "draft_answer_invite_id_invite_id_fk": {
           "name": "draft_answer_invite_id_invite_id_fk",
@@ -3031,7 +3367,23 @@
           "default": "now()"
         }
       },
-      "indexes": {},
+      "indexes": {
+        "invite_assessment": {
+          "name": "invite_assessment",
+          "columns": [
+            {
+              "expression": "assessment_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {
         "invite_assessment_id_assessment_id_fk": {
           "name": "invite_assessment_id_assessment_id_fk",
@@ -3112,7 +3464,38 @@
           "default": 0
         }
       },
-      "indexes": {},
+      "indexes": {
+        "item_assessment": {
+          "name": "item_assessment",
+          "columns": [
+            {
+              "expression": "assessment_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "item_competency": {
+          "name": "item_competency",
+          "columns": [
+            {
+              "expression": "competency_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {
         "item_assessment_id_assessment_id_fk": {
           "name": "item_assessment_id_assessment_id_fk",
@@ -3924,6 +4307,21 @@
         }
       },
       "indexes": {
+        "report_share_org": {
+          "name": "report_share_org",
+          "columns": [
+            {
+              "expression": "org_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "report_share_assessment_idx": {
           "name": "report_share_assessment_idx",
           "columns": [
@@ -4077,7 +4475,23 @@
           "notNull": true
         }
       },
-      "indexes": {},
+      "indexes": {
+        "response_assessment": {
+          "name": "response_assessment",
+          "columns": [
+            {
+              "expression": "assessment_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {
         "response_assessment_id_assessment_id_fk": {
           "name": "response_assessment_id_assessment_id_fk",
@@ -4413,7 +4827,23 @@
           "default": false
         }
       },
-      "indexes": {},
+      "indexes": {
+        "self_rating_item_id": {
+          "name": "self_rating_item_id",
+          "columns": [
+            {
+              "expression": "item_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {
         "self_rating_assessment_id_assessment_id_fk": {
           "name": "self_rating_assessment_id_assessment_id_fk",
@@ -4517,7 +4947,23 @@
           "notNull": true
         }
       },
-      "indexes": {},
+      "indexes": {
+        "session_user": {
+          "name": "session_user",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {
         "session_user_id_user_id_fk": {
           "name": "session_user_id_user_id_fk",
@@ -4971,6 +5417,21 @@
         }
       },
       "indexes": {
+        "talent_placement_team": {
+          "name": "talent_placement_team",
+          "columns": [
+            {
+              "expression": "team_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "talent_placement_person_id": {
           "name": "talent_placement_person_id",
           "columns": [
@@ -5574,7 +6035,23 @@
           "default": "now()"
         }
       },
-      "indexes": {},
+      "indexes": {
+        "template_org": {
+          "name": "template_org",
+          "columns": [
+            {
+              "expression": "org_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {
         "template_org_id_organization_id_fk": {
           "name": "template_org_id_organization_id_fk",
@@ -5674,7 +6151,23 @@
           "default": "now()"
         }
       },
-      "indexes": {},
+      "indexes": {
+        "user_organization": {
+          "name": "user_organization",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {
         "user_organization_id_organization_id_fk": {
           "name": "user_organization_id_organization_id_fk",

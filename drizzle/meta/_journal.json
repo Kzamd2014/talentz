@@ -346,10 +346,24 @@
       "breakpoints": true
     },
     {
-      "idx": 65,
+      "idx": 60,
       "version": "7",
-      "when": 1798230418361,
-      "tag": "0065_role_profiles",
+      "when": 1798229138442,
+      "tag": "0060_speed_indexes",
+      "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1798230402418,
+      "tag": "0061_change_impact",
+      "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1798231188462,
+      "tag": "0062_role_profiles",
       "breakpoints": true
     }
   ]

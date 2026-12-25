@@ -130,8 +130,7 @@ describe.skipIf(!hasDb)("demo organizations (database)", { timeout: 60_000 }, ()
   it("gives a visitor a sample change whose readiness moved between two rounds", async () => {
     await syncBundledTemplates(db);
     const orgId = await setUpDemoOrg(db, await demoUser());
-    const [c] = await db.select().from(change).where(eq(change.orgId, orgId));
-    expect(c.name).toBe(sampleChange.name);
+    const [c] = await db.select().from(change).where(and(eq(change.orgId, orgId), eq(change.name, sampleChange.name)));
     const over = await getReadinessOverTime(db, orgId, c.id);
     expect(over.rounds.map((r) => [r.label, r.state, r.responses])).toEqual([
       ["Baseline", "ready", 11],

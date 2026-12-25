@@ -9,7 +9,7 @@ import { type AiProvider, PROVIDER_INFO, PROVIDERS } from "@/lib/ai/constants";
 import { type AiSettingsState, saveAiSettingsAction } from "./actions";
 
 const selectClass =
-  "h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50";
+  "h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs focus-visible:outline-hidden focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring";
 
 export function AiSettingsForm({ view }: { view: AiSettingsView }) {
   const [state, formAction, pending] = useActionState<AiSettingsState, FormData>(saveAiSettingsAction, {});

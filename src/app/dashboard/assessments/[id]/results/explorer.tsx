@@ -96,7 +96,7 @@ export function ResultsExplorer({
               <label
                 key={v.key}
                 className={cn(
-                  "cursor-pointer rounded-full border px-3 py-1.5 text-sm focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2",
+                  "cursor-pointer rounded-full border px-3 py-1.5 text-sm focus-within:outline-hidden focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2",
                   v.key === view.key ? "border-primary bg-primary text-primary-foreground" : "bg-background hover:bg-secondary",
                 )}
               >
@@ -203,7 +203,7 @@ export function ResultsExplorer({
                         aria-expanded={isOpen}
                         aria-controls={isOpen ? panelId : undefined}
                         onClick={() => toggle(s.id)}
-                        className="-my-1 inline-flex min-h-8 items-center gap-2 rounded py-1 text-left underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                        className="-my-1 inline-flex min-h-8 items-center gap-2 rounded py-1 text-left underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
                       >
                         <span aria-hidden="true" className={cn("inline-block transition-transform", isOpen && "rotate-90")}>
                           ›

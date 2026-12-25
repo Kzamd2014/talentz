@@ -33,6 +33,7 @@ import { isDemo } from "@/lib/demo";
 import { BehindNote, FrozenNote } from "./frozen-note";
 import { PrintButton } from "./print-button";
 import { GapChart } from "@/components/report/gap-chart";
+import { SlidesButton } from "@/components/report/slides-button";
 import { ScoreDial } from "@/components/report/score-dial";
 import { reportSummary } from "@/lib/report/summary";
 import { PageSkeleton } from "@/components/page-skeleton";
@@ -164,9 +165,12 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
               )}
             </p>
           </div>
-          <div className="flex flex-col items-end gap-4 max-sm:w-full max-sm:flex-row max-sm:items-center max-sm:justify-between">
+          <div className="flex flex-col items-end gap-4 max-sm:w-full max-sm:flex-row max-sm:flex-wrap max-sm:items-center max-sm:justify-between">
             {scores.overall.mean !== null ? <ScoreDial score={scores.overall.mean} className="size-36 sm:size-44" /> : null}
-            <PrintButton />
+            <div className="flex flex-wrap justify-end gap-2">
+              <SlidesButton kind="results" id={id} />
+              <PrintButton />
+            </div>
           </div>
         </div>
       </header>
@@ -174,11 +178,23 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
         Scores are averages on a 1 to 5 scale, where 5 is &ldquo;Strongly agree&rdquo;. &ldquo;Don&apos;t know&rdquo;
         answers are left out of scores.
       </p>
+      <p id="slides-note" className="text-sm text-muted-foreground print:hidden">
+        The slides open in PowerPoint, with charts you can edit. They show what leaders see through a share link,
+        so they leave out comments and the scores for single statements. The action plan goes in as you last saved it, so check it first.
+      </p>
       <p className="text-sm text-muted-foreground" data-testid="results-limits">
         {resultsLimits(published)}
       </p>
       {results.frozenAt ? <FrozenNote frozenAt={results.frozenAt} /> : null}
       {results.behind ? <BehindNote behind={results.behind} frozen={Boolean(results.frozenAt)} /> : null}
+      <p className="text-sm print:hidden">
+        <Link
+          href={`/dashboard/ask?about=${id}`}
+          className="font-medium underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >
+          Ask a question about these results
+        </Link>
+      </p>
 
       <section aria-labelledby="overview-heading" className="space-y-4">
         <h2 id="overview-heading" className="text-xl font-semibold">

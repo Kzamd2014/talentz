@@ -13,6 +13,7 @@ import type { ActionPlanContent, AiThemesContent, ChangePlanContent } from "@/db
 import { type ChangePlanInputs, MAX_CHANGE_ITEMS, needsWinningOver, validateChangePlan } from "@/lib/changes/plan";
 import { influenceWord, supportWord } from "@/lib/stakeholders/validate";
 import { MAX_ITEMS, validatePlan } from "@/lib/plan/draft";
+import { countFor } from "@/lib/privacy/floor";
 import type { SummaryInput } from "@/lib/feedback/summary";
 import type { CompetencyScore } from "@/lib/scoring/score";
 import { type AiClient, AiError, AI_TIMEOUT_MS, parseJson } from "./provider";
@@ -125,6 +126,9 @@ export type PlanInput = {
   themes: { name: string; count: number; summary?: string }[];
 };
 
+/** Plans reach leaders, who never see a theme count under 5, so the AI isn't given one to repeat. */
+const sayCount = (count: number) => countFor(count, "shared") ?? "fewer than 5";
+
 /** An AI-drafted plan, checked with the same rules as a practitioner's edits. */
 export async function draftPlanWithAi(client: AiClient, input: PlanInput, timeoutMs = AI_TIMEOUT_MS): Promise<ActionPlanContent> {
   const fmt = (n: number | null) => (n === null ? "none" : n.toFixed(2));
@@ -133,7 +137,7 @@ export async function draftPlanWithAi(client: AiClient, input: PlanInput, timeou
     `Scores by ${input.sectionLabel} (overall, all respondents):`,
     ...input.competencies.map((c) => `- ${c.name}: average ${fmt(c.mean)}, target ${fmt(c.target)}, gap ${fmt(c.gap)}`),
     input.themes.length ? "Comment themes (number of comments):" : "No comments were left.",
-    ...input.themes.map((t) => `- ${t.name} (${t.count})${t.summary ? `: ${redact(t.summary)}` : ""}`),
+    ...input.themes.map((t) => `- ${t.name} (${sayCount(t.count)})${t.summary ? `: ${redact(t.summary)}` : ""}`),
   ];
   const answer = await ask(client, PLAN_SYSTEM, lines.join("\n"), PLAN_SCHEMA, timeoutMs);
   const items = isRecord(answer) && Array.isArray(answer.items) ? answer.items.slice(0, MAX_ITEMS) : [];
@@ -201,7 +205,7 @@ export function changePlanPrompt(name: string, inputs: ChangePlanInputs): string
     r ? `Readiness by area (overall, all respondents, ${redact(r.round)} round):` : "No readiness round has 5 or more responses yet.",
     ...(r?.dimensions ?? []).map((d) => `- ${d.name}: average ${fmt(d.score)}, target ${fmt(d.target)}`),
     r?.themes.length ? "Comment themes (number of comments):" : "No comment themes.",
-    ...(r?.themes ?? []).map((t) => `- ${redact(t.name)} (${t.count})`),
+    ...(r?.themes ?? []).map((t) => `- ${redact(t.name)} (${sayCount(t.count)})`),
     focus.length ? "Stakeholders with high influence and low support:" : "No stakeholders with high influence and low support.",
     ...focus.map(
       (s, n) => `- Stakeholder ${n + 1}: ${influenceWord(s.influence).toLowerCase()} influence, ${supportWord(s.support).toLowerCase()}`,

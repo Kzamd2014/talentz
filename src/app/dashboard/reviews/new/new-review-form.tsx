@@ -35,7 +35,7 @@ export function NewReviewForm({
         <FieldError {...date} />
       </div>
       <fieldset className="space-y-2" {...described(teamField)}>
-        <legend id="review-teams-legend" tabIndex={-1} className="text-sm font-medium outline-none focus-visible:outline-2 focus-visible:outline-ring">
+        <legend id="review-teams-legend" tabIndex={-1} className="text-sm font-medium focus-visible:outline-2 focus-visible:outline-ring">
           Teams it covers
         </legend>
         <ul className="space-y-1 rounded-md border p-3">
@@ -68,7 +68,7 @@ export function NewReviewForm({
       <Button type="submit" aria-disabled={pending || undefined}>
         {pending ? "Opening…" : "Open the review"}
       </Button>
-      <p id="review-status" role="status" tabIndex={-1} className="text-sm outline-none focus-visible:outline-2 focus-visible:outline-ring">
+      <p id="review-status" role="status" tabIndex={-1} className="text-sm focus-visible:outline-2 focus-visible:outline-ring">
         {state.error ? <span className="text-destructive">{state.error}</span> : null}
       </p>
     </form>

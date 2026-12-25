@@ -26,6 +26,8 @@ describe("askAction", () => {
     const asked = { ok: false, error: "Type a question first." } as const;
     ask.mockResolvedValue(asked);
     expect(await askAction("")).toEqual(asked);
-    expect(ask).toHaveBeenCalledWith(DB, "org-a", "");
+    expect(ask).toHaveBeenCalledWith(DB, "org-a", "", { about: undefined });
+    await askAction("How is it going?", "some-id");
+    expect(ask).toHaveBeenLastCalledWith(DB, "org-a", "How is it going?", { about: "some-id" });
   });
 });

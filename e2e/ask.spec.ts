@@ -67,4 +67,17 @@ test("ask about results with no AI key: figures, links, refusals and phones", as
   await page.getByRole("link", { name: /See the group scores/ }).click();
   await expect(page).toHaveURL(new RegExp(`${id}/results#groups-heading`));
   await expect(page.getByTestId("group-table")).toBeVisible();
+
+  // From the results, questions stay on that survey.
+  await page.getByRole("link", { name: "Ask a question about these results" }).click();
+  await expect(page.getByTestId("ask-about").filter({ visible: true })).toContainText("Asking about Spring pulse");
+  await page.getByRole("button", { name: "Which statements are lowest?" }).click();
+  await expect(page.getByTestId("ask-part").filter({ visible: true }).first()).toContainText("The lowest statement is");
+  await expectAccessible(page);
+
+  // Leaving the survey puts the cursor in the question box.
+  await page.getByRole("link", { name: "ask about everything" }).filter({ visible: true }).press("Enter");
+  await expect(page).toHaveURL(/\/dashboard\/ask$/);
+  await expect(page.getByTestId("ask-about").filter({ visible: true })).toHaveCount(0);
+  await expect(page.locator("#ask-question").filter({ visible: true })).toBeFocused();
 });

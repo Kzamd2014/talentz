@@ -17,9 +17,21 @@ const linkClass = "underline underline-offset-4 focus-visible:outline-2 focus-vi
 /** Answers kept on the page, newest first. */
 const KEPT = 10;
 
-type Item = { id: number; question: string; answer: Answer; unused: string[] };
+type Item = { id: number; question: string; answer: Answer; unused: string[]; readBy: "rules" | "ai"; notice?: string };
 
-export function AskForm({ examples }: { examples: string[] }) {
+/** Whether to put the cursor in the question box of the next form, so leaving a subject isn't silent. */
+let widened = false;
+
+/** Leaves the survey or change the page was opened from. */
+export function AskEverything() {
+  return (
+    <Link href="/dashboard/ask" className={linkClass} onClick={(e) => (widened = !(e.metaKey || e.ctrlKey || e.shiftKey))}>
+      ask about everything
+    </Link>
+  );
+}
+
+export function AskForm({ examples, about }: { examples: string[]; about: string | null }) {
   const ready = useMounted();
   const [question, setQuestion] = useState("");
   const [items, setItems] = useState<Item[]>([]);
@@ -40,6 +52,12 @@ export function AskForm({ examples }: { examples: string[] }) {
     focusOn.current = null;
   });
 
+  useEffect(() => {
+    if (!ready || about || !widened) return;
+    widened = false;
+    box.current?.focus();
+  }, [ready, about]);
+
   const send = (asked: string) => {
     if (pending) return;
     setError("");
@@ -50,10 +68,10 @@ export function AskForm({ examples }: { examples: string[] }) {
     }
     setStatus("Looking through your results.");
     start(async () => {
-      const result = await orOffline<Asked>(askAction(asked), { ok: false, error: OFFLINE });
+      const result = await orOffline<Asked>(askAction(asked, about), { ok: false, error: OFFLINE });
       setStatus("");
       if (result.ok) {
-        const item = { id: next.current++, question: asked.trim(), answer: result.answer, unused: result.unused };
+        const item = { id: next.current++, question: asked.trim(), answer: result.answer, unused: result.unused, readBy: result.readBy, notice: result.notice };
         setItems((before) => [item, ...before].slice(0, KEPT));
         focusOn.current = "answer";
       } else {
@@ -168,10 +186,12 @@ function AnswerView({ item, headingRef }: { item: Item; headingRef?: React.Ref<H
         </h2>
         {answer.state === "answered" ? (
           <p id={`answer-${item.id}-about`} className="text-sm text-muted-foreground" data-testid="ask-reading">
-            Talentz looked up: {answer.reading}.
-            {unused.length ? ` It didn't use: ${unused.join(", ")}. If that is a person, Talentz answers about groups, never about one person.` : ""}
+            {item.readBy === "ai" ? "Your AI provider matched this to: " : "Talentz looked up: "}
+            {answer.reading}.
+            {unused.length ? ` ${item.readBy === "ai" ? "Words Talentz doesn't know" : "It didn't use"}: ${unused.join(", ")}. If that is a person, Talentz answers about groups, never about one person.` : ""}
           </p>
         ) : null}
+        {item.notice ? <p className="text-sm">{item.notice}</p> : null}
       </div>
       {answer.state === "refused" ? (
         <p id={`answer-${item.id}-about`} className="max-w-prose rounded-xl border bg-secondary p-4 text-sm" data-testid="ask-refused">
