@@ -1,29 +1,35 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
+import { newActionId, PlanTrackingFields } from "@/components/plan-fields";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import type { ActionStatus } from "@/lib/dev-plans/validate";
+import { withIds, type PlanProgress } from "@/lib/plan/progress";
 import { OFFLINE, OFFLINE_KEPT, orOffline } from "@/lib/or-offline";
 import { LIMITS, MAX_ITEMS, type PlanItem } from "@/lib/plan/draft";
 import { draftAiPlanAction, resetPlanAction, savePlanAction } from "./actions";
 
-type Row = PlanItem & { key: number };
+/** `status` is sent only once it is changed here, so a status set elsewhere meanwhile isn't overwritten. */
+type Row = PlanItem & { key: number; status: ActionStatus; statusChanged?: boolean };
 
 export function PlanEditor({
   assessmentId,
   initial,
+  progress = {},
   saved,
   aiEnabled = false,
 }: {
   assessmentId: string;
   initial: PlanItem[];
+  progress?: PlanProgress;
   saved: boolean;
   aiEnabled?: boolean;
 }) {
   const nextKey = useRef(initial.length);
-  const [rows, setRows] = useState<Row[]>(initial.map((item, key) => ({ ...item, key })));
+  const [rows, setRows] = useState<Row[]>(withIds(initial).map((item, key) => ({ ...item, key, status: progress[item.id]?.status ?? "not_started" })));
   const [status, setStatus] = useState<{ kind: "idle" | "ok" | "error"; text: string }>({ kind: "idle", text: "" });
   const [dirty, setDirty] = useState(false);
   const [pending, start] = useTransition();
@@ -35,7 +41,7 @@ export function PlanEditor({
     setDirty(true);
     setStatus({ kind: "idle", text: "" });
   };
-  const update = (key: number, patch: Partial<PlanItem>) => change(rows.map((r) => (r.key === key ? { ...r, ...patch } : r)));
+  const update = (key: number, patch: Partial<Row>) => change(rows.map((r) => (r.key === key ? { ...r, ...patch } : r)));
   const move = (index: number, by: -1 | 1) => {
     const next = [...rows];
     [next[index], next[index + by]] = [next[index + by], next[index]];
@@ -45,24 +51,26 @@ export function PlanEditor({
   };
   const add = () => {
     const key = nextKey.current++;
-    change([...rows, { key, title: "" }]);
+    change([...rows, { key, id: newActionId(key), title: "", status: "not_started" }]);
     requestAnimationFrame(() => document.getElementById(`title-${key}`)?.focus());
   };
 
   const save = () => {
     // Replace the last message, so the same one is announced again if this save fails too.
     setStatus({ kind: "idle", text: "Saving…" });
+    const sent = new Map(rows.map((r) => [r.id, r.status]));
     start(async () => {
       const result = await orOffline(
         savePlanAction(
           assessmentId,
-          { items: rows.map((r) => ({ title: r.title, detail: r.detail, owner: r.owner, due: r.due })) },
+          { items: rows.map((r) => ({ id: r.id, title: r.title, detail: r.detail, owner: r.owner, due: r.due, ...(r.statusChanged ? { status: r.status } : {}) })) },
           fromAi,
         ),
         { error: OFFLINE_KEPT },
       );
       if (result.ok) {
         setDirty(false);
+        setRows((now) => now.map((r) => ({ ...r, statusChanged: r.statusChanged && sent.get(r.id) !== r.status })));
         setStatus({ kind: "ok", text: "Plan saved. It now appears at the end of the report, and you can download it for Asana or Jira below." });
       } else setStatus({ kind: "error", text: result.error ?? "The plan couldn't be saved." });
     });
@@ -73,7 +81,12 @@ export function PlanEditor({
       setStatus({ kind: "idle", text: "" });
       const result = await orOffline(draftAiPlanAction(assessmentId), { error: OFFLINE });
       if (result.items) {
-        change(result.items.map((item) => ({ ...item, key: nextKey.current++ })));
+        change(
+          result.items.map((item) => {
+            const key = nextKey.current++;
+            return { ...item, key, id: newActionId(key), status: "not_started" as const };
+          }),
+        );
         setFromAi(true);
         setStatus({ kind: "ok", text: "Drafted with AI. Check and edit it, then save. Nothing is saved until you do." });
       } else setStatus({ kind: "error", text: result.error ?? "The AI draft didn't work." });
@@ -93,9 +106,10 @@ export function PlanEditor({
       ) : null}
       <ol className="space-y-4" aria-label="Priorities">
         {rows.map((r, i) => (
-          <li key={r.key} className="space-y-3 rounded-xl border bg-card p-4 shadow-sm sm:p-5" data-testid="plan-item">
+          <li key={r.key} className="rounded-xl border bg-card p-4 shadow-sm sm:p-5" data-testid="plan-item">
+            <div role="group" aria-labelledby={`item-heading-${r.key}`} className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-sm font-medium text-muted-foreground">Priority {i + 1}</span>
+              <span id={`item-heading-${r.key}`} className="text-sm font-medium text-muted-foreground">Priority {i + 1}</span>
               <div className="flex gap-2">
                 <Button
                   id={`move-up-${r.key}`}
@@ -149,7 +163,7 @@ export function PlanEditor({
                 onChange={(e) => update(r.key, { detail: e.target.value })}
               />
             </div>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-3 sm:grid-cols-3">
               <div className="space-y-1.5">
                 <Label htmlFor={`owner-${r.key}`}>Who (optional)</Label>
                 <Input
@@ -159,16 +173,14 @@ export function PlanEditor({
                   onChange={(e) => update(r.key, { owner: e.target.value })}
                 />
               </div>
-              <div className="space-y-1.5">
-                <Label htmlFor={`due-${r.key}`}>By when (optional)</Label>
-                <Input
-                  id={`due-${r.key}`}
-                  value={r.due ?? ""}
-                  maxLength={LIMITS.due}
-                  placeholder="e.g. end of March"
-                  onChange={(e) => update(r.key, { due: e.target.value })}
-                />
-              </div>
+              <PlanTrackingFields
+                id={r.key}
+                due={r.due ?? ""}
+                status={r.status}
+                onDue={(due) => update(r.key, { due })}
+                onStatus={(status) => update(r.key, { status, statusChanged: true })}
+              />
+            </div>
             </div>
           </li>
         ))}
@@ -193,7 +205,7 @@ export function PlanEditor({
         ) : null}
         {confirming ? (
           <span className="flex flex-wrap items-center gap-2 text-sm">
-            This deletes your saved plan.
+            This deletes your saved plan and the status of its priorities.
             <Button type="button" variant="destructive" size="sm" onClick={reset} disabled={pending}>
               Delete and start over
             </Button>

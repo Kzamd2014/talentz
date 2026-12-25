@@ -3,16 +3,19 @@
  * anonymity floor, because it is drafted from the results. Until the
  * practitioner saves one, they see a fresh draft built from the results.
  */
+import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import type { Db } from "@/db";
 import { type ActionPlanContent, actionPlan, assessment, template } from "@/db/schema";
 import { draftPlan, validatePlan } from "@/lib/plan/draft";
+import { type PlanProgress, statusChanges, withIds } from "@/lib/plan/progress";
+import { readProgress, syncProgress } from "./plan-progress";
 import { getResults } from "./results";
 
 export type PlanView =
   | { state: "not-found" }
   | { state: "locked"; responses: number; needed: number }
-  | { state: "ready"; name: string; plan: ActionPlanContent; saved: boolean; updatedAt: Date | null };
+  | { state: "ready"; name: string; plan: ActionPlanContent; progress: PlanProgress; saved: boolean; updatedAt: Date | null };
 
 /** Suggestions from the assessment's template, by competency or theme name. */
 async function templateSuggestions(db: Db, orgId: string, assessmentId: string) {
@@ -31,13 +34,17 @@ export async function getPlan(db: Db, orgId: string, assessmentId: string, optio
   if (results.state === "locked") return { state: "locked", responses: results.responses, needed: results.needed };
 
   const [saved] = options.draft ? [] : await db.select().from(actionPlan).where(eq(actionPlan.assessmentId, assessmentId));
-  if (saved) return { state: "ready", name: results.name, plan: saved.content, saved: true, updatedAt: saved.updatedAt };
+  if (saved) {
+    const progress = await readProgress(db, "action-plan", saved.id);
+    return { state: "ready", name: results.name, plan: { items: withIds(saved.content.items) }, progress, saved: true, updatedAt: saved.updatedAt };
+  }
 
   const suggestions = await templateSuggestions(db, orgId, assessmentId);
   return {
     state: "ready",
     name: results.name,
-    plan: draftPlan(results.scores.competencies, results.themes, suggestions),
+    plan: { items: withIds(draftPlan(results.scores.competencies, results.themes, suggestions).items) },
+    progress: {},
     saved: false,
     updatedAt: null,
   };
@@ -61,13 +68,15 @@ export async function savePlan(
   if (results.state === "locked") return { ok: false, error: "An action plan can be made once 5 people have answered." };
   const check = validatePlan(input);
   if (!check.ok) return check;
-  await db
-    .insert(actionPlan)
-    .values({ assessmentId, content: check.plan, generatedBy: source })
-    .onConflictDoUpdate({
-      target: actionPlan.assessmentId,
-      set: { content: check.plan, generatedBy: source, updatedAt: new Date() },
-    });
+  const content: ActionPlanContent = { items: check.plan.items.map((i) => ({ ...i, id: i.id ?? randomUUID() })) };
+  await db.transaction(async (tx) => {
+    const [plan] = await tx
+      .insert(actionPlan)
+      .values({ assessmentId, content, generatedBy: source })
+      .onConflictDoUpdate({ target: actionPlan.assessmentId, set: { content, generatedBy: source, updatedAt: new Date() } })
+      .returning({ id: actionPlan.id });
+    await syncProgress(tx, "action-plan", plan.id, content.items.map((i) => i.id!), statusChanges(input));
+  });
   return { ok: true };
 }
 
@@ -85,9 +94,10 @@ export async function resetPlan(db: Db, orgId: string, assessmentId: string): Pr
 /** The saved plan for the report, or null. Call only after getResults is ready. */
 export async function getSavedPlan(db: Db, orgId: string, assessmentId: string) {
   const [row] = await db
-    .select({ content: actionPlan.content, updatedAt: actionPlan.updatedAt })
+    .select({ id: actionPlan.id, content: actionPlan.content, updatedAt: actionPlan.updatedAt })
     .from(actionPlan)
     .innerJoin(assessment, eq(assessment.id, actionPlan.assessmentId))
     .where(and(eq(assessment.orgId, orgId), eq(assessment.id, assessmentId)));
-  return row ?? null;
+  if (!row) return null;
+  return { content: { items: withIds(row.content.items) }, updatedAt: row.updatedAt, progress: await readProgress(db, "action-plan", row.id) };
 }

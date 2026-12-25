@@ -9,6 +9,7 @@ import { getDb } from "@/db";
 import { getSharedReport, type SharedReport } from "@/lib/data/shares";
 import { formatGap } from "@/lib/report/gap";
 import { resultsLimits } from "@/lib/report/limits";
+import { dueWords } from "@/lib/plan/progress";
 import { LiveRefresh } from "./live-refresh";
 
 export const metadata: Metadata = {
@@ -271,7 +272,7 @@ function Ready({ report: r }: { report: Extract<SharedReport, { state: "ready" }
                 {item.detail ? <p className="mt-1 text-sm whitespace-pre-line">{item.detail}</p> : null}
                 {item.owner || item.due ? (
                   <p className="mt-2 text-sm text-muted-foreground">
-                    {[item.owner ? `Who: ${item.owner}` : "", item.due ? `By when: ${item.due}` : ""].filter(Boolean).join(" · ")}
+                    {[item.owner ? `Who: ${item.owner}` : "", item.due ? `By when: ${dueWords(item.due)}` : ""].filter(Boolean).join(" · ")}
                   </p>
                 ) : null}
               </li>

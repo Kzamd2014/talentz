@@ -64,6 +64,21 @@ export function seededRandom(seed: number) {
   };
 }
 
+/** Sample actions part-way through: one done, one late, one under way and the rest to come. */
+function underWay<T extends { due?: string }>(items: T[]) {
+  const steps = [
+    { inDays: -10, status: "done" },
+    { inDays: -3, status: "in_progress" },
+    { inDays: 9, status: "in_progress" },
+    { inDays: 30, status: "not_started" },
+  ] as const;
+  const today = isoDay(new Date());
+  return items.map((item, n) => {
+    const step = steps[n];
+    return step ? { ...item, due: item.due ?? addDays(today, step.inDays), status: step.status } : item;
+  });
+}
+
 /** Add the sample assessment to an organization. Bundled templates must be loaded. Returns its id. */
 export async function loadSampleAssessment(
   db: Db,
@@ -111,7 +126,7 @@ export async function loadSampleAssessment(
   // Save the drafted action plan so it shows in the report.
   const plan = await getPlan(db, orgId, assessmentId);
   if (plan.state === "ready")
-    await savePlan(db, orgId, assessmentId, plan.plan);
+    await savePlan(db, orgId, assessmentId, { items: underWay(plan.plan.items) });
   return assessmentId;
 }
 
@@ -233,7 +248,7 @@ export async function loadSampleChange(
 
   // Save the drafted change plan so it shows in the change report.
   const plan = await getChangePlan(db, orgId, changeId);
-  if (plan) await saveChangePlan(db, orgId, changeId, plan.plan);
+  if (plan) await saveChangePlan(db, orgId, changeId, { items: underWay(plan.plan.items) });
   return changeId;
 }
 
