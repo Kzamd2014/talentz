@@ -13,6 +13,7 @@ import { addTranslation, getSurveyLanguages, saveTranslation } from "./translati
 import { createAssessment, listTemplates } from "./builder";
 import { createRerun } from "./reruns";
 import { unfreezeResults } from "./results";
+import { getTalkGuide } from "./talk-guide";
 import { getTeamResults, managerTeams, teamAssessments } from "./team-results";
 
 const hasDb = Boolean(process.env.DATABASE_URL);
@@ -130,6 +131,52 @@ describe.skipIf(!hasDb)("manager team results (database)", () => {
     const view = await getTeamResults(db, orgA, m.id, id);
     if (view.state !== "ready") throw new Error(view.state);
     expect(view.teams.filter((t) => t.state === "ready")).toHaveLength(1);
+  });
+
+  it("gives a talk guide only for the manager's own team of 5 or more in a finished survey", async () => {
+    const { id, items } = await newAssessment();
+    await addResponses(id, items, 5, 4, "Guide five", "Our workload is far too heavy, said");
+    await addResponses(id, items, 4, 2, "Guide four", "Our workload is far too heavy, said");
+    await addResponses(id, items, 10, 3, null);
+    const m = await newManager(orgA, [
+      { name: "Five", tags: ["guide five"] },
+      { name: "Four", tags: ["guide four"] },
+    ]);
+    const other = await newManager(orgA, [{ name: "Rest", tags: ["guide rest"] }]);
+    const [five, four] = m.teamIds;
+    const guide = (user: string, team: string, org = orgA) => getTalkGuide(db, org, user, id, team);
+    expect(await guide(m.id, five)).toBeNull(); // still open
+    await close(id);
+    const shown = await guide(m.id, five);
+    expect(shown?.guide.ask[1]).toContain("workload and time");
+    for (const leak of ["Secret", "said", "far too heavy"]) expect(JSON.stringify(shown)).not.toContain(leak);
+    expect(await guide(m.id, four)).toBeNull();
+    expect(await guide(m.id, other.teamIds[0])).toBeNull();
+    expect(await guide(other.id, five)).toBeNull();
+    expect(await guide(m.id, five, orgB)).toBeNull();
+  });
+
+  it("gives no talk guide for a team held back by subtraction, or for a theme 4 people raised", async () => {
+    const { id, items } = await newAssessment();
+    await addResponses(id, items, 6, 4, "Up");
+    await addResponses(id, items, 6, 2, "Down");
+    await addResponses(id, items, 3, 1, null);
+    await close(id);
+    const m = await newManager(orgA, [
+      { name: "Up", tags: ["up"] },
+      { name: "Down", tags: ["down"] },
+    ]);
+    const guides = await Promise.all(m.teamIds.map((t) => getTalkGuide(db, orgA, m.id, id, t)));
+    expect(guides.filter(Boolean)).toHaveLength(1);
+
+    const second = await newAssessment();
+    await addResponses(second.id, second.items, 4, 4, "Themed", "Our workload is far too heavy, said");
+    await addResponses(second.id, second.items, 6, 4, "Themed", "Zzz");
+    await close(second.id);
+    const n = await newManager(orgA, [{ name: "Themed", tags: ["themed"] }]);
+    const themed = await getTalkGuide(db, orgA, n.id, second.id, n.teamIds[0]);
+    expect(themed).not.toBeNull();
+    expect(JSON.stringify(themed)).not.toContain("workload");
   });
 
   it("hides a team that a second team contains plus 1 to 4 others", async () => {

@@ -2,7 +2,7 @@
 title: Build a change plan
 summary: Start from a draft based on your results, then assign actions before, around and after go-live.
 section: change
-order: 6
+order: 7
 keywords: prepare launch sustain actions owner due date status draft ai asana jira manager plan
 related: readiness, action-plan, stakeholder-map
 open: /dashboard/changes Open change projects

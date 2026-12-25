@@ -2,7 +2,7 @@
 title: Plan messages and training
 summary: Decide who hears what, from whom and when, and who needs practice before a change starts.
 section: change
-order: 10
+order: 6
 keywords: communications comms plan messages schedule announce sponsor manager audience calendar suggest
 related: who-is-affected, rehearse-an-announcement, change-plan
 open: /dashboard/changes Open change projects

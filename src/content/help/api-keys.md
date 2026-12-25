@@ -2,7 +2,7 @@
 title: Connect your own systems
 summary: Make an API key so another system can read results or update your people list.
 section: owners
-order: 6
+order: 8
 keywords: api key integration developer automation hris power bi export data rest token revoke
 related: people-and-teams, anonymity
 open: /dashboard/settings Open settings
