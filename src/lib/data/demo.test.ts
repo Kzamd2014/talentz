@@ -59,7 +59,6 @@ describe.skipIf(!hasDb)("demo organizations (database)", { timeout: 60_000 }, ()
 
   it("gives a visitor a sample assessment with results and a saved plan", async () => {
     await syncBundledTemplates(db);
-    const before = await recentDemoCount(db);
     const orgId = await setUpDemoOrg(db, await demoUser());
     const [a] = await db.select().from(assessment).where(and(eq(assessment.orgId, orgId), eq(assessment.name, sampleAssessmentName)));
     const results = await getResults(db, orgId, a.id);
@@ -69,7 +68,21 @@ describe.skipIf(!hasDb)("demo organizations (database)", { timeout: 60_000 }, ()
     // The dashboard list counts the same responses.
     expect((await listAssessments(db, orgId)).find((x) => x.id === a.id)?.responses).toBe(11);
     expect((await getSavedPlan(db, orgId, a.id))?.content.items.length).toBeGreaterThan(0);
-    expect(await recentDemoCount(db)).toBe(before + 1);
+  });
+
+  it("counts a new visitor once they have an organization", async () => {
+    await syncBundledTemplates(db);
+    const id = await demoUser();
+    // Other test files add demo visitors to the same database, so count in one unchanging view of it.
+    await db.transaction(
+      async (tx) => {
+        const own = tx as unknown as typeof db;
+        const before = await recentDemoCount(own);
+        await setUpDemoOrg(own, id);
+        expect(await recentDemoCount(own)).toBe(before + 1);
+      },
+      { isolationLevel: "repeatable read" },
+    );
   });
 
   it("gives a visitor a sample development plan with two check-ins and visible progress", async () => {
