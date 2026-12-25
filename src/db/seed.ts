@@ -10,6 +10,7 @@ import { syncBundledTemplates } from "../templates/sync";
 import { createDb } from "./index";
 import { sampleAssessmentName, sampleChange, sampleCodes, sampleManager, sampleRespondents } from "./sample-data";
 import { loadSampleAssessment, loadSampleChange, loadSampleTeams } from "./sample-org";
+import { loadSampleOverlap } from "./sample-overlap";
 import { loadSampleRelease5 } from "./sample-release5";
 import { loadSampleTalent } from "./sample-talent";
 import { organization } from "./schema";
@@ -28,10 +29,11 @@ async function main() {
     const managerId = await loadSampleTeams(db, SAMPLE_ORG_ID, { manager: "sample-account" });
     await loadSampleTalent(db, SAMPLE_ORG_ID, { managerId });
     await loadSampleRelease5(db, SAMPLE_ORG_ID);
+    await loadSampleOverlap(db, SAMPLE_ORG_ID);
 
     const responded = sampleRespondents.filter((p) => p.responded).length;
     console.log(
-      `Sample data loaded: "${sampleAssessmentName}" with ${responded} responses from ${sampleRespondents.length} invites and ${sampleCodes.used} by access code, the change "${sampleChange.name}" with two readiness rounds, two teams, two development plans (one shared with the sample manager), 360s with reruns for a leadership program cohort, three talent reviews (one with a fairness gap worth a look), a succession plan, a year of quarterly pulses and a second change for the impact page, and a used sheet of access codes. Sign in as the manager with ${sampleManager.email} (the link arrives in Mailpit).`,
+      `Sample data loaded: "${sampleAssessmentName}" with ${responded} responses from ${sampleRespondents.length} invites and ${sampleCodes.used} by access code, the change "${sampleChange.name}" with two readiness rounds, two teams, two development plans (one shared with the sample manager), 360s with reruns for a leadership program cohort, three talent reviews (one with a fairness gap worth a look), a succession plan, a year of quarterly pulses and a second change for the impact page, a used sheet of access codes, and two more changes that overlap. Sign in as the manager with ${sampleManager.email} (the link arrives in Mailpit).`,
     );
   } finally {
     await client.end();
