@@ -136,7 +136,8 @@ describe("which themes move together", () => {
       }
     }
     expect([...seen]).toEqual(expect.arrayContaining(["close", "some", "unclear"]));
-  });
+    // Thousands of trades: 2.5 seconds here, over 5 on a busy GitHub machine.
+  }, 30_000);
 
   it("closes the cases the privacy review found", () => {
     const table = (rows: { e1: number | null; e2: number | null; g: number }[]) => themeLinks(sections, items, rows.map((r) => ({ answers: [rate("e1", r.e1), rate("e2", r.e2), rate("g1", r.g), rate("g2", r.g)] })));
