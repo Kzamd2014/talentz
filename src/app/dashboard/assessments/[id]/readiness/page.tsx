@@ -127,13 +127,13 @@ function ReadyView({
   const lowest = view.dimensions.filter((d) => d.score !== null).slice(0, 2);
   return (
     <>
-      <p className="-mb-4 text-sm text-muted-foreground print:hidden" data-testid="tab-purpose">
+      <p className="mb-6 text-sm text-muted-foreground print:hidden" data-testid="tab-purpose">
         Readiness reads the same answers as the Results tab as one question: how ready is this team for the change, and
         how has that moved between rounds? Use it for change updates; use Results for the full report.
       </p>
       <header className="print-keep rounded-2xl bg-ink px-6 py-7 text-white sm:px-9 sm:py-9 print:rounded-none print:border-t-4 print:border-brass print:bg-white print:px-0 print:text-foreground">
         <div className="flex flex-wrap items-start justify-between gap-6">
-          <div className="max-w-2xl min-w-0 flex-1 space-y-3">
+          <div className="max-w-2xl min-w-0 flex-1 basis-60 space-y-3 sm:basis-0">
             <p className="text-sm text-[#c3b6e0] print:text-muted-foreground">
               {orgName}
               {changeName ? ` · ${changeName}` : ""}
@@ -158,7 +158,7 @@ function ReadyView({
                 : ""}
             </p>
           </div>
-          <div className="flex flex-col items-end gap-4">
+          <div className="flex flex-col items-end gap-4 max-sm:w-full max-sm:flex-row max-sm:items-center max-sm:justify-between">
             {view.overall !== null ? (
               <ScoreDial score={view.overall} className="size-36 sm:size-44" />
             ) : null}

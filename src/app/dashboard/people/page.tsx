@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { ScrollTable } from "@/components/scroll-table";
 import { BackToDashboard } from "@/components/back-link";
 import { DirectoryNotice } from "@/components/directory/directory-notice";
 import { FocusOnMount } from "@/components/focus-on-mount";
@@ -83,7 +84,7 @@ async function People({ searchParams }: { searchParams: Promise<Record<string, s
           Results are only ever shown for 5 or more people.
         </p>
         {teams.length ? (
-          <div className="overflow-x-auto">
+          <ScrollTable label="Table of teams">
             <table className="w-full text-left text-sm" data-testid="team-table">
               <caption className="sr-only">Teams</caption>
               <thead>
@@ -100,7 +101,7 @@ async function People({ searchParams }: { searchParams: Promise<Record<string, s
                   <tr key={t.id} className="border-b align-top">
                     <th scope="row" className="py-2 pr-4 font-medium">{t.name}</th>
                     <td className="py-2 pr-4">{t.groupTags.length ? t.groupTags.join(", ") : <span className="text-muted-foreground">None yet</span>}</td>
-                    <td className="py-2 pr-4 break-all">
+                    <td className="min-w-52 py-2 pr-4 wrap-anywhere">
                       {t.managerIds.length ? t.managerIds.map((id) => managerEmail.get(id)).filter(Boolean).join(", ") : <span className="text-muted-foreground">None</span>}
                     </td>
                     <td className="py-2 pr-4">{t.people}</td>
@@ -113,7 +114,7 @@ async function People({ searchParams }: { searchParams: Promise<Record<string, s
                 ))}
               </tbody>
             </table>
-          </div>
+          </ScrollTable>
         ) : (
           <p className="text-sm" data-testid="no-teams">No teams yet.</p>
         )}
@@ -134,7 +135,7 @@ async function People({ searchParams }: { searchParams: Promise<Record<string, s
           </p>
         ) : null}
         {people.length ? (
-          <div className="overflow-x-auto">
+          <ScrollTable label="Table of people">
             <table className="w-full text-left text-sm" data-testid="people-table">
               <caption className="sr-only">People ({people.length})</caption>
               <thead>
@@ -161,7 +162,7 @@ async function People({ searchParams }: { searchParams: Promise<Record<string, s
                         </td>
                       ) : null
                     ) : (
-                      <td className="py-2 pr-4 break-all">{p.email}</td>
+                      <td className="min-w-52 py-2 pr-4 wrap-anywhere">{p.email}</td>
                     )}
                     <td className="py-2 pr-4">{p.teamName ?? <span className="text-muted-foreground">No team</span>}</td>
                     <td className="py-2 pr-4">{p.jobTitle ?? ""}</td>
@@ -174,7 +175,7 @@ async function People({ searchParams }: { searchParams: Promise<Record<string, s
                 ))}
               </tbody>
             </table>
-          </div>
+          </ScrollTable>
         ) : (
           <p className="text-sm" data-testid="no-people">No one on the list yet.</p>
         )}

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { ScrollTable } from "@/components/scroll-table";
 import type { FeedbackResults } from "@/lib/data/feedback-results";
 import { OTHER_RATERS_LABEL } from "@/lib/data/feedback-results";
 import type { FeedbackReport as Report } from "@/lib/feedback/report";
@@ -97,7 +98,7 @@ export function FeedbackReport({
         <h2 id="by-competency" className="text-xl font-semibold">
           By competency
         </h2>
-        <div className="overflow-x-auto rounded-xl border bg-card shadow-sm">
+        <ScrollTable label="Scores by competency" className="rounded-xl border bg-card shadow-sm">
           <table className="w-full text-sm" data-testid="feedback-table">
             <caption className="sr-only">
               Average rating from 1 to 5 per competency: {you ? "your own" : "the person's own"}, all raters, and each group shown
@@ -149,7 +150,7 @@ export function FeedbackReport({
               ))}
             </tbody>
           </table>
-        </div>
+        </ScrollTable>
         <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
           <li>Gap compares all raters&apos; average with the target: −1.00 means a point below it.</li>
           <li>

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { ScrollTable } from "@/components/scroll-table";
 import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
 import { getAiSettingsView, getAiThemes } from "@/lib/data/ai";
@@ -135,14 +136,14 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
   return (
     <div className="space-y-10">
       {readiness ? (
-        <p className="-mb-4 text-sm text-muted-foreground print:hidden" data-testid="tab-purpose">
+        <p className="mb-6 text-sm text-muted-foreground print:hidden" data-testid="tab-purpose">
           The full report: every score, gap, comment theme and group. For where the team stands on the change, and how
           that moved between rounds, see the Readiness tab.
         </p>
       ) : null}
       <header className="print-keep rounded-2xl bg-ink px-6 py-7 text-white sm:px-9 sm:py-9 print:rounded-none print:border-t-4 print:border-brass print:bg-white print:px-0 print:text-foreground">
         <div className="flex flex-wrap items-start justify-between gap-6">
-          <div className="max-w-2xl min-w-0 flex-1 space-y-3">
+          <div className="max-w-2xl min-w-0 flex-1 basis-60 space-y-3 sm:basis-0">
             <p className="text-sm text-[#c3b6e0] print:text-muted-foreground">
               <span data-testid="report-org">{practitioner.orgName}</span>
               {comparisonRound ? `, round ${comparisonRound + 1}` : null}
@@ -160,7 +161,7 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
               )}
             </p>
           </div>
-          <div className="flex flex-col items-end gap-4">
+          <div className="flex flex-col items-end gap-4 max-sm:w-full max-sm:flex-row max-sm:items-center max-sm:justify-between">
             {scores.overall.mean !== null ? <ScoreDial score={scores.overall.mean} className="size-36 sm:size-44" /> : null}
             <PrintButton />
           </div>
@@ -245,7 +246,7 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
                 rows={gaps.map((c) => ({ name: c.name, score: c.mean!, target: c.target! }))}
               />
             </div>
-            <div className="overflow-x-auto rounded-xl border bg-card shadow-sm">
+            <ScrollTable label="Table of gaps" className="rounded-xl border bg-card shadow-sm">
               <table className="w-full text-sm" data-testid="gap-table">
                 <caption className="sr-only">Gap analysis, largest gap first</caption>
                 <thead>
@@ -277,7 +278,7 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </ScrollTable>
           </>
         ) : (
           <p className="text-sm text-muted-foreground">
@@ -316,7 +317,7 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
           <p className="text-sm text-muted-foreground">Nobody was given a group, so there are no group breakdowns.</p>
         ) : null}
         {shownGroups.length ? (
-          <div className="overflow-x-auto rounded-xl border bg-card shadow-sm">
+          <ScrollTable label="Scores by group" className="rounded-xl border bg-card shadow-sm">
             <table className="w-full text-sm" data-testid="group-table">
               <caption className="sr-only">Score by {label} for each group</caption>
               <thead>
@@ -357,7 +358,7 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
                 ))}
               </tbody>
             </table>
-          </div>
+          </ScrollTable>
         ) : null}
         {hiddenGroups.length ? (
           <p className="text-sm text-muted-foreground" data-testid="hidden-groups">
@@ -428,7 +429,7 @@ async function Shares({ assessmentId, orgId }: { assessmentId: string; orgId: st
 
 function StatementTable({ competency: c, itemText }: { competency: CompetencyScore; itemText: Map<string, string> }) {
   return (
-    <div className="overflow-x-auto rounded-xl border bg-card shadow-sm">
+    <ScrollTable label={c.name} className="rounded-xl border bg-card shadow-sm">
       <table className="w-full text-sm">
         <caption className="px-4 pt-3 text-left font-medium">{c.name}</caption>
         <thead>
@@ -468,7 +469,7 @@ function StatementTable({ competency: c, itemText }: { competency: CompetencySco
           ))}
         </tbody>
       </table>
-    </div>
+    </ScrollTable>
   );
 }
 
@@ -622,7 +623,7 @@ function ChangeSinceLastRound({ comparison: c, label }: { comparison: Comparison
             Average scores out of 5 in round {c.round} ({plural(c.responses, "response", "responses")}) and now. A
             positive change means the score went up.
           </p>
-          <div className="overflow-x-auto rounded-xl border bg-card shadow-sm">
+          <ScrollTable label="Change by area" className="rounded-xl border bg-card shadow-sm">
             <table className="w-full text-sm" data-testid="change-table">
               <caption className="sr-only">Change in score since round {c.round}</caption>
               <thead>
@@ -656,7 +657,7 @@ function ChangeSinceLastRound({ comparison: c, label }: { comparison: Comparison
                 ))}
               </tbody>
             </table>
-          </div>
+          </ScrollTable>
           {c.rows.some((r) => r.before === null) ? (
             <p className="text-sm text-muted-foreground">
               A dash means that {label} wasn&apos;t in round {c.round} under the same name, or had no scores.

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ScrollTable } from "@/components/scroll-table";
 import { listFairnessFields } from "@/lib/data/fairness-fields";
 import { FairnessFieldsForm } from "./fairness-fields-form";
 import Link from "next/link";
@@ -10,7 +11,7 @@ import { getPrivacySettings } from "@/lib/data/privacy";
 import { getRetentionSettings } from "@/lib/data/retention";
 import { ACTIVITY_LIMIT, ACTIVITY_WORDS, listActivity } from "@/lib/data/activity";
 import { COLLEAGUE_INVITE_DAYS, listColleagues } from "@/lib/data/colleagues";
-import { isDemo } from "@/lib/demo";
+import { isDemo, isDemoEmail } from "@/lib/demo";
 import { AiSettingsForm } from "./ai-settings-form";
 import { ChannelSettingsForm } from "./channel-settings-form";
 import { getChannelSettings } from "@/lib/data/channels";
@@ -356,7 +357,7 @@ async function Colleagues() {
               className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
             >
               <span className="min-w-0 break-all text-sm">
-                {m.email}
+                {isDemoEmail(m.email) ? "Demo visitor" : m.email}
                 {m.id === practitioner.userId ? (
                   <span className="text-muted-foreground"> (you)</span>
                 ) : null}
@@ -517,7 +518,7 @@ async function Activity() {
       {entries.length === 0 ? (
         <p className="text-sm">Nothing yet.</p>
       ) : (
-        <div className="overflow-x-auto">
+        <ScrollTable label="Table of recent activity">
           <table className="w-full text-left text-sm" data-testid="activity-table">
             <caption className="sr-only">Recent activity</caption>
             <thead>
@@ -536,7 +537,7 @@ async function Activity() {
             <tbody>
               {entries.map((e) => (
                 <tr key={e.id} className="border-b last:border-0">
-                  <td className="py-2 pr-4 align-top break-all">{e.who === practitioner.email ? "You" : e.who}</td>
+                  <td className="min-w-52 py-2 pr-4 align-top wrap-anywhere">{e.who === practitioner.email ? "You" : e.who}</td>
                   <td className="py-2 pr-4 align-top">
                     {ACTIVITY_WORDS[e.action]}
                     {e.subject ? <span className="font-medium"> {e.subject}</span> : null}
@@ -548,7 +549,7 @@ async function Activity() {
               ))}
             </tbody>
           </table>
-        </div>
+        </ScrollTable>
       )}
     </section>
   );

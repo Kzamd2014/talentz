@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { ScrollTable } from "@/components/scroll-table";
 import { BackToDashboard } from "@/components/back-link";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { buttonVariants } from "@/components/ui/button";
@@ -46,7 +47,7 @@ async function List() {
     );
   }
   return (
-    <div className="overflow-x-auto rounded-lg border">
+    <ScrollTable label="Table of talent reviews" className="rounded-lg border">
       <table className="w-full text-sm" data-testid="reviews-table">
         <caption className="sr-only">Talent reviews, newest first</caption>
         <thead className="bg-muted/50 text-left">
@@ -72,6 +73,6 @@ async function List() {
           ))}
         </tbody>
       </table>
-    </div>
+    </ScrollTable>
   );
 }

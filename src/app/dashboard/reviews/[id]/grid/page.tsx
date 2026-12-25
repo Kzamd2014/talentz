@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ScrollTable } from "@/components/scroll-table";
 import { PLACEMENT_LIMITS } from "@/lib/report/limits";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -191,7 +192,7 @@ function PeopleTable({ grid, notes }: { grid: Grid; notes: boolean }) {
   const rows: GridPerson[] = grid.boxes.flatMap((b) => b.people);
   if (!rows.length) return <p className="text-sm">No one is placed yet.</p>;
   return (
-    <div className="overflow-x-auto">
+    <ScrollTable label="Table of placements">
       <table className="w-full text-sm" data-testid="grid-table">
         <caption className="sr-only">Placements by box{grid.team ? ` for ${grid.team.name}` : ""}</caption>
         <thead>
@@ -230,6 +231,6 @@ function PeopleTable({ grid, notes }: { grid: Grid; notes: boolean }) {
           })}
         </tbody>
       </table>
-    </div>
+    </ScrollTable>
   );
 }

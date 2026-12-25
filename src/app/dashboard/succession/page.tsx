@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { ScrollTable } from "@/components/scroll-table";
 import { BackToDashboard } from "@/components/back-link";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { PrintPageButton } from "@/components/print-page-button";
@@ -66,7 +67,7 @@ async function Roles() {
             <h2 id="roles-heading" className="text-xl font-semibold">
               Key roles and bench strength
             </h2>
-            <div className="overflow-x-auto rounded-lg border">
+            <ScrollTable label="Table of key roles" className="rounded-lg border">
               <table className="w-full text-sm" data-testid="roles-table">
                 <caption className="sr-only">Key roles, with how many successors are ready now and ready later</caption>
                 <thead className="bg-muted/50 text-left">
@@ -94,7 +95,7 @@ async function Roles() {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </ScrollTable>
           </section>
         </>
       ) : (

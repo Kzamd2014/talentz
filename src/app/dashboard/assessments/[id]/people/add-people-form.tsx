@@ -43,7 +43,7 @@ export function AddPeopleForm({ assessmentId, raters = false }: { assessmentId: 
           type="file"
           accept=".csv,text/csv,text/plain"
           aria-describedby="csv-help"
-          className="block text-sm file:mr-3 file:rounded-md file:border file:border-input file:bg-background file:px-3 file:py-1.5 file:text-sm"
+          className="block w-full min-w-0 text-sm file:mr-3 file:rounded-md file:border file:border-input file:bg-background file:px-3 file:py-1.5 file:text-sm"
         />
         <p id="csv-help" className="text-sm text-muted-foreground">
           {raters ? "Columns: email, then the group. A header row is fine." : "Columns: email, then an optional group. A header row is fine."}

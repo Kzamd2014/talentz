@@ -2,6 +2,7 @@
 
 import { type ReactNode, useId, useState } from "react";
 import { Bar, BarChart, CartesianGrid, ComposedChart, LabelList, Scatter, XAxis, YAxis } from "recharts";
+import { ScrollTable } from "@/components/scroll-table";
 import { Button } from "@/components/ui/button";
 import { type ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
 
@@ -62,7 +63,13 @@ export function ChartFigure({
       <div aria-hidden="true" className="hidden print:block" data-testid="print-chart">
         {printChart}
       </div>
-      <div className={asTable ? "overflow-x-auto print:sr-only" : "sr-only"}>{table}</div>
+      {asTable ? (
+        <ScrollTable label={`${title}, as a table`} className="print:sr-only">
+          {table}
+        </ScrollTable>
+      ) : (
+        <div className="sr-only">{table}</div>
+      )}
     </figure>
   );
 }
