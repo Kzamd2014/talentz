@@ -7,6 +7,7 @@ import type { Db } from "@/db";
 import { loadSampleAssessment, loadSampleChange, loadSampleTeams } from "@/db/sample-org";
 import { loadSampleOverlap } from "@/db/sample-overlap";
 import { loadSampleRelease5, loadSampleYear } from "@/db/sample-release5";
+import { loadSampleSurvey } from "@/db/sample-survey";
 import { loadSampleTraining } from "@/db/sample-training";
 import { loadSampleTalent } from "@/db/sample-talent";
 import { organization, user } from "@/db/schema";
@@ -25,7 +26,8 @@ export type DemoView = "practitioner" | "manager";
  * Give a demo visitor an organization with the sample assessment, change,
  * teams and plans, 360s, a cohort, talent reviews and succession, and the
  * Release 5 sample (a year of impact, access codes, a fairness field), and
- * two overlapping changes for the change load page, and a training program. As a practitioner they own it (the teams have no
+ * two overlapping changes for the change load page, an employee survey with
+ * 48 responses and a training program. As a practitioner they own it (the teams have no
  * manager). As a manager they manage Operations instead, and the
  * organization has no owner.
  */
@@ -36,6 +38,7 @@ export async function setUpDemoOrg(db: Db, userId: string, view: DemoView = "pra
     loadSampleAssessment(db, orgId),
     loadSampleYear(db, orgId),
     loadSampleTraining(db, orgId),
+    loadSampleSurvey(db, orgId),
     (async () => {
       await loadSampleChange(db, orgId);
       const managerId = await loadSampleTeams(db, orgId, view === "manager" ? { manager: { userId } } : {});

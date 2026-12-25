@@ -604,7 +604,7 @@ export type FrozenResults = {
   /**
    * Server-only, never returned: every count anyone has been shown for this
    * assessment, at the last time it was shown (total, each group, ratings per
-   * statement), so figures only move on when each moved by 0 or the floor.
+   * statement, people behind each pair of linked themes), so figures only move on when each moved by 0 or the floor.
    */
   seen?: Record<string, number>;
   /** Server-only, never returned: the responses the figures were worked out from, so team views use the same ones. */

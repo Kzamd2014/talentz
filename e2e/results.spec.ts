@@ -263,3 +263,23 @@ test("results download as slides once 5 people have answered", async ({ page }) 
   expect(file.subarray(0, 4)).toEqual(Buffer.from([0x50, 0x4b, 3, 4]));
   await expectAccessible(page);
 });
+
+test("30 responses show which themes move together, in words", async ({ page }) => {
+  const id = await newPulse(page);
+  await addResponses(id, Array.from({ length: 29 }, (_, n) => ({ rating: 1 + (n % 5), group: null })));
+  await page.goto(`/dashboard/assessments/${id}/results`);
+  await expect(page.getByTestId("overall-score")).toBeVisible();
+  await expect(page.getByTestId("links")).toHaveCount(0);
+
+  await addResponses(id, Array.from({ length: 5 }, (_, n) => ({ rating: 1 + n, group: null })));
+  await page.reload();
+  const panel = page.getByTestId("links");
+  await expect(panel.getByTestId("links-table")).toContainText("Moves closely with it");
+  await expect(panel.getByTestId("links-summary")).toContainText("also tended to score");
+  await expect(panel.getByTestId("links-caution")).toContainText("doesn’t show that one causes the other");
+  const compare = panel.getByLabel("Compare with");
+  const other = (await compare.locator("option").allTextContents()).at(-1)!;
+  await compare.selectOption({ label: other });
+  await expect(panel.getByRole("heading", { level: 2 })).toHaveText(`What moves with ${other}`);
+  await expectAccessible(page);
+});
