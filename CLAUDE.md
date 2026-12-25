@@ -52,7 +52,7 @@ Needs Node 22 or newer. Run `npm install` first.
 - Database only, for npm run dev: docker compose up db mailpit (then cp .env.example .env)
 - Change the schema: edit src/db/schema.ts, then npm run db:generate and commit drizzle/
 - Apply migrations / load sample data locally: npm run db:migrate / npm run db:seed
-- CI: .github/workflows/ci.yml runs lint, type check, unit tests, migration checks, build, browser tests and a Docker Compose start-up on every pull request.
+- CI: .github/workflows/ci.yml runs lint, type check, unit tests, migration checks, build, browser tests (in three parts at once) and a Docker Compose start-up on every pull request. Container images come from mirror.gcr.io, with public.ecr.aws as the fallback in CI (.github/pull-images.sh); not Docker Hub, which limits downloads.
 
 ## Claude Code setup
 Hooks, deny rules, MCP servers, plugins, subagents and the GitHub Action are described in docs/claude-code.md.
