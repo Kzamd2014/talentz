@@ -6,7 +6,7 @@ import { eq, inArray } from "drizzle-orm";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import { createDb, type Db } from "@/db";
 import { activity, answer, invite, item, organization, response, user } from "@/db/schema";
-import { ACTIVITY_LIMIT, listActivity, recordActivity } from "./activity";
+import { ACTIVITY_LIMIT, activityCsv, activityLog, clearOldSignIns, listActivity, logDay, recordActivity, recordSignIn } from "./activity";
 import { createAssessment, listTemplates } from "./builder";
 
 const hasDb = Boolean(process.env.DATABASE_URL);
@@ -53,6 +53,63 @@ describe.skipIf(!hasDb)("activity record (database)", () => {
       [a.email, "assessment_created", "Spring pulse"],
     ]);
     expect(await listActivity(db, b.orgId)).toEqual([expect.objectContaining({ action: "assessment_closed", subject: null })]);
+  });
+
+  it("gives owners every page of a period, and only their organization's", async () => {
+    const a = await newOrg("Activity log A");
+    const b = await newOrg("Activity log B");
+    const row = (org: typeof a, at: string, subject: string) => ({ organizationId: org.orgId, userId: org.userId, actorEmail: org.email, action: "colleague_invited" as const, subject, createdAt: new Date(at) });
+    await db.insert(activity).values([
+      row(a, "2026-11-30T23:59:59Z", "before"),
+      row(a, "2026-12-01T00:00:00Z", "first"),
+      row(a, "2026-12-02T23:59:59Z", '=HYPERLINK("x")'),
+      row(a, "2026-12-03T00:00:00Z", "after"),
+      row(b, "2026-12-02T00:00:00Z", "theirs"),
+    ]);
+    const days = { from: "2026-12-01", to: "2026-12-02" };
+    const log = await activityLog(db, a.orgId, days);
+    expect(log.entries.map((e) => e.subject)).toEqual(['=HYPERLINK("x")', "first"]);
+    expect(log).toMatchObject({ total: 2, page: 1, pages: 1 });
+    const csv = await activityCsv(db, a.orgId, days);
+    expect(csv.split("\r\n")).toEqual([
+      '\uFEFF"Time (UTC)","Who","What","About","Code"',
+      `"2026-12-02T23:59:59.000Z","${a.email}","invited","'=HYPERLINK(""x"")","colleague_invited"`,
+      `"2026-12-01T00:00:00.000Z","${a.email}","invited","first","colleague_invited"`,
+      "",
+    ]);
+    await db.insert(activity).values(Array.from({ length: ACTIVITY_LIMIT }, (_, i) => row(a, "2026-12-10T00:00:00Z", String(i))));
+    const all = { from: null, to: null };
+    expect(await activityLog(db, a.orgId, all, 2)).toMatchObject({ total: ACTIVITY_LIMIT + 4, page: 2, pages: 2, entries: { length: 4 } });
+    for (const page of [99, 2.5]) expect((await activityLog(db, a.orgId, all, page)).page).toBe(2);
+    for (const page of [Number.NaN, -1, 0]) expect((await activityLog(db, a.orgId, all, page)).page).toBe(1);
+  });
+
+  it("notes how owners and practitioners sign in, for the full log only, and forgets it after a year", async () => {
+    const a = await newOrg("Activity sign-ins");
+    await recordSignIn(db, { userId: a.userId }, "/magic-link/verify");
+    await recordSignIn(db, { userId: a.userId }, "/callback/:id");
+    await recordSignIn(db, { userId: a.userId, companyOrgId: a.orgId }, undefined);
+    await recordSignIn(db, { userId: a.userId }, "/something-new");
+    await recordSignIn(db, { userId: "nobody" }, "/magic-link/verify");
+    // A manager may answer surveys, so when they were here is left out.
+    await db.update(user).set({ organizationRole: "manager" }).where(eq(user.id, a.userId));
+    await recordSignIn(db, { userId: a.userId }, "/magic-link/verify");
+    const all = { from: null, to: null };
+    const log = async () => (await activityLog(db, a.orgId, all)).entries.map((e) => [e.action, e.subject]);
+    expect((await log()).sort()).toEqual([["signed_in", "Google or Microsoft"], ["signed_in", "an email link"], ["signed_in", "company sign-in"]]);
+    expect(await listActivity(db, a.orgId)).toEqual([]);
+
+    await recordActivity(db, a, "ai_settings_changed");
+    const old = new Date("2020-01-01T00:00:00Z");
+    await db.update(activity).set({ createdAt: old }).where(eq(activity.organizationId, a.orgId));
+    await recordActivity(db, a, "signed_in", { text: "an email link" });
+    await clearOldSignIns(db);
+    expect((await log()).sort()).toEqual([["ai_settings_changed", null], ["signed_in", "an email link"]]);
+  });
+
+  it("takes only real days", () => {
+    expect(logDay("2026-12-25")).toBe("2026-12-25");
+    for (const raw of [undefined, "", "2026-02-31", "2026-1-1", "0026-01-01", ["2026-12-25"], "2026-12-25x"]) expect(logDay(raw)).toBeNull();
   });
 
   it("never mentions a respondent, a survey invite email or an answer", async () => {

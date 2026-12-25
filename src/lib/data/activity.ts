@@ -7,9 +7,11 @@
  *
  * Recording is best effort: a failure is logged and never stops the action.
  */
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, gte, lt, ne, type SQL } from "drizzle-orm";
 import type { Db } from "@/db";
 import { activity, activityAction, assessment, user } from "@/db/schema";
+import { csvCell } from "@/lib/export/csv";
+import { mustUseCompany } from "./company-required";
 
 export type ActivityAction = (typeof activityAction.enumValues)[number];
 export const ACTIVITY_LIMIT = 100;
@@ -48,20 +50,103 @@ export async function recordActivity(db: Db, actor: Actor, action: ActivityActio
       subject: await subjectText(db, actor.orgId, subject),
     });
   } catch (error) {
-    console.error("Could not record activity", error instanceof Error ? error.message : error);
+    // The name only: a database error's message repeats what was being saved, addresses included.
+    console.error("Could not record activity", error instanceof Error ? error.name : "");
   }
 }
 
 export type ActivityEntry = { id: string; who: string; action: ActivityAction; subject: string | null; at: Date };
 
-/** The latest events in the organization, newest first. */
+/** The latest events in the organization, newest first. Everyone can see these, so sign-ins are left out. */
 export async function listActivity(db: Db, orgId: string, limit = ACTIVITY_LIMIT): Promise<ActivityEntry[]> {
   return db
     .select({ id: activity.id, who: activity.actorEmail, action: activity.action, subject: activity.subject, at: activity.createdAt })
     .from(activity)
-    .where(eq(activity.organizationId, orgId))
+    .where(and(eq(activity.organizationId, orgId), ne(activity.action, "signed_in")))
     .orderBy(desc(activity.createdAt), desc(activity.id))
     .limit(Math.min(Math.max(1, limit), ACTIVITY_LIMIT));
+}
+
+/** Days as yyyy-mm-dd, in UTC, both included. Null means no limit on that side. */
+export type LogPeriod = { from: string | null; to: string | null };
+
+/** A real day from the address bar or a form, or null. */
+export function logDay(raw: unknown): string | null {
+  if (typeof raw !== "string" || !/^2\d{3}-\d{2}-\d{2}$/.test(raw)) return null;
+  const day = new Date(`${raw}T00:00:00Z`);
+  return !Number.isNaN(day.getTime()) && day.toISOString().slice(0, 10) === raw ? raw : null;
+}
+
+function inPeriod(orgId: string, { from, to }: LogPeriod): SQL | undefined {
+  return and(
+    eq(activity.organizationId, orgId),
+    from ? gte(activity.createdAt, new Date(`${from}T00:00:00Z`)) : undefined,
+    to ? lt(activity.createdAt, new Date(Date.parse(`${to}T00:00:00Z`) + 86_400_000)) : undefined,
+  );
+}
+
+const entry = { id: activity.id, who: activity.actorEmail, action: activity.action, subject: activity.subject, at: activity.createdAt };
+
+/** One page of the full log, sign-ins included, for owners only. Page 1 is the newest. */
+export async function activityLog(db: Db, orgId: string, period: LogPeriod, page = 1): Promise<{ entries: ActivityEntry[]; total: number; page: number; pages: number }> {
+  const where = inPeriod(orgId, period);
+  const total = await db.$count(activity, where);
+  const pages = Math.max(1, Math.ceil(total / ACTIVITY_LIMIT));
+  const at = Math.min(Math.max(1, Math.trunc(page) || 1), pages);
+  const entries = await db
+    .select(entry)
+    .from(activity)
+    .where(where)
+    .orderBy(desc(activity.createdAt), desc(activity.id))
+    .limit(ACTIVITY_LIMIT)
+    .offset((at - 1) * ACTIVITY_LIMIT);
+  return { entries, total, page: at, pages };
+}
+
+/** The most rows one file holds. */
+export const EXPORT_LIMIT = 50_000;
+
+/** The log as a CSV file for owners, newest first. */
+export async function activityCsv(db: Db, orgId: string, period: LogPeriod): Promise<string> {
+  const rows = await db.select(entry).from(activity).where(inPeriod(orgId, period)).orderBy(desc(activity.createdAt), desc(activity.id)).limit(EXPORT_LIMIT);
+  const lines = rows.map((r) => [r.at.toISOString(), r.who, ACTIVITY_WORDS[r.action], r.subject ?? "", r.action].map(csvCell).join(","));
+  // The mark at the start tells Excel the file is UTF-8.
+  return `\uFEFF${[["Time (UTC)", "Who", "What", "About", "Code"].map(csvCell).join(","), ...lines].join("\r\n")}\r\n`;
+}
+
+/** Note how an owner or practitioner signed in. Managers are left out: they may answer surveys, and a time could hint at who answered. */
+export async function recordSignIn(db: Db, session: { userId: string; companyOrgId?: string | null }, path: string | undefined) {
+  try {
+    const [who] = await db
+      .select({ email: user.email, orgId: user.organizationId, role: user.organizationRole, anonymous: user.isAnonymous, mustUseCompany })
+      .from(user)
+      .where(eq(user.id, session.userId));
+    // Someone who has to use company sign-in and didn't isn't let in, so it isn't a sign-in.
+    if (!who?.orgId || who.role === "manager" || who.anonymous || (who.mustUseCompany && !session.companyOrgId)) return;
+    const how = session.companyOrgId
+      ? "company sign-in"
+      : path?.startsWith("/magic-link")
+        ? "an email link"
+        : path?.includes("/callback/")
+          ? "Google or Microsoft"
+          : null;
+    if (how) await recordActivity(db, { orgId: who.orgId, userId: session.userId, email: who.email }, "signed_in", { text: how });
+  } catch (error) {
+    // Signing in matters more than noting it. The name only: a database error repeats what was being saved.
+    console.error("Could not record a sign-in", error instanceof Error ? error.name : "");
+  }
+}
+
+/** Sign-ins are kept for a year. */
+export const SIGN_IN_LOG_DAYS = 365;
+
+/** Part of the daily run. A failure is logged and stops nothing else in it. */
+export async function clearOldSignIns(db: Db, now = new Date()): Promise<void> {
+  try {
+    await db.delete(activity).where(and(eq(activity.action, "signed_in"), lt(activity.createdAt, new Date(now.getTime() - SIGN_IN_LOG_DAYS * 86_400_000))));
+  } catch (error) {
+    console.error("Could not clear old sign-ins", error instanceof Error ? error.name : "");
+  }
 }
 
 /** Plain words for each event, e.g. "closed" + "Spring pulse". */
@@ -122,4 +207,8 @@ export const ACTIVITY_WORDS: Record<ActivityAction, string> = {
   company_sign_in_off: "turned off company sign-in",
   company_sign_in_removed: "removed company sign-in",
   company_sign_in_unlinked: "reset who is linked to company sign-in",
+  company_sign_in_required: "made company sign-in required",
+  company_sign_in_optional: "made company sign-in optional again",
+  signed_in: "signed in with",
+  activity_exported: "downloaded the activity log",
 };

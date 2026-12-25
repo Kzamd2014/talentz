@@ -267,6 +267,8 @@ export const companyConnection = pgTable("company_connection", {
   /** When an owner last completed a trial sign-in with these exact settings. */
   testedAt: timestamp("tested_at", { withTimezone: true }),
   enabled: boolean("enabled").notNull().default(false),
+  /** People at a proved domain may only sign in this way. Never applies to owners. */
+  required: boolean("required").notNull().default(false),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -368,6 +370,10 @@ export const activityAction = pgEnum("activity_action", [
   "company_sign_in_off",
   "company_sign_in_removed",
   "company_sign_in_unlinked",
+  "company_sign_in_required",
+  "company_sign_in_optional",
+  "signed_in",
+  "activity_exported",
 ]);
 
 export const activity = pgTable("activity", {

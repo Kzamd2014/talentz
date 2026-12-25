@@ -5,7 +5,7 @@ import { ConfirmButton } from "@/app/dashboard/plans/plan-forms";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { removeServiceAction, saveServiceAction, type ServiceState, startTrialAction, switchServiceAction, unlinkServiceAction } from "./service-actions";
+import { removeServiceAction, requireServiceAction, saveServiceAction, type ServiceState, startTrialAction, switchServiceAction, unlinkServiceAction } from "./service-actions";
 
 export function ServiceForm({ issuer, clientId, saved, on }: { issuer: string; clientId: string; saved: boolean; on: boolean }) {
   const [state, action, pending] = useActionState<ServiceState, FormData>(saveServiceAction, {});
@@ -112,6 +112,36 @@ export function SwitchButton({ on }: { on: boolean }) {
         {message}
       </p>
     </>
+  );
+}
+
+export function RequireButton({ required, covered }: { required: boolean; covered: number }) {
+  return required ? (
+    <ConfirmButton
+      id="make-optional"
+      question="Make company sign-in optional? Everyone can use email links again."
+      label="Make it optional again"
+      confirmLabel="Yes, make it optional"
+      pendingLabel="Saving…"
+      run={() => requireServiceAction(false)}
+      doneFocusId="require-heading"
+      doneMessage="Company sign-in is optional."
+    />
+  ) : (
+    <ConfirmButton
+      id="make-required"
+      question={
+        covered
+          ? `Require company sign-in? ${covered === 1 ? "1 person" : `${covered.toLocaleString("en")} people`} can no longer use an email link, Google or Microsoft here, and anyone signed in that way has to sign in again now.`
+          : "Require company sign-in? People who join at your proved domains can then sign in only this way."
+      }
+      label="Require company sign-in"
+      confirmLabel="Yes, require it"
+      pendingLabel="Saving…"
+      run={() => requireServiceAction(true)}
+      doneFocusId="require-heading"
+      doneMessage="Company sign-in is required."
+    />
   );
 }
 

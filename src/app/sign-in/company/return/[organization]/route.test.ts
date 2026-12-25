@@ -8,10 +8,13 @@ import { eq, like } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createDb } from "@/db";
 import { companyConnection, organization, organizationDomain, session, user } from "@/db/schema";
+import { activityLog } from "@/lib/data/activity";
 import { encryptSecret } from "@/lib/ai/crypto";
 import { form } from "@/test/actions";
 import { CLIENT, type FakeService, fakeService } from "@/test/fake-service";
 
+const sendEmail = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/email", async (original) => ({ ...(await original<typeof import("@/lib/email")>()), sendEmail }));
 const jar = vi.hoisted(() => new Map<string, string>());
 vi.mock("next/navigation", async () => (await import("@/test/actions")).navigationMock);
 vi.mock("next/cache", async () => (await import("@/test/actions")).cacheMock);
@@ -176,6 +179,50 @@ describe.skipIf(!hasDb)("returning from company sign-in (database)", () => {
     expect(await tested()).toBeInstanceOf(Date);
     // Still the owner, not the person the service named.
     expect(await signedIn()).toMatchObject({ id: ownerId });
+  });
+
+  it("when required, lets a colleague in only through the service, and owners by email link too", async () => {
+    const { getAuth } = await import("@/lib/auth/config");
+    const byLink = async (email: string) => {
+      sendEmail.mockClear();
+      await getAuth().api.signInMagicLink({ body: { email, callbackURL: "/dashboard" }, headers: new Headers() });
+      const { text } = sendEmail.mock.calls[0][0] as { text: string };
+      const link = text.match(/http\S+/)![0];
+      return { text, link };
+    };
+    const follow = async (link: string) => {
+      jar.clear();
+      const reply = await getAuth().handler(new Request(link));
+      for (const c of reply.headers.getSetCookie()) {
+        const [name, value] = c.split(";")[0].split(/=(.*)/);
+        if (value) jar.set(name, decodeURIComponent(value));
+      }
+    };
+    // Links asked for before it was required.
+    const early = await byLink(`pat@${domain}`);
+    const second = await byLink(`pat@${domain}`);
+    await follow(early.link);
+    expect(await signedIn()).toMatchObject({ id: patId });
+
+    await db.update(companyConnection).set({ enabled: true, required: true, testedAt: new Date() }).where(eq(companyConnection.orgId, orgId));
+    // Already signed in by link: out at once. A link still waiting in the inbox: no way in either.
+    expect(await signedIn()).toBeNull();
+    await follow(second.link);
+    expect(await signedIn()).toBeNull();
+    const now = await byLink(`pat@${domain}`);
+    expect(now.link).toBe("http://localhost:3000/sign-in/company");
+    expect(now.text).not.toMatch(/token/);
+    const owner = await byLink(`ana@${domain}`);
+    await follow(owner.link);
+    expect(await signedIn()).toMatchObject({ id: ownerId });
+    jar.clear();
+    expect(await arrive(await leave())).toBe("/dashboard");
+    expect(await signedIn()).toMatchObject({ id: patId });
+    // Noted in the owners' log, without the link that got nobody in.
+    const { entries } = await activityLog(db, orgId, { from: null, to: null });
+    const signIns = entries.filter((e) => e.action === "signed_in").map((e) => `${e.who.split("@")[0]}: ${e.subject}`);
+    expect(signIns.slice(0, 3)).toEqual(["pat: company sign-in", "ana: an email link", "pat: an email link"]);
+    await db.update(companyConnection).set({ required: false }).where(eq(companyConnection.orgId, orgId));
   });
 
   it("sends nobody anywhere for an address no organization looks after", async () => {

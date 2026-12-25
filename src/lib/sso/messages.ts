@@ -1,12 +1,13 @@
 /** Plain words for how a company sign-in or trial ended. Nothing the service sends is ever shown. */
 import type { Refusal } from "@/lib/data/company-sign-in";
 
-export type SignInProblem = Refusal | "expired" | "declined" | "service";
+export type SignInProblem = Refusal | "expired" | "declined" | "service" | "required";
 const PREFIX = "company_";
 
 export const problemCode = (problem: SignInProblem) => `${PREFIX}${problem}`;
 
-const EMAIL_INSTEAD = "You can use your email below instead.";
+// The same for everyone, so it gives away nothing about who has to use company sign-in.
+const EMAIL_INSTEAD = "You can try your email below instead. If your organization requires company sign-in, ask an owner of its Talentz for help.";
 const PROBLEMS: Record<SignInProblem, string> = {
   changed: `Company sign-in was changed or turned off while you were signing in. Try again. ${EMAIL_INSTEAD}`,
   "no-email": `Your organization's sign-in service didn't tell us your email address. Ask your IT team to include it. ${EMAIL_INSTEAD}`,
@@ -17,6 +18,7 @@ const PROBLEMS: Record<SignInProblem, string> = {
   "different-person": "This address was linked to a different account at your sign-in service. Ask an owner of your organization's Talentz to reset the links in Settings, Company sign-in.",
   expired: "That sign-in took too long or was started in another browser. Please try again.",
   declined: `Sign-in was cancelled or refused by your organization's sign-in service. Try again, or ask your IT team whether you have access to Talentz. ${EMAIL_INSTEAD}`,
+  required: "Your organization asks you to sign in with your work account. Choose “Use company sign-in”.",
   service: `We couldn't finish signing you in with your organization's sign-in service. Please try again. ${EMAIL_INSTEAD}`,
 };
 

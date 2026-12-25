@@ -9,6 +9,7 @@ vi.mock("@/lib/data/retention", () => ({ runRetention: vi.fn(async () => ({ draf
 vi.mock("@/lib/data/check-in-reminders", () => ({ runCheckInReminders: vi.fn(async () => ({ plans: 0, emails: 0, failed: 0 })) }));
 vi.mock("@/lib/data/channels", () => ({ runChannelNotices: vi.fn(async () => ({ closingSoon: 0, closed: 0 })) }));
 vi.mock("@/lib/data/directory-check", () => ({ checkDirectories: vi.fn(async () => ({ checked: 1, failed: 0 })) }));
+vi.mock("@/lib/data/activity", () => ({ clearOldSignIns: vi.fn() }));
 vi.mock("@/lib/data/domains", () => ({ recheckDomains: vi.fn(async () => ({ checked: 1, missing: 0, lapsed: 0 })) }));
 
 beforeEach(() => {
