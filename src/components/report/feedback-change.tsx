@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ScrollTable } from "@/components/scroll-table";
 import type { FeedbackComparison } from "@/lib/data/reruns";
 import type { ChangeRow } from "@/lib/scoring/score";
 
@@ -60,7 +61,7 @@ export function FeedbackChange({
         {rows.map((r: ChangeRow) => {
           const width = r.change === null ? 0 : (Math.abs(r.change) / biggest) * 50;
           return (
-            <div key={r.name} className="grid grid-cols-[minmax(8rem,14rem)_1fr_5rem] items-center gap-3 text-sm">
+            <div key={r.name} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_5rem] sm:grid-cols-[14rem_1fr_5rem] items-center gap-3 text-sm">
               <span className={r.name === "Overall" ? "font-medium" : undefined}>{r.name}</span>
               <span className="relative h-4 rounded bg-secondary/60">
                 <span className="absolute inset-y-0 left-1/2 w-px bg-border" />
@@ -77,7 +78,7 @@ export function FeedbackChange({
         })}
       </div>
 
-      <div className="overflow-x-auto rounded-xl border bg-card shadow-sm">
+      <ScrollTable label="Change by competency" className="rounded-xl border bg-card shadow-sm">
         <table className="w-full text-sm" data-testid="feedback-change-table">
           <caption className="sr-only">Change in average since round {c.round}, by competency</caption>
           <thead>
@@ -119,7 +120,7 @@ export function FeedbackChange({
             ))}
           </tbody>
         </table>
-      </div>
+      </ScrollTable>
       {rows.some((r) => r.change === null) ? (
         <p className="text-sm text-muted-foreground">
           A dash means the competency wasn&apos;t in round {c.round} under the same name, or had too few ratings to show.

@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { GapChart } from "./gap-chart";
+import { GapChart, nameLines } from "./gap-chart";
 import { ScoreDial } from "./score-dial";
 import { TrendChart } from "./trend-chart";
 
@@ -44,6 +44,16 @@ describe("GapChart (Recharts)", () => {
     expect(screen.getByText("Points below target")).toBeInTheDocument();
     rerender(<GapChart rows={rows} compact showAxis={false} />);
     expect(screen.queryByText("Points below target")).toBeNull();
+  });
+});
+
+describe("names beside the gap chart", () => {
+  it("wraps a long name onto two lines and cuts only what still doesn't fit", () => {
+    expect(nameLines("Workload", 15)).toEqual(["Workload"]);
+    expect(nameLines("Workload and belonging", 15)).toEqual(["Workload and", "belonging"]);
+    expect(nameLines("Understanding why", 15)).toEqual(["Understanding", "why"]);
+    expect(nameLines("Communicating and listening", 10)).toEqual(["Communica…"]);
+    expect(nameLines("Trust in communicating", 8)).toEqual(["Trust in", "communi…"]);
   });
 });
 

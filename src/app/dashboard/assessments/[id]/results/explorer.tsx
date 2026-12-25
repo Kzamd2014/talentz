@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
+import { ScrollTable } from "@/components/scroll-table";
 import type { ExploreRound, ExploreView } from "@/lib/data/explore";
 import { selectClass } from "@/components/form-field";
 import { formatGap } from "@/lib/report/gap";
@@ -162,7 +163,7 @@ export function ResultsExplorer({
         ) : null}
       </div>
 
-      <div className="overflow-x-auto rounded-xl border bg-card shadow-sm">
+      <ScrollTable label="Scores for the chosen group" className="rounded-xl border bg-card shadow-sm">
         <table className="w-full text-sm" data-testid="explorer-table">
           <caption className="sr-only">
             Score by {label} for {view.label}
@@ -253,7 +254,7 @@ export function ResultsExplorer({
             );
           })}
         </table>
-      </div>
+      </ScrollTable>
 
       {hiddenGroups.length ? (
         <p className="text-sm text-muted-foreground" data-testid="explorer-hidden-groups">

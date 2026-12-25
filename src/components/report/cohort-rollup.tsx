@@ -1,3 +1,4 @@
+import { ScrollTable } from "@/components/scroll-table";
 import type { CohortRollup } from "@/lib/data/cohorts";
 
 const fmt = (n: number | null) => (n === null ? "–" : n.toFixed(2));
@@ -65,7 +66,7 @@ export function CohortRollupView({ rollup: r }: { rollup: Exclude<CohortRollup, 
         </p>
         <div aria-hidden="true" className="space-y-2 rounded-xl border bg-card p-5 shadow-sm" data-testid="cohort-bars">
           {rows.map((c) => (
-            <div key={c.name} className="grid grid-cols-[minmax(8rem,14rem)_1fr_3.5rem] items-center gap-3 text-sm">
+            <div key={c.name} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_3.5rem] sm:grid-cols-[14rem_1fr_3.5rem] items-center gap-3 text-sm">
               <span className={c.name === "Overall" ? "font-medium" : undefined}>{c.name}</span>
               <span className="relative h-4 rounded bg-secondary/60">
                 {c.mean !== null ? <span className="absolute inset-y-0.5 left-0 rounded bg-primary" style={{ width: `${(c.mean / 5) * 100}%` }} /> : null}
@@ -75,7 +76,7 @@ export function CohortRollupView({ rollup: r }: { rollup: Exclude<CohortRollup, 
             </div>
           ))}
         </div>
-        <div className="overflow-x-auto rounded-xl border bg-card shadow-sm">
+        <ScrollTable label="Cohort scores by competency" className="rounded-xl border bg-card shadow-sm">
           <table className="w-full text-sm" data-testid="cohort-table">
             <caption className="sr-only">Average score out of 5 across the cohort, by competency</caption>
             <thead>
@@ -101,7 +102,7 @@ export function CohortRollupView({ rollup: r }: { rollup: Exclude<CohortRollup, 
               ))}
             </tbody>
           </table>
-        </div>
+        </ScrollTable>
       </section>
 
       <section aria-labelledby="cohort-change-heading" className="print-keep space-y-4">
@@ -132,7 +133,7 @@ export function CohortRollupView({ rollup: r }: { rollup: Exclude<CohortRollup, 
               Average change in raters&apos; scores for the {r.change.people} people whose latest 360 is a rerun. A positive
               change means scores went up.
             </p>
-            <div className="overflow-x-auto rounded-xl border bg-card shadow-sm">
+            <ScrollTable label="Cohort change by competency" className="rounded-xl border bg-card shadow-sm">
               <table className="w-full text-sm" data-testid="cohort-change-table">
                 <caption className="sr-only">Average change since the last round, by competency</caption>
                 <thead>
@@ -152,7 +153,7 @@ export function CohortRollupView({ rollup: r }: { rollup: Exclude<CohortRollup, 
                   ))}
                 </tbody>
               </table>
-            </div>
+            </ScrollTable>
           </>
         )}
       </section>

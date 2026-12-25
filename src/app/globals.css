@@ -129,6 +129,10 @@
     letter-spacing: -0.01em;
     text-wrap: balance;
   }
+  /* Keeps screen-reader-only text inside a scrolling box. Without this it sits against the page and makes the whole page scroll sideways on phones. */
+  .overflow-x-auto {
+    position: relative;
+  }
   ::selection {
     background: #e8dbff;
   }

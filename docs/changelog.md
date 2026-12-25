@@ -4,6 +4,12 @@ All notable changes to Talentz. Updated on every merge.
 
 ## Unreleased
 
+### Fixed
+- Talentz is easier to use on a phone. Gap charts no longer print numbers over the target rings, and long names wrap onto a second line. Report covers put the score under the text, every assessment tab is visible, emails in the people list stay readable, and the readiness and stakeholder pages no longer scroll sideways.
+- Tables wider than the screen can be scrolled with the keyboard.
+- The note above the results and readiness covers is no longer hidden behind the cover.
+- The demo's settings page says "Demo visitor" instead of a made-up email address.
+
 ## 6.0.0 (2026-12-25)
 Release 6: fits the tools you already use. "Add to calendar" buttons for survey closing dates, check-ins, talent reviews and go-live dates, and an optional, read-only connection to a Microsoft 365 or Google Workspace staff directory that keeps the people list up to date, with every change previewed first. The directory connection is a Preview: it hasn't been tried with a real organization's directory yet. Nothing about the anonymity rules changes, and everything still works with no accounts or keys.
 

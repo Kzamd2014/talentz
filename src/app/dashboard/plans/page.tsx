@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { ScrollTable } from "@/components/scroll-table";
 import { BackToDashboard } from "@/components/back-link";
 import { FocusOnMount } from "@/components/focus-on-mount";
 import { PageSkeleton } from "@/components/page-skeleton";
@@ -56,7 +57,7 @@ async function Plans({ searchParams }: { searchParams: Promise<Record<string, st
           No plans yet.
         </p>
       ) : (
-        <div className="overflow-x-auto rounded-lg border">
+        <ScrollTable label="Table of development plans" className="rounded-lg border">
           <table className="w-full text-sm" data-testid="plans-table">
             <caption className="sr-only">Development plans</caption>
             <thead className="bg-muted/50 text-left">
@@ -95,7 +96,7 @@ async function Plans({ searchParams }: { searchParams: Promise<Record<string, st
               ))}
             </tbody>
           </table>
-        </div>
+        </ScrollTable>
       )}
     </div>
   );

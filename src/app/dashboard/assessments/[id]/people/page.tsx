@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { ScrollTable } from "@/components/scroll-table";
 import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
 import { getAssessment, isAcceptingAnswers } from "@/lib/data/assessments";
@@ -151,7 +152,7 @@ async function People({ params }: { params: Promise<{ id: string }> }) {
         ) : invites.length === 0 ? (
           <p className="text-sm text-muted-foreground">Nobody yet.{a.name.endsWith("(sample)") && counts.responses > 0 ? " The sample answers were added without links." : ""}</p>
         ) : (
-          <div className="overflow-x-auto rounded-lg border">
+          <ScrollTable label="Table of people invited" className="rounded-lg border">
             <table className="w-full text-sm">
               <caption className="sr-only">People invited to this assessment</caption>
               <thead className="bg-muted/50 text-left">
@@ -177,7 +178,7 @@ async function People({ params }: { params: Promise<{ id: string }> }) {
                 ))}
               </tbody>
             </table>
-          </div>
+          </ScrollTable>
         )}
       </section>
     </div>
