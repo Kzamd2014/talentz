@@ -29,9 +29,9 @@ describe("survey actions (no sign-in: the private link is the only permission)",
 
   it("explain a link that no longer works", async () => {
     save.mockResolvedValue("closed");
-    expect(await saveProgressAction("tok-1", answers)).toEqual({ ok: false, message: "This survey has closed, so your answers couldn't be saved." });
+    expect(await saveProgressAction("tok-1", answers)).toEqual({ ok: false, reason: "closed", message: "This survey has closed, so your answers couldn't be saved." });
     submit.mockResolvedValue({ ok: false, reason: "used" });
-    expect(await submitAction("tok-1", answers)).toEqual({ ok: false, done: true, message: "Answers from this link have already been sent." });
+    expect(await submitAction("tok-1", answers)).toEqual({ ok: false, done: true, reason: "used", message: "Answers from this link have already been sent." });
     submit.mockResolvedValue({ ok: false, reason: "invalid" });
     expect((await submitAction("bad", answers)).ok).toBe(false);
   });
@@ -40,6 +40,7 @@ describe("survey actions (no sign-in: the private link is the only permission)",
     submit.mockResolvedValue({ ok: false, reason: "missing", missing: ["a", "b"] });
     expect(await submitAction("tok-1", {})).toEqual({
       ok: false,
+      reason: "missing",
       missing: ["a", "b"],
       message: "Please answer 2 more statements before sending. They're marked below.",
     });
@@ -63,7 +64,7 @@ describe("survey actions with an access code", () => {
 
   it("say nothing is saved part way for a code", async () => {
     save.mockResolvedValue("code");
-    expect(await saveProgressAction("K7MQ2-XR4TB", answers)).toEqual({ ok: false, message: expect.stringMatching(/aren't saved part way/) });
+    expect(await saveProgressAction("K7MQ2-XR4TB", answers)).toEqual({ ok: false, reason: "code", message: expect.stringMatching(/aren't saved part way/) });
   });
 
   it("leave private links alone", async () => {
