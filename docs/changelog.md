@@ -5,6 +5,7 @@ All notable changes to Talentz. Updated on every merge.
 ## Unreleased
 
 ### Added
+- "Add to calendar" for people answering a survey and people with a development plan (Release 6 task 1, issue #210). A survey with a closing date now says when it closes, in the reader's own time zone, with a button that downloads a standard calendar file; a plan page has the same for the next check-in. The entry says only "Survey closes at 23:59" or "Development plan check-in": never the survey, the organization, a link, a code or a name. The download's address holds just the day and time, and Talentz looks up and records nothing. No new dependency and no outside service.
 - "Readiness for change, published questions": a second change readiness template with 18 statements from openly licensed research scales (ORIC, AIM and IAM), with only "this change" filled in, and credit. It gets the Readiness view like the first one, which is unchanged.
 - docs/published-questions.md: where the template questions come from, with credits, licenses and evidence for the published ones.
 - docs/template-research.md: what published research says about each template theme, how strong that evidence is, and the limits of 360s and the 9-box. No one with survey research experience has reviewed it yet, and it says so.

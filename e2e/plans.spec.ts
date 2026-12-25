@@ -324,6 +324,7 @@ test("check-ins record updated levels, show progress, and the person can print a
   await person.getByRole("button", { name: "I've read this. Open my plan" }).click();
   await expect(person.getByRole("heading", { name: "Development plan", level: 1 })).toBeVisible();
   await expect(person.getByTestId("person-next-check-in")).toContainText("Your next check-in is on");
+  await expect(person.getByRole("link", { name: "Add check-in to calendar" })).toHaveAttribute("href", /^\/calendar\/check-in\.ics\?on=\d{4}-\d\d-\d\d$/);
   await expect(person.getByTestId("person-check-ins")).toContainText("A good first month.");
   await expect(person.getByTestId("person-progress").getByRole("row", { name: /Coaching/ })).toContainText("1 level to go");
   await expect(person.getByTestId("person-goal").first()).toContainText("Past its date");
@@ -333,6 +334,7 @@ test("check-ins record updated levels, show progress, and the person can print a
   await expectAccessible(person);
   await person.emulateMedia({ media: "print" });
   await expect(person.getByRole("button", { name: "Print a summary" })).toBeHidden();
+  await expect(person.getByRole("link", { name: "Add check-in to calendar" })).toBeHidden();
   await expect(person.getByRole("heading", { name: "Sharing with your manager" })).toBeHidden();
   const pdf = (await person.pdf({ format: "A4" })).toString("latin1");
   expect(pdf.match(/\/Type\s*\/Page(?!s)/g)).toHaveLength(1);

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { Wordmark } from "@/components/brand";
+import { AddToCalendar } from "@/components/calendar/add-to-calendar";
 import { CenteredCard } from "@/components/centered-card";
 import { levelsToGo } from "@/components/plans/goal-progress";
 import { PrintPageButton } from "@/components/print-page-button";
@@ -112,6 +113,9 @@ async function PersonPlan({ params }: { params: Promise<{ token: string }> }) {
         </p>
         <div className="flex flex-wrap gap-3 print:hidden">
           <PrintPageButton label="Print a summary" />
+          {plan.nextCheckInOn && plan.nextCheckInOn >= today ? (
+            <AddToCalendar href={`/calendar/check-in.ics?on=${plan.nextCheckInOn}`} label="Add check-in to calendar" />
+          ) : null}
         </div>
         <div className="print:hidden">
           <PrivacyNotice sections={notice} policyUrl={plan.privacy.policyUrl} />
