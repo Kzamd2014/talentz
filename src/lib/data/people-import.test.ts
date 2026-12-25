@@ -4,7 +4,7 @@
  * reported, leavers go only when asked, and nothing touches survey data.
  */
 import { readFileSync } from "node:fs";
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 import { createDb } from "@/db";
 import { fairnessValue, invite, managerTeam, organization, person, response, team, user } from "@/db/schema";
@@ -149,7 +149,7 @@ describe.skipIf(!hasDb)("people import (database)", () => {
     expect(asOwner!.changes).toEqual([{ label: "Line 2", line: 2, fields: ["name"] }]);
     expect(JSON.stringify(asOwner)).not.toMatch(/Jo|P-\d/);
     expect(await applyImport(db, orgId, file.people, { owner: false, removeLeavers: true })).toMatchObject({ added: 1, updated: 0, leftAlone: 1, removed: 0 });
-    expect((await db.select({ name: person.name }).from(person).where(eq(person.email, mail("kim"))))[0].name).toBe("Kim Lee");
+    expect((await db.select({ name: person.name }).from(person).where(and(eq(person.orgId, orgId), eq(person.email, mail("kim")))))[0].name).toBe("Kim Lee");
   });
 
   it("imports level, location and fairness values, and in pseudonymous mode never shows whether a guess matches", async () => {

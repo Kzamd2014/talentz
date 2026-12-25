@@ -45,6 +45,19 @@ describe("surveyEmail", () => {
     expect(email.text).toContain("replaces any earlier link");
     expect(email.text).not.toContain("closes on");
   });
+
+  it("is written in the survey's language, with its date and reading direction", () => {
+    const es = surveyEmail({ ...base, reminder: false, language: "es" });
+    expect(es.subject).toBe("Acme <Health> quiere conocer su opinión");
+    expect(es.text).toContain("viernes, 5 de marzo");
+    expect(es.text).toContain("al menos 5 personas");
+    expect(es.text).not.toMatch(/Hello|Answer|closes/);
+    expect(es.html).toContain('<html lang="es" dir="ltr">');
+    const ar = surveyEmail({ ...base, reminder: true, language: "ar" });
+    expect(ar.html).toContain('<html lang="ar" dir="rtl">');
+    expect(ar.html).toContain("Acme &lt;Health&gt;");
+    expect(ar.text).toContain(base.url);
+  });
 });
 
 describe("planLinkEmail", () => {

@@ -72,18 +72,18 @@ async function GridView({
         <p className="max-w-3xl text-sm text-muted-foreground" data-testid="placement-limits">{PLACEMENT_LIMITS}</p>
         <div className="flex flex-wrap items-center gap-4 print:hidden">
           {grid.teams.length > 1 ? (
-            <nav aria-label="Teams" className="flex flex-wrap gap-3 text-sm">
-              <Link href={href({ team: null })} className={`${linkClass} ${current}`} aria-current={grid.team ? undefined : "page"}>
+            <nav aria-label="Teams" className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+              <Link href={href({ team: null })} className={`inline-block py-1 ${linkClass} ${current}`} aria-current={grid.team ? undefined : "page"}>
                 All teams
               </Link>
               {grid.teams.map((t) => (
-                <Link key={t.id} href={href({ team: t.id })} className={`${linkClass} ${current}`} aria-current={grid.team?.id === t.id ? "page" : undefined}>
+                <Link key={t.id} href={href({ team: t.id })} className={`inline-block py-1 ${linkClass} ${current}`} aria-current={grid.team?.id === t.id ? "page" : undefined}>
                   {t.name}
                 </Link>
               ))}
             </nav>
           ) : null}
-          <Link href={href({ notes: !notes })} className={`text-sm ${linkClass}`} data-testid="notes-toggle">
+          <Link href={href({ notes: !notes })} className={`inline-block py-1 text-sm ${linkClass}`} data-testid="notes-toggle">
             {notes ? "Leave notes out" : "Include notes"}
           </Link>
           <PrintPageButton />

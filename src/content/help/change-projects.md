@@ -27,7 +27,7 @@ A change project brings together the surveys, stakeholder map, adoption figures 
 - **Adoption**: a few figures that show whether people are using the new way.
 - **Change plan**: actions to prepare, launch and sustain, drafted from what you know so far.
 - **Rehearse an announcement**: try out a message before you send it.
-- **Change report**: one page for leaders.
+- **Change report**: one page for leaders, which you can also download as PowerPoint slides.
 
 ## A simple rhythm
 
