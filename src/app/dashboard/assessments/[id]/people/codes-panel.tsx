@@ -4,6 +4,7 @@ import { useActionState, useEffect, useRef, useState, useTransition } from "reac
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { focusFirst } from "@/lib/list-focus";
 import { addCodesAction, type CodesState, replaceCodesAction, withdrawCodesAction } from "../code-actions";
 import { CodeSheetPrint, printCodeSheet } from "./code-sheet";
 
@@ -44,6 +45,13 @@ export function CodesPanel({
   useEffect(() => {
     if (sheet) shown.current?.focus();
   }, [sheet]);
+  // The buttons that were used may be gone with the codes, so go to what happened.
+  useEffect(() => {
+    if (withdrawn) focusFirst("codes-withdrawn");
+  }, [withdrawn]);
+  useEffect(() => {
+    if (replaced?.error) focusFirst("codes-replace");
+  }, [replaced]);
 
   return (
     <div className="space-y-4" data-testid="codes-panel">
@@ -132,7 +140,7 @@ export function CodesPanel({
         <div className="space-y-2">
           {confirming ? (
             <div className="flex flex-wrap items-center gap-3" role="group" aria-label="Withdraw unused codes">
-              <p className="text-sm">
+              <p id="codes-question" className="text-sm">
                 Withdraw {unused} unused {unused === 1 ? "code" : "codes"}? They stop working at once.
               </p>
               <Button
@@ -149,13 +157,16 @@ export function CodesPanel({
               >
                 {withdrawing ? "Withdrawing…" : "Withdraw"}
               </Button>
-              <Button type="button" variant="ghost" size="sm" onClick={() => setConfirming(false)}>
+              <Button type="button" id="codes-cancel" variant="ghost" size="sm" aria-describedby="codes-question" onClick={() => {
+                setConfirming(false);
+                focusFirst("codes-withdraw");
+              }}>
                 Cancel
               </Button>
             </div>
           ) : confirmingReplace ? (
             <div className="flex flex-wrap items-center gap-3" role="group" aria-label="New sheet for unused codes">
-              <p className="text-sm">
+              <p id="codes-question" className="text-sm">
                 Make a new sheet? The {unused} unused {unused === 1 ? "code stops" : "codes stop"} working and the same
                 number of new ones are made.
               </p>
@@ -172,18 +183,27 @@ export function CodesPanel({
               >
                 {replacing ? "Making a new sheet…" : "Make a new sheet"}
               </Button>
-              <Button type="button" variant="ghost" size="sm" onClick={() => setConfirmingReplace(false)}>
+              <Button type="button" id="codes-cancel" variant="ghost" size="sm" aria-describedby="codes-question" onClick={() => {
+                setConfirmingReplace(false);
+                focusFirst("codes-replace");
+              }}>
                 Cancel
               </Button>
             </div>
           ) : (
             <div className="flex flex-wrap gap-2">
               {canAdd ? (
-                <Button type="button" variant="outline" size="sm" onClick={() => setConfirmingReplace(true)}>
+                <Button type="button" id="codes-replace" variant="outline" size="sm" onClick={() => {
+                  setConfirmingReplace(true);
+                  focusFirst("codes-cancel");
+                }}>
                   Lost the sheet? Make a new one
                 </Button>
               ) : null}
-              <Button type="button" variant="outline" size="sm" onClick={() => setConfirming(true)}>
+              <Button type="button" id="codes-withdraw" variant="outline" size="sm" onClick={() => {
+                setConfirming(true);
+                focusFirst("codes-cancel");
+              }}>
                 Withdraw unused codes
               </Button>
             </div>
@@ -191,7 +211,7 @@ export function CodesPanel({
         </div>
       ) : null}
       {withdrawn ? (
-        <p role="status" className="text-sm" data-testid="codes-withdrawn">
+        <p id="codes-withdrawn" tabIndex={-1} role="status" className="text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" data-testid="codes-withdrawn">
           {withdrawn.error ?? `${withdrawn.withdrawn} ${withdrawn.withdrawn === 1 ? "code" : "codes"} withdrawn.`}
         </p>
       ) : null}

@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { type DraftExtra, LIMITS, RECOMMEND_QUESTION } from "@/lib/builder/draft";
-import { focusFirst, focusMoved } from "./list-focus";
+import { focusFirst, focusMoved } from "@/lib/list-focus";
 
 // The same names as in the messages from saving (see src/lib/builder/draft.ts).
 const heading = (q: DraftExtra, n: number) =>

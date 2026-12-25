@@ -10,7 +10,7 @@ import type { AssessmentDraft, DraftCompetency } from "@/lib/builder/draft";
 import { OFFLINE_KEPT, orOffline } from "@/lib/or-offline";
 import { showWholeField } from "@/lib/show-whole-field";
 import { ExtraQuestions } from "./extra-questions";
-import { focusFirst, focusMoved } from "./list-focus";
+import { focusFirst, focusMoved } from "@/lib/list-focus";
 import { saveDraftAction, type SaveState } from "../../actions";
 
 const TARGETS = [1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5];

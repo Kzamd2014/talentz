@@ -43,6 +43,7 @@ All notable changes to Talentz. Updated on every merge.
 - The public home page shows what Talentz does beyond one survey, with a guide for each part. The dashboard Home lists the newest six assessments and change projects, with a link to the rest.
 - The 5-person rule now holds over time too. Survey figures, group breakdowns and managers' team views are checked together against everything shown before, so nobody can work out a few people's answers by comparing two visits. A group that isn't safe to show yet stays hidden while the other figures move on. 360 results get the matching check after a reopen.
 - In the question builder, moving or removing a question with the keyboard keeps your place and says what happened, and the Save bar no longer covers the box you are in.
+- In a survey's action plan and the access code panel, moving, removing, withdrawing and cancelling with the keyboard keep your place too.
 - Settings has an "On this page" list that goes to each of its twelve sections, and related settings sit next to each other.
 - A change project's pages are grouped under Understand it, Plan it and Follow it, with a line on what each is for, in place of a row of ten buttons.
 

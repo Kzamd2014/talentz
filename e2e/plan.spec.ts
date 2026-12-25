@@ -71,7 +71,14 @@ test("action plan: locked under 5, drafted, edited, saved and shown in the repor
   await page.locator("#due-0").fill("2027-03-31");
   await page.locator("#status-0").selectOption("done");
   await page.getByRole("button", { name: "Remove priority 5" }).click();
+  await expect(page.locator("#title-3")).toBeFocused();
+  await expect(page.getByTestId("plan-status")).toHaveText("Priority 5 removed. Save the plan to keep the change.");
   await page.getByRole("button", { name: "Remove priority 4" }).click();
+  // At the top "Up" is switched off, so the place kept is the button beside it.
+  await page.getByRole("button", { name: "Move priority 2 up" }).click();
+  await expect(page.getByRole("button", { name: "Move priority 1 down" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: "Move priority 2 down" })).toBeFocused();
   await page.getByRole("button", { name: "Add a priority" }).click();
   await expect(page.locator("#title-5")).toBeFocused();
   await page.keyboard.type("Fix slow laptops");
@@ -128,7 +135,11 @@ test("action plan: locked under 5, drafted, edited, saved and shown in the repor
 
   // Start over needs a second click, then brings back the draft.
   await page.goto(`/dashboard/assessments/${id}/plan`);
-  await page.getByRole("button", { name: "Start over from the suggestions" }).click();
+  await page.getByRole("button", { name: "Start over from the suggestions" }).press("Enter");
+  await expect(page.getByRole("button", { name: "Keep my plan" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: "Start over from the suggestions" })).toBeFocused();
+  await page.keyboard.press("Enter");
   await page.getByRole("button", { name: "Delete and start over" }).click();
   await expect(page.getByTestId("plan-source")).toContainText("A draft built from the largest gaps");
   await expect(page.locator("#title-0")).toHaveValue("Improve clarity");
