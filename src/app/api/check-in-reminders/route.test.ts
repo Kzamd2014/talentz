@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as channels from "@/lib/data/channels";
 import * as reminders from "@/lib/data/check-in-reminders";
 import * as directories from "@/lib/data/directory-check";
+import * as domains from "@/lib/data/domains";
 import { GET } from "./route";
 
 vi.mock("@/db", async () => (await import("@/test/actions")).dbMock);
@@ -9,6 +10,8 @@ vi.mock("@/lib/data/check-in-reminders", () => ({ runCheckInReminders: vi.fn() }
 vi.mock("@/lib/data/channels", () => ({ runChannelNotices: vi.fn(async () => ({ closingSoon: 1, closed: 0 })) }));
 
 vi.mock("@/lib/data/directory-check", () => ({ checkDirectories: vi.fn(async () => ({ checked: 2, failed: 1 })) }));
+
+vi.mock("@/lib/data/domains", () => ({ recheckDomains: vi.fn(async () => ({ checked: 3, missing: 1, lapsed: 0 })) }));
 
 const run = vi.mocked(reminders.runCheckInReminders);
 const call = (auth?: string) => GET(new Request("https://talentz.test/api/check-in-reminders", { headers: auth ? { authorization: auth } : {} }));
@@ -38,7 +41,7 @@ describe("the scheduled check-in reminders endpoint", () => {
     vi.stubEnv("CRON_SECRET", "s3cret-value");
     const response = await call("Bearer s3cret-value");
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ ok: true, plans: 2, emails: 5, failed: 0, channel: { closingSoon: 1, closed: 0 }, directories: { checked: 2, failed: 1 } });
+    expect(await response.json()).toEqual({ ok: true, plans: 2, emails: 5, failed: 0, channel: { closingSoon: 1, closed: 0 }, domains: { checked: 3, missing: 1, lapsed: 0 }, directories: { checked: 2, failed: 1 } });
     expect(run).toHaveBeenCalledTimes(1);
     expect(channels.runChannelNotices).toHaveBeenCalledTimes(1);
   });
@@ -55,5 +58,6 @@ describe("the scheduled check-in reminders endpoint", () => {
     run.mockRejectedValueOnce(new Error("mail down"));
     await expect(call("Bearer s3cret-value")).rejects.toThrow("mail down");
     expect(directories.checkDirectories).toHaveBeenCalledTimes(2);
+    expect(domains.recheckDomains).toHaveBeenCalledTimes(2);
   });
 });

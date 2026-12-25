@@ -43,6 +43,8 @@ export default defineConfig({
       RETENTION_SCHEDULE: "off",
       // Stands in for Microsoft's staff directory (see the file).
       NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ""} --import=./e2e/fake-directory.mjs`.trim(),
+      // Answers for made-up email domains (e2e/fake-dns.ts).
+      DNS_SERVERS: "127.0.0.1:5354",
       GOOGLE_CLIENT_ID: "e2e-google-id",
       GOOGLE_CLIENT_SECRET: "e2e-google-secret",
       MICROSOFT_CLIENT_ID: "e2e-microsoft-id",
