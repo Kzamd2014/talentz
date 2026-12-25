@@ -345,6 +345,7 @@ Deleting an organization deletes everything under it.
 ## Succession (Release 4)
 - `key_role` (title, optional team, optional holder; holder set null when they're removed) and `successor` (person, readiness `ready_now` / `one_to_two_years` / `three_plus_years`, practitioner-only note; removed with the person), migration 0034. Data in `src/lib/data/succession.ts`; nothing reads survey or 360 answers and there are no flight-risk fields (tests).
 - `/dashboard/succession` lists roles with bench strength (ready now, ready later) and an organization summary of roles with no one ready now; it and each role page print. Successors link to their open development plan.
+- `/dashboard/succession/what-if` shows what the plan would look like if one person left or moved into a key role, plus people named for several roles and roles with thin cover. The server sends the plan without notes (`getPlanRoles`, practitioners and owners only); the counting is `src/lib/succession/what-if.ts`, run in the browser, so the choice of person is never in an address, a request, a log or the database. It has no notion of likelihood and suggests no action.
 - Managers (`/manager/succession/[id]`) see roles whose team is one of theirs, read-only: successors on their own teams by name and readiness, no notes, and only a bare count of the rest. They never get a readiness split of all successors, which would give away the readiness of people they can't see by subtraction.
 - Roles held and successor entries (with readiness and note) are in the person's data download.
 
