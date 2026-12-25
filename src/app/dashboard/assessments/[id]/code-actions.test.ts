@@ -10,8 +10,15 @@ vi.mock("@/db", async () => (await import("@/test/actions")).dbMock);
 vi.mock("@/lib/auth/session", async () => (await import("@/test/actions")).sessionMock);
 vi.mock("@/lib/data/activity", () => ({ recordActivity: vi.fn() }));
 vi.mock("@/lib/data/access-codes", () => ({ addCodes: vi.fn(), replaceUnusedCodes: vi.fn(), withdrawUnusedCodes: vi.fn(), MAX_CODES: 2000, MAX_CODES_AT_ONCE: 200 }));
-vi.mock("@/lib/data/survey-languages", () => ({
-  getSurveyLanguages: vi.fn(async () => ({ name: "Warehouse pulse", language: "es" })),
+vi.mock("@/lib/data/translations", () => ({
+  getSurveyLanguages: vi.fn(async () => ({
+    name: "Warehouse pulse",
+    language: "en",
+    translations: [
+      { language: "es", ready: true },
+      { language: "fr", ready: false },
+    ],
+  })),
 }));
 vi.mock("@/lib/invites/code-sheet", () => ({
   codeSheet: vi.fn(async (survey: { name: string; languages: string[] }, codes: { code: string; group: string | null }[]) => ({
@@ -52,7 +59,8 @@ describe("access code actions", () => {
   it("make codes in the practitioner's organization, show them once as cards and record it without them", async () => {
     add.mockResolvedValue({ ok: true, codes: ["K7MQ2-XR4TB"] });
     expect(await addCodesAction(ID, {}, form({ count: "1", group: "Night" }))).toEqual({
-      sheet: { surveyName: "Warehouse pulse", language: "es", languages: ["es"], entry: "talentz.test/code", cards: [{ code: "K7MQ2-XR4TB", group: "Night", qr: "<svg/>" }] },
+      // Only languages people can choose go on the card.
+      sheet: { surveyName: "Warehouse pulse", language: "en", languages: ["en", "es"], entry: "talentz.test/code", cards: [{ code: "K7MQ2-XR4TB", group: "Night", qr: "<svg/>" }] },
     });
     expect(add).toHaveBeenCalledWith(DB, "org-a", ID, 1, "Night");
     expect(activity.recordActivity).toHaveBeenCalledWith(DB, expect.anything(), "access_codes_added", { assessmentId: ID });

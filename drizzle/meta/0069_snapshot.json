@@ -1,5 +1,5 @@
 {
-  "id": "9870370d-7a13-479a-bfa8-c5942e63b3f2",
+  "id": "e51f19bf-33c8-43bf-bc8b-f5abaf078c50",
   "prevId": "e1f15f3b-4d19-4a9b-8387-e457d8c5d18d",
   "version": "7",
   "dialect": "postgresql",
@@ -930,48 +930,6 @@
           "notNull": true,
           "default": false
         },
-        "opens_on": {
-          "name": "opens_on",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "repeat_from": {
-          "name": "repeat_from",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "opened_on": {
-          "name": "opened_on",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "repeat_months": {
-          "name": "repeat_months",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "open_days": {
-          "name": "open_days",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "repeat_people": {
-          "name": "repeat_people",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "schedule_notice_for": {
-          "name": "schedule_notice_for",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
         "change_id": {
           "name": "change_id",
           "type": "uuid",
@@ -1535,6 +1493,142 @@
           "tableTo": "organization",
           "columnsFrom": [
             "org_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.change_comm": {
+      "name": "change_comm",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "org_id": {
+          "name": "org_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "change_id": {
+          "name": "change_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "audience": {
+          "name": "audience",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "title": {
+          "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sender": {
+          "name": "sender",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "channel": {
+          "name": "channel",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "on_date": {
+          "name": "on_date",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "body": {
+          "name": "body",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "done_on": {
+          "name": "done_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "change_comm_change": {
+          "name": "change_comm_change",
+          "columns": [
+            {
+              "expression": "change_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "on_date",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "change_comm_org_id_organization_id_fk": {
+          "name": "change_comm_org_id_organization_id_fk",
+          "tableFrom": "change_comm",
+          "tableTo": "organization",
+          "columnsFrom": [
+            "org_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "change_comm_change_id_change_id_fk": {
+          "name": "change_comm_change_id_change_id_fk",
+          "tableFrom": "change_comm",
+          "tableTo": "change",
+          "columnsFrom": [
+            "change_id"
           ],
           "columnsTo": [
             "id"

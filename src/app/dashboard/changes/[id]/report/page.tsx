@@ -20,6 +20,7 @@ import { isUuid } from "@/lib/ids";
 import { influenceWord, supportWord } from "@/lib/stakeholders/validate";
 import { dueWords, progressSummary, progressWords } from "@/lib/plan/progress";
 import { PrintButton } from "../../../assessments/[id]/results/print-button";
+import { ScrollTable } from "@/components/scroll-table";
 import { MapToggle } from "./map-toggle";
 
 export async function generateMetadata({ params }: PageProps<"/dashboard/changes/[id]/report">): Promise<Metadata> {
@@ -38,8 +39,6 @@ export default function ChangeReportPage({ params, searchParams }: PageProps<"/d
 }
 
 const linkClass = "underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
-const scrollClass =
-  "overflow-x-auto rounded-xl border bg-card shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 const day = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en", { dateStyle: "medium", timeZone: "UTC" });
 const num = (n: number) => n.toLocaleString("en", { maximumFractionDigits: 2 });
 const withUnit = (n: number, unit: string | null) => (unit === "%" ? `${num(n)}%` : unit ? `${num(n)} ${unit}` : num(n));
@@ -150,7 +149,7 @@ function ReadinessSection({ report }: { report: ChangeReport }) {
       {latest ? (
         <div className="space-y-2">
           <h3 className="font-semibold">By area in the {latest.round} round, lowest first</h3>
-          <div role="region" tabIndex={0} aria-label="Table of readiness by area" className={scrollClass}>
+          <ScrollTable label="Table of readiness by area" className="rounded-xl border bg-card shadow-sm">
             <table className="w-full text-sm" data-testid="report-areas">
               <caption className="sr-only">
                 Readiness by area in the {latest.round} round, with targets
@@ -188,7 +187,7 @@ function ReadinessSection({ report }: { report: ChangeReport }) {
                 ))}
               </tbody>
             </table>
-          </div>
+          </ScrollTable>
         </div>
       ) : null}
     </section>
@@ -219,7 +218,7 @@ function AffectedSection({ changeId, groups, leftOut }: { changeId: string; grou
           <p className="text-sm text-muted-foreground">
             How much changes for each group, most affected first. This is the project team&apos;s own judgment, not survey answers.
           </p>
-          <div role="region" tabIndex={0} aria-label="Table of affected groups" className={scrollClass}>
+          <ScrollTable label="Table of affected groups" className="rounded-xl border bg-card shadow-sm">
             <table className="w-full text-sm">
               <caption className="sr-only">Groups this change affects, how much and what changes most</caption>
               <thead>
@@ -251,7 +250,7 @@ function AffectedSection({ changeId, groups, leftOut }: { changeId: string; grou
                 ))}
               </tbody>
             </table>
-          </div>
+          </ScrollTable>
         </>
       )}
     </section>
@@ -289,7 +288,7 @@ function AdoptionSection({ measures, markers }: { measures: ReportMeasure[]; mar
               <div className="print-keep overflow-x-auto rounded-xl border bg-card p-4 shadow-sm print:overflow-visible">
                 <TrendChart points={m.values.map((v) => ({ date: v.date, value: v.value }))} target={m.target} markers={markers} unit={m.unit} />
               </div>
-              <div role="region" tabIndex={0} aria-label={`Values for ${m.name}`} className={scrollClass}>
+              <ScrollTable label={`Values for ${m.name}`} className="rounded-xl border bg-card shadow-sm">
                 <table className="w-full text-sm">
                   <caption className="sr-only">
                     Values for {m.name}, oldest first{m.target !== null ? `, against a target of ${withUnit(m.target, m.unit)}` : ""}
@@ -315,7 +314,7 @@ function AdoptionSection({ measures, markers }: { measures: ReportMeasure[]; mar
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </ScrollTable>
             </div>
           ) : null}
         </div>
@@ -393,7 +392,7 @@ function MapSection({ list }: { list: NonNullable<ChangeReport["stakeholders"]> 
             mark people with high influence who don&apos;t support the change yet.
           </p>
           <StakeholderGrid list={list} />
-          <div role="region" tabIndex={0} aria-label="Table of stakeholders" className={scrollClass}>
+          <ScrollTable label="Table of stakeholders" className="rounded-xl border bg-card shadow-sm">
             <table className="w-full text-sm">
               <caption className="sr-only">Stakeholders and where they stand</caption>
               <thead>
@@ -422,7 +421,7 @@ function MapSection({ list }: { list: NonNullable<ChangeReport["stakeholders"]> 
                 ))}
               </tbody>
             </table>
-          </div>
+          </ScrollTable>
         </>
       )}
     </section>

@@ -2,7 +2,7 @@
 title: See who did what in the activity log
 summary: Look back over changes and sign-ins, and download them for an audit.
 section: owners
-order: 11
+order: 3
 keywords: audit log history export csv download spreadsheet who changed sign-in security compliance
 related: company-sign-in, anonymity
 open: /dashboard/settings/activity Open the activity log

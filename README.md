@@ -15,16 +15,16 @@ Talentz helps talent practitioners diagnose their teams and show the impact of t
 The last 10 pull requests merged into `main`, added automatically when each one merges. The full list is in [docs/changelog.md](docs/changelog.md).
 
 <!-- recent-changes:start -->
+- 2026-12-25: Managers: a talk guide for each team, with one agreed action to follow ([#269](https://github.com/Kzamd2014/talentz/pull/269))
+- 2026-12-25: Actions page: planned messages and training beside plan actions ([#274](https://github.com/Kzamd2014/talentz/pull/274))
+- 2026-12-25: Offer a survey in several languages, with reviewed translations and AI drafts ([#267](https://github.com/Kzamd2014/talentz/pull/267))
+- 2026-12-25: Phone tables that show the column that matters ([#273](https://github.com/Kzamd2014/talentz/pull/273))
+- 2026-12-25: Messages and training: plan who hears what, when, and who practices ([#272](https://github.com/Kzamd2014/talentz/pull/272))
+- 2026-12-25: Group the sidebar links and close the phone menu on an outside tap ([#270](https://github.com/Kzamd2014/talentz/pull/270))
+- 2026-12-25: Ongoing surveys for joiners and leavers, with results in batches ([#261](https://github.com/Kzamd2014/talentz/pull/261))
 - 2026-12-25: Require company sign-in, and a full activity log for owners ([#266](https://github.com/Kzamd2014/talentz/pull/266))
 - 2026-12-25: Tidier results page, tabs that stay marked, changelog batch ([#268](https://github.com/Kzamd2014/talentz/pull/268))
 - 2026-12-25: Training: see whether a program made a difference ([#255](https://github.com/Kzamd2014/talentz/pull/255))
-- 2026-12-25: Changelog batch, and role tables that fit a phone ([#264](https://github.com/Kzamd2014/talentz/pull/264))
-- 2026-12-25: Code page and printed cards in 7 languages ([#265](https://github.com/Kzamd2014/talentz/pull/265))
-- 2026-12-25: Help: a guide for every other feature ([#258](https://github.com/Kzamd2014/talentz/pull/258))
-- 2026-12-25: Company sign-in: sign in with Okta, Entra ID and others (Preview) ([#257](https://github.com/Kzamd2014/talentz/pull/257))
-- 2026-12-25: Import roles from a spreadsheet, and show what a key role asks for ([#262](https://github.com/Kzamd2014/talentz/pull/262))
-- 2026-12-25: Change report: list who is affected, and how much ([#263](https://github.com/Kzamd2014/talentz/pull/263))
-- 2026-12-25: Surveys in 7 languages, with Arabic right to left ([#241](https://github.com/Kzamd2014/talentz/pull/241))
 <!-- recent-changes:end -->
 
 ## What it does

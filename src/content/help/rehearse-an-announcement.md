@@ -2,7 +2,7 @@
 title: Rehearse an announcement
 summary: See how each group may react to a message, and which lines could lose them, before you send it.
 section: change
-order: 7
+order: 8
 keywords: communication message email draft announce reaction questions rewrite test tone ai
 related: readiness, change-plan, stakeholder-map
 open: /dashboard/changes Open change projects
@@ -27,6 +27,6 @@ These are guesses, and nobody said any of it. Use them to prepare, then listen t
 
 ## Where your draft goes
 
-Nothing on this page is saved, so keep your own copy.
+Nothing is saved on its own, so keep your own copy. If you opened a message from [Messages and training](messages-and-training.md), choose **Save draft to the plan** to keep your changes there.
 
 Without AI, Talentz's built-in rules do the work and your draft isn't sent to anyone. If your organization has added an AI key, the draft goes to that provider. Names Talentz knows, email addresses and phone numbers are hidden first, but nicknames may not be, so leave those out.

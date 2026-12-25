@@ -86,4 +86,23 @@ test("one page shows open and overdue actions, and marking one done keeps", asyn
   // The plan editor shows the same status.
   await page.getByTestId("actions-done").getByRole("link", { name: "New rota plan" }).click();
   await expect(page.getByTestId("stage-prepare").getByLabel("Status")).toHaveValue("done");
+
+  // A planned message is listed beside them, and is only ever done or not.
+  const again = db();
+  try {
+    await again`insert into change_comm (org_id, change_id, kind, audience, title, sender, on_date)
+      select org_id, id, 'message', 'Night shift', 'What changes for you', 'Kim', ${inDays(-2)} from change
+      where org_id = (select organization_id from "user" where email = ${owner})`;
+  } finally {
+    await again.end();
+  }
+  await page.goto("/dashboard/actions");
+  await expect(overdue).toContainText("Message for Night shift · From Kim · Was due");
+  await expectAccessible(page);
+  const message = page.getByLabel("Status of What changes for you for Night shift, New rota");
+  await expect(message.getByRole("option")).toHaveText(["Not started", "Done"]);
+  await message.selectOption("done");
+  await expect(page.getByTestId("action-status")).toHaveText("“What changes for you for Night shift” saved: done.");
+  await overdue.getByRole("link", { name: "New rota messages and training" }).click();
+  await expect(page.getByTestId("comm")).toContainText("Mark not done");
 });

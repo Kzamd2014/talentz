@@ -95,6 +95,16 @@ export const ptBR: RespondentWords = {
   badCode: "Verifique o código no seu cartão e digite de novo. Se ainda não funcionar, peça um novo à pessoa que lhe deu o cartão.",
   typeCode: "Digitar seu código",
 
+  // 360 feedback: {name} is the first name of the person it is about
+  feedbackWouldLike:
+    "{org} gostaria de saber sua opinião sobre como {name} trabalha.",
+  feedbackTitle:
+    "Opiniões sobre {name}",
+  feedbackInstructions:
+    "Em cada frase, escolha o quanto você concorda, com base no que já viu do trabalho de {name}. Escolha \"Não sei\" se você não viu.",
+  feedbackPromise:
+    "Suas respostas são combinadas com as de pelo menos outras 4 pessoas e nunca aparecem sozinhas. {name} vê os resultados de cada grupo somente quando 5 ou mais pessoas dele responderam, e os comentários apenas como temas, nunca palavra por palavra. Ninguém pode ver quais respostas são suas.",
+
   // Codes from a printed card: the page to type one, and the card itself
   codeTitle: "Digite seu código",
   codeIntro: "Digite o código do cartão que você recebeu para começar a pesquisa.",

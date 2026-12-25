@@ -235,6 +235,7 @@ async function sendLinks(db: Db, round: { id: string; orgId: string; orgName: st
               assessmentName: issued.assessmentName,
               closeAt: issued.closeAt,
               language: issued.language,
+              also: issued.also,
               reminder: false,
             }),
           );

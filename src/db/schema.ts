@@ -34,6 +34,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import type { ImpactSizes } from "../lib/affected/validate";
+import type { CommKind } from "../lib/comms/validate";
 
 const id = () => uuid("id").primaryKey().defaultRandom();
 const createdAt = () =>
@@ -508,6 +509,35 @@ export const changeImpact = pgTable(
   (t) => [uniqueIndex("change_impact_group").on(t.changeId, sql`lower(${t.group})`)],
 );
 
+/**
+ * A message or training session planned for a change: who it's for, what it
+ * says, who gives it, how and when. Typed or accepted by the practitioner.
+ */
+export const changeComm = pgTable(
+  "change_comm",
+  {
+    id: id(),
+    orgId: uuid("org_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    changeId: uuid("change_id")
+      .notNull()
+      .references(() => change.id, { onDelete: "cascade" }),
+    kind: text("kind").$type<CommKind>().notNull(),
+    /** A group, or "Everyone". */
+    audience: text("audience").notNull(),
+    title: text("title").notNull(),
+    sender: text("sender"),
+    channel: text("channel"),
+    onDate: date("on_date"),
+    body: text("body"),
+    /** The day it was marked done, or null while it's still to do. */
+    doneOn: date("done_on"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("change_comm_change").on(t.changeId, t.onDate)],
+);
+
 /** Each place a stakeholder has been put on the grid, so shifts show over time. */
 export const stakeholderMove = pgTable(
   "stakeholder_move",
@@ -686,6 +716,11 @@ export type FrozenResults = {
   seen?: Record<string, number>;
   /** Server-only, never returned: the responses the figures were worked out from, so team views use the same ones. */
   included?: string[];
+  /**
+   * Server-only, never returned: in a survey offered in several languages, the
+   * responses whose comments are shown, by language (commentWritersToShow).
+   */
+  commentWriters?: Record<string, string[]>;
 };
 export type FrozenTeamResults = { version: number; frozenAt: string; teams: Record<string, unknown> };
 
@@ -725,6 +760,33 @@ export const item = pgTable("item", {
   allowDontKnow: boolean("allow_dont_know").notNull().default(true),
   position: integer("position").notNull().default(0),
 }, (t) => [index("item_assessment").on(t.assessmentId), index("item_competency").on(t.competencyId)]);
+
+/**
+ * One sentence of a translation: the original it was made from, so a later
+ * edit to the question shows, and whether the words are still the AI's.
+ */
+export type TranslationEntry = { from: string; text: string; ai?: boolean };
+/** Keyed "title", "c:<competency id>" or "i:<item id>" (src/lib/i18n/translation.ts). */
+export type TranslationContent = Record<string, TranslationEntry>;
+
+/**
+ * A survey's questions in another language. People can choose it only once a
+ * person has marked it as reviewed (`reviewed_at`) and nothing is missing.
+ */
+export const surveyTranslation = pgTable(
+  "survey_translation",
+  {
+    id: id(),
+    assessmentId: uuid("assessment_id")
+      .notNull()
+      .references(() => assessment.id, { onDelete: "cascade" }),
+    language: text("language").notNull(),
+    content: jsonb("content").$type<TranslationContent>().notNull().default({}),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [unique("survey_translation_language").on(t.assessmentId, t.language)],
+);
 
 /**
  * How a person got their private link: by email, or as a printed access code
@@ -932,6 +994,31 @@ export const managerTeam = pgTable(
       .references(() => team.id, { onDelete: "cascade" }),
   },
   (t) => [primaryKey({ columns: [t.userId, t.teamId] })],
+);
+
+/**
+ * The one action a manager agreed with a team after talking through a
+ * survey's results. Written by the manager, read by practitioners. Holds no
+ * link to who answered.
+ */
+export const teamAction = pgTable(
+  "team_action",
+  {
+    id: id(),
+    assessmentId: uuid("assessment_id")
+      .notNull()
+      .references(() => assessment.id, { onDelete: "cascade" }),
+    teamId: uuid("team_id")
+      .notNull()
+      .references(() => team.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    dueOn: date("due_on"),
+    status: devActionStatus("status").notNull().default("not_started"),
+    doneOn: date("done_on"),
+    createdAt: createdAt(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [unique("team_action_one_each").on(t.assessmentId, t.teamId), index("team_action_team").on(t.teamId)],
 );
 
 /**

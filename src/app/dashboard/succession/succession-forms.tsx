@@ -207,7 +207,7 @@ export function SuccessorEditForm({
           aria-describedby={`${id}-status`}
         />
       </div>
-      <Button type="submit" variant="outline" aria-disabled={pending || undefined}>
+      <Button type="submit" variant="outline" className="justify-self-start" aria-disabled={pending || undefined}>
         Save<span className="sr-only"> {person}</span>
       </Button>
       <p id={`${id}-status`} role="status" className="text-sm sm:col-span-3" data-testid={`${id}-status`}>

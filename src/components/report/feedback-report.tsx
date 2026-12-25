@@ -186,7 +186,7 @@ export function FeedbackReport({
             ))}
           </div>
         ) : (
-          <p className="text-sm">Not enough comments to show themes.</p>
+          <p className="text-sm">There are no comment themes to show.</p>
         )}
       </section>
     </div>

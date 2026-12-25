@@ -7,11 +7,11 @@ import { ACTION_STATUS_LABELS, ACTION_STATUSES, type ActionStatus } from "@/lib/
 import { cn } from "@/lib/utils";
 
 /** The status menu for one action. The bottom margin keeps it clear of the saved message when it gets focus. */
-export function ActionStatusSelect({ label, value, onChange, className }: { label: string; value: ActionStatus; onChange: (status: ActionStatus) => void; className?: string }) {
+export function ActionStatusSelect({ label, value, onChange, options = ACTION_STATUSES, className }: { label: string; value: ActionStatus; onChange: (status: ActionStatus) => void; options?: readonly ActionStatus[]; className?: string }) {
   const mounted = useMounted();
   return (
     <select aria-label={label} className={cn(selectClass, "scroll-mb-32", className)} disabled={!mounted} value={value} onChange={(e) => onChange(e.target.value as ActionStatus)}>
-      {ACTION_STATUSES.map((s) => (
+      {options.map((s) => (
         <option key={s} value={s}>
           {ACTION_STATUS_LABELS[s]}
         </option>

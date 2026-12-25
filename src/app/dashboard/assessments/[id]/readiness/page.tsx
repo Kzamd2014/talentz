@@ -25,6 +25,7 @@ import {
 import { cn } from "@/lib/utils";
 import { PrintButton } from "../results/print-button";
 import { PageSkeleton } from "@/components/page-skeleton";
+import { ScrollTable } from "@/components/scroll-table";
 import { levelText, Num, ReadinessRounds } from "@/components/report/readiness-rounds";
 
 export const metadata: Metadata = { title: "Readiness · Talentz" };
@@ -44,9 +45,6 @@ export default function ReadinessPage({
 const fmt = (n: number) => n.toFixed(2);
 const linkClass =
   "underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
-/** Wrapper for a table that may scroll sideways: focusable so keyboards can scroll it in every browser. */
-const scrollClass =
-  "overflow-x-auto rounded-xl border bg-card shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 /** Cell marks by level. The number and the level words are always there too, so colour is never the only signal. */
 const LEVEL_CLASS = {
   ready: "bg-primary/20",
@@ -184,12 +182,7 @@ function ReadyView({
             )}
           />
         </div>
-        <div
-          role="region"
-          tabIndex={0}
-          aria-label="Table of readiness by area"
-          className={scrollClass}
-        >
+        <ScrollTable label="Table of readiness by area" className="rounded-xl border bg-card shadow-sm">
           <table className="w-full text-sm" data-testid="readiness-table">
             <caption className="sr-only">
               Readiness by area, lowest first
@@ -233,7 +226,7 @@ function ReadyView({
               ))}
             </tbody>
           </table>
-        </div>
+        </ScrollTable>
       </section>
 
       <section aria-labelledby="heatmap-heading" className="space-y-4">
@@ -277,12 +270,7 @@ function ReadyView({
                 Not ready yet (under 3)
               </span>
             </p>
-            <div
-              role="region"
-              tabIndex={0}
-              aria-label="Table of readiness by group"
-              className={scrollClass}
-            >
+            <ScrollTable label="Table of readiness by group" className="rounded-xl border bg-card shadow-sm">
               <table className="w-full text-sm" data-testid="readiness-heatmap">
                 <caption className="sr-only">
                   Readiness score by group and area
@@ -341,7 +329,7 @@ function ReadyView({
                   ))}
                 </tbody>
               </table>
-            </div>
+            </ScrollTable>
           </>
         )}
       </section>

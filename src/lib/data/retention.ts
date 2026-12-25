@@ -86,6 +86,7 @@ function withoutComments(frozen: FrozenResults): FrozenResults {
   const results = frozen.results as { comments?: unknown[]; themes?: { examples?: unknown[] }[] };
   return {
     ...frozen,
+    ...(frozen.commentWriters ? { commentWriters: {} } : {}),
     results: {
       ...results,
       comments: [],

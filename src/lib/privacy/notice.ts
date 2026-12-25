@@ -30,14 +30,18 @@ export function validatePrivacySettings(raw: { contact?: unknown; policyUrl?: un
 
 export type NoticeSection = { heading: string; paragraphs: string[] };
 
-/** The full survey notice, in plain words, in the reader's language. */
-export function surveyNotice(orgName: string, settings: PrivacySettings, options: { ai?: boolean } = {}, words: RespondentWords = en): NoticeSection[] {
+/**
+ * The full survey notice, in plain words, in the reader's language.
+ * `feedback` is a 360, whose comments only ever show as themes, never word
+ * for word, as the page itself says, and are never sent to an AI.
+ */
+export function surveyNotice(orgName: string, settings: PrivacySettings, options: { ai?: boolean; languages?: boolean; feedback?: boolean } = {}, words: RespondentWords = en): NoticeSection[] {
   const org = { org: orgName };
   return [
     { heading: words.noticeCollectHeading, paragraphs: [words.noticeCollect, words.noticeProgress] },
     {
       heading: words.noticeWhoHeading,
-      paragraphs: [fill(words.noticeWho, org), words.noticeComments, ...(options.ai ? [fill(words.noticeAi, org)] : [])],
+      paragraphs: [fill(words.noticeWho, org), ...(options.feedback ? [] : [words.noticeComments]), ...(options.languages ? [words.noticeLanguage] : []), ...(options.ai && !options.feedback ? [fill(words.noticeAi, org)] : [])],
     },
     { heading: words.noticeEmailHeading, paragraphs: [words.noticeEmail] },
     {

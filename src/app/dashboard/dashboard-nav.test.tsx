@@ -33,6 +33,15 @@ describe("DashboardNav", () => {
     expect(screen.getByText("Acme")).toBeInTheDocument();
   });
 
+  it("groups the sections under headings, each link once", () => {
+    render(<DashboardNav account={null} />);
+    const nav = screen.getByRole("navigation", { name: "Main", hidden: true });
+    expect([...nav.querySelectorAll("ul")].map((ul) => ul.getAttribute("aria-label"))).toEqual([null, "Surveys and change", "Talent", "Organization"]);
+    const hrefs = [...nav.querySelectorAll("a")].map((a) => a.getAttribute("href"));
+    expect(hrefs).toHaveLength(16);
+    expect(new Set(hrefs).size).toBe(16);
+  });
+
   it("marks the section of the current page", () => {
     pathname = "/dashboard/assessments/abc/results";
     render(<DashboardNav account={null} />);
@@ -49,6 +58,18 @@ describe("DashboardNav", () => {
     expect(open).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByRole("button", { name: "Close menu" })).toHaveFocus();
     fireEvent.keyDown(document, { key: "Escape" });
+    expect(open).toHaveAttribute("aria-expanded", "false");
+    expect(open).toHaveFocus();
+  });
+
+  it("closes the phone menu when tapping beside it", () => {
+    render(<DashboardNav account={null} />);
+    const open = screen.getByRole("button", { name: "Open menu" });
+    fireEvent.click(open);
+    const backdrop = screen.getByTestId("menu-backdrop");
+    // An inert element ignores real taps, which a simulated click would not show.
+    expect(backdrop.inert).toBeFalsy();
+    fireEvent.click(backdrop);
     expect(open).toHaveAttribute("aria-expanded", "false");
     expect(open).toHaveFocus();
   });

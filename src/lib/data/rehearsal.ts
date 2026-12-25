@@ -1,6 +1,7 @@
 /**
  * Change rehearsal: guesses at how a draft announcement may land, for the
- * practitioner only. Nothing is saved, neither the draft nor the guesses.
+ * practitioner only. The guesses are never saved, and the draft only when it was
+ * opened from a planned message and the practitioner saves it back there.
  *
  * Group figures come from getResults (through readinessView), so a group
  * shows only past the anonymity floor and the subtraction check. They pick
@@ -24,7 +25,7 @@ import { getResults } from "./results";
 const AI_FAILED = "The AI couldn't help just now, so these come from Talentz's built-in rules. You can try again later.";
 
 /** The change's latest round with readiness areas and enough answers to show. */
-async function latestReadiness(db: Db, orgId: string, assessments: { id: string; name: string; roundLabel: string | null }[]) {
+export async function latestReadiness(db: Db, orgId: string, assessments: { id: string; name: string; roundLabel: string | null }[]) {
   for (const a of [...assessments].reverse()) {
     const results = await getResults(db, orgId, a.id);
     if (results.state !== "ready") continue;

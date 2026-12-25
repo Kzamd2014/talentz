@@ -26,6 +26,8 @@ export function ScrollTable({ label, className, children }: { label: string; cla
       {...(scrolls ? { role: "region", tabIndex: 0, "aria-label": label } : {})}
       className={cn(
         "overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+        // Columns sit closer together on a phone, so fewer tables need scrolling. The outer edges keep their own spacing.
+        "max-sm:[&_:is(td,th):not(:first-child)]:pl-1.5 max-sm:[&_:is(td,th):not(:last-child)]:pr-1.5",
         className,
       )}
     >
