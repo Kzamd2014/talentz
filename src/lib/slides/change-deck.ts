@@ -5,6 +5,7 @@
  * practitioner included it. A round under the floor says so, without a count.
  */
 import type { ChangeReport, ReportMeasure } from "@/lib/data/change-report";
+import { sizeWord } from "@/lib/affected/validate";
 import { STAGE_WORDS, STAGES } from "@/lib/changes/plan";
 import { LEVEL_WORDS, readinessLevel } from "@/lib/readiness/view";
 import { READINESS_LIMITS } from "@/lib/report/limits";
@@ -14,6 +15,7 @@ import { planActions, actionSlides, barsAndTable, clip, cover, full, LEFT, paged
 import type { Deck, Slide, TableCell } from "./pptx";
 
 const PEOPLE_PER_SLIDE = 8;
+const GROUPS_PER_SLIDE = 8;
 const VALUES_IN_TABLE = 8;
 const day = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en", { dateStyle: "medium", timeZone: "UTC" });
 const num = (n: number) => n.toLocaleString("en", { maximumFractionDigits: 2 });
@@ -38,6 +40,7 @@ export function changeDeck(r: ChangeReport, orgName: string): Deck {
     ...rounds(r),
     ...movement(r),
     ...areas(r),
+    ...affected(r.affected),
     ...r.adoption.filter((m) => m.values.length).map((m) => adoption(m, r.markers)),
     ...STAGES.flatMap((stage) =>
       actionSlides(
@@ -126,6 +129,36 @@ function areas(r: ChangeReport): Slide[] {
     what: `readiness${targets ? " and targets" : ""} out of 5 by area in the ${r.latest.round} round`,
     foot: `The ${clip(r.latest.round, 40)} round, lowest area first.${targets ? " Targets are starting points, not benchmarks." : ""}`,
     notes: `From ${r.latest.responses} responses. A dash means there is no score or target to show.`,
+  });
+}
+
+/** The groups the change affects, as the practitioner recorded them. */
+function affected(list: ChangeReport["affected"]): Slide[] {
+  const groups = pages(list, GROUPS_PER_SLIDE);
+  return groups.map((group, n) => {
+    const height = rowHeight(group.length);
+    return {
+      layout: "content",
+      title: paged("Who is affected, and how much", n, groups.length),
+      notes: ["The project team\u2019s own judgment of each group, most affected first. None of it comes from survey answers.", ...full(group.map((g) => g.group), 50), ...group.filter((g) => g.most.length > 2).map((g) => `What changes most for ${g.group}: ${g.most.join(", ")}.`)].join("\n"),
+      shapes: [
+        {
+          kind: "table",
+          name: "Groups",
+          x: LEFT,
+          y: TOP,
+          w: WIDTH,
+          h: height * (group.length + 1),
+          columns: [4.03, 1.8, 1.8, 4.5],
+          head: ["Group", "About how many", "Size", "What changes most"],
+          rows: group.map((g): TableCell[] => [clip(g.group, 50), g.people === null ? "Not recorded" : num(g.people), { text: sizeWord(g.size), bold: g.size === 3 }, g.most.length > 2 ? `${g.most.slice(0, 2).join(", ")} and ${g.most.length - 2} more` : g.most.join(", ")]),
+          size: 14,
+          rowHeight: height,
+          alt: "Table of the groups this change affects, about how many people are in each, how much changes and what changes most.",
+        },
+        { kind: "text", name: "Note", x: LEFT, y: 6.4, w: WIDTH, h: 0.45, size: 14, color: "tx2", paragraphs: [{ runs: [{ text: "The project team\u2019s own judgment, not survey answers." }] }] },
+      ],
+    };
   });
 }
 

@@ -61,6 +61,16 @@ test("record who a change affects, what changes and how much", async ({ page }) 
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
   await expectAccessible(page);
 
+  // The change report lists the group and its size, not the notes.
+  const affectedUrl = page.url();
+  await page.getByRole("link", { name: "change report" }).click();
+  const reported = page.getByTestId("report-affected");
+  await expect(reported.getByRole("row", { name: /Warehouse & yard/ })).toContainText("Large");
+  await expect(reported).not.toContainText("Shifts picked in an app.");
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+  await expectAccessible(page);
+  await page.goto(affectedUrl);
+
   // The same group can't be added twice.
   await page.locator("#affected-group").fill("warehouse & YARD");
   await page.locator("#affected-goals").selectOption("1");
