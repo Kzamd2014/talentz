@@ -4,17 +4,20 @@ import { Suspense } from "react";
 import { Wordmark } from "@/components/brand";
 import { CenteredCard } from "@/components/centered-card";
 import { getDb } from "@/db";
+import { en, type RespondentWords } from "@/lib/i18n/respondent/en";
 import { FeedbackChange } from "@/components/report/feedback-change";
 import { getSelfRating, getSubjectPage, selfSections } from "@/lib/data/feedback";
 import { firstName, RATER_GROUP_LABELS } from "@/lib/feedback/groups";
-import { SurveyForm, type SurveyCopy } from "@/app/s/[token]/survey-form";
+import { SurveyForm } from "@/app/s/[token]/survey-form";
 import { saveSelfRatingAction, submitSelfRatingAction } from "./actions";
 import { SuggestRaterForm } from "./suggest-form";
 import { AddGoalFromLink, ShareReport } from "./report-controls";
 import { FeedbackReport } from "@/components/report/feedback-report";
 import { getSubjectReport } from "@/lib/data/feedback-report";
 
-const SELF_COPY: SurveyCopy = {
+/** The survey form's words, with changes for the person rating themselves. */
+const SELF_WORDS: RespondentWords = {
+  ...en,
   submit: "Send my ratings",
   thanksTitle: "Thank you, your ratings have been sent",
   thanksText:
@@ -126,7 +129,7 @@ async function Subject({ params }: { params: Promise<{ token: string }> }) {
             token=""
             sections={sections}
             initial={initial}
-            copy={SELF_COPY}
+            words={SELF_WORDS}
             actions={{ save: saveSelfRatingAction.bind(null, token), submit: submitSelfRatingAction.bind(null, token) }}
           />
         </section>

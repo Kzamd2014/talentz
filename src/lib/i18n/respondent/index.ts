@@ -1,0 +1,29 @@
+/** Talentz's own words on respondent pages and emails, by language. */
+import type { LanguageCode } from "../languages";
+import { ar } from "./ar";
+import { de } from "./de";
+import { en, type RespondentWords } from "./en";
+import { es } from "./es";
+import { fr } from "./fr";
+import { ptBR } from "./pt-BR";
+import { zhHans } from "./zh-Hans";
+
+export type { RespondentWords } from "./en";
+
+/**
+ * For right-to-left languages: keep names, titles and addresses (often in
+ * Latin letters) from pulling the punctuation around them to the wrong side.
+ * U+2068 and U+2069 are invisible and mean "treat this part on its own".
+ */
+const isolated = (words: RespondentWords): RespondentWords =>
+  Object.fromEntries(Object.entries(words).map(([k, v]) => [k, v.replace(/\{(?:org|title|contact)\}/g, "\u2068$&\u2069")])) as RespondentWords;
+
+export const RESPONDENT_WORDS: Record<LanguageCode, RespondentWords> = {
+  en,
+  es,
+  fr,
+  de,
+  "pt-BR": ptBR,
+  "zh-Hans": zhHans,
+  ar: isolated(ar),
+};

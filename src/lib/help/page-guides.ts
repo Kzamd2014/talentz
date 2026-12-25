@@ -11,6 +11,7 @@ export const PAGE_GUIDES: [pattern: string, slug: string][] = [
   ["/dashboard/assessments/*/questions", "create-a-survey"],
   ["/dashboard/assessments/*/preview", "create-a-survey"],
   ["/dashboard/assessments/*/template", "templates"],
+  ["/dashboard/assessments/*/languages", "languages"],
   ["/dashboard/assessments/*/people", "invite-people"],
   ["/dashboard/assessments/*/results", "read-results"],
   ["/dashboard/assessments/*/readiness", "readiness"],

@@ -511,6 +511,8 @@ export const assessment = pgTable("assessment", {
     onDelete: "set null",
   }),
   name: text("name").notNull(),
+  /** The language the questions are written in (src/lib/i18n/languages.ts). People see Talentz's own words in it too. */
+  language: text("language").notNull().default("en"),
   status: assessmentStatus("status").notNull().default("draft"),
   // Release 4: 360 feedback is an assessment about one person on the people
   // list, with raters in fixed groups (src/lib/feedback/groups.ts). Deleted
