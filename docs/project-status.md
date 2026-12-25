@@ -139,6 +139,8 @@ Release 3 complete as 3.0.0 (development plans, manager view, privacy groundwork
 - Kelly: have someone who has never seen Talentz run a change in the demo (set up a change, run a readiness round, map stakeholders, record adoption, share the report) without help.
 
 ## Where we left off
+Dec 24, 2026: Release 6 plan drafted (docs/release-6-plan.md): Microsoft 365 and Google Workspace staff directory connection, and "Add to calendar" buttons. Waiting for Kelly's approval and the daily-check choice; no issues made and no build started.
+
 Dec 22, 2026: Release 5 is built (tasks 1-15, PRs 190-204) as version 5.0.0: impact over time with leader links and managers' team trends, fairness checks for talent reviews and 360s, access codes for people without email, Slack and Teams reminders, and an optional AI impact summary. The floor refactor is finished (task 1). Next: Kelly publishes v5.0.0 and v4.0.0, and tries Release 5 in the demo.
 
 Earlier:
