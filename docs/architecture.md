@@ -185,7 +185,7 @@ Deleting an organization deletes everything under it.
 
 ## Pseudonymous mode
 - `organization.pseudonymous` (owner-only, `setPseudonymous`); `person.code` (P-####) and `stakeholder.code` (S-####), random per org (`newCodes`, `src/lib/data/pseudonyms.ts`), unique on (org_id, code); migration 0022 backfilled existing rows in random order.
-- Masking happens in SQL in the readers (`personLabel`, `personEmail`, `stakeholderLabel`): `listPeople`, `getPerson`, `listPlans`, `getPlan`, `listStakeholders`, `getStakeholder`, and through them change plans, change reports and practitioner check-in emails. Saved change plans have stakeholder names swapped for codes on read (`swapNames`). New readers that show people or stakeholders (the manager view) must use these helpers.
+- Masking happens in SQL in the readers (`personLabel`, `personEmail`, `stakeholderLabel`): `listPeople`, `getPerson`, `listPlans`, `getPlan`, `listStakeholders`, `getStakeholder`, and through them change plans, change reports and practitioner check-in emails. Change plans saved while names showed have stakeholder names swapped for codes on read (`swapNames`); one saved while the mode is on (`savedWithCodes`) is shown as typed, so typing a name can't reveal its code. New readers that show people or stakeholders (the manager view) must use these helpers.
 - `revealName` (owners only) returns one name and writes `name_revealed` with the code to the activity record in the same transaction. While the mode is on, non-owners can't change a name or email, make a plan link, update known people by paste, or download a person's data.
 - Not masked: free text (notes, plan text, stakeholder groups and roles), survey invite emails, and the person's own plan page and emails to them.
 

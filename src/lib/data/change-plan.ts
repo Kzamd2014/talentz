@@ -16,14 +16,17 @@ import { aiClient } from "./ai";
 import { getChange } from "./changes";
 import { getResults } from "./results";
 import { listStakeholders } from "./stakeholders";
-import { swapNames } from "./pseudonyms";
+import { isPseudonymous, swapNames } from "./pseudonyms";
 
 /**
  * In pseudonymous mode, a saved plan written while names showed (for example
  * "Win support from Sam Lee") gets each stakeholder's code in place of their
- * name before it leaves the server.
+ * name before it leaves the server. A plan saved while the mode is on is shown
+ * as typed, like other free text: only an owner's recorded reveal may link a
+ * name to a code.
  */
 async function hideStakeholderNames(db: Db, orgId: string, changeId: string, content: ChangePlanContent): Promise<ChangePlanContent> {
+  if (content.savedWithCodes) return content;
   const pairs = await db
     .select({ name: stakeholder.name, code: stakeholder.code })
     .from(stakeholder)
@@ -84,6 +87,8 @@ export type ChangePlanView = {
   name: string;
   plan: ChangePlanContent;
   saved: boolean;
+  /** Whether people show as codes. */
+  pseudonymous: boolean;
   updatedAt: Date | null;
   /** The readiness round the draft drew on, if any. */
   round: string | null;
@@ -94,12 +99,13 @@ export async function getChangePlan(db: Db, orgId: string, changeId: string, opt
   const gathered = await changePlanInputs(db, orgId, changeId);
   if (!gathered) return null;
   const round = gathered.inputs.readiness?.round ?? null;
+  const pseudonymous = await isPseudonymous(db, orgId);
   const [saved] = options.draft ? [] : await db.select().from(changePlan).where(eq(changePlan.changeId, changeId));
   if (saved) {
     const plan = await hideStakeholderNames(db, orgId, changeId, saved.content);
-    return { name: gathered.name, plan, saved: true, updatedAt: saved.updatedAt, round };
+    return { name: gathered.name, plan, saved: true, pseudonymous, updatedAt: saved.updatedAt, round };
   }
-  return { name: gathered.name, plan: draftChangePlan(gathered.inputs), saved: false, updatedAt: null, round };
+  return { name: gathered.name, plan: draftChangePlan(gathered.inputs), saved: false, pseudonymous, updatedAt: null, round };
 }
 
 /** The saved plan for the change report, or null. */
@@ -131,10 +137,11 @@ export async function saveChangePlan(
   if (!(await ownsChange(db, orgId, changeId))) return { ok: false, error: "This change no longer exists." };
   const check = validateChangePlan(input);
   if (!check.ok) return check;
+  const content: ChangePlanContent = { items: check.plan.items, ...((await isPseudonymous(db, orgId)) ? { savedWithCodes: true } : {}) };
   await db
     .insert(changePlan)
-    .values({ changeId, content: check.plan, generatedBy: source })
-    .onConflictDoUpdate({ target: changePlan.changeId, set: { content: check.plan, generatedBy: source, updatedAt: new Date() } });
+    .values({ changeId, content, generatedBy: source })
+    .onConflictDoUpdate({ target: changePlan.changeId, set: { content, generatedBy: source, updatedAt: new Date() } });
   return { ok: true };
 }
 
