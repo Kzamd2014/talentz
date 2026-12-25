@@ -1,7 +1,7 @@
 /**
  * Release 4 sample data: 360s with a rerun for the leadership program cohort,
  * the cohort itself, two talent review rounds (the second open, with a
- * calibration log and a manager's proposal), a succession plan and talent pools. Loaded
+ * calibration log and a manager's proposal), a succession plan, role profiles and talent pools. Loaded
  * after loadSampleTeams, by the seed script and the demo site.
  *
  * Rater answers go straight into the tables as submitted surveys leave them,
@@ -14,6 +14,7 @@ import { createCohort } from "../lib/data/cohorts";
 import { addRaters, list360Templates, start360 } from "../lib/data/feedback";
 import { newCodes } from "../lib/data/pseudonyms";
 import { createRerun } from "../lib/data/reruns";
+import { addExampleRoles } from "../lib/data/role-profiles";
 import { addSuccessor, createRole } from "../lib/data/succession";
 import { addMember, createPool } from "../lib/data/talent-pools";
 import { closeReview, createReview, proposePlacement, savePlacement } from "../lib/data/talent-reviews";
@@ -108,6 +109,9 @@ export async function loadSampleTalent(db: Db, orgId: string, opts: { managerId?
     if (!role.ok) throw new Error("Could not create a sample key role.");
     for (const s of r.successors) await addSuccessor(db, orgId, role.id, id(s.person), { readiness: s.readiness, note: s.note });
   }
+
+  // Role profiles and career paths, matching the sample people's job titles.
+  if ((await addExampleRoles(db, orgId)) !== "ok") throw new Error("Could not add the sample roles.");
 
   // Talent pools.
   for (const p of samplePools) {
