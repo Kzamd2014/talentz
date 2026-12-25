@@ -8,6 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createDb } from "@/db";
 import { adoptionMeasure, adoptionValue, answer, assessment, change, changePlan, item, managerTeam, organization, response, stakeholder, team, user } from "@/db/schema";
 import { createAssessment, listTemplates } from "./builder";
+import { managerEntry } from "./calendar";
 import { getTeamChange, listTeamChanges, mentionsStakeholder, ownedBy } from "./team-changes";
 
 const hasDb = Boolean(process.env.DATABASE_URL);
@@ -119,6 +120,9 @@ describe.skipIf(!hasDb)("manager change view (database)", () => {
     expect((await listTeamChanges(db, orgA, m)).map((c) => c.id)).toContain(changeId);
     const view = await getTeamChange(db, orgA, m, changeId);
     if (!view) throw new Error("no view");
+    // They can open it, so they can add its go-live date to their calendar.
+    await db.update(change).set({ goLiveDate: "2027-03-01" }).where(eq(change.id, changeId));
+    expect(await managerEntry(db, orgA, m, "go-live", changeId)).toMatchObject({ on: "2027-03-01" });
 
     const [clinic, wards] = view.teams;
     expect(view).not.toHaveProperty("description");
@@ -160,6 +164,8 @@ describe.skipIf(!hasDb)("manager change view (database)", () => {
     const m = await newManager(orgA, "Sam Ortiz", [{ name: "Desk", tags: ["desk"] }]);
     expect(await getTeamChange(db, orgA, m, changeId)).toBeNull();
     expect((await listTeamChanges(db, orgA, m)).map((c) => c.id)).not.toContain(changeId);
+    await db.update(change).set({ goLiveDate: "2027-03-01" }).where(eq(change.id, changeId));
+    expect(await managerEntry(db, orgA, m, "go-live", changeId)).toBeNull();
 
     const none = await newManager(orgA, "No Teams", []);
     expect(await listTeamChanges(db, orgA, none)).toEqual([]);

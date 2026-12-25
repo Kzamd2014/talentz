@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { AddToCalendar } from "@/components/calendar/add-to-calendar";
 import { Button } from "@/components/ui/button";
 import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
@@ -82,6 +83,9 @@ async function Change({ params }: { params: Promise<{ id: string }> }) {
           Starts {day(change.startDate)}
           {change.goLiveDate ? ` · Goes live ${day(change.goLiveDate)}` : " · No go-live date yet"}
         </p>
+        {change.goLiveDate && change.goLiveDate >= dayOf(new Date()) ? (
+          <AddToCalendar href={`/dashboard/calendar/go-live/${id}`} label="Add go-live date to calendar" mayChange />
+        ) : null}
       </header>
 
       <section aria-labelledby={TIMELINE_HEADING_ID} className="space-y-4">

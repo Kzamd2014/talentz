@@ -15,6 +15,8 @@ async function expectAccessible(page: Page, where: string, skip: string[] = []) 
 }
 
 test("every page passes the accessibility check", async ({ page }) => {
+  // It visits every page in turn, so it needs longer than a single flow.
+  test.setTimeout(120_000);
   const response = await page.goto("/");
   expect(response?.headers()["referrer-policy"]).toBe("no-referrer");
   expect(response?.headers()["x-frame-options"]).toBe("DENY");

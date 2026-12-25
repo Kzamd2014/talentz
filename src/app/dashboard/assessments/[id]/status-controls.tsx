@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { AddToCalendar } from "@/components/calendar/add-to-calendar";
+import { useMounted } from "@/components/report/use-mounted";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -27,6 +29,8 @@ export function StatusControls({
   status: "draft" | "open" | "closed";
   closeAt: string | null;
 }) {
+  // The link holds this browser's time zone, which the server can't know.
+  const mounted = useMounted();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string>();
   const [day, setDay] = useState(closeAt ? localDay(closeAt) : "");
@@ -106,6 +110,13 @@ export function StatusControls({
       <p className="text-sm text-muted-foreground" suppressHydrationWarning>
         {closeAt ? `Closes at the end of ${new Date(closeAt).toLocaleDateString(undefined, { dateStyle: "full" })}.` : "No close date set."}
       </p>
+      {closeAt && status !== "closed" && mounted ? (
+        <AddToCalendar
+          href={`/dashboard/calendar/survey/${assessmentId}?tz=${encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)}`}
+          label="Add closing date to calendar"
+          mayChange
+        />
+      ) : null}
 
       {error ? (
         <p role="alert" className="text-sm text-destructive">

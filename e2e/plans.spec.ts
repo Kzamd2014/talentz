@@ -265,6 +265,7 @@ test("check-ins record updated levels, show progress, and the person can print a
   await page.getByRole("button", { name: "Save rhythm" }).click();
   await expect(page.getByTestId("rhythm-status")).toHaveText("Check-in rhythm saved.");
   await expect(page.getByTestId("next-check-in")).toContainText("Every month. Next check-in on");
+  await expect(page.getByRole("link", { name: "Add check-in to calendar" })).toBeVisible();
 
   // A date in the future is refused, with focus on it.
   await page.locator("#check-in-heldOn").fill("2999-01-01");

@@ -6,6 +6,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { PageSkeleton } from "@/components/page-skeleton";
+import { AddToCalendar } from "@/components/calendar/add-to-calendar";
 import { GoalProgressCard } from "@/components/plans/goal-progress";
 import { PrintPageButton } from "@/components/print-page-button";
 import { getDb } from "@/db";
@@ -289,6 +290,9 @@ async function Plan({
             ? "No check-in rhythm is set, so no reminders are sent."
             : `${RHYTHM_LABELS[plan.checkInRhythm]}. ${plan.nextCheckInOn ? `Next check-in on ${day(plan.nextCheckInOn)}.` : "No check-in is due until the review date changes."}`}
         </p>
+        {open && plan.checkInRhythm !== "none" && plan.nextCheckInOn && plan.nextCheckInOn >= today ? (
+          <AddToCalendar href={`/dashboard/calendar/check-in/${plan.id}`} label="Add check-in to calendar" mayChange />
+        ) : null}
         {open ? (
           <div className="print:hidden">
             <RhythmForm action={setRhythmAction.bind(null, plan.id)} value={plan.checkInRhythm} idPrefix="rhythm" />
