@@ -28,17 +28,39 @@ const key = (word: string) =>
 const wordsOf = (text: string): string[] => text.match(WORD) ?? [];
 const partsOf = (word: string) => word.split(new RegExp(`[${APOSTROPHE}]`));
 
+const HYPHENS = /[-‐‑‒–]/g;
+/** ä as ae, ø as oe and so on, as names are often typed without the key for it. */
+const LONG: Record<string, string> = { ä: "ae", ö: "oe", ø: "oe", ü: "ue", å: "aa" };
+const keys = (word: string) => [key(word), key(word.toLowerCase().normalize("NFC").replace(/[äöøüå]/g, (c) => LONG[c]))];
+/** Ordinary words that would otherwise read as a short name with an s on the end ("Thi", "Doe"). */
+const NOT_PLURAL = new Set(["this", "does", "his", "has", "was"]);
+
+/** Text with full-width letters made plain and invisible characters taken out, so neither can disguise a name. */
+export const plainText = (text: string) =>
+  text.replace(/[´`]/g, "'").normalize("NFKC").replace(/[\p{Cf}\p{Default_Ignorable_Code_Point}]/gu, "");
+
 /**
  * Every word of these names as key() compares it, whole and in pieces, except
- * role words. For spotting a name typed in any case, with or without accents,
- * apostrophes and hyphens. Check a word with isNameWord.
+ * role words, and neighbouring words run together ("maryann", "vanderberg").
+ * For spotting a name typed in any case, with or without accents, apostrophes
+ * and hyphens. Check words with isNameWord or nameAt.
  */
 export function nameWords(names: string[]): Set<string> {
   const out = new Set<string>();
+  const add = (w: string) => {
+    if (w.length >= 2) for (const k of keys(w)) out.add(k);
+  };
+  const isRole = (w: string) => ROLE_WORDS.has(w.toLowerCase());
   for (const name of new Set(names)) {
-    for (const joined of name.normalize("NFC").match(/[\p{L}\p{M}]+(?:[-‐‑‒–'’‘ʼ´`][\p{L}\p{M}]+)*/gu) ?? []) {
-      for (const w of [joined.replace(/[-‐‑‒–]/g, ""), ...joined.split(/[-‐‑‒–]/), ...joined.split(/[-‐‑‒–'’‘ʼ´`]/)]) {
-        if (w.length >= 2 && !ROLE_WORDS.has(w.toLowerCase())) out.add(key(w));
+    const words = plainText(name).match(/[\p{L}\p{M}]+(?:[-‐‑‒–'’‘ʼ´`][\p{L}\p{M}]+)*/gu) ?? [];
+    for (const word of words) {
+      for (const w of [word.replace(HYPHENS, ""), ...word.split(HYPHENS), ...word.split(/[-‐‑‒–'’‘ʼ´`]/)]) if (!isRole(w)) add(w);
+    }
+    const parts = words.flatMap((w) => w.split(HYPHENS)).slice(0, 8);
+    for (let from = 0; from < parts.length; from++) {
+      for (let to = from + 2; to <= parts.length; to++) {
+        const run = parts.slice(from, to);
+        if (!run.every(isRole)) add(run.join(""));
       }
     }
   }
@@ -47,7 +69,20 @@ export function nameWords(names: string[]): Set<string> {
 
 export function isNameWord(word: string, names: Set<string>): boolean {
   const bare = word.replace(/['’‘ʼ´`]s$/i, "");
-  return [bare, bare.replace(/[-‐‑‒–]/g, ""), ...bare.split(/[-‐‑‒–]/), ...bare.split(/[-‐‑‒–'’‘ʼ´`]/)].some((w) => w.length >= 2 && names.has(key(w)));
+  // "garcias" for "García's".
+  const single = /[^s]s$/i.test(bare) && bare.length >= 4 && !NOT_PLURAL.has(bare.toLowerCase()) ? [bare.slice(0, -1)] : [];
+  return [bare, ...single]
+    .flatMap((b) => [b, b.replace(HYPHENS, ""), ...b.split(HYPHENS), ...b.split(/[-‐‑‒–'’‘ʼ´`]/)])
+    .some((w) => w.length >= 2 && keys(w).some((k) => names.has(k)));
+}
+
+/** How many words from here on make up a name typed in pieces ("mc tavish"), or 0. */
+export function nameAt(words: string[], from: number, names: Set<string>): number {
+  for (let n = 3; n > 1; n--) {
+    const joined = words.slice(from, from + n).join("");
+    if (from + n <= words.length && joined.length >= 4 && keys(joined).some((k) => names.has(k))) return n;
+  }
+  return 0;
 }
 
 type Known = { full: Set<string>; longest: number; words: Set<string>; anywhere: string[] };

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { type Catalog, defaultQuery } from "@/lib/ask/question";
+import { type Catalog, defaultQuery, readQuestion } from "@/lib/ask/question";
 import { hideInQuestion, readQuestionWithAi } from "./ask";
 import type { AiRequest } from "./provider";
 
@@ -61,6 +61,17 @@ describe("hideInQuestion", () => {
   it.each(["bo", "Bo", "BO", "jose", "garcía", "anne-marie", "annemarie", "smith-jones", "smith", "o'brien", "o’brien", "brien", "o'brien's"])("hides %s", (typed) => {
     const names = ["Bo Li", "José García", "Anne-Marie Smith-Jones", "Sean O’Brien"];
     expect(hideInQuestion({ question: `how is ${typed} coping`, names, unused: ["coping"] })).toMatch(/^how is (\[name\]|PERSON_1)('s)? coping$/);
+  });
+
+  it.each(["mueller", "juergen", "müller", "soeren", "maryann", "vanderberg", "van der berg", "mc tavish", "josegarcia", "garcias", "gar\u200bcia", "gar\u00adcia", "ｇａｒｃｉａ", "goethe", "göthe"])("hides the spelling %s", (typed) => {
+    const names = ["Jürgen Müller", "Søren Kjær", "Mary Ann Vance", "Ludo van der Berg", "Ronan McTavish", "José García", "Ada Goethe"];
+    expect(hideInQuestion({ question: `how is ${typed} coping`, names, unused: ["coping"] })).toMatch(/^how is (\[name\]|PERSON_1)( (\[name\]|PERSON_1))* coping$/);
+  });
+
+  it.each([["how is ZORBLAX coping", "zorblax"], ["O'Neil frazzled?", "o'neil"], ["O’Neil frazzled?", "o'neil"], ["Xi frazzled?", "xi"]])("hides a capitalized word nobody knows: %s", (question, word) => {
+    const reading = readQuestion(question, { sources: [], groups: [] });
+    expect(reading).toMatchObject({ unused: expect.arrayContaining([word]) });
+    expect(hideInQuestion({ question, names: [], unused: reading.ok ? reading.unused : (reading.unused ?? []) })).toMatch(/^(how is )?\[name\] /);
   });
 
   it("keeps ordinary words, so the question still makes sense", () => {

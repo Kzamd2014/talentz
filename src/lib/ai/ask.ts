@@ -6,7 +6,7 @@
  * figure or a claim in one.
  */
 import { type Catalog, defaultQuery, type Query, type Reading, TOPICS } from "@/lib/ask/question";
-import { hideNames, isNameWord, nameWords } from "./names";
+import { hideNames, isNameWord, nameAt, nameWords, plainText } from "./names";
 import { type AiClient, AiError } from "./provider";
 import { ask, isRecord } from "./write";
 
@@ -54,18 +54,29 @@ export type QuestionToRead = {
   rules?: Query;
 };
 
-/** Known names out, in any case and spelling, along with contact details. */
-function withoutNames(text: string, names: string[], words = nameWords(names)): string {
-  return hideNames(text, names).text.replace(WORD, (w) => (/^PERSON$/.test(w) || !isNameWord(w, words) ? w : "[name]"));
-}
 const WORD = /[\p{L}\p{M}]+(?:[-‐‑‒–'’‘ʼ´`][\p{L}\p{M}]+)*/gu;
+
+/** Known names out, in any case and the usual other spellings, along with contact details. */
+function withoutNames(input: string, names: string[], words = nameWords(names)): string {
+  const text = hideNames(plainText(input), names).text;
+  const typed = [...text.matchAll(WORD)].map((m) => ({ word: m[0], start: m.index, end: m.index + m[0].length }));
+  const hide = typed.map(({ word }) => word !== "PERSON" && isNameWord(word, words));
+  // A name typed in pieces, such as "mc tavish".
+  typed.forEach((_, i) => {
+    const n = nameAt(typed.map((t) => t.word), i, words);
+    const run = typed.slice(i, i + n);
+    if (run.every((t, k) => k === 0 || /^[\s.,_-]*$/.test(text.slice(run[k - 1].end, t.start)))) hide.fill(true, i, i + n);
+  });
+  return typed.reduceRight((out, t, i) => (hide[i] ? `${out.slice(0, t.start)}[name]${out.slice(t.end)}` : out), text);
+}
 
 /** The question with anything that is or may be a person's name taken out. */
 export function hideInQuestion({ question, names, unused }: QuestionToRead): string {
   const unknown = new Set(unused);
   return withoutNames(question, names).replace(WORD, (word) => {
     // A capitalized word nobody knows may be a name that isn't on any list.
-    const maybe = /^\p{Lu}[\p{Ll}\p{M}]/u.test(word) && word.toLowerCase().split(/[-‐‑‒–'’‘ʼ´`]/).some((w) => unknown.has(w));
+    const w = word.toLowerCase().replace(/[’‘]/g, "'");
+    const maybe = /^\p{Lu}/u.test(word) && [w, w.replace(/'s$/, ""), ...w.split(/[-‐‑‒–'ʼ´`]/)].some((part) => unknown.has(part));
     return maybe ? "[name]" : word;
   });
 }

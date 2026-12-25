@@ -4,7 +4,7 @@
  * scores and no AI. It only chooses what to look up; the figures come later,
  * from the results readers (src/lib/data/ask.ts).
  */
-import { isNameWord, nameWords } from "@/lib/ai/names";
+import { isNameWord, nameAt, nameWords, plainText } from "@/lib/ai/names";
 
 export const QUESTION_LIMIT = 300;
 
@@ -124,7 +124,8 @@ export const defaultQuery = (topic: Topic): Query => ({
  * person. Pass none in pseudonymous mode, where an answer must not show
  * whether a typed name is on the list.
  */
-export function readQuestion(raw: string, catalog: Catalog, people: string[] = []): Reading {
+export function readQuestion(typed: string, catalog: Catalog, people: string[] = []): Reading {
+  const raw = plainText(typed);
   const text = flat(raw);
   const words = wordsOf(raw);
   const asked = { text, stems: new Set(words.map((w) => stem(w.toLowerCase()))) };
@@ -161,6 +162,11 @@ export function readQuestion(raw: string, catalog: Catalog, people: string[] = [
 
   const starts = new Set((raw.match(/(?:^|[.!?]\s+)["“(]*[\p{L}\p{M}'’]+/gu) ?? []).map((m) => wordsOf(m).at(-1)));
   const unused: string[] = [];
+  // A name typed in pieces, such as "mc tavish".
+  for (let i = 0; i < words.length; i++) {
+    const pieces = words.slice(i, i + nameAt(words, i, personWords));
+    if (pieces.some((p) => !isPlain(p.toLowerCase()))) return { ok: false, reason: "unknown-name", word: pieces.join(" ") };
+  }
   for (const word of words) {
     const w = word.toLowerCase();
     const listed = isNameWord(word, personWords);
@@ -168,7 +174,7 @@ export function readQuestion(raw: string, catalog: Catalog, people: string[] = [
     // "How is Rose doing?" is about Rose, though "rose" is also a plain word.
     if (isPlain(w) && !(listed && looksLikeName && !known.has(stem(w)))) continue;
     if (looksLikeName || listed) return { ok: false, reason: "unknown-name", word };
-    if (w.length >= 3 && !unused.includes(w)) unused.push(w);
+    if ((w.length >= 3 || /^\p{Lu}./u.test(word)) && !unused.includes(w)) unused.push(w);
   }
 
   const topic = RULES.find(([, rule]) => rule.test(rest))?.[0] ?? (areas.length || groups.length || sources.length ? "overview" : null);

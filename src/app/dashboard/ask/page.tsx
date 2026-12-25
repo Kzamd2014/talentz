@@ -45,7 +45,7 @@ async function Ask() {
         {ai.hasKey && pseudonymous
           ? "No AI is used here while names are shown as codes: Talentz reads your question with its own rules, and it isn't sent to anyone else."
           : ai.hasKey
-          ? "Talentz reads your question with its own rules first. If they can't read all of it, your question and the names of your surveys, change projects, areas and groups go to your AI provider, which only picks what to look up and may keep what it receives under its own terms. Names from your people list and stakeholder maps are hidden first, but other names may not be, so leave people out of your question. Talentz never adds scores, comments or response counts, and the AI writes none of the answer."
+          ? "Talentz reads your question with its own rules first. If they can't read all of it, your question and the names of your surveys, change projects, areas and groups go to your AI provider, which only picks what to look up and may keep what it receives under its own terms. Names from your people list and stakeholder maps are hidden first, but other names and unusual spellings may not be, so leave people out of your question. Talentz never adds scores, comments or response counts, and the AI writes none of the answer."
           : "No AI is used here: Talentz reads your question with its own rules, and it isn't sent to anyone else. An owner can add an AI provider in Settings to understand more ways of asking."}
       </p>
       <AskForm examples={examplesFor(catalog)} />
