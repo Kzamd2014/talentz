@@ -61,6 +61,30 @@ test("a practitioner keeps a succession plan with bench strength; the manager se
   await expect(page.getByTestId("succession-summary")).toContainText("1 key role. 0 with no one ready now");
   await expectAccessible(page);
 
+  // What-if: worked out on the page, and nothing about the choice leaves it.
+  await page.getByRole("link", { name: "Try a what-if" }).click();
+  await expect(page.getByRole("heading", { name: "Succession what-ifs", level: 1 })).toBeVisible();
+  // Load it afresh, so no earlier page is cached or hidden behind it.
+  await page.reload();
+  await expect(page.locator("#what-if-person")).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  const sent: string[] = [];
+  page.on("request", (r) => sent.push(r.url()));
+  await expect(async () => {
+    await page.locator("#what-if-person").selectOption({ label: "Ben Okafor (Sales)" });
+    await expect(page.locator("#what-if-move")).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  await expect(page.getByTestId("what-if-summary")).toHaveText("If Ben Okafor left: 1 role would no longer have anyone ready now.");
+  await expect(page.getByTestId("what-if-roles")).toContainText("Cy Park: ready in 3+ years");
+  await expect(page.locator("body")).not.toContainText("Private note on Ben");
+  await expectAccessible(page);
+  await page.locator("#what-if-move").selectOption({ label: "They move into Head of Sales" });
+  await expect(page.getByTestId("what-if-roles")).toContainText("Ana Diaz holds this role today");
+  await page.locator("#what-if-person").selectOption({ label: "Ana Diaz (Sales)" });
+  await expect(page.getByTestId("what-if-summary")).toHaveText("If Ana Diaz left: 1 key role would open.");
+  await expect(page).toHaveURL(/\/dashboard\/succession\/what-if$/);
+  expect(sent).toEqual([]);
+
   // The Sales manager sees the role, Ben by name, Cy only as a count, and no notes.
   const theirs = await browser.newContext();
   const them = await theirs.newPage();
@@ -75,5 +99,7 @@ test("a practitioner keeps a succession plan with bench strength; the manager se
   await expect(them.locator("body")).not.toContainText("Cy Park");
   await expect(them.locator("body")).not.toContainText("Private note on Ben");
   await expectAccessible(them);
+  await them.goto("/dashboard/succession/what-if");
+  await expect(them).toHaveURL(/\/manager$/);
   await theirs.close();
 });

@@ -4,6 +4,9 @@ All notable changes to Talentz. Updated on every merge.
 
 ## Unreleased
 
+### Added
+- Succession what-ifs. From Succession, "Try a what-if" lets a practitioner choose someone in the plan and see what would happen if they left or moved into another key role: which roles would open, which would lose their only ready-now successor, and who is still named, including when stepping in would open another role. It also lists people named for several roles and roles with thin cover today. It is worked out on the page, so the choice is never sent, saved or logged; it informs only and suggests no decision. Practitioners and owners only. The sample succession plan now has one person named for two roles.
+
 ### Fixed
 - A survey close date picked while the page was still loading is saved, instead of being dropped without a word.
 - The outlines of text boxes, menus and outlined buttons are darker, so they are easier to see (at least 3:1 contrast in the light and dark themes).

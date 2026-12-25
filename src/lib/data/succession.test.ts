@@ -18,6 +18,7 @@ import {
   createRole,
   deleteRole,
   getManagerRole,
+  getPlanRoles,
   getRole,
   listManagerRoles,
   listRoles,
@@ -186,6 +187,24 @@ describe.skipIf(!hasDb)("succession (database)", () => {
     expect(await listManagerRoles(db, o.orgId, other.managerId)).toEqual([]);
   });
 
+  it("gives the what-if page the whole plan for one organization, without notes", async () => {
+    const o = await setUp("plan");
+    const other = await setUp("plan-other");
+    const role = await createRole(db, o.orgId, { title: "Sales lead", teamId: o.sales, holderPersonId: o.ana });
+    if (!role.ok) throw new Error();
+    await addSuccessor(db, o.orgId, role.id, o.cy, { readiness: "ready_now", note: "Private note on Cy" });
+    expect(await getPlanRoles(db, o.orgId)).toEqual([
+      {
+        id: role.id,
+        title: "Sales lead",
+        team: "Sales",
+        holder: { id: o.ana, label: "Ana", team: "Sales" },
+        successors: [{ personId: o.cy, label: "Cy", team: "Ops", readiness: "ready_now" }],
+      },
+    ]);
+    expect(await getPlanRoles(db, other.orgId)).toEqual([]);
+  });
+
   it("shows codes, not names, in pseudonymous mode", async () => {
     const o = await setUp("codes");
     await db.update(organization).set({ pseudonymous: true }).where(eq(organization.id, o.orgId));
@@ -197,6 +216,7 @@ describe.skipIf(!hasDb)("succession (database)", () => {
       await listRoles(db, o.orgId),
       await getManagerRole(db, o.orgId, o.managerId, role.id),
       await candidates(db, o.orgId, role.id),
+      await getPlanRoles(db, o.orgId),
     ];
     for (const value of values) {
       const text = JSON.stringify(value);
