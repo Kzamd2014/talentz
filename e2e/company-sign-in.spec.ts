@@ -149,8 +149,43 @@ test("an owner sets up company sign-in, and only invited colleagues can use it",
 
   await page.goto(PAGE);
   await expect(page.getByText("1 person is linked")).toBeVisible();
+  await expect(page.getByTestId("company-coverage")).toContainText("It would apply to 1 person");
+  await page.getByRole("button", { name: "Require company sign-in" }).click();
+  await expectAccessible(page);
+  await page.getByRole("button", { name: "Yes, require it" }).click();
+  await expect(page.getByTestId("company-required-state")).toContainText("Company sign-in is required.");
+  await expect(page.locator("#require-heading")).toBeFocused();
+  await expectAccessible(page);
+  // The colleague, already in through the service, stays in; signed in by link, they'd be asked to use it.
+  await visitor.goto("/dashboard");
+  await expect(visitor).toHaveURL(/\/dashboard$/);
+  const again = db();
+  try {
+    await again`update session set company_org_id = null where user_id = (select id from "user" where email = ${`pat@${domain}`})`;
+  } finally {
+    await again.end();
+  }
+  await visitor.goto("/dashboard");
+  await expect(visitor.getByText("Your organization asks you to sign in with your work account.")).toBeVisible();
+  await expectAccessible(visitor);
+  await signInAs("pat");
+  await expect(visitor).toHaveURL(/\/dashboard$/);
   await page.getByRole("button", { name: "Turn off company sign-in" }).click();
   await expect(page.getByTestId("company-sign-in-state")).toContainText("Company sign-in is off.");
   await page.goto("/dashboard/settings");
   await expect(page.getByTestId("activity-table")).toContainText("turned on company sign-in");
+  await expect(page.getByTestId("activity-table")).not.toContainText("signed in with");
+  await page.getByRole("link", { name: "Open the full activity log" }).click();
+  await expect(page.getByTestId("activity-log")).toContainText("signed in with company sign-in");
+  await expectAccessible(page);
+  const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "Download as a spreadsheet (CSV)" }).click()]);
+  expect(file.suggestedFilename()).toBe("talentz-activity.csv");
+  await page.setViewportSize({ width: 320, height: 740 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await page.getByLabel("To", { exact: true }).fill("2020-01-01");
+  await page.getByRole("button", { name: "Show these days" }).click();
+  await expect(page.getByTestId("activity-count")).toHaveText("Nothing in this period.");
+  // Colleagues who aren't owners can't open it.
+  await visitor.goto("/dashboard/settings/activity");
+  await expect(visitor.getByText("Your organization asks you").or(visitor.getByTestId("activity-owners-only"))).toBeVisible();
 });

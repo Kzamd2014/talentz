@@ -26,6 +26,8 @@ export const PAGE_GUIDES: [pattern: string, slug: string][] = [
   ["/dashboard/changes/*/rehearsal", "rehearse-an-announcement"],
   ["/dashboard/changes/*/report", "change-report"],
   ["/dashboard/changes", "change-projects"],
+  ["/dashboard/settings/sign-in", "company-sign-in"],
+  ["/dashboard/settings/activity", "activity-log"],
   ["/dashboard/feedback/cohorts", "360-cohorts"],
   ["/dashboard/feedback/fairness", "fairness-check"],
   ["/dashboard/feedback", "run-a-360"],

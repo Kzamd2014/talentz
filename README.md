@@ -15,6 +15,8 @@ Talentz helps talent practitioners diagnose their teams and show the impact of t
 The last 10 pull requests merged into `main`, added automatically when each one merges. The full list is in [docs/changelog.md](docs/changelog.md).
 
 <!-- recent-changes:start -->
+- 2026-12-25: Require company sign-in, and a full activity log for owners ([#266](https://github.com/Kzamd2014/talentz/pull/266))
+- 2026-12-25: Tidier results page, tabs that stay marked, changelog batch ([#268](https://github.com/Kzamd2014/talentz/pull/268))
 - 2026-12-25: Training: see whether a program made a difference ([#255](https://github.com/Kzamd2014/talentz/pull/255))
 - 2026-12-25: Changelog batch, and role tables that fit a phone ([#264](https://github.com/Kzamd2014/talentz/pull/264))
 - 2026-12-25: Code page and printed cards in 7 languages ([#265](https://github.com/Kzamd2014/talentz/pull/265))
@@ -23,8 +25,6 @@ The last 10 pull requests merged into `main`, added automatically when each one 
 - 2026-12-25: Import roles from a spreadsheet, and show what a key role asks for ([#262](https://github.com/Kzamd2014/talentz/pull/262))
 - 2026-12-25: Change report: list who is affected, and how much ([#263](https://github.com/Kzamd2014/talentz/pull/263))
 - 2026-12-25: Surveys in 7 languages, with Arabic right to left ([#241](https://github.com/Kzamd2014/talentz/pull/241))
-- 2026-12-25: Show which themes move with engagement ([#260](https://github.com/Kzamd2014/talentz/pull/260))
-- 2026-12-25: Vercel deploys only main, and skips README and docs changes ([#254](https://github.com/Kzamd2014/talentz/pull/254))
 <!-- recent-changes:end -->
 
 ## What it does
@@ -44,7 +44,7 @@ The last 10 pull requests merged into `main`, added automatically when each one 
 ### New in Release 2
 
 - **Work with colleagues.** Owners invite colleagues by email from **Settings**. Colleagues see the same assessments; only owners can invite or remove people or change AI settings.
-- **Activity record.** **Settings** lists who created, sent, closed or reran assessments and who changed colleagues or AI settings. It never records anything about respondents.
+- **Activity record.** **Settings** lists who created, sent, closed or reran assessments and who changed colleagues or AI settings. Owners can open the full log, see how owners and practitioners signed in, and download it as a CSV file. It never records who answered a survey, or when.
 - **Changes.** Group the assessments for one initiative (a new system, a restructure) under a change with a start and go-live date. Label each round (Baseline, Mid-point, After go-live) and see them on one timeline.
 - **Change readiness.** A new change readiness survey (19 statements in 5 themes) and a **Readiness** view: overall readiness (Ready, Getting there or Not ready yet), the weakest areas first, readiness by group, and how it moved between rounds.
 - **More AI choices.** AI settings now offer Claude, ChatGPT, Gemini and DeepSeek by name (or any other OpenAI-compatible service). Pick one and paste your organization's key. AI stays optional.
@@ -305,11 +305,12 @@ Colleagues sign in with your organization's own service instead of an email link
    - **Microsoft Entra ID:** **App registrations > New registration**, for your organization only, with a **Web** redirect URI. Under **Token configuration**, add the optional ID token claims `email`, `acct` and `xms_edov`. The last two let Talentz refuse guests and addresses your directory hasn't confirmed. The address is `https://login.microsoftonline.com/<directory (tenant) ID>/v2.0`.
    - **Google Workspace:** an OAuth client of type **Web application**. The address is `https://accounts.google.com`. Only accounts in your own Workspace domain are accepted.
 3. **Try signing in** with your own work account, then **turn it on**. Colleagues choose **Use company sign-in** on the sign-in page.
+4. **Require it**, if you want to. People at your proved domains can then sign in only this way. Try it with a colleague first.
 
 **Good to know**
 - It only opens accounts already in your Talentz, or for people an owner has invited. It never creates accounts for everyone at your domain.
 - A company sign-in lasts 24 hours. When someone leaves, close their account at your service and remove them in **Settings > Colleagues**.
-- Email links keep working, so a mistake in these settings can't lock anyone out.
+- Email links keep working unless you require company sign-in, and always work for owners, so an owner can fix a mistake in these settings. Have at least two owners, in case one leaves. Changing the settings or turning company sign-in off also stops requiring it.
 - If your service is on a private network and your Talentz is for one organization only, set `COMPANY_SIGN_IN_ALLOW_PRIVATE=on`. Never do that on a site others can sign up to.
 
 ### Connect a staff directory

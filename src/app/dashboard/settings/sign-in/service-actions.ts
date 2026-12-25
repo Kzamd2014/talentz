@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { getDb } from "@/db";
 import { ONLY_OWNERS, requirePractitioner } from "@/lib/auth/session";
 import { recordActivity } from "@/lib/data/activity";
-import { removeCompanySignIn, saveCompanySignIn, serviceForTrial, switchCompanySignIn, unlinkCompanySignIn } from "@/lib/data/company-sign-in";
+import { removeCompanySignIn, requireCompanySignIn, saveCompanySignIn, serviceForTrial, switchCompanySignIn, unlinkCompanySignIn } from "@/lib/data/company-sign-in";
 import { isDemo } from "@/lib/demo";
 import { attemptCookie, packAttempt, returnUrl } from "@/lib/sso/attempt";
 import { startAtService } from "@/lib/sso/oidc";
@@ -71,6 +71,19 @@ export async function switchServiceAction(on: boolean): Promise<{ error?: string
     return { error: { "not-owner": ONLY_OWNERS, "not-set-up": GONE, "not-tested": "Try the settings first.", "no-domain": "Prove an email domain first." }[result] };
   }
   await recordActivity(getDb(), practitioner, on === true ? "company_sign_in_on" : "company_sign_in_off");
+  revalidatePath(PAGE);
+  return {};
+}
+
+export async function requireServiceAction(required: boolean): Promise<{ error?: string }> {
+  const practitioner = await requirePractitioner();
+  if (practitioner.role !== "owner") return { error: ONLY_OWNERS };
+  if (isDemo()) return { error: DEMO_OFF };
+  const result = await requireCompanySignIn(getDb(), practitioner, required === true);
+  if (result !== "ok") {
+    return { error: { "not-owner": ONLY_OWNERS, "not-on": "Turn on company sign-in first.", "no-domain": "Prove an email domain first." }[result] };
+  }
+  await recordActivity(getDb(), practitioner, required === true ? "company_sign_in_required" : "company_sign_in_optional");
   revalidatePath(PAGE);
   return {};
 }

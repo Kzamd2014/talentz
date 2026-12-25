@@ -11,6 +11,7 @@ vi.mock("@/lib/data/channels", () => ({ runChannelNotices: vi.fn(async () => ({ 
 
 vi.mock("@/lib/data/directory-check", () => ({ checkDirectories: vi.fn(async () => ({ checked: 2, failed: 1 })) }));
 
+vi.mock("@/lib/data/activity", () => ({ clearOldSignIns: vi.fn() }));
 vi.mock("@/lib/data/domains", () => ({ recheckDomains: vi.fn(async () => ({ checked: 3, missing: 1, lapsed: 0 })) }));
 
 const run = vi.mocked(reminders.runCheckInReminders);
