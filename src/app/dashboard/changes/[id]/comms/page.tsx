@@ -98,7 +98,7 @@ async function Comms({
           <h2 id="uncovered-heading" className="text-lg font-semibold">
             Groups missing a message or training
           </h2>
-          <p className="text-sm">These groups have a medium or large change. Choose what to add for each one.</p>
+          <p className="text-sm">These groups have a medium or large change and still need a message or training of their own. Choose what to add for each one.</p>
           <ul className="space-y-1 text-sm">
             {view.uncovered.map((u) => (
               <li key={u.group}>

@@ -108,8 +108,8 @@ async function Change({ params }: { params: Promise<{ id: string }> }) {
 
       <nav aria-label="Pages for this change" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {PAGES.map((group) => (
-          <section key={group.title} aria-labelledby={`${group.links[0].page}-group`} className="space-y-3 rounded-xl border bg-card p-5 shadow-sm">
-            <h2 id={`${group.links[0].page}-group`} className="text-lg font-semibold">
+          <section key={group.title} aria-labelledby={`change-pages-${group.links[0].page}`} className="space-y-3 rounded-xl border bg-card p-5 shadow-sm">
+            <h2 id={`change-pages-${group.links[0].page}`} className="text-lg font-semibold">
               {group.title}
             </h2>
             <ul className="space-y-2.5">
