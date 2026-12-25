@@ -18,7 +18,7 @@ export type PlanView =
   | { state: "ready"; name: string; plan: ActionPlanContent; progress: PlanProgress; saved: boolean; updatedAt: Date | null };
 
 /** Suggestions from the assessment's template, by competency or theme name. */
-async function templateSuggestions(db: Db, orgId: string, assessmentId: string) {
+export async function templateSuggestions(db: Db, orgId: string, assessmentId: string) {
   const [row] = await db
     .select({ content: template.content })
     .from(assessment)

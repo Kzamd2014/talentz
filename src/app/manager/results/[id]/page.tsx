@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { BackLink } from "@/components/back-link";
 import { usesPublishedQuestions } from "@/lib/data/question-source";
 import { resultsLimits } from "@/lib/report/limits";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { PageSkeleton } from "@/components/page-skeleton";
@@ -63,7 +64,7 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
             {resultsLimits(published)}
           </p>
           {view.teams.map((t) => (
-            <TeamCard key={t.teamId} team={t} />
+            <TeamCard key={t.teamId} team={t} surveyId={id} />
           ))}
         </div>
       )}
@@ -71,7 +72,7 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
   );
 }
 
-function TeamCard({ team }: { team: TeamResult }) {
+function TeamCard({ team, surveyId }: { team: TeamResult; surveyId: string }) {
   const headingId = `team-${team.teamId}`;
   return (
     <section aria-labelledby={headingId} className="space-y-4 rounded-xl border bg-card p-5 shadow-sm" data-testid="team-result">
@@ -153,6 +154,16 @@ function TeamCard({ team }: { team: TeamResult }) {
               <p className="text-sm text-muted-foreground">No theme was raised by at least 5 people.</p>
             )}
           </div>
+          {team.sections.some((x) => x.mean !== null) ? (
+            <p className="print:hidden">
+              <Link
+                href={`/manager/results/${surveyId}/guide/${team.teamId}`}
+                className="font-medium underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              >
+                Talk about this with {team.name}: a short guide to print
+              </Link>
+            </p>
+          ) : null}
         </>
       )}
     </section>

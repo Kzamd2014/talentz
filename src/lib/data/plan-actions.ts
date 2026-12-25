@@ -6,6 +6,8 @@
  * through getSavedChangePlan, which hides names in pseudonymous mode. Messages
  * and training show as typed, as on their own page.
  *
+ * Actions managers agreed with their teams (team-actions.ts) are listed too.
+ *
  * It includes actions about people on the private stakeholder map, marked as
  * such: never use it for managers, share links or files. Managers have their
  * own reader in team-changes.ts.
@@ -17,14 +19,16 @@ import type { CommKind } from "@/lib/comms/validate";
 import type { ActionStatus } from "@/lib/dev-plans/validate";
 import { isUuid } from "@/lib/ids";
 import { type PlanProgress } from "@/lib/plan/progress";
-import { plainDay, type TaskPlan } from "@/lib/tasks/file";
+import { plainDay, TASK_PLANS } from "@/lib/tasks/file";
 import { setCommDone } from "./change-comms";
 import { getSavedChangePlan } from "./change-plan";
 import { getPlan } from "./plan";
 import { writeProgress } from "./plan-progress";
+import { listTeamActions, setTeamActionStatusAsPractitioner } from "./team-actions";
 
-/** Where an action comes from: a saved plan, or a change's messages and training. */
-export type ActionSource = TaskPlan | "comms";
+/** Where an action comes from: a saved plan, a change's messages and training, or what a manager agreed with their team. */
+export const ACTION_SOURCES = [...TASK_PLANS, "comms", "team-action"] as const;
+export type ActionSource = (typeof ACTION_SOURCES)[number];
 
 export type PlanAction = {
   id: string;
@@ -39,7 +43,7 @@ export type PlanAction = {
   aboutStakeholder: boolean;
   /** Set for a planned message or training session, which is only ever done or not; `owner` is who gives it. */
   comm?: { kind: CommKind; audience: string };
-  /** The survey or change project the plan belongs to. */
+  /** The survey or change project the action came from. A "team-action" has its survey here. */
   source: { kind: ActionSource; id: string; name: string };
 };
 
@@ -65,7 +69,7 @@ const byDue = (a: PlanAction, b: PlanAction) => (a.dueOn ?? "9999").localeCompar
 
 /** Soonest due first; actions with no date last, in plan order. */
 export async function listPlanActions(db: Db, orgId: string): Promise<PlanAction[]> {
-  const [surveys, changes, comms] = await Promise.all([
+  const [surveys, changes, comms, agreed] = await Promise.all([
     db
       .select({ id: assessment.id })
       .from(actionPlan)
@@ -94,6 +98,7 @@ export async function listPlanActions(db: Db, orgId: string): Promise<PlanAction
       .innerJoin(change, eq(change.id, changeComm.changeId))
       .where(and(eq(changeComm.orgId, orgId), eq(change.orgId, orgId)))
       .orderBy(asc(change.createdAt), asc(changeComm.createdAt)),
+    listTeamActions(db, orgId),
   ]);
   const lists = await Promise.all([
     ...surveys.map(async ({ id }) => {
@@ -106,6 +111,19 @@ export async function listPlanActions(db: Db, orgId: string): Promise<PlanAction
       return (saved?.content.items ?? []).map((i) => toAction(i, saved!.progress, { kind: "change-plan", id, name }));
     }),
   ]);
+  const teams = agreed.map(
+    (a): PlanAction => ({
+      id: a.id,
+      title: a.title,
+      owner: `Manager of ${a.team.name}`,
+      dueOn: a.dueOn,
+      duePhrase: null,
+      status: a.status,
+      doneOn: a.doneOn,
+      aboutStakeholder: false,
+      source: { kind: "team-action", ...a.survey },
+    }),
+  );
   const planned = comms.map(
     (c): PlanAction => ({
       id: c.id,
@@ -120,11 +138,12 @@ export async function listPlanActions(db: Db, orgId: string): Promise<PlanAction
       source: { kind: "comms", id: c.changeId, name: c.changeName },
     }),
   );
-  return [...lists.flat(), ...planned].sort(byDue);
+  return [...lists.flat(), ...planned, ...teams].sort(byDue);
 }
 
 /** Set one action's status. `sourceId` is the survey's or the change's id. False when the action isn't in a plan of the organization's. */
 export async function setActionStatus(db: Db, orgId: string, kind: ActionSource, sourceId: string, actionId: string, status: ActionStatus): Promise<boolean> {
+  if (kind === "team-action") return isUuid(actionId) && setTeamActionStatusAsPractitioner(db, orgId, actionId, status);
   if (kind === "comms") return isUuid(actionId) && status !== "in_progress" && setCommDone(db, orgId, sourceId, actionId, status === "done");
   let items: Item[] = [];
   let planId: string | undefined;

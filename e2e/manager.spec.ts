@@ -27,6 +27,7 @@ test("a manager sees their own teams' results above the floor, never comments or
   await expect(page.getByTestId("status-text")).toHaveText("Open. People with a link can answer.");
 
   // Answers: Sales 6, Ops 3, 10 with no group. A manager with the Sales and Ops teams.
+  let opsTeam = "";
   const sql = db();
   try {
     const [{ organization_id: orgId }] = await sql`select organization_id from "user" where email = ${owner}`;
@@ -45,6 +46,7 @@ test("a manager sees their own teams' results above the floor, never comments or
     for (const [name, tag] of [["Sales team", "sales"], ["Ops team", "ops"]]) {
       const [t] = await sql`insert into team (org_id, name, group_tags) values (${orgId}, ${name}, ${[tag]}) returning id`;
       await sql`insert into manager_team (user_id, team_id) values (${userId}, ${t.id})`;
+      opsTeam = t.id;
     }
   } finally {
     await sql.end();
@@ -85,6 +87,66 @@ test("a manager sees their own teams' results above the floor, never comments or
   await expect(them.locator("main")).not.toContainText("night shift");
   await expect(them.locator("main")).not.toContainText("1.00");
   await expectAccessible(them);
+
+  // The talk guide: what to say and ask, with no scores, and only for a team that is shown.
+  await expect(ops.getByRole("link", { name: /short guide to print/ })).toHaveCount(0);
+  await sales.getByRole("link", { name: /short guide to print/ }).click();
+  await expect(them.getByRole("heading", { level: 1, name: "Talk guide for Sales team" })).toBeVisible();
+  await expect(them.getByTestId("guide-say").getByRole("listitem")).toHaveCount(3);
+  await expect(them.getByTestId("guide-ask")).toContainText("Several people wrote about workload and time");
+  // Loaded afresh, so the page just left isn't kept hidden in this one.
+  await them.reload();
+  await expect(them.getByTestId("guide-say")).toBeVisible();
+  for (const hidden of ["4.00", "night shift", "Ops team"]) await expect(them.locator("main")).not.toContainText(hidden);
+  await expectAccessible(them);
+  const guide = them.url();
+  await them.goto(guide.replace(/[0-9a-f-]{36}$/, opsTeam));
+  await expect(them.getByText("This page could not be found.").or(them.getByRole("heading", { name: /find/ })).first()).toBeVisible();
+  await expect(them.locator("main")).not.toContainText("Three things to say");
+
+  // The action they agree is saved, and followed from both sides.
+  await them.goto(guide);
+  await them.getByRole("button", { name: "Save this action" }).click();
+  await expect(them.getByText("Write what your team agreed to do.")).toBeVisible();
+  await them.getByLabel("What we will do").fill("Share the rota two weeks ahead");
+  await them.getByLabel("When we will check back (optional)").fill("2027-02-01");
+  await them.getByRole("button", { name: "Save this action" }).click();
+  await expect(them.getByTestId("agree-status")).toContainText("Saved.");
+  // A half-typed date is refused, a lost connection keeps the text, and typing clears the old message.
+  const checkBack = them.getByLabel("When we will check back (optional)");
+  await checkBack.fill("");
+  await checkBack.press("0");
+  await checkBack.press("2");
+  await them.getByRole("button", { name: "Save changes" }).click();
+  await expect(them.getByText("Finish the date, or clear it.")).toBeVisible();
+  await expect(checkBack).toBeFocused();
+  await checkBack.fill("2027-02-08");
+  await expect(them.getByTestId("agree-status")).toHaveText("");
+  await them.context().setOffline(true);
+  await them.getByRole("button", { name: "Save changes" }).click();
+  await expect(them.getByTestId("agree-status")).toContainText("nothing was saved");
+  await expect(them.getByLabel("What we will do")).toHaveValue("Share the rota two weeks ahead");
+  await them.context().setOffline(false);
+  await them.getByRole("button", { name: "Save changes" }).click();
+  await expect(them.getByTestId("agree-status")).toContainText("Saved.");
+  await expectAccessible(them);
+  await them.goto("/manager");
+  const agreed = them.getByTestId("manager-actions").getByLabel(/^Status of Share the rota two weeks ahead/);
+  await agreed.selectOption("in_progress");
+  await expect(them.getByTestId("action-status")).toContainText("saved: in progress");
+  await page.goto("/dashboard/actions");
+  const row = page.getByRole("listitem").filter({ hasText: "Share the rota two weeks ahead" });
+  await expect(row).toContainText("Owner: Manager of Sales team");
+  await expect(row.getByLabel(/^Status of/)).toHaveValue("in_progress");
+  await expectAccessible(page);
+  await them.goto(guide);
+  await them.getByRole("button", { name: "Remove this action" }).click();
+  await them.getByRole("button", { name: "Remove it" }).click();
+  await expect(them.getByLabel("What we will do")).toBeFocused();
+  await expect(them.getByLabel("What we will do")).toHaveValue("");
+  await page.reload();
+  await expect(page.getByText("Share the rota two weeks ahead")).toHaveCount(0);
+  await them.goto(`/manager/results/${id}`);
 
   // Back to the list, by keyboard-reachable link.
   await them.getByRole("link", { name: "Your teams" }).click();

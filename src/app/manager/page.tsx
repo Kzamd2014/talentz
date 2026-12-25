@@ -10,8 +10,11 @@ import { listManagerRoles } from "@/lib/data/succession";
 import { listManagerReviews } from "@/lib/data/talent-reviews";
 import { listTeamPlans } from "@/lib/data/manager-plans";
 import { isoDay } from "@/lib/dev-plans/check-ins";
-import { ManagerActions } from "./manager-actions";
+import { type AgreedWithTeam, ManagerActions } from "./manager-actions";
+import { getTalkGuide } from "@/lib/data/talk-guide";
+import { openTeamActions } from "@/lib/data/team-actions";
 import { listTeamChanges, openManagerActions } from "@/lib/data/team-changes";
+import { plainDay } from "@/lib/tasks/file";
 import { managerTeams, teamAssessments } from "@/lib/data/team-results";
 
 export const metadata: Metadata = { title: "Your teams · Talentz" };
@@ -23,7 +26,7 @@ const when = (d: Date) => d.toLocaleDateString("en", { dateStyle: "medium", time
 export default function ManagerHomePage() {
   return (
     <div className="space-y-6">
-      <h1 className="text-3xl font-semibold">Your teams</h1>
+      <h1 id="page-heading" tabIndex={-1} className="outline-hidden text-3xl font-semibold">Your teams</h1>
       <Suspense fallback={<PageSkeleton />}>
         <ManagerHome />
       </Suspense>
@@ -44,7 +47,20 @@ async function ManagerHome() {
     listManagerReviews(db, manager.orgId, manager.userId),
     listManagerRoles(db, manager.orgId, manager.userId),
   ]);
-  const actions = await openManagerActions(db, manager.orgId, manager.userId, changes);
+  const [changeActions, agreed] = await Promise.all([openManagerActions(db, manager.orgId, manager.userId, changes), openTeamActions(db, manager.orgId, manager.userId)]);
+  // A reopened survey, or a team held back since, has no guide to link to.
+  const teamActions = await Promise.all(
+    agreed.map(async (a): Promise<AgreedWithTeam> => ({
+      id: a.id,
+      title: a.title,
+      due: a.dueOn ?? undefined,
+      status: a.status,
+      doneOn: a.doneOn,
+      agreed: { surveyId: a.survey.id, survey: a.survey.name, teamId: a.team.id, team: a.team.name, hasGuide: Boolean(await getTalkGuide(db, manager.orgId, manager.userId, a.survey.id, a.team.id)) },
+    })),
+  );
+  const day = (a: { due?: string }) => plainDay(a.due) ?? "9999";
+  const actions = [...changeActions, ...teamActions].sort((a, b) => day(a).localeCompare(day(b)));
   return (
     <div className="max-w-3xl space-y-8">
       {teams.length === 0 ? (
@@ -68,7 +84,7 @@ async function ManagerHome() {
                 Your open actions
               </h2>
               <p className="text-sm text-muted-foreground">
-                From change plans that name you as the owner. The people running the change see the status you set.
+                From change plans that name you as the owner, and what you agreed with your teams after a survey. The people running the change or survey see the status you set.
               </p>
               <ManagerActions today={isoDay(new Date())} groups={[{ key: "open", title: null, actions }]} />
             </section>

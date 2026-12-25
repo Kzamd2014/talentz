@@ -7,8 +7,10 @@ import type { PlanAction } from "@/lib/data/plan-actions";
 import { EVERYONE, KIND_WORDS } from "@/lib/comms/validate";
 import type { ActionStatus } from "@/lib/dev-plans/validate";
 import { type DueGroup, DUE_SOON_DAYS, dueGroup, mediumDay } from "@/lib/plan/progress";
+import { OFFLINE, orOffline } from "@/lib/or-offline";
 import { cn } from "@/lib/utils";
-import { setActionStatusAction } from "./actions";
+import { ConfirmButton } from "../plans/plan-forms";
+import { removeAgreedActionAction, setActionStatusAction } from "./actions";
 
 const linkClass = "underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 const GROUPS: { key: DueGroup; title: string }[] = [
@@ -19,8 +21,15 @@ const GROUPS: { key: DueGroup; title: string }[] = [
   { key: "done", title: "Done" },
 ];
 const keyOf = (a: PlanAction) => `${a.source.id}-${a.id}`;
-const planHref = (s: PlanAction["source"]) =>
-  s.kind === "action-plan" ? `/dashboard/assessments/${s.id}/plan` : `/dashboard/changes/${s.id}/${s.kind === "comms" ? "comms" : "plan"}`;
+const KIND = { "action-plan": "Survey", "change-plan": "Change project", comms: "Change project", "team-action": "Agreed with the team after the survey" } as const;
+const sourceHref = ({ kind, id }: PlanAction["source"]) =>
+  ({
+    "action-plan": `/dashboard/assessments/${id}/plan`,
+    "change-plan": `/dashboard/changes/${id}/plan`,
+    comms: `/dashboard/changes/${id}/comms`,
+    "team-action": `/dashboard/assessments/${id}/results`,
+  })[kind];
+const SOURCE_PAGE = { "action-plan": "plan", "change-plan": "plan", comms: "messages and training", "team-action": "results" } as const;
 /** A message has gone out or it hasn't. */
 const COMM_STATUSES = ["not_started", "done"] as const;
 
@@ -87,13 +96,27 @@ export function ActionList({ actions, today, show }: { actions: PlanAction[]; to
                       </p>
                       <p className="text-sm break-words text-muted-foreground">{facts}</p>
                       <p className="text-sm break-words">
-                        {a.source.kind === "action-plan" ? "Survey" : "Change project"}:{" "}
-                        <Link href={planHref(a.source)} className={cn(linkClass, "scroll-mb-32")}>
+                        {KIND[a.source.kind]}:{" "}
+                        <Link href={sourceHref(a.source)} className={cn(linkClass, "scroll-mb-32")}>
                           {a.source.name}
-                          <span className="sr-only">{a.comm ? " messages and training" : " plan"}</span>
+                          <span className="sr-only"> {SOURCE_PAGE[a.source.kind]}</span>
                         </Link>
                       </p>
                       {a.aboutStakeholder ? <p className="text-xs text-muted-foreground">About someone on the stakeholder map. Managers don&rsquo;t see it, and it&rsquo;s left out when you print.</p> : null}
+                      {a.source.kind === "team-action" ? (
+                        <div className="print:hidden">
+                          <ConfirmButton
+                            id={`remove-${a.id}`}
+                            label="Remove"
+                            labelContext={a.title}
+                            question="Remove this action? It goes from the manager's list too, and its status is lost."
+                            confirmLabel="Remove it"
+                            run={() => orOffline(removeAgreedActionAction(a.id), { error: OFFLINE })}
+                            doneFocusId="page-heading"
+                            doneMessage="Removed."
+                          />
+                        </div>
+                      ) : null}
                     </div>
                     <ActionStatusSelect label={`Status of ${nameOf(a)}, ${a.source.name}`} options={a.comm ? COMM_STATUSES : undefined} value={status} onChange={(next) => setStatus(a, next)} />
                   </li>

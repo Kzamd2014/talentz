@@ -983,6 +983,31 @@ export const managerTeam = pgTable(
 );
 
 /**
+ * The one action a manager agreed with a team after talking through a
+ * survey's results. Written by the manager, read by practitioners. Holds no
+ * link to who answered.
+ */
+export const teamAction = pgTable(
+  "team_action",
+  {
+    id: id(),
+    assessmentId: uuid("assessment_id")
+      .notNull()
+      .references(() => assessment.id, { onDelete: "cascade" }),
+    teamId: uuid("team_id")
+      .notNull()
+      .references(() => team.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    dueOn: date("due_on"),
+    status: devActionStatus("status").notNull().default("not_started"),
+    doneOn: date("done_on"),
+    createdAt: createdAt(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [unique("team_action_one_each").on(t.assessmentId, t.teamId), index("team_action_team").on(t.teamId)],
+);
+
+/**
  * Someone in the organization a practitioner may build a development plan
  * for. Not a respondent record: adding people never creates survey invites,
  * and pasting survey respondents never creates people.
