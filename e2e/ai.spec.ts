@@ -24,11 +24,14 @@ test.beforeAll(async () => {
         res.writeHead(503).end("overloaded");
         return;
       }
+      const wantsAsk = body.includes("match a question about survey results");
       const wantsImpact = body.includes("what changed in an organization");
       const wantsChangePlan = body.includes("plan an organizational change");
       const wantsPlan = body.includes("action plan");
       const wantsRehearsal = body.includes("rehearse an announcement");
-      const content = wantsRehearsal
+      const content = wantsAsk
+        ? { topic: "groups", order: "low", sources: [1], groups: [], areas: [], sinceStart: false, byGap: false, changesOnly: false }
+        : wantsRehearsal
         ? {
             concerns: ["why", "belief", "support", "leadership", "capacity"].map((id) => ({ id, reaction: `People may doubt this (${id}).`, questions: ["Why now?"] })),
             lines: [{ quote: "The new rota starts on Monday.", why: "It may feel sudden.", concerns: ["capacity"], suggestion: "Give more notice." }],
@@ -148,6 +151,22 @@ test("AI is optional: off by default, then themes and a plan from the org's own 
   await expect(page.locator("[id^=title-]").first()).toHaveValue("Share weekly priorities");
   await page.getByRole("button", { name: "Save plan" }).click();
   await expect(page.getByTestId("plan-status")).toContainText("Plan saved");
+
+  // Ask a question: the AI picks what to look up, and gets no scores or comments.
+  const sql = db();
+  await sql`update assessment set status = 'open' where id = ${id}`.finally(() => sql.end());
+  requests.length = 0;
+  await page.goto("/dashboard/ask");
+  await expect(page.getByTestId("ask-ai")).toContainText("go to your AI provider");
+  await expect(page.locator("#ask-question")).toBeEnabled();
+  await page.locator("#ask-question").fill("which bunch is most frazzled");
+  await page.locator("#ask-question").press("Enter");
+  await expect(page.getByTestId("ask-reading")).toContainText("Your AI provider matched this to: scores by group");
+  await expect(page.getByTestId("ask-part")).toContainText("Ops is at 3.00");
+  expect(requests).toHaveLength(1);
+  expect(requests[0]).toContain("AI pulse");
+  expect(requests[0].toLowerCase()).not.toMatch(/3\.00|dana|too much work/);
+  await expectAccessible(page);
 
   // Back to keyword themes, then turn AI off.
   await page.goto(`/dashboard/assessments/${id}/results`);
