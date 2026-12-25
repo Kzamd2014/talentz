@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { BackLink } from "@/components/back-link";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
@@ -25,8 +25,6 @@ export default function RehearsalPage({ params }: PageProps<"/dashboard/changes/
   );
 }
 
-const linkClass = "underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
-
 async function RehearsalView({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const practitioner = await requirePractitioner();
@@ -38,16 +36,7 @@ async function RehearsalView({ params }: { params: Promise<{ id: string }> }) {
   return (
     <div className="space-y-8 wrap-anywhere">
       <header className="space-y-3">
-        <p className="text-sm text-muted-foreground">
-          <Link href="/dashboard" className={linkClass}>
-            Dashboard
-          </Link>{" "}
-          /{" "}
-          <Link href={`/dashboard/changes/${id}`} className={linkClass}>
-            {change.name}
-          </Link>{" "}
-          / Rehearsal
-        </p>
+        <BackLink href={`/dashboard/changes/${id}`}>{change.name}</BackLink>
         <h1 className="text-3xl font-semibold">Rehearse an announcement</h1>
         <p className="max-w-prose text-muted-foreground">
           Paste what you plan to send about {change.name}. Talentz guesses how each group may react, what they may ask and which lines could lose

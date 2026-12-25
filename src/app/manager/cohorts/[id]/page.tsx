@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { BackLink } from "@/components/back-link";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { CohortRollupView } from "@/components/report/cohort-rollup";
 import { getDb } from "@/db";
@@ -15,11 +15,7 @@ export const metadata: Metadata = { title: "360 cohort · Talentz" };
 export default function ManagerCohortPage({ params }: PageProps<"/manager/cohorts/[id]">) {
   return (
     <div className="max-w-4xl space-y-8">
-      <p className="text-sm text-muted-foreground print:hidden">
-        <Link href="/manager" className="underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
-          <span aria-hidden="true">← </span>Your teams
-        </Link>
-      </p>
+      <BackLink href="/manager">Your teams</BackLink>
       <Suspense fallback={<PageSkeleton />}>
         <Cohort params={params} />
       </Suspense>

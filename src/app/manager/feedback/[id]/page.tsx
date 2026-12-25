@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { BackLink } from "@/components/back-link";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { FeedbackReport } from "@/components/report/feedback-report";
 import { getDb } from "@/db";
@@ -14,11 +14,7 @@ export const metadata: Metadata = { title: "360 report · Talentz" };
 export default function ManagerFeedbackPage({ params }: PageProps<"/manager/feedback/[id]">) {
   return (
     <div className="max-w-4xl space-y-8">
-      <p className="text-sm text-muted-foreground">
-        <Link href="/manager" className="underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
-          <span aria-hidden="true">← </span>Your teams
-        </Link>
-      </p>
+      <BackLink href="/manager">Your teams</BackLink>
       <Suspense fallback={<PageSkeleton />}>
         <Report params={params} />
       </Suspense>

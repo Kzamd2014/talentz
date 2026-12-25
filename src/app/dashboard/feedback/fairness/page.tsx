@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { BackLink } from "@/components/back-link";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { PrintPageButton } from "@/components/print-page-button";
 import { getDb } from "@/db";
@@ -14,7 +14,6 @@ export const metadata: Metadata = { title: "360 fairness check · Talentz" };
 
 const printedOn = () => new Date().toLocaleDateString("en", { dateStyle: "long" });
 
-const linkClass = "underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 // Wording approved by Kelly on Dec 22, 2026 (/mnt/project-files/release-5/fairness-flag-wording-draft.md).
 const RULE =
@@ -57,9 +56,7 @@ async function Fairness360({ searchParams }: { searchParams: Promise<Record<stri
   return (
     <div className="space-y-8">
       <div className="space-y-3">
-        <Link href={check.scope ? `/dashboard/feedback/cohorts/${check.scope.cohortId}` : "/dashboard/feedback"} className={`text-sm print:hidden ${linkClass}`}>
-          Back to {check.scope ? check.scope.name : "360 feedback"}
-        </Link>
+        <BackLink href={check.scope ? `/dashboard/feedback/cohorts/${check.scope.cohortId}` : "/dashboard/feedback"}>{check.scope ? check.scope.name : "360 feedback"}</BackLink>
         <div className="flex flex-wrap items-start justify-between gap-4">
           <h1 className="text-3xl font-semibold">360 fairness check: {check.scope ? check.scope.name : "whole organization"}</h1>
           {anyRows ? <PrintPageButton label="Print or save as PDF" /> : null}
@@ -95,9 +92,11 @@ async function Fairness360({ searchParams }: { searchParams: Promise<Record<stri
         </p>
       ) : null}
 
-      {check.groupings.map((g, i) => (
-        <Grouping key={`${g.kind}-${g.name}`} grouping={g} headingId={`fairness-360-${i}`} />
-      ))}
+      {check.people > 0
+        ? check.groupings.map((g, i) => (
+            <Grouping key={`${g.kind}-${g.name}`} grouping={g} headingId={`fairness-360-${i}`} />
+          ))
+        : null}
     </div>
   );
 }

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { BackLink } from "@/components/back-link";
 import { FocusOnMount } from "@/components/focus-on-mount";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { CleaningNotes, TemplateContents, templateSummary } from "@/components/template-contents";
@@ -15,14 +16,10 @@ import { deleteTemplateAction } from "../actions";
 
 export const metadata: Metadata = { title: "Template · Talentz" };
 
-const linkClass = "underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
-
 export default function TemplatePage({ params, searchParams }: PageProps<"/dashboard/templates/[tid]">) {
   return (
     <div className="space-y-6">
-      <Link href="/dashboard/templates" className={`text-sm ${linkClass}`}>
-        Back to templates
-      </Link>
+      <BackLink href="/dashboard/templates">Templates</BackLink>
       <Suspense fallback={<PageSkeleton />}>
         <Template params={params} searchParams={searchParams} />
       </Suspense>

@@ -21,7 +21,7 @@ export function SurveyClosing({ closeAt }: { closeAt: string }) {
       <p>
         This survey closes on{" "}
         <time dateTime={closeAt} className="font-medium">
-          {d.toLocaleString("en-GB", { dateStyle: "full", timeStyle: "short" })}
+          {d.toLocaleString("en", { dateStyle: "full", timeStyle: "short", hourCycle: "h23" })}
         </time>{" "}
         (your local time).
       </p>

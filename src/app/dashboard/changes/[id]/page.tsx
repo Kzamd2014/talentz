@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { BackLink } from "@/components/back-link";
 import { AddToCalendar } from "@/components/calendar/add-to-calendar";
 import { Button } from "@/components/ui/button";
 import { getDb } from "@/db";
@@ -10,7 +11,6 @@ import { type ChangeAssessment, getChange, listUnattachedAssessments } from "@/l
 import { isUuid } from "@/lib/ids";
 import { AssessmentControls, AttachForm, RoundLabelOptions, TIMELINE_HEADING_ID, TimelineChanges } from "./change-controls";
 import { PageSkeleton } from "@/components/page-skeleton";
-import { BackToDashboard } from "@/components/back-link";
 
 export async function generateMetadata({ params }: PageProps<"/dashboard/changes/[id]">): Promise<Metadata> {
   const { id } = await params;
@@ -57,7 +57,7 @@ async function Change({ params }: { params: Promise<{ id: string }> }) {
   return (
     <div className="space-y-10">
       <header className="space-y-3">
-        <BackToDashboard />
+        <BackLink href="/dashboard/changes">Change projects</BackLink>
         <div className="flex flex-wrap items-start justify-between gap-4">
           <h1 className="text-3xl font-semibold">{change.name}</h1>
           <div className="flex flex-wrap gap-2">

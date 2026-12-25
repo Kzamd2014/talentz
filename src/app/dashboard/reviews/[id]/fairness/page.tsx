@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { BackLink } from "@/components/back-link";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { PrintPageButton } from "@/components/print-page-button";
 import { getDb } from "@/db";
@@ -18,8 +18,6 @@ export const metadata: Metadata = { title: "Fairness check · Talentz" };
 
 const printedOn = () => new Date().toLocaleDateString("en", { dateStyle: "long" });
 
-const linkClass =
-  "underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 const MEASURES: { key: Measure; label: string }[] = [
   { key: "highPotential", label: "High potential" },
@@ -52,12 +50,7 @@ async function Fairness({ params }: { params: Promise<{ id: string }> }) {
   return (
     <div className="space-y-8">
       <div className="space-y-3">
-        <Link
-          href={`/dashboard/reviews/${check.reviewId}`}
-          className={`text-sm print:hidden ${linkClass}`}
-        >
-          Back to {check.reviewName}
-        </Link>
+        <BackLink href={`/dashboard/reviews/${check.reviewId}`}>{check.reviewName}</BackLink>
         <div className="flex flex-wrap items-start justify-between gap-4">
           <h1 className="text-3xl font-semibold">
             Fairness check: {check.reviewName}

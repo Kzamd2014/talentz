@@ -61,7 +61,7 @@ describe("planLinkEmail", () => {
 describe("check-in reminder emails", () => {
   it("give the person the date and their new link, or point them to the link they have", () => {
     const withLink = personCheckInEmail({ to: "kim@a.test", name: "Kim", orgName: "A <Co>", dueOn: "2027-02-10", url: "https://t.example/p/abc" });
-    expect(withLink.subject).toBe("Your plan check-in on 10 February 2027");
+    expect(withLink.subject).toBe("Your plan check-in on February 10, 2027");
     expect(withLink.text).toContain("https://t.example/p/abc");
     expect(withLink.text).toMatch(/replaces the link/);
     expect(withLink.html).toContain("A &lt;Co&gt;");
@@ -72,7 +72,7 @@ describe("check-in reminder emails", () => {
 
   it("send the practitioner to the plan", () => {
     const mail = practitionerCheckInEmail({ to: "p@a.test", personName: "Kim <Lee>", planTitle: "Growth", dueOn: "2027-02-10", url: "https://t.example/dashboard/plans/1" });
-    expect(mail.subject).toBe("Check-in due: Kim <Lee>, 10 February 2027");
+    expect(mail.subject).toBe("Check-in due: Kim <Lee>, February 10, 2027");
     expect(mail.text).toContain("https://t.example/dashboard/plans/1");
     expect(mail.html).toContain("Kim &lt;Lee&gt;");
   });

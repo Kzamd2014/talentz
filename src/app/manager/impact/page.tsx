@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
+import { BackLink } from "@/components/back-link";
 import { ImpactView } from "@/components/impact/impact-view";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { PrintPageButton } from "@/components/print-page-button";
@@ -13,7 +13,6 @@ import { hasChange, HIDDEN_NOTE } from "@/lib/impact/wording";
 
 export const metadata: Metadata = { title: "Your teams over time · Talentz" };
 
-const linkClass = "underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 const selectClass = "h-9 rounded-md border border-input bg-background px-3 text-sm shadow-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : "");
 const today = () => new Date().toLocaleDateString("en", { dateStyle: "long", timeZone: "UTC" });
@@ -22,11 +21,7 @@ const today = () => new Date().toLocaleDateString("en", { dateStyle: "long", tim
 export default function ManagerImpactPage({ searchParams }: PageProps<"/manager/impact">) {
   return (
     <div className="space-y-8">
-      <p className="text-sm print:hidden">
-        <Link href="/manager" className={linkClass}>
-          Your teams
-        </Link>
-      </p>
+      <BackLink href="/manager">Your teams</BackLink>
       <Suspense fallback={<PageSkeleton />}>
         <TeamImpactView searchParams={searchParams} />
       </Suspense>

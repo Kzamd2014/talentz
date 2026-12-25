@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { BackLink } from "@/components/back-link";
 import { QUESTIONS_URL, TEMPLATE_LIMITS } from "@/lib/report/limits";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -8,7 +9,6 @@ import { listTemplates } from "@/lib/data/builder";
 import { getChange } from "@/lib/data/changes";
 import { isUuid } from "@/lib/ids";
 import { NewAssessmentForm } from "./new-assessment-form";
-import { BackToDashboard } from "@/components/back-link";
 
 export const metadata: Metadata = { title: "New assessment · Talentz" };
 
@@ -16,7 +16,7 @@ export default function NewAssessmentPage({ searchParams }: PageProps<"/dashboar
   return (
     <div className="max-w-2xl space-y-6">
       <div className="space-y-1">
-        <BackToDashboard />
+        <BackLink href="/dashboard/assessments">Assessments</BackLink>
         <h1 className="text-3xl font-semibold">New assessment</h1>
         <p className="text-sm text-muted-foreground">
           Start from a template and adjust it, or build your own. You can change everything before you send it.

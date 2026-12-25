@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { BackLink } from "@/components/back-link";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { placementText } from "@/components/reviews/levels";
 import { getDb } from "@/db";
@@ -50,9 +51,7 @@ async function Calibrate({
   return (
     <div className="space-y-8">
       <div className="space-y-3">
-        <Link href={`/dashboard/reviews/${review.id}`} className={`text-sm ${linkClass}`}>
-          Back to {review.name}
-        </Link>
+        <BackLink href={`/dashboard/reviews/${review.id}`}>{review.name}</BackLink>
         <h1 className="text-3xl font-semibold">Calibration meeting: {review.name}</h1>
         <p className="text-muted-foreground">
           Compare proposals with agreed placements and move people together. Every move needs a short reason and is logged.

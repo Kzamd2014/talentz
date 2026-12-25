@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ScrollTable } from "@/components/scroll-table";
-import { BackToDashboard } from "@/components/back-link";
 import { FocusOnMount } from "@/components/focus-on-mount";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { getDb } from "@/db";
@@ -14,12 +13,11 @@ export const metadata: Metadata = { title: "Development plans · Talentz" };
 const linkClass = "underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 const DONE = { "plan-deleted": "Plan deleted." } as const;
 
-const day = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { dateStyle: "medium", timeZone: "UTC" });
+const day = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en", { dateStyle: "medium", timeZone: "UTC" });
 
 export default function PlansPage({ searchParams }: PageProps<"/dashboard/plans">) {
   return (
     <div className="space-y-8">
-      <BackToDashboard />
       <header className="space-y-3">
         <h1 className="text-3xl font-semibold">Development plans</h1>
         <p className="max-w-2xl text-sm text-muted-foreground">

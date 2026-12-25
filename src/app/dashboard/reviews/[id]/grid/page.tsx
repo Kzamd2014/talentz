@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { BackLink } from "@/components/back-link";
 import { ScrollTable } from "@/components/scroll-table";
 import { PLACEMENT_LIMITS } from "@/lib/report/limits";
 import Link from "next/link";
@@ -56,9 +57,7 @@ async function GridView({
   return (
     <div className="space-y-8">
       <div className="space-y-3">
-        <Link href={`/dashboard/reviews/${grid.id}`} className={`text-sm print:hidden ${linkClass}`}>
-          Back to {grid.name}
-        </Link>
+        <BackLink href={`/dashboard/reviews/${grid.id}`}>{grid.name}</BackLink>
         <h1 className="text-3xl font-semibold">
           {grid.name}: 9-box grid{grid.team ? `, ${grid.team.name}` : ""}
         </h1>

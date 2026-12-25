@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { BackLink } from "@/components/back-link";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
@@ -15,9 +16,7 @@ const linkClass = "underline underline-offset-4 focus-visible:outline-2 focus-vi
 export default function CohortsPage() {
   return (
     <div className="space-y-8">
-      <Link href="/dashboard/feedback" className={`text-sm ${linkClass}`}>
-        Back to 360 feedback
-      </Link>
+      <BackLink href="/dashboard/feedback">360 feedback</BackLink>
       <header className="space-y-3">
         <h1 className="text-3xl font-semibold">360 cohorts</h1>
         <p className="max-w-2xl text-sm text-muted-foreground">
@@ -59,7 +58,17 @@ async function Cohorts() {
         <h2 id="new-cohort-heading" className="text-xl font-semibold">
           New cohort
         </h2>
-        <CohortForm people={people.map((p) => ({ id: p.id, label: p.teamName ? `${p.name} (${p.teamName})` : p.name }))} />
+        {people.length ? (
+          <CohortForm people={people.map((p) => ({ id: p.id, label: p.teamName ? `${p.name} (${p.teamName})` : p.name }))} />
+        ) : (
+          <p className="text-sm" data-testid="cohort-needs-people">
+            Add people to your{" "}
+            <Link href="/dashboard/people" className={linkClass}>
+              people list
+            </Link>{" "}
+            first.
+          </p>
+        )}
       </section>
     </>
   );

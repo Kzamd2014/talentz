@@ -45,9 +45,9 @@ export function safeName(name: string): string {
 /** A date as people read it, in the organization's time zone. */
 function day(closeAt: Date, timeZone: string): string {
   try {
-    return closeAt.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone });
+    return closeAt.toLocaleDateString("en", { weekday: "long", day: "numeric", month: "long", timeZone });
   } catch {
-    return closeAt.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+    return closeAt.toLocaleDateString("en", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
   }
 }
 

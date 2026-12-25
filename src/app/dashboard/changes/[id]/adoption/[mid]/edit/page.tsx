@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { BackLink } from "@/components/back-link";
 import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
 import { getMeasure } from "@/lib/data/adoption";
@@ -29,14 +29,7 @@ async function Edit({ params }: { params: Promise<{ id: string; mid: string }> }
   if (!m) notFound();
   return (
     <>
-      <p className="text-sm text-muted-foreground">
-        <Link
-          href={`/dashboard/changes/${id}/adoption`}
-          className="underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-        >
-          <span aria-hidden="true">← </span>Adoption
-        </Link>
-      </p>
+      <BackLink href={`/dashboard/changes/${id}/adoption`}>Adoption</BackLink>
       <h1 className="text-3xl font-semibold">Edit {m.name}</h1>
       <MeasureForm
         action={updateMeasureAction.bind(null, id, mid)}

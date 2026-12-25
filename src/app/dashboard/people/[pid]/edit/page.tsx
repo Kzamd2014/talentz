@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { BackLink } from "@/components/back-link";
 import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
 import { listPlansForPerson } from "@/lib/data/dev-plans";
@@ -44,11 +45,7 @@ async function Edit({ params }: { params: Promise<{ pid: string }> }) {
   if (!p) notFound();
   return (
     <>
-      <p className="text-sm text-muted-foreground">
-        <Link href="/dashboard/people" className="underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
-          <span aria-hidden="true">← </span>People and teams
-        </Link>
-      </p>
+      <BackLink href="/dashboard/people">People and teams</BackLink>
       <h1 className="text-3xl font-semibold">Edit {p.name}</h1>
       {p.pseudonymous && practitioner.role === "owner" ? (
         <p className="text-sm">
