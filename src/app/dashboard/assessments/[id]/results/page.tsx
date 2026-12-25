@@ -176,27 +176,29 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
           </div>
         </div>
       </header>
-      <p className="text-sm text-muted-foreground">
-        Scores are averages on a 1 to 5 scale, where 5 is &ldquo;Strongly agree&rdquo;. &ldquo;Don&apos;t know&rdquo;
-        answers are left out of scores.
-      </p>
-      <p id="slides-note" className="text-sm text-muted-foreground print:hidden">
-        The slides open in PowerPoint, with charts you can edit. They show what leaders see through a share link,
-        so they leave out comments and the scores for single statements. The action plan goes in as you last saved it, so check it first.
-      </p>
-      <p className="text-sm text-muted-foreground" data-testid="results-limits">
-        {resultsLimits(published)}
-      </p>
-      {results.frozenAt ? <FrozenNote frozenAt={results.frozenAt} /> : null}
-      {results.behind ? <BehindNote behind={results.behind} frozen={Boolean(results.frozenAt)} /> : null}
-      <p className="text-sm print:hidden">
-        <Link
-          href={`/dashboard/ask?about=${id}`}
-          className="font-medium underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-        >
-          Ask a question about these results
-        </Link>
-      </p>
+      <div className="space-y-3">
+        <p className="text-sm text-muted-foreground">
+          Scores are averages on a 1 to 5 scale, where 5 is &ldquo;Strongly agree&rdquo;. &ldquo;Don&apos;t know&rdquo;
+          answers are left out of scores.
+        </p>
+        <p id="slides-note" className="text-sm text-muted-foreground print:hidden">
+          The slides open in PowerPoint, with charts you can edit. They show what leaders see through a share link,
+          so they leave out comments and the scores for single statements. The action plan goes in as you last saved it, so check it first.
+        </p>
+        <p className="text-sm text-muted-foreground" data-testid="results-limits">
+          {resultsLimits(published)}
+        </p>
+        {results.frozenAt ? <FrozenNote frozenAt={results.frozenAt} /> : null}
+        {results.behind ? <BehindNote behind={results.behind} frozen={Boolean(results.frozenAt)} /> : null}
+        <p className="text-sm print:hidden">
+          <Link
+            href={`/dashboard/ask?about=${id}`}
+            className="font-medium underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            Ask a question about these results
+          </Link>
+        </p>
+      </div>
 
       <section aria-labelledby="overview-heading" className="space-y-4">
         <h2 id="overview-heading" className="text-xl font-semibold">
