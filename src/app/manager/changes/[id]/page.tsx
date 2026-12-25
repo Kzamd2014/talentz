@@ -11,12 +11,11 @@ import { STAGES } from "@/lib/changes/plan";
 import { getTeamChange, type ManagerMeasure, type TeamReadiness } from "@/lib/data/team-changes";
 import { isoDay } from "@/lib/dev-plans/check-ins";
 import { isUuid } from "@/lib/ids";
+import { ScrollTable } from "@/components/scroll-table";
 import { ManagerActions } from "../../manager-actions";
 
 export const metadata: Metadata = { title: "Change · Talentz" };
 
-const scrollClass =
-  "overflow-x-auto rounded-xl border bg-card shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 const day = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en", { dateStyle: "medium", timeZone: "UTC" });
 const STAGE_FOR_MANAGERS = { prepare: "Before it starts", launch: "At launch", sustain: "Afterwards" } as const;
 const num = (n: number) => n.toLocaleString("en", { maximumFractionDigits: 2 });
@@ -105,7 +104,7 @@ function TeamReadinessCard({ team }: { team: TeamReadiness }) {
       <h3 id={headingId} className="text-xl font-semibold">
         {team.name}
       </h3>
-      <div role="region" tabIndex={0} aria-label={`${team.name} readiness by survey`} className={scrollClass}>
+      <ScrollTable label={`${team.name} readiness by survey`} className="rounded-xl border bg-card shadow-sm">
         <table className="w-full text-sm tabular-nums">
           <caption className="sr-only">{team.name}: overall readiness in each survey, oldest first</caption>
           <thead>
@@ -129,7 +128,7 @@ function TeamReadinessCard({ team }: { team: TeamReadiness }) {
             ))}
           </tbody>
         </table>
-      </div>
+      </ScrollTable>
       {team.steps.length ? (
         <div className="space-y-2" data-testid="team-steps">
           {team.steps.map((s) => (
@@ -180,7 +179,7 @@ function AdoptionSection({ measures }: { measures: ManagerMeasure[] }) {
               <div className="overflow-x-auto rounded-xl border bg-card p-4 shadow-sm">
                 <TrendChart points={m.values} target={m.target} unit={m.unit} fitWidth />
               </div>
-              <div role="region" tabIndex={0} aria-label={`Values for ${m.name}`} className={scrollClass}>
+              <ScrollTable label={`Values for ${m.name}`} className="rounded-xl border bg-card shadow-sm">
                 <table className="w-full text-sm">
                   <caption className="sr-only">
                     Values for {m.name}, oldest first{m.target !== null ? `, against a target of ${withUnit(m.target, m.unit)}` : ""}
@@ -206,7 +205,7 @@ function AdoptionSection({ measures }: { measures: ManagerMeasure[] }) {
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </ScrollTable>
             </div>
           ) : null}
         </div>
