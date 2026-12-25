@@ -192,7 +192,7 @@
   }
   #code-sheet .code-card {
     box-sizing: border-box;
-    height: 48mm;
+    min-height: 48mm;
     padding: 5mm;
     border: 1px dashed #777;
     display: flex;
@@ -213,6 +213,10 @@
     font-size: 8pt;
     text-transform: uppercase;
     letter-spacing: 0.06em;
+  }
+  /* Letter spacing breaks the joins between Arabic letters. */
+  #code-sheet [dir="rtl"] .code-card-label {
+    letter-spacing: 0;
   }
   #code-sheet .code-card-code {
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;

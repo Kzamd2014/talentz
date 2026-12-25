@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { LANGUAGES } from "@/lib/i18n/languages";
+import { RESPONDENT_WORDS } from "@/lib/i18n/respondent";
 import type { CodeSheet } from "@/lib/invites/code-sheet";
 
 /**
@@ -16,18 +18,23 @@ export function CodeSheetPrint({ sheet }: { sheet: CodeSheet }) {
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => setMounted(true), []);
   if (!mounted) return null;
+  const words = RESPONDENT_WORDS[sheet.language];
+  const [before, after] = words.cardHow.split("{address}");
   return createPortal(
     <div id="code-sheet" data-testid="code-sheet">
       {sheet.cards.map((card) => (
-        <div key={card.code} className="code-card">
+        <div key={card.code} className="code-card" lang={sheet.language} dir={LANGUAGES[sheet.language].dir}>
           <div className="code-card-text">
             <p className="code-card-survey">{sheet.surveyName}</p>
-            <p className="code-card-label">Your private code</p>
-            <p className="code-card-code">{card.code}</p>
+            <p className="code-card-label">{words.cardLabel}</p>
+            <p className="code-card-code" dir="ltr">{card.code}</p>
             <p>
-              Type it at <strong>{sheet.entry}</strong>, or scan the square.
+              {before}
+              <strong>{sheet.entry}</strong>
+              {after}
             </p>
-            <p className="code-card-privacy">Nobody can see which card you got. The code works once.</p>
+            <p className="code-card-privacy">{words.cardPrivacy}</p>
+            {sheet.languages.length ? <p className="code-card-privacy">{sheet.languages.join(" · ")}</p> : null}
           </div>
           {/* Made on the server by the qrcode package: our own SVG, no outside content. */}
           <div className="code-card-qr" dangerouslySetInnerHTML={{ __html: card.qr }} />
