@@ -1,6 +1,8 @@
 "use client";
 
 import { useMounted } from "@/components/report/use-mounted";
+import type { LanguageCode } from "@/lib/i18n/languages";
+import { en, type RespondentWords } from "@/lib/i18n/respondent/en";
 import { AddToCalendar } from "./add-to-calendar";
 
 const two = (n: number) => String(n).padStart(2, "0");
@@ -10,22 +12,31 @@ const two = (n: number) => String(n).padStart(2, "0");
  * button. Only the browser knows that time zone, so this waits for it. The
  * button's address holds the day and time, never the reader's private link.
  */
-export function SurveyClosing({ closeAt }: { closeAt: string }) {
+export function SurveyClosing({
+  closeAt,
+  language = "en",
+  words = en,
+}: {
+  closeAt: string;
+  language?: LanguageCode;
+  words?: RespondentWords;
+}) {
   const mounted = useMounted();
   if (!mounted) return <div className="min-h-24 sm:min-h-11" />;
   const d = new Date(closeAt);
   const on = `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
   const at = `${two(d.getHours())}:${two(d.getMinutes())}`;
+  const [before, after] = words.closesOn.split("{date}");
   return (
     <div className="flex flex-wrap items-center gap-3 text-sm" data-testid="survey-closing">
       <p>
-        This survey closes on{" "}
+        {before}
         <time dateTime={closeAt} className="font-medium">
-          {d.toLocaleString("en", { dateStyle: "full", timeStyle: "short", hourCycle: "h23" })}
-        </time>{" "}
-        (your local time).
+          {d.toLocaleString(language, { dateStyle: "full", timeStyle: "short", hourCycle: "h23" })}
+        </time>
+        {after}
       </p>
-      <AddToCalendar href={`/calendar/survey-closes.ics?on=${on}&at=${at}`} label="Add closing date to calendar" mayChange />
+      <AddToCalendar href={`/calendar/survey-closes.ics?on=${on}&at=${at}`} label={words.addToCalendar} mayChange changeNote={words.calendarNote} />
     </div>
   );
 }

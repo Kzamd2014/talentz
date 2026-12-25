@@ -11,6 +11,7 @@ import { and, asc, count, eq, inArray, isNotNull, isNull, ne, sql } from "drizzl
 import type { Db } from "@/db";
 import { assessment, invite, response } from "@/db/schema";
 import { mailbox, readRaterGroup } from "@/lib/feedback/groups";
+import { type LanguageCode, toLanguage } from "@/lib/i18n/languages";
 import type { ParsedPerson } from "@/lib/invites/parse";
 import { hashToken, newToken } from "@/lib/invites/token";
 
@@ -129,7 +130,7 @@ export type IssuedLink = { email: string; token: string };
 
 export type IssueResult =
   | { ok: false; reason: "not-found" | "not-open" }
-  | { ok: true; assessmentName: string; closeAt: Date | null; links: IssuedLink[] };
+  | { ok: true; assessmentName: string; language: LanguageCode; closeAt: Date | null; links: IssuedLink[] };
 
 /**
  * Issue private links to everyone who hasn't been sent one yet, and mark
@@ -156,7 +157,7 @@ async function issueLinks(
 ): Promise<IssueResult> {
   return db.transaction(async (tx) => {
     const [a] = await tx
-      .select({ status: assessment.status, name: assessment.name, closeAt: assessment.closeAt })
+      .select({ status: assessment.status, name: assessment.name, language: assessment.language, closeAt: assessment.closeAt })
       .from(assessment)
       .where(and(eq(assessment.orgId, orgId), eq(assessment.id, assessmentId)))
       .for("update");
@@ -178,7 +179,7 @@ async function issueLinks(
         .where(eq(invite.id, t.id));
       links.push({ email: t.email, token });
     }
-    return { ok: true, assessmentName: a.name, closeAt: a.closeAt, links } as const;
+    return { ok: true, assessmentName: a.name, language: toLanguage(a.language), closeAt: a.closeAt, links } as const;
   });
 }
 
