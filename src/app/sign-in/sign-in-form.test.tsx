@@ -32,6 +32,14 @@ describe("SignInForm", () => {
     expect(screen.getByText("or use your email")).toBeInTheDocument();
   });
 
+  it("offers company sign-in only when an organization here uses it", () => {
+    const { rerender } = render(<SignInForm providers={[]} />);
+    expect(screen.queryByRole("link", { name: "Use company sign-in" })).not.toBeInTheDocument();
+    rerender(<SignInForm providers={[]} company />);
+    expect(screen.getByRole("link", { name: "Use company sign-in" })).toHaveAttribute("href", "/sign-in/company");
+    expect(screen.getByText("or use your email")).toBeInTheDocument();
+  });
+
   it("starts the provider's sign-in, and says so if it can't", async () => {
     render(<SignInForm providers={["google"]} />);
     fireEvent.click(screen.getByRole("button", { name: "Sign in with Google" }));

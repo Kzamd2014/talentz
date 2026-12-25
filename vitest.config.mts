@@ -25,5 +25,7 @@ export default defineConfig({
     environment: "jsdom",
     setupFiles: ["./src/test/setup.ts"],
     include: ["src/**/*.test.{ts,tsx}"],
+    // So tests can stand in for the next/headers that Better Auth sets cookies with.
+    server: { deps: { inline: [/better-auth/] } },
   },
 });

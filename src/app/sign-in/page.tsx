@@ -5,6 +5,9 @@ import { Suspense } from "react";
 import { CenteredCard } from "@/components/centered-card";
 import practitionerDesk from "@/assets/photos/practitioner-desk.webp";
 import { enabledSocialProviders, socialSignInErrorMessage } from "@/lib/auth/social";
+import { getDb } from "@/db";
+import { anyCompanySignIn } from "@/lib/data/company-sign-in";
+import { companySignInMessage } from "@/lib/sso/messages";
 import { turnstileSiteKey } from "@/lib/turnstile";
 import { SignInForm } from "./sign-in-form";
 
@@ -35,15 +38,27 @@ export default function SignInPage({ searchParams }: PageProps<"/sign-in">) {
   );
 }
 
+/** Email links must keep working even if this can't be looked up. */
+async function companyOffered() {
+  try {
+    return await anyCompanySignIn(getDb());
+  } catch (error) {
+    console.error("Could not look up company sign-in", error instanceof Error ? error.name : "");
+    return false;
+  }
+}
+
 /** Read at request time, so sign-in keys can be added without a new build. */
 async function SignInOptions({ searchParams }: { searchParams: SearchParams }) {
   await connection();
-  const error = (await searchParams).error;
+  const raw = (await searchParams).error;
+  const error = typeof raw === "string" ? raw : undefined;
   return (
     <SignInForm
       providers={enabledSocialProviders()}
-      providerError={socialSignInErrorMessage(typeof error === "string" ? error : undefined)}
+      providerError={companySignInMessage(error) ?? socialSignInErrorMessage(error)}
       turnstileSiteKey={turnstileSiteKey()}
+      company={await companyOffered()}
     />
   );
 }

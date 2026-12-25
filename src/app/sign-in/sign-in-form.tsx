@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,12 +14,15 @@ export function SignInForm({
   providers,
   providerError,
   turnstileSiteKey,
+  company = false,
 }: {
   providers: SocialProvider[];
   /** Why a Google or Microsoft sign-in came back unfinished. */
   providerError?: string;
   /** Set when the optional bot check is on. */
   turnstileSiteKey?: string;
+  /** Whether any organization here uses its own sign-in service. */
+  company?: boolean;
 }) {
   const [state, formAction, pending] = useActionState<SignInState, FormData>(
     requestSignInLink,
@@ -60,7 +64,7 @@ export function SignInForm({
           {notice}
         </p>
       ) : null}
-      {providers.length > 0 ? (
+      {providers.length > 0 || company ? (
         <>
           <div className="space-y-2">
             {providers.map((provider) => (
@@ -79,6 +83,11 @@ export function SignInForm({
                   : `Sign in with ${SOCIAL_PROVIDER_LABELS[provider]}`}
               </Button>
             ))}
+            {company ? (
+              <Button asChild variant="outline" className="w-full">
+                <Link href="/sign-in/company">Use company sign-in</Link>
+              </Button>
+            ) : null}
           </div>
           <div className="flex items-center gap-3 text-xs text-muted-foreground">
             <span className="h-px flex-1 bg-border" aria-hidden="true" />
