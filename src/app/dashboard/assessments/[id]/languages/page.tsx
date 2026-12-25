@@ -72,7 +72,7 @@ async function SurveyLanguagesPage({ params }: { params: Promise<{ id: string }>
           </p>
           {survey.language === "en" && survey.status !== "closed" ? (
             <p className="max-w-2xl text-sm text-muted-foreground">
-              Statements from Talentz&apos;s own templates often come with a first translation, written by AI, for someone
+              Statements from Talentz&apos;s own templates may come with a first translation, written by AI, for someone
               fluent to check.
             </p>
           ) : null}

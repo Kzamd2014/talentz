@@ -17,7 +17,7 @@ Talentz has its buttons, answer choices, privacy notice, invitation and reminder
 ## Offer another language
 
 1. On the **Languages** page, pick a language and choose **Add and translate**.
-2. Type each line in that language, beside the original. Statements from most of Talentz's own templates start with a first translation, written by AI, unless you changed their wording. If your organization has set up AI, **Draft the empty lines with AI** writes a first draft. It is sent the questions, never any answers.
+2. Type each line in that language, beside the original. Statements from several of Talentz's own templates start with a first translation, written by AI, unless you changed their wording. If your organization has set up AI, **Draft the empty lines with AI** writes a first draft. It is sent the questions, never any answers.
 3. Have someone fluent read every line.
 4. Choose **Save and mark as reviewed**. People can't choose the language until you do.
 
