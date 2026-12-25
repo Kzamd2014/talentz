@@ -61,7 +61,9 @@ export async function rehearseWithAi(client: AiClient, draft: string, knownNames
   const hidden = hideNames(draft, knownNames);
   const answer = await ask(client, SYSTEM, `<draft>\n${hidden.text}\n</draft>`, SCHEMA, timeoutMs);
   if (!isRecord(answer)) throw new AiError("The AI answer wasn't usable.");
-  const text = (v: unknown, max: number) => hidden.restore(str(v, max));
+  // Names go back before anything is cut to size, so a cut can't turn PERSON_12 into PERSON_1.
+  const back = (v: unknown) => (typeof v === "string" ? hidden.restore(v) : v);
+  const text = (v: unknown, max: number) => str(back(v), max);
 
   const found = new Map<Concern, ConcernGuess>();
   for (const c of Array.isArray(answer.concerns) ? answer.concerns : []) {
@@ -83,7 +85,7 @@ export async function rehearseWithAi(client: AiClient, draft: string, knownNames
     lines.push({ quote, why, concerns: CONCERNS.filter((c) => Array.isArray(l.concerns) && l.concerns.includes(c)), suggestion: text(l.suggestion, 400) });
   }
 
-  const rewrite = hidden.restore(longText(answer.rewrite, MAX_REWRITE));
+  const rewrite = longText(back(answer.rewrite), MAX_REWRITE);
   if (!rewrite) throw new AiError("The AI answer had no rewrite.");
   return { concerns: Object.fromEntries(found) as Record<Concern, ConcernGuess>, lines, rewrite };
 }

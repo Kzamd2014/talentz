@@ -220,15 +220,16 @@ Done on December 25, 2026, after Release 6.0. It covers succession what-ifs (PR 
 - **Talent pools** use nothing from surveys, 360s or talent review placements. Job titles are hidden in pseudonymous mode, entries go when a person is removed, and a person's data download includes them.
 
 ## Fixed during review
-- **Names could reach the AI in change rehearsal.** A name typed without its accents ("Jose Garcia"), with a curly apostrophe ("O’Brien" pasted from Word), or held in capitals on the people list wasn't always hidden. Owners, practitioners and managers who aren't on the people list weren't hidden either. All are now.
+- **Names could reach the AI in change rehearsal.** A name typed without its accents ("Jose Garcia"), with a curly apostrophe ("O’Brien" pasted from Word), or held in capitals on the people list wasn't always hidden, nor were names in Chinese, Korean or Hindi text or beside an underscore. Owners, practitioners and managers who aren't on the people list weren't hidden either. All are now. Names are looked up word by word, so a people list of thousands doesn't slow the server.
+- **A cut-off AI answer could name the wrong person** in change rehearsal, because hidden names were put back after long answers were shortened. They now go back first.
 - **Asana and Jira files, before merging:** an action naming someone on the private stakeholder map without their accents wasn't left out. The manager's view of a change uses the same check, so it is fixed there too.
-TEMPLATES_LINE
+- **Template packs, before merging:** a file could carry invisible text that the preview didn't show and an AI provider could later receive; it is now removed. Names and the organization's name typed with other apostrophes or without accents weren't taken out of a shared file. A broken character made the whole import fail.
 
 ## Open
 - **Pseudonymous mode can be sidestepped through a change plan** (found in this review, older than these features). If a practitioner types a stakeholder's real name into a change plan and saves it, the plan comes back with that person's code. Only owners should be able to match a name to a code, and each time should be recorded.
 
 ## Known limits (accepted)
-- **Names nobody listed**, nicknames, and single names in lower case can still reach the AI in a rehearsal. The page asks people to leave them out.
+- **Names nobody listed**, nicknames, misspellings, and a first or last name alone in lower case can still reach the AI in a rehearsal. The page asks people to leave them out.
 - **Asana and Jira files** don't catch a two-letter part of a longer name ("Bo" for "Bo Li"), or a letter such as ø or ł typed as o or l. The practitioner sees which actions are left out and is told to check the rest.
 - **A saved plan's wording is the practitioner's own.** Once a file is in Asana or Jira, that tool's access rules apply.
 - **Template files are cleaned, not guaranteed clean.** First names and team names are pointed out, not removed, and in pseudonymous mode they aren't pointed out. The practitioner sees the whole file first.
