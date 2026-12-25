@@ -7,14 +7,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { type DraftExtra, LIMITS, RECOMMEND_QUESTION } from "@/lib/builder/draft";
+import { focusFirst, focusMoved } from "./list-focus";
 
 // The same names as in the messages from saving (see src/lib/builder/draft.ts).
 const heading = (q: DraftExtra, n: number) =>
   q.type === "recommend" ? `Recommend question ${n + 1}: a score from 0 to 10` : `Choice question ${n + 1}: one from a list`;
-
-/** Focus the first of these that is there and can be used, once the list has changed. */
-const focusFirst = (...ids: string[]) =>
-  setTimeout(() => ids.map((id) => document.getElementById(id)).find((el) => el && !(el as HTMLButtonElement).disabled)?.focus());
 
 function swap<T>(list: T[], index: number, by: -1 | 1): T[] {
   const copy = [...list];
@@ -36,7 +33,7 @@ export function ExtraQuestions({ questions, onChange }: { questions: DraftExtra[
     const { id } = questions[n];
     onChange(swap(questions, n, by));
     setNote(`Question ${n + 1} moved to ${n + by + 1} of ${questions.length}.`);
-    focusFirst(...(by < 0 ? ["up", "down"] : ["down", "up"]).map((way) => `x-${id}-${way}`));
+    focusMoved(`x-${id}`, by);
   };
   const remove = (n: number) => {
     const next = questions[n + 1] ?? questions[n - 1];

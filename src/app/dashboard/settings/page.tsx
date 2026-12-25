@@ -57,7 +57,7 @@ export default function SettingsPage() {
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,42rem)_minmax(0,1fr)]">
         <nav
           aria-labelledby="on-this-page"
-          className="max-w-2xl rounded-xl border bg-card p-4 text-sm xl:sticky xl:top-6 xl:col-start-2 xl:row-start-1 xl:max-w-xs print:hidden"
+          className="max-w-2xl rounded-xl border bg-card p-4 text-sm xl:sticky xl:top-6 xl:max-h-[calc(100vh-3rem)] xl:overflow-y-auto xl:col-start-2 xl:row-start-1 xl:max-w-xs print:hidden"
         >
           <p id="on-this-page" className="font-semibold">
             On this page
@@ -397,7 +397,7 @@ async function Colleagues() {
           <h2
             id={COLLEAGUES_HEADING_ID}
             tabIndex={-1}
-            className="text-xl font-semibold outline-none"
+            className="text-xl font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             Colleagues
           </h2>

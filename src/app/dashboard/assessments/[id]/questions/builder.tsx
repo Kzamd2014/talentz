@@ -8,7 +8,9 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import type { AssessmentDraft, DraftCompetency } from "@/lib/builder/draft";
 import { OFFLINE_KEPT, orOffline } from "@/lib/or-offline";
+import { showWholeField } from "@/lib/show-whole-field";
 import { ExtraQuestions } from "./extra-questions";
+import { focusFirst, focusMoved } from "./list-focus";
 import { saveDraftAction, type SaveState } from "../../actions";
 
 const TARGETS = [1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5];
@@ -53,6 +55,19 @@ export function Builder({
   const updateCompetency = (index: number, change: (c: DraftCompetency) => DraftCompetency) =>
     update((d) => ({ ...d, competencies: d.competencies.map((c, i) => (i === index ? change(c) : c)) }));
 
+  // Tell screen readers what a move or removal did, and keep the keyboard next to it.
+  const [note, setNote] = useState("");
+  const moved = (rowId: string, what: string, index: number, by: -1 | 1, total: number) => {
+    setNote(`${what} moved to ${index + by + 1} of ${total}.`);
+    focusMoved(rowId, by);
+  };
+  const removed = (what: string, neighbour: string | null, addButton: string) => {
+    setFocusId(null);
+    setNote(`${what} removed.`);
+    focusFirst(...(neighbour ? [neighbour] : []), addButton);
+  };
+  const neighbour = (list: { id: string }[], index: number) => (list[index + 1] ?? list[index - 1])?.id;
+
   const save = () => {
     // Clear the last message, so the same one is announced again if this save fails too.
     setResult({});
@@ -65,7 +80,9 @@ export function Builder({
 
   return (
     <form
-      className="space-y-8"
+      // The margin keeps a control reached with Tab clear of the Save bar.
+      className="space-y-8 [&_:is(input,select,textarea,button)]:scroll-mb-32"
+      onKeyUp={showWholeField}
       onSubmit={(event) => {
         event.preventDefault();
         save();
@@ -140,9 +157,13 @@ export function Builder({
                         type="button"
                         variant="outline"
                         size="icon"
+                        id={`c-${c.id}-up`}
                         aria-label={`Move ${label} up`}
                         disabled={ci === 0}
-                        onClick={() => update((d) => ({ ...d, competencies: move(d.competencies, ci, -1) }))}
+                        onClick={() => {
+                          update((d) => ({ ...d, competencies: move(d.competencies, ci, -1) }));
+                          moved(`c-${c.id}`, label, ci, -1, draft.competencies.length);
+                        }}
                       >
                         <ArrowUp />
                       </Button>
@@ -150,9 +171,13 @@ export function Builder({
                         type="button"
                         variant="outline"
                         size="icon"
+                        id={`c-${c.id}-down`}
                         aria-label={`Move ${label} down`}
                         disabled={ci === draft.competencies.length - 1}
-                        onClick={() => update((d) => ({ ...d, competencies: move(d.competencies, ci, 1) }))}
+                        onClick={() => {
+                          update((d) => ({ ...d, competencies: move(d.competencies, ci, 1) }));
+                          moved(`c-${c.id}`, label, ci, 1, draft.competencies.length);
+                        }}
                       >
                         <ArrowDown />
                       </Button>
@@ -161,9 +186,11 @@ export function Builder({
                         variant="outline"
                         size="icon"
                         aria-label={`Remove ${label}`}
-                        onClick={() =>
-                          update((d) => ({ ...d, competencies: d.competencies.filter((_, i) => i !== ci) }))
-                        }
+                        onClick={() => {
+                          const next = neighbour(draft.competencies, ci);
+                          update((d) => ({ ...d, competencies: d.competencies.filter((_, i) => i !== ci) }));
+                          removed(label, next ? `c-${next}-name` : null, "add-section");
+                        }}
                       >
                         <Trash2 />
                       </Button>
@@ -210,9 +237,13 @@ export function Builder({
                                   type="button"
                                   variant="ghost"
                                   size="icon"
+                                  id={`i-${it.id}-up`}
                                   aria-label={`Move ${itemLabel} up`}
                                   disabled={ii === 0}
-                                  onClick={() => updateCompetency(ci, (x) => ({ ...x, items: move(x.items, ii, -1) }))}
+                                  onClick={() => {
+                                    updateCompetency(ci, (x) => ({ ...x, items: move(x.items, ii, -1) }));
+                                    moved(`i-${it.id}`, `Statement ${ii + 1}`, ii, -1, c.items.length);
+                                  }}
                                 >
                                   <ArrowUp />
                                 </Button>
@@ -220,9 +251,13 @@ export function Builder({
                                   type="button"
                                   variant="ghost"
                                   size="icon"
+                                  id={`i-${it.id}-down`}
                                   aria-label={`Move ${itemLabel} down`}
                                   disabled={ii === c.items.length - 1}
-                                  onClick={() => updateCompetency(ci, (x) => ({ ...x, items: move(x.items, ii, 1) }))}
+                                  onClick={() => {
+                                    updateCompetency(ci, (x) => ({ ...x, items: move(x.items, ii, 1) }));
+                                    moved(`i-${it.id}`, `Statement ${ii + 1}`, ii, 1, c.items.length);
+                                  }}
                                 >
                                   <ArrowDown />
                                 </Button>
@@ -231,9 +266,11 @@ export function Builder({
                                   variant="ghost"
                                   size="icon"
                                   aria-label={`Remove ${itemLabel}`}
-                                  onClick={() =>
-                                    updateCompetency(ci, (x) => ({ ...x, items: x.items.filter((_, k) => k !== ii) }))
-                                  }
+                                  onClick={() => {
+                                    const next = neighbour(c.items, ii);
+                                    updateCompetency(ci, (x) => ({ ...x, items: x.items.filter((_, k) => k !== ii) }));
+                                    removed(`Statement ${ii + 1}`, next ? `i-${next}` : null, `add-statement-${c.id}`);
+                                  }}
                                 >
                                   <Trash2 />
                                 </Button>
@@ -261,6 +298,7 @@ export function Builder({
                       })}
                     </ol>
                     <Button
+                      id={`add-statement-${c.id}`}
                       type="button"
                       variant="outline"
                       size="sm"
@@ -284,6 +322,7 @@ export function Builder({
 
         {!readOnly ? (
           <Button
+                      id="add-section"
             type="button"
             variant="outline"
             onClick={() => {
@@ -337,9 +376,13 @@ export function Builder({
                   type="button"
                   variant="ghost"
                   size="icon"
+                  id={`q-${q.id}-up`}
                   aria-label={`Move open question ${qi + 1} up`}
                   disabled={qi === 0}
-                  onClick={() => update((d) => ({ ...d, commentQuestions: move(d.commentQuestions, qi, -1) }))}
+                  onClick={() => {
+                    update((d) => ({ ...d, commentQuestions: move(d.commentQuestions, qi, -1) }));
+                    moved(`q-${q.id}`, `Open question ${qi + 1}`, qi, -1, draft.commentQuestions.length);
+                  }}
                 >
                   <ArrowUp />
                 </Button>
@@ -347,9 +390,13 @@ export function Builder({
                   type="button"
                   variant="ghost"
                   size="icon"
+                  id={`q-${q.id}-down`}
                   aria-label={`Move open question ${qi + 1} down`}
                   disabled={qi === draft.commentQuestions.length - 1}
-                  onClick={() => update((d) => ({ ...d, commentQuestions: move(d.commentQuestions, qi, 1) }))}
+                  onClick={() => {
+                    update((d) => ({ ...d, commentQuestions: move(d.commentQuestions, qi, 1) }));
+                    moved(`q-${q.id}`, `Open question ${qi + 1}`, qi, 1, draft.commentQuestions.length);
+                  }}
                 >
                   <ArrowDown />
                 </Button>
@@ -358,9 +405,11 @@ export function Builder({
                   variant="ghost"
                   size="icon"
                   aria-label={`Remove open question ${qi + 1}`}
-                  onClick={() =>
-                    update((d) => ({ ...d, commentQuestions: d.commentQuestions.filter((_, k) => k !== qi) }))
-                  }
+                  onClick={() => {
+                    const next = neighbour(draft.commentQuestions, qi);
+                    update((d) => ({ ...d, commentQuestions: d.commentQuestions.filter((_, k) => k !== qi) }));
+                    removed(`Open question ${qi + 1}`, next ? `q-${next}` : null, "add-open-question");
+                  }}
                 >
                   <Trash2 />
                 </Button>
@@ -369,6 +418,7 @@ export function Builder({
           </ol>
           {!readOnly ? (
             <Button
+                      id="add-open-question"
               type="button"
               variant="outline"
               size="sm"
@@ -383,6 +433,10 @@ export function Builder({
           ) : null}
         </fieldset>
       </section>
+
+      <p role="status" className="sr-only">
+        {note}
+      </p>
 
       {!readOnly ? (
         <div className="sticky bottom-0 flex flex-wrap items-center gap-4 border-t bg-background py-4">
