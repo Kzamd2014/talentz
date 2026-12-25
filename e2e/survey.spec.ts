@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
+import { readFile } from "node:fs/promises";
 import { db, getLinkFromEmail, signUp, uniqueEmail } from "./helpers";
 
 const SURVEY_LINK = /https?:\/\/\S+\/s\/[A-Za-z0-9_-]{43}/;
@@ -180,4 +181,43 @@ test("the privacy notice comes before the first question and can be read again f
   await page.keyboard.press("Enter");
   await expect(notice).toHaveAttribute("open", "");
   await expect(summary).toBeFocused();
+});
+
+test("the closing date can be added to a calendar without saying whose link it was", async ({ page, context }) => {
+  const tag = `${Date.now()}${Math.floor(Math.random() * 1e4)}`;
+  const { base, links } = await openSurvey(page, [`cal-${tag}@example.com`]);
+  // No close date yet: nothing to add.
+  await page.goto(links[0]);
+  await expect(statements(page).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "Add closing date to calendar" })).toHaveCount(0);
+
+  await page.goto(base);
+  await page.locator('input[type="date"]').fill("2030-03-15");
+  await page.getByRole("button", { name: "Save close date" }).click();
+  await expect(page.getByText(/^Closes at the end of/)).toBeVisible();
+  await context.clearCookies();
+
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto(links[0]);
+  await expect(page.getByTestId("survey-closing")).toContainText("15 March 2030");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await expectNoAxeViolations(page);
+  // Text at twice the size still fits: the button wraps.
+  await page.addStyleTag({ content: "html { font-size: 200% }" });
+  const button = (await page.getByRole("link", { name: "Add closing date to calendar" }).boundingBox())!;
+  expect(button.x + button.width).toBeLessThanOrEqual(320);
+
+  const downloaded = page.waitForEvent("download");
+  await page.getByRole("link", { name: "Add closing date to calendar" }).focus();
+  await page.keyboard.press("Enter");
+  const download = await downloaded;
+  // The address holds the day and time only, never the private link.
+  expect(new URL(download.url()).pathname + new URL(download.url()).search).toBe("/calendar/survey-closes.ics?on=2030-03-15&at=23:59");
+  const file = await readFile(await download.path(), "utf8");
+  expect(file).toContain("DTSTART;VALUE=DATE:20300315");
+  expect(file).toContain("SUMMARY:Survey closes at 23:59");
+  expect(file).not.toContain("Winter pulse");
+  expect(file).not.toContain("Survey Co");
+  // Adding the date is not answering: the link still works as before.
+  await expect(statements(page).first()).toBeVisible();
 });

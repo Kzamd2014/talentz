@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { CenteredCard } from "@/components/centered-card";
+import { SurveyClosing } from "@/components/calendar/survey-closing";
 import { getDb } from "@/db";
 import { personalizeSections, raterView } from "@/lib/data/feedback";
 import { codeEntryBlocked, recordCodeTry } from "@/lib/data/code-attempts";
@@ -89,6 +90,7 @@ async function Survey({ params }: { params: Promise<{ token: string }> }) {
         aiOn={link.aiOn}
         feedbackFor={feedback?.firstName}
       >
+        {link.closeAt ? <SurveyClosing closeAt={link.closeAt.toISOString()} /> : null}
         {hasProgress ? (
           <p className="rounded-lg border border-brass/40 bg-card px-4 py-2.5 text-sm" data-testid="welcome-back">
             Welcome back. Your earlier answers are filled in below.

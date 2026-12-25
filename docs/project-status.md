@@ -3,10 +3,12 @@
 Updated at the end of every session.
 
 ## Current phase
+Release 6 in progress (docs/release-6-plan.md, issues #210-#217): calendar buttons, then the staff directory connection.
 Release 5 built as 5.0.0 (Dec 22, 2026; docs/release-5-plan.md, issues #175-#189), pending the GitHub release. Release 4 built as 4.0.0 (Dec 17, 2026).
 Release 3 complete as 3.0.0 (development plans, manager view, privacy groundwork; docs/v3-plan.md, issues #69-#81), pending the GitHub release. Release 2 (2.0.0) released on GitHub (Dec 13, 2026).
 
 ## Done
+- Release 6 task 1 (#210): calendar files (`src/lib/calendar/ics.ts`, `/calendar/[file]`) on the survey page and a person's plan page (Dec 25, 2026). Not opened in real Outlook, Apple Calendar or Google Calendar yet; the format is tested against the standard.
 - Plain notes on the limits of the templates, results, 360s and 9-box, a second readiness template from published questions, and docs/published-questions.md with their credits (Dec 23, 2026; Kelly approved the draft with "publish"). The table matching each theme to research is published in docs/template-research.md after review comments were worked in (Kelly: "Publish", Dec 23). Still open from the draft: a review by someone with survey research experience; re-checking internal consistency with Talentz's answer labels once there are enough responses; splitting "Workload and belonging" and rewording double statements were suggested, not done; engagement and leadership need a pilot.
 - Livelier cut of the tour video, 1 min 31 s: results first, camera moves, bold phrases, animated charts, music that follows the sections (Dec 23, 2026). Kelly watches it before it goes live.
 - Tour video re-recorded for Release 5 (access codes and Slack or Teams reminders, fairness checks, the impact page), 2 min 47 s, without the "two minutes" line; loading placeholders are left out of the recording (Dec 23, 2026).
@@ -139,6 +141,8 @@ Release 3 complete as 3.0.0 (development plans, manager view, privacy groundwork
 - Kelly: have someone who has never seen Talentz run a change in the demo (set up a change, run a readiness round, map stakeholders, record adoption, share the report) without help.
 
 ## Where we left off
+Dec 25, 2026: Release 6 is being built. Task 1 (#210, calendar files for people answering and people with plans) is done; next is task 2 (#211, calendar buttons for practitioners and managers).
+
 Dec 24, 2026: Release 6 plan drafted (docs/release-6-plan.md): Microsoft 365 and Google Workspace staff directory connection, and "Add to calendar" buttons. Kelly approved it the same day, with a daily check for staff changes. Task issues #210-#217, in task order; next is task 1 (#210).
 
 Dec 22, 2026: Release 5 is built (tasks 1-15, PRs 190-204) as version 5.0.0: impact over time with leader links and managers' team trends, fairness checks for talent reviews and 360s, access codes for people without email, Slack and Teams reminders, and an optional AI impact summary. The floor refactor is finished (task 1). Next: Kelly publishes v5.0.0 and v4.0.0, and tries Release 5 in the demo.
