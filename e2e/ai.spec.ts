@@ -315,6 +315,8 @@ test("the org's AI drafts a translation, and nobody can choose it until someone 
   await page.goto(`${base}/languages/es`);
   await expect(fields.first()).toBeEnabled();
   await fields.first().fill("Pulso");
+  // The template's own first translation, emptied for the AI to write instead.
+  await fields.nth(1).fill("");
   await page.getByRole("button", { name: "Draft the empty lines with AI" }).click();
   await expect(page.locator("#translation-status")).toContainText("The AI wrote");
   // The draft panel has gone, so the keyboard moves to what happened.

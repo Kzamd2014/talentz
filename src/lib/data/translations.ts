@@ -12,6 +12,7 @@ import type { Db } from "@/db";
 import { assessment, competency, item, person, surveyTranslation, type TranslationContent } from "@/db/schema";
 import { isLanguageCode, type LanguageCode, toLanguage } from "@/lib/i18n/languages";
 import { applyAiDraft, applyEdits, linesToDraft, type Source, type TranslationRow, type TranslationState, translationState } from "@/lib/i18n/translation";
+import { startingTranslation } from "@/lib/i18n/template-translations";
 import type { AiClient } from "@/lib/ai/provider";
 import { translateWithAi } from "@/lib/ai/translate";
 import { aiClient } from "./ai";
@@ -114,14 +115,18 @@ async function lockSurvey(tx: Db, orgId: string, id: string) {
 
 export type TranslationChange = "ok" | "not-found" | "locked" | "same-language";
 
-/** Start a translation, empty. Adding one that is already there changes nothing. */
+/**
+ * Start a translation. Statements still worded as in Talentz's own templates
+ * get a first translation to check; everything else starts empty. Adding one that is already there changes nothing.
+ */
 export async function addTranslation(db: Db, orgId: string, id: string, language: LanguageCode): Promise<TranslationChange> {
   return db.transaction(async (tx) => {
     const a = await lockSurvey(tx as unknown as Db, orgId, id);
     if (!a) return "not-found";
     if (a.status === "closed") return "locked";
     if (a.language === language) return "same-language";
-    await tx.insert(surveyTranslation).values({ assessmentId: id, language }).onConflictDoNothing();
+    const content = a.language === "en" ? startingTranslation(await sourcesOf(tx as unknown as Db, id, a), language) : {};
+    await tx.insert(surveyTranslation).values({ assessmentId: id, language, content }).onConflictDoNothing();
     return "ok";
   });
 }

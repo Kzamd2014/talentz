@@ -70,6 +70,12 @@ async function SurveyLanguagesPage({ params }: { params: Promise<{ id: string }>
           <p className="max-w-2xl text-sm text-muted-foreground">
             Emails go out in every language here, one after the other, so you never have to say who reads which.
           </p>
+          {survey.language === "en" && survey.status !== "closed" ? (
+            <p className="max-w-2xl text-sm text-muted-foreground">
+              Statements from Talentz&apos;s own templates often come with a first translation, written by AI, for someone
+              fluent to check.
+            </p>
+          ) : null}
         </div>
         {survey.translations.length ? (
           <ul className="divide-y rounded-lg border" data-testid="translation-list">

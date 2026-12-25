@@ -172,6 +172,7 @@ People can answer in English, Spanish, French, German, Brazilian Portuguese, Sim
 - Pages for links that can't be used follow the browser's language, which is read and never stored, because they must say nothing about the survey.
 - The `/code` page starts in the browser's language with a picker for all of them; the choice is passed to the survey after "#", so it stays in the browser. Printed cards are in the survey's own language and name every language on offer.
 - 360s can be offered in several languages too, for the people giving feedback. Translations must keep `{name}`. Comments never show word for word there, and with several languages a theme shows only when 5 or more comments share it, because themes are matched on English words. The person's own page (`/f`) and report are in English for now.
+- Adding a language to a survey written in English fills the statements still worded as in four of Talentz's templates (engagement pulse, change readiness, new joiner, leaver) from `src/lib/i18n/template-translations.ts`. They were written by an AI, so they carry the same mark as AI drafts and need the same review. The published research questions have none: their wording must stay.
 - AI drafts (`src/lib/ai/translate.ts`, `draftTranslation`) fill only empty or out-of-date lines, with the organization's own key. It is sent the survey's name, sections and questions, never answers or people; a line naming a 360's person is left out. AI lines stay marked until a person says someone fluent has checked them.
 
 ## Calendar files (Release 6)

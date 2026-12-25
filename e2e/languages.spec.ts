@@ -100,13 +100,18 @@ test("translate the questions, review them, and let people switch language witho
   // Part done is fine as a draft, but not as reviewed.
   const fields = page.getByRole("textbox", { name: "In Spanish" });
   await expect(fields.first()).toBeEnabled();
+  // A Talentz template comes with a first translation, marked as not checked.
+  await expect(fields.nth(1)).toHaveValue("Claridad");
+  await expect(page.getByText("Drafted by AI, not checked by a person yet.").first()).toBeVisible();
   await fields.first().fill("Pulso de primavera");
+  await fields.nth(1).fill("");
+  await page.getByRole("checkbox", { name: /Someone fluent in Spanish/ }).check();
   await page.getByRole("button", { name: "Save and mark as reviewed" }).click();
   await expect(status).toContainText("Nothing was saved yet");
   await expect(fields.nth(1)).toBeFocused();
   await page.getByRole("button", { name: "Save as a draft" }).click();
   await expect(status).toContainText("Saved as a draft");
-  await expect(page.getByTestId("translation-state")).toContainText("1 of ");
+  await expect(page.getByTestId("translation-state")).toContainText(/\d+ of \d+ lines translated/);
   await expectNoAxeViolations(page);
 
   const count = await fields.count();
