@@ -43,7 +43,7 @@ export function LiveRefresh({ updatedAt, live }: { updatedAt: string; live: bool
         type="button"
         aria-pressed={paused}
         onClick={() => setPaused(!paused)}
-        className="rounded underline underline-offset-4 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        className="rounded underline underline-offset-4 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
       >
         Pause updates
       </button>

@@ -217,6 +217,35 @@ export const colleagueInvite = pgTable("colleague_invite", {
 }, (t) => [index("colleague_invite_organization").on(t.organizationId)]);
 
 /**
+ * An email domain an organization says is its own (company sign-in). It counts
+ * for nothing until a DNS record proves it, and only one organization can hold
+ * a proven domain: others may list the same name, but can't prove it as well.
+ */
+export const organizationDomain = pgTable(
+  "organization_domain",
+  {
+    id: id(),
+    orgId: uuid("org_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    /** Lower case, in DNS form (xn-- for other alphabets). */
+    domain: text("domain").notNull(),
+    /** What the DNS record must say. Not a secret: DNS is public. */
+    proof: text("proof").notNull(),
+    verifiedAt: timestamp("verified_at", { withTimezone: true }),
+    /** When the daily check last got an answer about a proved domain. */
+    checkedAt: timestamp("checked_at", { withTimezone: true }),
+    /** Since when the daily check has found the record gone. A domain gone for a week is no longer proved. */
+    missingSince: timestamp("missing_since", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    unique("organization_domain_org_domain").on(t.orgId, t.domain),
+    uniqueIndex("organization_domain_proven").on(t.domain).where(sql`${t.verifiedAt} is not null`),
+  ],
+);
+
+/**
  * Who did what in an organization, for practitioners to see. Never records
  * respondents, survey invite emails or answers: only practitioners' own
  * actions, with the assessment's name or the colleague concerned.
@@ -282,6 +311,12 @@ export const activityAction = pgEnum("activity_action", [
   "directory_disconnected",
   "directory_departments",
   "directory_applied",
+  // Company sign-in. The subject is the email domain; never a person.
+  "domain_added",
+  "domain_verified",
+  "domain_removed",
+  // The daily check found the record gone for a week.
+  "domain_lapsed",
 ]);
 
 export const activity = pgTable("activity", {

@@ -30,6 +30,8 @@ async function openSurvey(page: Page, people: string[]) {
 }
 
 async function expectNoAxeViolations(page: Page) {
+  // The title streams in with the page, so it can be missing for a moment after a save.
+  await expect(page).toHaveTitle(/\S/);
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
 }

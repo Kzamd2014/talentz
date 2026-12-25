@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
-import { CircleCheckBig, ClipboardList, Files, GraduationCap, House, ListChecks, Menu, Grid3x3, Network,
+import { CircleCheckBig, CircleQuestionMark, ClipboardList, Files, GraduationCap, House, ListChecks, Menu, Grid3x3, Network,
   MessageCircleQuestionMark, MessagesSquare, Plus, Route, Settings, TrendingUp, Users, X, type LucideIcon } from "lucide-react";
 import { Wordmark } from "@/components/brand";
 import { cn } from "@/lib/utils";
@@ -101,6 +101,12 @@ const ORG: NavItem[] = [
     label: "Settings",
     icon: Settings,
     current: (p) => p.startsWith("/dashboard/settings"),
+  },
+  {
+    href: "/help",
+    label: "Help",
+    icon: CircleQuestionMark,
+    current: () => false,
   },
 ];
 

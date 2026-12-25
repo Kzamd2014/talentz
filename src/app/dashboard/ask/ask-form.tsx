@@ -19,7 +19,19 @@ const KEPT = 10;
 
 type Item = { id: number; question: string; answer: Answer; unused: string[]; readBy: "rules" | "ai"; notice?: string };
 
-export function AskForm({ examples }: { examples: string[] }) {
+/** Whether to put the cursor in the question box of the next form, so leaving a subject isn't silent. */
+let widened = false;
+
+/** Leaves the survey or change the page was opened from. */
+export function AskEverything() {
+  return (
+    <Link href="/dashboard/ask" className={linkClass} onClick={(e) => (widened = !(e.metaKey || e.ctrlKey || e.shiftKey))}>
+      ask about everything
+    </Link>
+  );
+}
+
+export function AskForm({ examples, about }: { examples: string[]; about: string | null }) {
   const ready = useMounted();
   const [question, setQuestion] = useState("");
   const [items, setItems] = useState<Item[]>([]);
@@ -40,6 +52,12 @@ export function AskForm({ examples }: { examples: string[] }) {
     focusOn.current = null;
   });
 
+  useEffect(() => {
+    if (!ready || about || !widened) return;
+    widened = false;
+    box.current?.focus();
+  }, [ready, about]);
+
   const send = (asked: string) => {
     if (pending) return;
     setError("");
@@ -50,7 +68,7 @@ export function AskForm({ examples }: { examples: string[] }) {
     }
     setStatus("Looking through your results.");
     start(async () => {
-      const result = await orOffline<Asked>(askAction(asked), { ok: false, error: OFFLINE });
+      const result = await orOffline<Asked>(askAction(asked, about), { ok: false, error: OFFLINE });
       setStatus("");
       if (result.ok) {
         const item = { id: next.current++, question: asked.trim(), answer: result.answer, unused: result.unused, readBy: result.readBy, notice: result.notice };

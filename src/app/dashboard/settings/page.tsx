@@ -455,7 +455,7 @@ async function ApiKeys() {
   return (
     <section aria-labelledby="api-heading" className="max-w-2xl space-y-4 rounded-xl border bg-card p-6 shadow-sm">
       <div className="space-y-2">
-        <h2 id="api-heading" tabIndex={-1} className="text-xl font-semibold outline-none focus-visible:outline-2 focus-visible:outline-ring">
+        <h2 id="api-heading" tabIndex={-1} className="text-xl font-semibold focus-visible:outline-2 focus-visible:outline-ring">
           API keys
         </h2>
         <PlanLive />

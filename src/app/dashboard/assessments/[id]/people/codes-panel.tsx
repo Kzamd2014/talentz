@@ -60,7 +60,7 @@ export function CodesPanel({
         <div
           ref={shown}
           tabIndex={-1}
-          className="space-y-3 rounded-lg border border-brass/40 bg-brass/5 p-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="space-y-3 rounded-lg border border-brass/40 bg-brass/5 p-4 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
           role="status"
           data-testid="new-codes"
         >

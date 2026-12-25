@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type LoadChange, loadView } from "./load";
+import { type LoadChange, loadLevel, loadView } from "./load";
 
 const today = "2027-01-10";
 const c = (name: string, startDate: string, goLiveDate: string | null, groups: string[] = ["Sales"]): LoadChange => ({ id: name, name, startDate, goLiveDate, groups });
@@ -26,7 +26,8 @@ describe("loadView", () => {
     );
     expect(view.groups.map((g) => g.name)).toEqual(["Operations", "Sales"]);
     expect(view.groups[0].busiest).toEqual({
-      changes: [{ id: "A", name: "A" }, { id: "B", name: "B" }, { id: "C", name: "C" }],
+      changes: ["A", "B", "C"].map((name) => ({ id: name, name, size: null })),
+      load: { size: 0, partial: true },
       from: "2027-02-15",
       to: "2027-03-31",
     });
@@ -65,6 +66,31 @@ describe("loadView", () => {
     expect(view.bunches).toHaveLength(1);
     expect(view.bunches[0]).toMatchObject({ days: 30, sharedGroups: ["IT", "Sales"] });
     expect(view.bunches[0].goLives.map((g) => g.name)).toEqual(["A", "B", "C"]);
+  });
+
+  it("adds up recorded sizes for changes on the same day, and says when some are missing", () => {
+    const sized = (name: string, start: string, goLive: string, sizes?: Record<string, number>) => ({ ...c(name, start, goLive, ["Sales", "IT"]), sizes });
+    const view = loadView(
+      [
+        sized("A", "2026-12-01", "2027-02-10", { sales: 3, it: 1 }),
+        sized("B", "2027-02-01", "2027-04-10", { sales: 2 }),
+        // Starts after A has settled, so A and C never add up.
+        sized("C", "2027-03-20", "2027-05-10", { sales: 3, it: 1 }),
+      ],
+      today,
+    );
+    const [sales, it] = view.groups;
+    // The same number of changes at once, so the bigger total size goes first.
+    expect([sales.name, it.name]).toEqual(["Sales", "IT"]);
+    expect(sales.months.slice(0, 4).map((m) => m.load)).toEqual([3, 5, 5, 5].map((size) => ({ size, partial: false })));
+    expect(it.months.slice(0, 2).map((m) => m.load)).toEqual([{ size: 1, partial: false }, { size: 1, partial: true }]);
+    expect(sales.busiest).toMatchObject({ load: { size: 5, partial: false }, changes: [{ name: "A", size: 3 }, { name: "B", size: 2 }] });
+    expect(view.withoutSize).toEqual([{ id: "B", name: "B", groups: ["IT"] }]);
+  });
+
+  it("marks a month by count or by size, whichever is stronger", () => {
+    const level = (count: number, size: number) => loadLevel({ count, load: { size, partial: false } });
+    expect([level(1, 2), level(1, 3), level(2, 0), level(2, 6), level(3, 0)]).toEqual([0, 1, 1, 2, 2]);
   });
 
   it("has nothing to say without changes", () => {

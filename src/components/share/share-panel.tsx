@@ -172,7 +172,7 @@ function ShareList({ turnOff: turnOffLink, listName, shares, now }: Pick<Props, 
   return (
     <div className="space-y-2">
       <div
-        className="overflow-x-auto rounded-xl border bg-card shadow-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        className="overflow-x-auto rounded-xl border bg-card shadow-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
         tabIndex={0}
         role="region"
         aria-label={listName}
