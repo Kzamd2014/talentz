@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
+import { BackLink } from "@/components/back-link";
 import { usesPublishedQuestions } from "@/lib/data/question-source";
 import { resultsLimits } from "@/lib/report/limits";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { PageSkeleton } from "@/components/page-skeleton";
@@ -29,11 +29,7 @@ const vsTarget = (gap: number | null) => {
 export default function TeamResultsPage({ params }: PageProps<"/manager/results/[id]">) {
   return (
     <div className="max-w-4xl space-y-8">
-      <p className="text-sm text-muted-foreground">
-        <Link href="/manager" className="underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
-          <span aria-hidden="true">← </span>Your teams
-        </Link>
-      </p>
+      <BackLink href="/manager">Your teams</BackLink>
       <Suspense fallback={<PageSkeleton />}>
         <Results params={params} />
       </Suspense>

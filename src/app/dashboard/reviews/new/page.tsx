@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { BackLink } from "@/components/back-link";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
@@ -15,9 +16,7 @@ const linkClass = "underline underline-offset-4 focus-visible:outline-2 focus-vi
 export default function NewReviewPage() {
   return (
     <div className="space-y-8">
-      <Link href="/dashboard/reviews" className={`text-sm ${linkClass}`}>
-        Back to talent reviews
-      </Link>
+      <BackLink href="/dashboard/reviews">Talent reviews</BackLink>
       <header className="space-y-3">
         <h1 className="text-3xl font-semibold">Open a talent review</h1>
         <p className="max-w-2xl text-sm text-muted-foreground">

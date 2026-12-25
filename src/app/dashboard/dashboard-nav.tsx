@@ -86,7 +86,7 @@ const ORG: NavItem[] = [
   },
 ];
 
-const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
+const focusRing = "scroll-my-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
 
 /**
  * The dashboard's left sidebar. Always shown on wide screens; on phones it
@@ -187,7 +187,7 @@ export function DashboardNav({ account }: { account: ReactNode }) {
         aria-label="Dashboard"
         className={cn(
           "flex-col bg-ink px-3.5 py-5 text-[#e9e3f5] print:hidden",
-          "lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-64 lg:shrink-0",
+          "lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-64 lg:shrink-0 lg:overflow-y-auto",
           open ? "fixed inset-y-0 left-0 z-50 flex w-72 overflow-y-auto shadow-xl" : "hidden",
         )}
       >
@@ -221,7 +221,9 @@ export function DashboardNav({ account }: { account: ReactNode }) {
           <CurrentNavList />
         </Suspense>
 
-        <div className="mt-auto border-t border-[#3b2d5e] pt-4">{account}</div>
+        <div className="mt-auto pt-4">
+          <div className="border-t border-[#3b2d5e] pt-4">{account}</div>
+        </div>
       </aside>
     </>
   );

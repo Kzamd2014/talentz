@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { BackLink } from "@/components/back-link";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
@@ -16,9 +17,7 @@ const linkClass = "underline underline-offset-4 focus-visible:outline-2 focus-vi
 export default function NewFeedbackPage({ searchParams }: PageProps<"/dashboard/feedback/new">) {
   return (
     <div className="space-y-8">
-      <Link href="/dashboard/feedback" className={`text-sm ${linkClass}`}>
-        Back to 360 feedback
-      </Link>
+      <BackLink href="/dashboard/feedback">360 feedback</BackLink>
       <header className="space-y-3">
         <h1 className="text-3xl font-semibold">Start a 360</h1>
         <p className="max-w-2xl text-sm text-muted-foreground">

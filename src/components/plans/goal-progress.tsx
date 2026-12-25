@@ -1,7 +1,7 @@
 import { TrendChart } from "@/components/report/trend-chart";
 import type { GoalProgress } from "@/lib/dev-plans/progress";
 
-const day = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { dateStyle: "medium", timeZone: "UTC" });
+const day = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en", { dateStyle: "medium", timeZone: "UTC" });
 
 /** "1 level to go", "On target" or "1 level above the aim". */
 export function levelsToGo(gap: number) {

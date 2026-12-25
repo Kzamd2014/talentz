@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { BackLink } from "@/components/back-link";
 import { AddToCalendar } from "@/components/calendar/add-to-calendar";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { levelsToGo } from "@/components/plans/goal-progress";
@@ -16,19 +16,15 @@ import { ManagerLevelForm, ManagerNoteForm } from "./manager-plan-forms";
 
 export const metadata: Metadata = { title: "Development plan · Talentz" };
 
-const day = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { dateStyle: "medium", timeZone: "UTC" });
-const when = (d: Date) => d.toLocaleDateString("en-GB", { dateStyle: "medium", timeZone: "UTC" });
+const day = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en", { dateStyle: "medium", timeZone: "UTC" });
+const when = (d: Date) => d.toLocaleDateString("en", { dateStyle: "medium", timeZone: "UTC" });
 const AUTHOR = { person: "They wrote", practitioner: "From the people team", manager: "You wrote" } as const;
 const STATUS = { not_started: "Not started", in_progress: "In progress", done: "Done" } as const;
 
 export default function ManagerPlanPage({ params }: PageProps<"/manager/plans/[planId]">) {
   return (
     <div className="max-w-4xl space-y-8">
-      <p className="text-sm text-muted-foreground">
-        <Link href="/manager" className="underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
-          <span aria-hidden="true">← </span>Your teams
-        </Link>
-      </p>
+      <BackLink href="/manager">Your teams</BackLink>
       <Suspense fallback={<PageSkeleton />}>
         <Plan params={params} />
       </Suspense>

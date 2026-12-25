@@ -33,7 +33,7 @@ test("a practitioner builds a development plan, closes it and reopens it", async
   await page.locator("#new-plan-reviewOn").fill("2027-03-31");
   await page.getByRole("button", { name: "Start plan" }).click();
   await expect(page.getByRole("heading", { name: "Growth plan: Robin Vale" })).toBeVisible();
-  await expect(page.getByTestId("plan-summary")).toContainText("Review on 31 Mar 2027");
+  await expect(page.getByTestId("plan-summary")).toContainText("Review on Mar 31, 2027");
   await expectAccessible(page);
 
   // A goal from a bundled set, and one of their own.
@@ -72,7 +72,7 @@ test("a practitioner builds a development plan, closes it and reopens it", async
   await first.getByLabel("Type of action").selectOption({ label: "With other people" });
   await first.getByLabel("Due date (optional)").fill("2027-02-01");
   await first.getByRole("button", { name: "Add action" }).click();
-  await expect(first.getByTestId("action")).toContainText("With other people · Not started · Due 1 Feb 2027");
+  await expect(first.getByTestId("action")).toContainText("With other people · Not started · Due Feb 1, 2027");
   const act = first.getByTestId("action");
   await act.getByText("Change").click();
   await act.getByLabel("Status").selectOption({ label: "Done" });
@@ -237,7 +237,7 @@ test("check-ins record updated levels, show progress, and the person can print a
   await goal.getByRole("button", { name: /^Add action/ }).click();
   await expect(goal.getByTestId("action")).toContainText("Overdue");
   await expect(page.getByTestId("action-counts")).toHaveText("0 of 1 action done. 1 overdue.");
-  await expect(page.getByTestId("overdue-actions")).toContainText("Read a book on coaching (Coaching), due 15 Jan 2020");
+  await expect(page.getByTestId("overdue-actions")).toContainText("Read a book on coaching (Coaching), due Jan 15, 2020");
 
   // Suggested actions from Talentz's own list (no AI key here); add one.
   await goal.getByRole("button", { name: "Suggest actions for Coaching" }).click();

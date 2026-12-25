@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { BackToDashboard } from "@/components/back-link";
 import { FocusOnMount } from "@/components/focus-on-mount";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { templateSummary } from "@/components/template-contents";
@@ -22,7 +21,6 @@ const DONE = {
 export default function TemplatesPage({ searchParams }: PageProps<"/dashboard/templates">) {
   return (
     <div className="space-y-8">
-      <BackToDashboard />
       <div className="flex flex-wrap items-start justify-between gap-4">
         <header className="space-y-3">
           <h1 className="text-3xl font-semibold">Templates</h1>

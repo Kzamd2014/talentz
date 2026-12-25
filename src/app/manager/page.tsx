@@ -15,7 +15,7 @@ import { managerTeams, teamAssessments } from "@/lib/data/team-results";
 export const metadata: Metadata = { title: "Your teams · Talentz" };
 
 const linkClass = "font-medium underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
-const when = (d: Date) => d.toLocaleDateString("en-GB", { dateStyle: "medium", timeZone: "UTC" });
+const when = (d: Date) => d.toLocaleDateString("en", { dateStyle: "medium", timeZone: "UTC" });
 
 /** Manager home: their teams and the surveys their teams took part in. */
 export default function ManagerHomePage() {

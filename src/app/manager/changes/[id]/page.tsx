@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { BackLink } from "@/components/back-link";
 import { AddToCalendar } from "@/components/calendar/add-to-calendar";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { TrendChart } from "@/components/report/trend-chart";
@@ -16,7 +16,7 @@ export const metadata: Metadata = { title: "Change · Talentz" };
 
 const scrollClass =
   "overflow-x-auto rounded-xl border bg-card shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
-const day = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { dateStyle: "medium", timeZone: "UTC" });
+const day = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en", { dateStyle: "medium", timeZone: "UTC" });
 const STAGE_FOR_MANAGERS = { prepare: "Before it starts", launch: "At launch", sustain: "Afterwards" } as const;
 const num = (n: number) => n.toLocaleString("en", { maximumFractionDigits: 2 });
 const withUnit = (n: number, unit: string | null) => (unit === "%" ? `${num(n)}%` : unit ? `${num(n)} ${unit}` : num(n));
@@ -30,11 +30,7 @@ const moved = (n: number | null) => {
 export default function ManagerChangePage({ params }: PageProps<"/manager/changes/[id]">) {
   return (
     <div className="max-w-4xl space-y-8">
-      <p className="text-sm text-muted-foreground">
-        <Link href="/manager" className="underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
-          <span aria-hidden="true">← </span>Your teams
-        </Link>
-      </p>
+      <BackLink href="/manager">Your teams</BackLink>
       <Suspense fallback={<PageSkeleton />}>
         <Change params={params} />
       </Suspense>

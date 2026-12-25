@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { BackLink } from "@/components/back-link";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { CohortRollupView } from "@/components/report/cohort-rollup";
 import { getDb } from "@/db";
@@ -38,9 +39,7 @@ async function Cohort({ params }: { params: Promise<{ cohortId: string }> }) {
   return (
     <div className="space-y-10">
       <div className="space-y-3">
-        <Link href="/dashboard/feedback/cohorts" className={`text-sm ${linkClass} print:hidden`}>
-          Back to 360 cohorts
-        </Link>
+        <BackLink href="/dashboard/feedback/cohorts">360 cohorts</BackLink>
         <div className="flex flex-wrap items-start justify-between gap-4">
           <h1 className="text-3xl font-semibold">{c.name}</h1>
           {rollup.state === "ready" ? <PrintPageButton label="Save as PDF" /> : null}

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { BackLink } from "@/components/back-link";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { PrintPageButton } from "@/components/print-page-button";
 import { getDb } from "@/db";
@@ -43,9 +44,7 @@ async function Pool({ params }: { params: Promise<{ id: string }> }) {
     <div className="space-y-8">
       <PlanLive />
       <div className="space-y-3">
-        <Link href="/dashboard/succession/pools" className={`text-sm print:hidden ${linkClass}`}>
-          Back to talent pools
-        </Link>
+        <BackLink href="/dashboard/succession/pools">Talent pools</BackLink>
         <h1 className="text-3xl font-semibold">{pool.name}</h1>
         {pool.purpose ? <p className="max-w-2xl text-muted-foreground">{pool.purpose}</p> : null}
         <p data-testid="pool-cover">

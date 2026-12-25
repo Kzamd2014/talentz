@@ -164,7 +164,7 @@ describe.skipIf(!hasDb)("check-ins (database)", () => {
       const due = await run("2030-02-03");
       expect(due.sent.map((e) => e.to).sort()).toEqual(["kim@checks-a.test", "owner@checks-a.test", "prac@checks-a.test"]);
       const toKim = due.sent.find((e) => e.to === "kim@checks-a.test")!;
-      expect(toKim.subject).toContain("10 February 2030");
+      expect(toKim.subject).toContain("February 10, 2030");
       // Her emailed link is replaced by the one in the reminder.
       const url = /https?:\/\/\S+\/p\/([A-Za-z0-9_-]{43})/.exec(toKim.text)![1];
       const [row] = await db.select({ hash: devPlan.linkTokenHash, sentFor: devPlan.reminderSentFor }).from(devPlan).where(eq(devPlan.id, id));

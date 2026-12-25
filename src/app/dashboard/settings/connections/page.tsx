@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { BackLink } from "@/components/back-link";
 import { PlanLive } from "@/app/dashboard/plans/plan-forms";
 import { LocalTime } from "@/app/dashboard/settings/local-time";
 import { FocusOnMount } from "@/components/focus-on-mount";
@@ -28,11 +29,7 @@ const REMOVE_APPROVAL: Record<DirectoryProvider, string> = {
 export default function ConnectionsPage({ searchParams }: PageProps<"/dashboard/settings/connections">) {
   return (
     <div className="space-y-6">
-      <p className="text-sm text-muted-foreground">
-        <Link href="/dashboard/settings" className={linkClass}>
-          <span aria-hidden="true">← </span>Settings
-        </Link>
-      </p>
+      <BackLink href="/dashboard/settings">Settings</BackLink>
       <h1 id="connections-heading" tabIndex={-1} className="text-3xl font-semibold outline-none">
         Connections
       </h1>

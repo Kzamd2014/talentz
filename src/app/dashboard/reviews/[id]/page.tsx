@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { BackLink } from "@/components/back-link";
 import { PLACEMENT_LIMITS } from "@/lib/report/limits";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -41,9 +42,7 @@ async function Review({ params }: { params: Promise<{ id: string }> }) {
   return (
     <div className="space-y-8">
       <div className="space-y-3">
-        <Link href="/dashboard/reviews" className={`text-sm ${linkClass}`}>
-          Back to talent reviews
-        </Link>
+        <BackLink href="/dashboard/reviews">Talent reviews</BackLink>
         <h1 className="text-3xl font-semibold">{review.name}</h1>
         <p className="text-muted-foreground" data-testid="review-summary">
           {when(review.reviewOn)} · {review.teams.map((t) => t.name).join(", ") || "No teams"} · {placed} of {review.placements.length} placed

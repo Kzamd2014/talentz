@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { BackLink } from "@/components/back-link";
 import { READINESS_LIMITS } from "@/lib/report/limits";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -60,16 +61,7 @@ async function Report({
   return (
     <div className="space-y-10">
       <div className="space-y-3 print:hidden">
-        <p className="text-sm text-muted-foreground">
-          <Link href="/dashboard" className={linkClass}>
-            Dashboard
-          </Link>{" "}
-          /{" "}
-          <Link href={`/dashboard/changes/${id}`} className={linkClass}>
-            {report.name}
-          </Link>{" "}
-          / Report
-        </p>
+        <BackLink href={`/dashboard/changes/${id}`}>{report.name}</BackLink>
         <p className="max-w-2xl text-sm text-muted-foreground">
           One page for leaders on how this change is going. Readiness figures show only for rounds with at least 5
           responses, and never by group.

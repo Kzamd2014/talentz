@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
+import { BackLink } from "@/components/back-link";
 import { PLACEMENT_LIMITS } from "@/lib/report/limits";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { AddToCalendar } from "@/components/calendar/add-to-calendar";
@@ -20,11 +20,7 @@ const when = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en", 
 export default function ManagerReviewPage({ params }: PageProps<"/manager/reviews/[id]">) {
   return (
     <div className="max-w-4xl space-y-8">
-      <p className="text-sm text-muted-foreground">
-        <Link href="/manager" className="underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
-          <span aria-hidden="true">← </span>Your teams
-        </Link>
-      </p>
+      <BackLink href="/manager">Your teams</BackLink>
       <Suspense fallback={<PageSkeleton />}>
         <Review params={params} />
       </Suspense>

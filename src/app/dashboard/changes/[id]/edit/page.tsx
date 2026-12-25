@@ -9,7 +9,7 @@ import { updateChangeAction } from "../../actions";
 import { ChangeForm } from "../../change-form";
 import { DeleteChangeButton } from "../change-controls";
 import { PageSkeleton } from "@/components/page-skeleton";
-import { BackToDashboard } from "@/components/back-link";
+import { BackLink } from "@/components/back-link";
 
 export async function generateMetadata({ params }: PageProps<"/dashboard/changes/[id]/edit">): Promise<Metadata> {
   const { id } = await params;
@@ -21,8 +21,6 @@ export async function generateMetadata({ params }: PageProps<"/dashboard/changes
 export default function EditChangePage({ params }: PageProps<"/dashboard/changes/[id]/edit">) {
   return (
     <div className="max-w-2xl space-y-6">
-      <BackToDashboard />
-      <h1 className="text-3xl font-semibold">Edit change project</h1>
       <Suspense fallback={<PageSkeleton />}>
         <Edit params={params} />
       </Suspense>
@@ -37,9 +35,11 @@ async function Edit({ params }: { params: Promise<{ id: string }> }) {
   const change = await getChange(getDb(), practitioner.orgId, id);
   if (!change) notFound();
   return (
-    <div className="space-y-10">
+    <div className="space-y-6">
+      <BackLink href={`/dashboard/changes/${id}`}>{change.name}</BackLink>
+      <h1 className="text-3xl font-semibold">Edit change project</h1>
       <ChangeForm action={updateChangeAction.bind(null, id)} values={change} submitLabel="Save changes" />
-      <section aria-labelledby="delete-heading" className="space-y-3 rounded-xl border p-5">
+      <section aria-labelledby="delete-heading" className="mt-10 space-y-3 rounded-xl border p-5">
         <h2 id="delete-heading" className="text-lg font-semibold">
           Delete this change
         </h2>

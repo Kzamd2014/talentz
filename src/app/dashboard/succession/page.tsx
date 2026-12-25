@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ScrollTable } from "@/components/scroll-table";
-import { BackToDashboard } from "@/components/back-link";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { PrintPageButton } from "@/components/print-page-button";
 import { getDb } from "@/db";
@@ -18,7 +17,6 @@ const linkClass = "underline underline-offset-4 focus-visible:outline-2 focus-vi
 export default function SuccessionPage() {
   return (
     <div className="space-y-8">
-      <BackToDashboard />
       <header className="space-y-3">
         <h1 className="text-3xl font-semibold">Succession</h1>
         <p className="max-w-2xl text-sm text-muted-foreground">

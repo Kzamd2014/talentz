@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
+import { BackLink } from "@/components/back-link";
 import { RevealName } from "@/components/reveal-name";
 import { revealNameAction } from "../../../../../reveal-actions";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { getDb } from "@/db";
@@ -42,11 +42,7 @@ async function Edit({ params }: { params: Promise<{ id: string; sid: string }> }
   };
   return (
     <>
-      <p className="text-sm text-muted-foreground">
-        <Link href={`/dashboard/changes/${id}/stakeholders`} className="underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
-          <span aria-hidden="true">← </span>Stakeholder map
-        </Link>
-      </p>
+      <BackLink href={`/dashboard/changes/${id}/stakeholders`}>Stakeholder map</BackLink>
       <h1 className="text-3xl font-semibold">Edit {s.name}</h1>
       <p className="text-sm text-muted-foreground">A new place on the grid is kept with today&apos;s date, so you can see who has moved.</p>
       {s.pseudonymous && practitioner.role === "owner" ? (

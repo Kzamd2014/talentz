@@ -45,3 +45,19 @@ test("a lost connection doesn't throw away edited questions", async ({ page, con
   await page.reload();
   await expect(name).toHaveValue("Team check, edited");
 });
+
+test("the whole menu can be reached on a short laptop screen", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 520 });
+  await signUp(page, uniqueEmail("short"), "Short Co");
+  const signOut = page.getByRole("button", { name: "Sign out" });
+  await signOut.scrollIntoViewIfNeeded();
+  await expect(signOut).toBeInViewport({ ratio: 1 });
+});
+
+test("a new cohort asks for people first when the people list is empty", async ({ page }) => {
+  await signUp(page, uniqueEmail("cohort"), "Cohort Co");
+  await page.goto("/dashboard/feedback/cohorts");
+  await expect(page.getByTestId("cohort-needs-people")).toBeVisible();
+  await expect(page.getByRole("link", { name: "people list" })).toHaveAttribute("href", "/dashboard/people");
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});

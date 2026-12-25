@@ -21,8 +21,8 @@ export const metadata: Metadata = {
   referrer: "no-referrer",
 };
 
-const day = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { dateStyle: "medium", timeZone: "UTC" });
-const when = (d: Date) => d.toLocaleDateString("en-GB", { dateStyle: "medium", timeZone: "UTC" });
+const day = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en", { dateStyle: "medium", timeZone: "UTC" });
+const when = (d: Date) => d.toLocaleDateString("en", { dateStyle: "medium", timeZone: "UTC" });
 const AUTHOR = { person: "You wrote", practitioner: "From the people team", manager: "Your manager wrote" } as const;
 
 /** The page a person reaches from the private link to their own plan. No sign-in. */

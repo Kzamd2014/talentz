@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { BackLink } from "@/components/back-link";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { PrintPageButton } from "@/components/print-page-button";
 import { getDb } from "@/db";
@@ -17,9 +18,7 @@ export default function PoolsPage() {
   return (
     <div className="space-y-8">
       <header className="space-y-3">
-        <Link href="/dashboard/succession" className={`text-sm print:hidden ${linkClass}`}>
-          Back to succession
-        </Link>
+        <BackLink href="/dashboard/succession">Succession</BackLink>
         <h1 className="text-3xl font-semibold">Talent pools</h1>
         <p className="max-w-2xl text-sm text-muted-foreground">
           Group people you are developing for a type of role, such as future team leads, rather than for one job. See how ready each pool is,
