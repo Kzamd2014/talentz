@@ -244,6 +244,8 @@ There are two ways. Both are free to run for a small team.
    - `EMAIL_FROM`: who emails come from, for example `Talentz <talentz@yourcompany.com>`. Use an address your SMTP account is allowed to send from.
 4. Click **Deploy** and wait a few minutes. Open the address Vercel shows (for example `https://talentz-yourname.vercel.app`), click **Sign in**, and enter your email.
 
+New versions go live when they reach your `main` branch. Other branches aren't deployed, and a change to only the README or `docs/` doesn't rebuild the site; both save your plan's daily deployments (`git` and `ignoreCommand` in `vercel.json`).
+
 Your site's address is picked up automatically. If you later use your own domain, add `APP_URL` (for example `https://talentz.yourcompany.com`) under **Settings → Environment Variables** in Vercel and redeploy.
 
 ### Docker Compose
