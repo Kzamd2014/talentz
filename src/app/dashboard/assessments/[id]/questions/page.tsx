@@ -33,14 +33,14 @@ async function AssessmentEditor({ params }: { params: Promise<{ id: string }> })
       <p className="flex flex-wrap justify-end gap-x-6 gap-y-2">
         <Link
           href={`/dashboard/assessments/${assessment.id}/template`}
-          className="inline-flex items-center gap-1.5 text-sm font-medium underline underline-offset-4"
+          className="inline-flex items-center gap-1.5 py-1 text-sm font-medium underline underline-offset-4"
         >
           <Files aria-hidden="true" className="size-4" />
           Save as a template
         </Link>
         <Link
           href={`/dashboard/assessments/${assessment.id}/preview`}
-          className="inline-flex items-center gap-1.5 text-sm font-medium underline underline-offset-4"
+          className="inline-flex items-center gap-1.5 py-1 text-sm font-medium underline underline-offset-4"
         >
           <Eye aria-hidden="true" className="size-4" />
           Preview the survey as people will see it

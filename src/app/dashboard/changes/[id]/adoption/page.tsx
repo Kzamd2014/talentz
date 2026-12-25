@@ -105,7 +105,7 @@ function MeasureSection({ changeId, measure: m, markers }: { changeId: string; m
         <h2 id={headingId} tabIndex={-1} className="text-xl font-semibold outline-none">
           {m.name}
         </h2>
-        <Link href={`/dashboard/changes/${changeId}/adoption/${m.id}/edit`} className={`text-sm ${linkClass}`}>
+        <Link href={`/dashboard/changes/${changeId}/adoption/${m.id}/edit`} className={`inline-block py-1 text-sm ${linkClass}`}>
           Edit<span className="sr-only"> {m.name}</span>
         </Link>
       </div>
