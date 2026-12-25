@@ -2,6 +2,8 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 import { createDb } from "@/db";
+import { sampleSurveyName } from "@/db/sample-survey";
+import { linksView } from "@/lib/report/links";
 import { sampleAssessmentName, sampleChange, samplePlan } from "@/db/sample-data";
 import { assessment, change, organization, user } from "@/db/schema";
 import { syncBundledTemplates } from "@/templates/sync";
@@ -58,6 +60,18 @@ describe.skipIf(!hasDb)("demo organizations (database)", { timeout: 60_000 }, ()
     await db.insert(user).values({ id, name: "Anonymous", email: `temp-${id}@demo.talentz.invalid`, isAnonymous: true, createdAt });
     return id;
   }
+
+  it("includes a larger survey that shows which themes move with engagement", async () => {
+    const orgId = await setUpDemoOrg(db, await demoUser());
+    const survey = (await listAssessments(db, orgId!)).find((a) => a.name === sampleSurveyName)!;
+    const results = await getResults(db, orgId!, survey.id);
+    if (results?.state !== "ready") throw new Error("not ready");
+    expect(results.responses).toBe(48);
+    const view = linksView(results.links!, results.scores.competencies)!;
+    expect(view.outcome.name).toBe("Engagement");
+    expect(view.rows[0]).toMatchObject({ name: "Growth", level: "close", start: true });
+    expect(view.rows.some((r) => r.level === "unclear")).toBe(true);
+  });
 
   it("gives a visitor a sample assessment with results and a saved plan", async () => {
     await syncBundledTemplates(db);

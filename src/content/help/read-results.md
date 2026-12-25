@@ -3,7 +3,7 @@ title: Read your results
 summary: What the scores, gaps, groups and comment themes mean, and how far to trust them.
 section: surveys
 order: 3
-keywords: scores gap target average chart report comments themes groups hidden locked statement distribution explore compare pdf print meaning ai
+keywords: slides powerpoint engagement drivers link scores gap target average chart report comments themes groups hidden locked statement distribution explore compare pdf print meaning ai
 related: anonymity, action-plan, share-a-report
 open: /dashboard/assessments Open your assessments
 ---
@@ -33,6 +33,12 @@ In **Explore results** you can:
 
 Some groups are listed as hidden. Either fewer than 5 people in them answered, or showing them would let someone work out a smaller group's answers.
 
+## See what moves with engagement
+
+Once 30 people have answered, **What moves with Engagement** says in words which themes tended to rise and fall together. Themes marked **Start here** move with it and are below target. Choose another theme under **Compare with** to look from a different side.
+
+Moving together doesn't show that one causes the other, so talk with the team before you decide what to do. This looks at everyone together, never at a group. With fewer than 30 people, the section isn't there. Results worked out before this was added show it from the next round.
+
 ## Read the comments
 
 Comments are grouped into themes by the words people used. A comment can fall under more than one theme. Choose **Read all comments** to see them in full.
@@ -43,6 +49,6 @@ Comments are never split by group. If one makes it obvious who wrote it, keep th
 
 ## Keep or share it
 
-**Save as PDF** makes a report for a meeting. To give a leader a link instead, see [Share a report with leaders](share-a-report.md).
+**Save as PDF** makes a report for a meeting. **Download slides** makes a PowerPoint file you can edit, with charts, tables and speaker notes, and no comments. To give a leader a link instead, see [Share a report with leaders](share-a-report.md).
 
 > Use the results to start a conversation, not as a measurement on their own. The statements written for Talentz haven't been validated, and the targets are your own starting points.
