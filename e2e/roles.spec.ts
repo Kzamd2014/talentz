@@ -182,3 +182,62 @@ test("a practitioner compares two roles and starts a development plan from the g
   await expect(page.getByTestId("goal")).toContainText("Now 1 · Aim 3");
   await expect(page.getByTestId("goal")).toContainText("Operations manager asks for level 3, Confident.");
 });
+
+test("a key role in succession shows its profile, and a successor's plan starts from it", async ({ page }) => {
+  const owner = uniqueEmail("roles-succession");
+  await signUp(page, owner, "Bench Co");
+  const sql = db();
+  let quality = "";
+  let other = "";
+  try {
+    const [{ organization_id: orgId }] = await sql`select organization_id from "user" where email = ${owner}`;
+    const [p] = await sql`insert into person (org_id, name, email, code) values (${orgId}, 'Robin Vale', ${`robin-${Date.now()}@roles.test`}, 'P-1001') returning id`;
+    [{ id: quality }] = await sql`insert into key_role (org_id, title) values (${orgId}, 'QUALITY LEAD') returning id`;
+    [{ id: other }] = await sql`insert into key_role (org_id, title) values (${orgId}, 'Head of R&D') returning id`;
+    await sql`insert into successor (role_id, person_id, readiness) values (${quality}, ${p.id}, 'one_to_two_years')`;
+  } finally {
+    await sql.end();
+  }
+  await page.goto("/dashboard/roles");
+  await page.getByRole("button", { name: "Add 7 example roles" }).click();
+  await expect(page.getByTestId("role-card")).toHaveCount(7);
+
+  await page.goto(`/dashboard/succession/${other}`);
+  await expect(page.getByTestId("no-role-asks")).toContainText("No role profile is called Head of R&D.");
+  await page.getByRole("link", { name: "Write one" }).click();
+  await expect(page.locator("#role-title")).toHaveValue("Head of R&D");
+
+  await page.goto(`/dashboard/succession/${quality}`);
+  await expect(page.getByTestId("role-asks")).toContainText("Checking quality4, Guiding");
+  await expectAccessible(page);
+  await page.getByRole("link", { name: "start a development plan from it" }).click();
+  await expect(page.getByRole("heading", { name: "Development plan towards Quality lead" })).toBeVisible();
+  expect(new URL(page.url()).search).toBe("");
+});
+
+test("a practitioner imports roles from a spreadsheet and downloads them again", async ({ page }) => {
+  await signUp(page, uniqueEmail("roles-file"), "Files Co");
+  await page.goto("/dashboard/roles");
+  await page.getByRole("link", { name: "Import roles from a file" }).click();
+  await expect(page.locator("#roles-file")).toBeEnabled();
+  const file = (text: string) => ({ name: "roles.csv", mimeType: "text/csv", buffer: Buffer.from(text) });
+  await page.locator("#roles-file").setInputFiles(file("Name,Email\nKim,kim@example.com"));
+  await expect(page.getByTestId("roles-import-status")).toContainText("needs a column called Role");
+  await expect(page.getByTestId("roles-import-status")).toBeFocused();
+  await expect(page.locator("#roles-file")).toHaveAttribute("aria-invalid", "true");
+  await expectAccessible(page);
+  await page.locator("#roles-file").setInputFiles(file("Role,Competency,Level,Can lead to\nMember,Planning,2,Lead; Nobody\nLead,Planning,Guiding,\nBroken,Planning,7,"));
+  await expect(page.locator("#roles-preview")).toBeFocused();
+  await expect(page.getByTestId("roles-to-add")).toHaveText("Member, Lead");
+  await expect(page.getByTestId("roles-unknown")).toHaveText("Nobody");
+  await expect(page.getByTestId("roles-problems")).toHaveText("Line 4, Broken: The level needs to be a whole number from 1 to 5.");
+  await expectAccessible(page);
+  await page.getByRole("button", { name: "Add 2 roles" }).click();
+  await expect(page.getByTestId("roles-done")).toHaveText("2 roles added");
+  await expect(page.getByTestId("roles-done")).toBeFocused();
+  await page.getByRole("link", { name: "See your roles" }).click();
+  await expect(page.getByTestId("role-card").filter({ hasText: "Can lead to Lead." })).toBeVisible();
+  const downloading = page.waitForEvent("download");
+  await page.getByRole("link", { name: "download all of them" }).click();
+  expect((await downloading).suggestedFilename()).toBe("roles.csv");
+});

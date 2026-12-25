@@ -6,6 +6,7 @@ import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
 import { getRoleProfile, roleSuggestions } from "@/lib/data/role-profiles";
 import { isUuid } from "@/lib/ids";
+import { ROLE_LIMITS } from "@/lib/roles/profiles";
 import { RoleEditor } from "../role-forms";
 
 export const metadata: Metadata = { title: "Add a role · Talentz" };
@@ -23,7 +24,7 @@ export default function NewRolePage({ searchParams }: PageProps<"/dashboard/role
 }
 
 async function NewRole({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const { copy } = await searchParams;
+  const { copy, title } = await searchParams;
   const practitioner = await requirePractitioner();
   const db = getDb();
   const [source, suggestions] = await Promise.all([
@@ -39,7 +40,7 @@ async function NewRole({ searchParams }: { searchParams: Promise<Record<string, 
       ) : null}
       <RoleEditor
         key={source?.id ?? "new"}
-        values={source ? { title: "", family: source.family, summary: source.summary, competencies: source.competencies } : undefined}
+        values={source ? { title: "", family: source.family, summary: source.summary, competencies: source.competencies } : { title: typeof title === "string" ? title.slice(0, ROLE_LIMITS.title) : "", family: "", summary: "", competencies: [] }}
         suggestions={suggestions}
       />
     </div>
