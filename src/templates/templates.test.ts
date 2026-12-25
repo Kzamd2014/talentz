@@ -33,6 +33,13 @@ describe("bundled templates", () => {
     expect(pulse.content.commentQuestions).toHaveLength(2);
   });
 
+  it.each(["new-joiner", "leaver"])("the %s survey has 4 themes of 3 statements, each with suggested actions, and 2 open questions", (key) => {
+    const survey = bundledTemplates.find((t) => t.key === key)!;
+    expect(survey.content.competencies.map((c) => c.items.length)).toEqual([3, 3, 3, 3]);
+    for (const c of survey.content.competencies) expect(c.suggestions?.length).toBeGreaterThan(0);
+    expect(survey.content.commentQuestions).toHaveLength(2);
+  });
+
   it("the leadership set has 6 competencies of 4 statements each", () => {
     const set = bundledTemplates.find((t) => t.key === "leadership-competencies")!;
     expect(set.content.competencies).toHaveLength(6);

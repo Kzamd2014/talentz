@@ -29,7 +29,7 @@ The last 10 pull requests merged into `main`, added automatically when each one 
 
 ## What it does
 
-- Start from a template (a leadership competency set, a short engagement pulse or a change readiness check in two versions) or build your own assessment.
+- Start from a template (a leadership competency set, a short engagement pulse, a new joiner survey, a leaver survey or a change readiness check in two versions) or build your own assessment.
 - Open templates, honest about their limits: Talentz's own statements are not yet validated. See [where the questions come from](docs/published-questions.md) and [what the research says](docs/template-research.md).
 - Send respondents private links. They answer without creating an account.
 - Protect anonymity: group results stay hidden until at least 5 people respond.
