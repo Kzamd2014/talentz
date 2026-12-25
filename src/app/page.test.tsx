@@ -31,6 +31,17 @@ describe("Home page", () => {
     ]);
   });
 
+  it("lists what else Talentz does, each with a guide that exists", () => {
+    render(<Home />);
+    const section = screen.getByRole("region", { name: "What you can do with it" });
+    const links = within(section).getAllByRole("link");
+    expect(links).toHaveLength(6);
+    for (const link of links) {
+      const slug = link.getAttribute("href")!.replace("/help/", "");
+      expect(existsSync(join(process.cwd(), "src/content/help", `${slug}.md`)), slug).toBe(true);
+    }
+  });
+
   it("explains the marks on the sample gap chart", () => {
     render(<Home />);
     const howItWorks = screen.getByRole("region", { name: "How it works" });

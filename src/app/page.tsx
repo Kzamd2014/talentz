@@ -7,7 +7,7 @@ import { GapChart } from "@/components/report/gap-chart";
 import Image from "next/image";
 import teamWorkshop from "@/assets/photos/team-workshop.webp";
 import { isDemo } from "@/lib/demo";
-import { ClipboardList, Link2, MessagesSquare } from "lucide-react";
+import { ClipboardList, GraduationCap, Grid3x3, Link2, ListChecks, MessagesSquare, Route, Sprout, UsersRound } from "lucide-react";
 import { QUESTIONS_URL } from "@/lib/report/limits";
 import { DemoButton } from "./demo/demo-button";
 import { HeroReport } from "@/components/home/hero-report";
@@ -29,6 +29,52 @@ const STEPS = [
     icon: ClipboardList,
     title: "An action plan for leaders",
     text: "Get a report and a draft action plan to share. Run it again later to show what changed.",
+  },
+];
+
+/** What Talentz covers beyond one survey. Each links to a how-to guide anyone can read. */
+const AREAS = [
+  {
+    icon: UsersRound,
+    title: "Employee surveys",
+    text: "Ask once, repeat every few months, or keep a survey open for people joining and leaving. Offer it in up to 7 languages.",
+    guide: "create-a-survey",
+    link: "How surveys work",
+  },
+  {
+    icon: Route,
+    title: "Change projects",
+    text: "See who is affected and how ready they are, check the sponsor and the risks, plan the messages, and follow whether people use the change.",
+    guide: "change-projects",
+    link: "How change projects work",
+  },
+  {
+    icon: GraduationCap,
+    title: "Training",
+    text: "Ask before a program, right after it and some weeks later, and see what moved.",
+    guide: "training-impact",
+    link: "How to measure training",
+  },
+  {
+    icon: Sprout,
+    title: "360 feedback and growth",
+    text: "Collect feedback from the people someone works with, then build a development plan they own.",
+    guide: "run-a-360",
+    link: "How to run a 360",
+  },
+  {
+    icon: Grid3x3,
+    title: "Talent reviews and succession",
+    text: "Use a 9-box grid with a fairness check, see which key roles have cover, and describe career paths.",
+    guide: "talent-reviews",
+    link: "How talent reviews work",
+  },
+  {
+    icon: ListChecks,
+    title: "Actions with an owner and a date",
+    text: "Follow survey and change actions in one list, give managers a talk guide for their team, and download slides for leaders.",
+    guide: "action-plan",
+    link: "How action plans work",
   },
 ];
 
@@ -107,6 +153,7 @@ export default function Home() {
         </div>
       </div>
       <HowItWorks />
+      <WhatYouCanDo />
       <TourLightbox />
     </main>
   );
@@ -181,6 +228,37 @@ function HowItWorks() {
             See where the questions come from
           </a>
         </p>
+      </div>
+    </section>
+  );
+}
+
+/** The rest of the product, so nobody has to open the demo to find out it is there. */
+function WhatYouCanDo() {
+  return (
+    <section aria-labelledby="what-you-can-do" className="border-t">
+      <div className="mx-auto w-full max-w-6xl px-6 py-12">
+        <h2 id="what-you-can-do" className="font-serif text-2xl font-semibold">
+          What you can do with it
+        </h2>
+        <p className="mt-2 max-w-2xl text-muted-foreground">Start with one survey. The rest is there when you need it, and all of it is free.</p>
+        <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {AREAS.map((area) => (
+            <li key={area.title} className="flex flex-col rounded-xl border bg-card p-5 shadow-sm">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-secondary text-primary">
+                <area.icon aria-hidden="true" className="size-5" />
+              </span>
+              <h3 className="mt-3 font-semibold">{area.title}</h3>
+              <p className="mt-1 mb-3 text-sm leading-relaxed text-muted-foreground">{area.text}</p>
+              <Link
+                href={`/help/${area.guide}`}
+                className="mt-auto inline-block self-start py-1 text-sm font-medium underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              >
+                {area.link}
+              </Link>
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   );

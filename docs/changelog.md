@@ -31,6 +31,7 @@ All notable changes to Talentz. Updated on every merge.
 - Talk guides for managers. After a survey, a manager can open a one-page guide for their team: three things to say, three questions to ask and ideas for one action. It holds no scores or comments, and a team under 5 answers has none. The action they agree is saved with a date to check back, and shows on the Actions page.
 - Sponsor and risk checks for a change. Two short checks the practitioner fills in: whether the sponsor is taking part, building support and giving resources, and how risky the change is. Results are in words, with what moved since last time, and the page says they are a judgment, not a validated measure. Gaps can become change plan actions. Managers and the change report never show the checks.
 - The Actions page also lists each change's planned messages and training, by due date. They can be marked done there, and Home counts them.
+- Two more kinds of survey question: a recommend score from 0 to 10, and a choice from a list of 2 to 10 options. Both always offer "Prefer not to say", and neither counts towards scores or gaps. Results are for everyone together, a choice picked by fewer than 5 people stays hidden, and the figures show at the close. The joiner and leaver templates now include the recommend question. Not available in 360s.
 - Two survey templates in original wording: one for people in their first months and one for people who are leaving. Their statements haven't been validated or matched to published studies.
 
 ### Changed
@@ -39,6 +40,7 @@ All notable changes to Talentz. Updated on every merge.
 - Actions in survey and change plans now have a status and a real due date. Reports show how many are done. Older plans keep what was typed, such as "end of March".
 - Talentz stays fast as an organization grows: the database looks up an assessment's answers, questions and invites directly instead of reading whole tables, and each page asks who is signed in only once.
 - "Try the demo" starts in less than half the time.
+- The public home page shows what Talentz does beyond one survey, with a guide for each part. The dashboard Home lists the newest six assessments and change projects, with a link to the rest.
 - A change project's pages are grouped under Understand it, Plan it and Follow it, with a line on what each is for, in place of a row of ten buttons.
 
 ### Fixed

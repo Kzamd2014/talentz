@@ -4,7 +4,7 @@ summary: Start from a template or a blank page, set targets and check the questi
 section: surveys
 order: 1
 keywords: onboarding exit joiner leaver assessment template questions statements competency theme target edit wording preview draft blank new pulse leadership open question comment recommend score nps 0-10 single choice multiple choice option
-related: invite-people, anonymity, read-results
+related: invite-people, languages, repeat-a-survey
 open: /dashboard/assessments/new Start a new assessment
 ---
 ## Start a draft
@@ -46,6 +46,12 @@ Under **Recommend and choice questions**:
 People answer these after the statements, and can always choose **Prefer not to say**. They don't count towards the scores or gaps.
 
 A choice picked by fewer than 5 people is hidden, so in a small team offer two or three choices rather than ten. Don't ask things that point to one person, such as a job title. A 360 can't have these questions.
+
+## More ways to run it
+
+- [Offer it in more languages](languages.md), so people answer in the one they know best.
+- [Repeat it](repeat-a-survey.md) by itself every 1, 3 or 6 months.
+- [Keep it open](joiners-and-leavers.md) for people who join or leave.
 
 ## Check it before you send it
 

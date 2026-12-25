@@ -4,7 +4,7 @@ summary: Turn the biggest gaps into a few priorities with an owner and a due dat
 section: surveys
 order: 4
 keywords: overdue late priorities actions owner due date status done progress asana jira export tasks draft suggestions follow up
-related: read-results, share-a-report, close-and-rerun
+related: manager-view, share-a-report, close-and-rerun
 open: /dashboard/assessments Open your assessments
 ---
 Open an assessment and choose **Action plan**. It is ready once results are, at 5 responses.
@@ -32,6 +32,10 @@ Under **Use this plan in Asana or Jira**, download the saved plan as a file and 
 
 - Talentz sends nothing itself, and later changes here won't update the tasks.
 - Everyone who can open that project can read the tasks, so check the plan for scores, comment counts and names first.
+
+## Help managers act with their teams
+
+Managers get a one-page [talk guide](manager-view.md) for each of their teams, and can save the one action they agree. You see it on the **Actions** page. For leaders, you can [download slides](share-a-report.md).
 
 ## Tell people what you heard
 

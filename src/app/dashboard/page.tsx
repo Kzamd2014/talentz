@@ -10,6 +10,9 @@ import { AssessmentList, ChangeList, NewAssessmentButton } from "./lists";
 
 export const metadata: Metadata = { title: "Dashboard · Talentz" };
 
+/** How many of each list Home shows, so change projects stay in view below the assessments. */
+const NEWEST = 6;
+
 export default function DashboardPage() {
   return (
     <div className="space-y-6">
@@ -43,7 +46,7 @@ export default function DashboardPage() {
           <NewAssessmentButton />
         </div>
         <Suspense fallback={<PageSkeleton />}>
-          <AssessmentList />
+          <AssessmentList limit={NEWEST} />
         </Suspense>
       </section>
       <section aria-labelledby="changes-heading" className="space-y-4 pt-4">
@@ -56,7 +59,7 @@ export default function DashboardPage() {
           </Button>
         </div>
         <Suspense fallback={<PageSkeleton />}>
-          <ChangeList />
+          <ChangeList limit={NEWEST} />
         </Suspense>
       </section>
     </div>
