@@ -38,9 +38,8 @@ export default async function GuidePage({ params }: PageProps<"/help/[slug]">) {
         ) : null}
       </header>
       <div className="grid items-start gap-8 lg:grid-cols-[1fr_15rem]">
-        <GuideBody blocks={guide.blocks} />
         {headings.length > 1 ? (
-          <nav aria-labelledby="on-this-page" className="order-first rounded-xl border bg-card p-4 text-sm lg:sticky lg:top-6 lg:order-none print:hidden">
+          <nav aria-labelledby="on-this-page" className="rounded-xl border bg-card p-4 text-sm lg:sticky lg:top-6 lg:col-start-2 lg:row-start-1 print:hidden">
             <p id="on-this-page" className="font-semibold">
               On this page
             </p>
@@ -55,6 +54,9 @@ export default async function GuidePage({ params }: PageProps<"/help/[slug]">) {
             </ul>
           </nav>
         ) : null}
+        <div className="min-w-0 lg:col-start-1 lg:row-start-1">
+          <GuideBody blocks={guide.blocks} />
+        </div>
       </div>
       <footer className="max-w-[68ch] space-y-4 border-t pt-6 print:hidden">
         {related.length ? (

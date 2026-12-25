@@ -19,7 +19,7 @@ export default function HelpLayout({ children }: LayoutProps<"/help">) {
               prefetch={false}
               className="rounded-md border border-white/30 px-3 py-1.5 font-medium transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
             >
-              Open Talentz
+              Go to your dashboard
             </Link>
           </nav>
         </div>

@@ -13,7 +13,7 @@ const fitsWidth = (page: Page) => page.evaluate(() => document.documentElement.s
 
 test("anyone can search the guides and read one, without an account", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("banner").getByRole("link", { name: "Help" }).click();
+  await page.getByRole("link", { name: "Help", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Help" })).toBeVisible();
   await expectAccessible(page);
 
@@ -28,6 +28,11 @@ test("anyone can search the guides and read one, without an account", async ({ p
   await page.setViewportSize({ width: 360, height: 740 });
   expect(await fitsWidth(page)).toBe(true);
   await expectAccessible(page);
+  // After jumping to a part of the guide, Tab carries on from there.
+  const contents = page.getByRole("navigation", { name: "On this page" });
+  await contents.getByRole("link", { name: "Remind people" }).press("Enter");
+  await page.keyboard.press("Tab");
+  expect(await contents.evaluate((el) => el.contains(document.activeElement))).toBe(false);
   await page.goto("/help");
   expect(await fitsWidth(page)).toBe(true);
 });
