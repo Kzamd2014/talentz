@@ -9,7 +9,7 @@ import { ASPECTS, IMPACT_LIMITS, type ImpactField, SIZE_HINTS, SIZE_WORDS } from
 import { deleteImpactAction, type ImpactFormState, type ImpactValues } from "./actions";
 
 const selectClass =
-  "h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive";
+  "h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-hidden focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring aria-invalid:border-destructive";
 
 const ORDER: ImpactField[] = ["group", "people", ...ASPECTS.map((a) => a.key), "sizes", "before", "after"];
 

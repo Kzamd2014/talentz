@@ -1,6 +1,6 @@
 # Where the template questions come from
 
-Talentz wrote the statements in its engagement, leadership, 360 and change readiness templates. They haven't been tested for reliability or validity. Targets are starting points, not benchmarks. [What the research says about the templates](template-research.md) matches each theme to published studies.
+Talentz wrote the statements in its engagement, new joiner, leaver, leadership, 360 and change readiness templates. They haven't been tested for reliability or validity. Targets are starting points, not benchmarks. [What the research says about the templates](template-research.md) matches each theme to published studies.
 
 One template is different. "Readiness for change, published questions" has 18 statements from three scales. All are licensed for reuse with credit.
 

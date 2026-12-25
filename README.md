@@ -15,6 +15,7 @@ Talentz helps talent practitioners diagnose their teams and show the impact of t
 The last 10 pull requests merged into `main`, added automatically when each one merges. The full list is in [docs/changelog.md](docs/changelog.md).
 
 <!-- recent-changes:start -->
+- 2026-12-25: Templates: new joiner survey and leaver survey ([#256](https://github.com/Kzamd2014/talentz/pull/256))
 - 2026-12-25: Download change reports as PowerPoint slides ([#251](https://github.com/Kzamd2014/talentz/pull/251))
 - 2026-12-25: Help section: searchable how-to guides, linked from every page ([#248](https://github.com/Kzamd2014/talentz/pull/248))
 - 2026-12-25: Company sign-in: prove an email domain ([#238](https://github.com/Kzamd2014/talentz/pull/238))
@@ -24,12 +25,11 @@ The last 10 pull requests merged into `main`, added automatically when each one 
 - 2026-12-25: Who is affected: record what each change means for each group ([#240](https://github.com/Kzamd2014/talentz/pull/240))
 - 2026-12-25: Ask a question: help from an organization's own AI ([#246](https://github.com/Kzamd2014/talentz/pull/246))
 - 2026-12-25: Download survey results as PowerPoint slides ([#242](https://github.com/Kzamd2014/talentz/pull/242))
-- 2026-12-25: Add missing database indexes and start the demo faster ([#247](https://github.com/Kzamd2014/talentz/pull/247))
 <!-- recent-changes:end -->
 
 ## What it does
 
-- Start from a template (a leadership competency set, a short engagement pulse or a change readiness check in two versions) or build your own assessment.
+- Start from a template (a leadership competency set, a short engagement pulse, a new joiner survey, a leaver survey or a change readiness check in two versions) or build your own assessment.
 - Open templates, honest about their limits: Talentz's own statements are not yet validated. See [where the questions come from](docs/published-questions.md) and [what the research says](docs/template-research.md).
 - Send respondents private links. They answer without creating an account.
 - Protect anonymity: group results stay hidden until at least 5 people respond.
