@@ -61,11 +61,13 @@ describe("draftPlanWithAi", () => {
     const { client, completeJson } = stub({
       items: [{ title: "Clarify priorities", detail: "Scored 2.8 against 4." }, { title: " ", detail: "" }],
     });
-    const input = { name: "Pulse", sectionLabel: "theme", competencies: [comp("Clarity", 2.8, 4)], themes: [{ name: "Workload", count: 4 }] };
+    const input = { name: "Pulse", sectionLabel: "theme", competencies: [comp("Clarity", 2.8, 4)], themes: [{ name: "Workload", count: 4 }, { name: "Pay", count: 5 }] };
     await expect(draftPlanWithAi(client, input)).rejects.toThrow("no usable plan");
     const prompt = completeJson.mock.calls[0][0].prompt;
     expect(prompt).toContain("- Clarity: average 2.80, target 4.00, gap 1.20");
-    expect(prompt).toContain("- Workload (4)");
+    // Plans go to leaders, who only see theme counts of 5 or more.
+    expect(prompt).toContain("- Workload (fewer than 5)");
+    expect(prompt).toContain("- Pay (5)");
 
     const good = stub({ items: [{ title: "Clarify priorities", detail: "Scored 2.8 against 4." }] });
     expect(await draftPlanWithAi(good.client, input)).toEqual({
@@ -212,6 +214,7 @@ describe("draftChangePlanWithAi", () => {
     ]);
     const sent = completeJson.mock.calls[0][0].prompt;
     expect(sent).toContain("- Capacity: average 2.40, target 3.50");
+    expect(sent).toContain("- Training (fewer than 5)");
     expect(sent).toContain("- Stakeholder 1: very high influence, resisting");
     expect(sent).toContain("- Teams using the rota: latest 41, target 80 (%)");
     for (const secret of ["Priya", "Shah", "director", "Lunch", "Kim", "Head of Ops", "Sales"]) expect(sent).not.toContain(secret);

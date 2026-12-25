@@ -20,6 +20,7 @@ import { and, desc, eq, isNull, lt, or } from "drizzle-orm";
 import type { Db } from "@/db";
 import { assessment, organization, reportShare, reportShareSnapshot } from "@/db/schema";
 import { hashToken, looksLikeToken, newToken } from "@/lib/invites/token";
+import { detailForLeaders } from "@/lib/plan/leaders";
 import { reportSummary, type SummaryPart } from "@/lib/report/summary";
 import { countFor, enoughNewToRepublish, mayReplace } from "@/lib/privacy/floor";
 import { byLargestGap } from "@/lib/scoring/score";
@@ -241,7 +242,7 @@ export async function getSharedReport(db: Db, token: string, now = new Date()): 
     orgName: share.orgName,
     plan: (plan?.content.items ?? []).map((i) => ({
       title: i.title,
-      ...(i.detail ? { detail: i.detail } : {}),
+      ...(i.detail ? { detail: detailForLeaders(i.detail) } : {}),
       ...(i.owner ? { owner: i.owner } : {}),
       ...(i.due ? { due: i.due } : {}),
     })),
