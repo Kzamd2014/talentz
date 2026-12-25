@@ -15,6 +15,7 @@ Talentz helps talent practitioners diagnose their teams and show the impact of t
 The last 10 pull requests merged into `main`, added automatically when each one merges. The full list is in [docs/changelog.md](docs/changelog.md).
 
 <!-- recent-changes:start -->
+- 2026-12-25: Import roles from a spreadsheet, and show what a key role asks for ([#262](https://github.com/Kzamd2014/talentz/pull/262))
 - 2026-12-25: Change report: list who is affected, and how much ([#263](https://github.com/Kzamd2014/talentz/pull/263))
 - 2026-12-25: Surveys in 7 languages, with Arabic right to left ([#241](https://github.com/Kzamd2014/talentz/pull/241))
 - 2026-12-25: Show which themes move with engagement ([#260](https://github.com/Kzamd2014/talentz/pull/260))
@@ -24,7 +25,6 @@ The last 10 pull requests merged into `main`, added automatically when each one 
 - 2026-12-25: Download change reports as PowerPoint slides ([#251](https://github.com/Kzamd2014/talentz/pull/251))
 - 2026-12-25: Help section: searchable how-to guides, linked from every page ([#248](https://github.com/Kzamd2014/talentz/pull/248))
 - 2026-12-25: Company sign-in: prove an email domain ([#238](https://github.com/Kzamd2014/talentz/pull/238))
-- 2026-12-25: Change load: show how big overlapping changes are ([#253](https://github.com/Kzamd2014/talentz/pull/253))
 <!-- recent-changes:end -->
 
 ## What it does
