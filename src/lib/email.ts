@@ -1,7 +1,7 @@
 import nodemailer, { type Transporter } from "nodemailer";
 import { fill } from "@/lib/i18n/fill";
 import { type LanguageCode, LANGUAGES } from "@/lib/i18n/languages";
-import { RESPONDENT_WORDS } from "@/lib/i18n/respondent";
+import { RESPONDENT_WORDS, wordsFor } from "@/lib/i18n/respondent";
 
 let transporter: Transporter | undefined;
 
@@ -152,9 +152,11 @@ export function surveyEmail(opts: {
   timeZone?: string;
   /** The survey's language. */
   language?: LanguageCode;
+  /** The survey stays open as people come and go. */
+  ongoing?: boolean;
 }): Email {
-  const { to, url, orgName, assessmentName, closeAt, reminder, timeZone, language = "en" } = opts;
-  const words = RESPONDENT_WORDS[language];
+  const { to, url, orgName, assessmentName, closeAt, reminder, timeZone, language = "en", ongoing = false } = opts;
+  const words = wordsFor(language, ongoing);
   const names = { org: orgName, title: assessmentName };
   const intro = fill(reminder ? words.emailReminder : words.emailInvite, names);
   const linkNote = reminder ? words.emailReminderLinkNote : words.emailLinkNote;

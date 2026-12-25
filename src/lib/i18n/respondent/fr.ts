@@ -39,6 +39,16 @@ export const fr: RespondentWords = {
   noticeNoContact: "Si vous avez des questions sur cette enquête ou sur vos données, adressez-vous à la personne qui vous l'a envoyée.",
   noticePolicy: "Lire la politique de confidentialité complète (s'ouvre dans un nouvel onglet)",
   noticeRead: "Lire l'avis de confidentialité",
+  // A survey that stays open
+  ongoingPromise:
+    "Vos réponses sont regroupées avec celles d'autres personnes, et personne ne peut voir lesquelles sont les vôtres. Cette enquête reste ouverte au fil des arrivées et des départs : les réponses ne rejoignent les résultats que par groupes de 5 ou plus, une fois terminée la période de trois mois où elles ont été données.",
+  ongoingCollect:
+    "Vos réponses aux affirmations, les commentaires que vous écrivez et la période de trois mois pendant laquelle vous les envoyez. Le jour et l'heure ne sont pas enregistrés.",
+  ongoingWho:
+    "{org} ne voit que des résultats regroupés et ne sait pas combien de réponses attendent de les rejoindre. Les nouvelles réponses ne sont ajoutées que lorsqu'il y en a au moins 5.",
+  ongoingEmail:
+    "Elle sert uniquement à vous envoyer ce lien privé et à noter si votre lien a été utilisé afin qu'il ne puisse pas servir deux fois. Elle est supprimée environ 30 jours après l'envoi du lien, que vous répondiez ou non. Jusqu'à la fin de l'enquête, un code brouillé créé à partir de cette adresse est conservé, uniquement pour ne solliciter personne deux fois. Une fois vos réponses envoyées, rien ne les relie à votre adresse e-mail.",
+
   scale1: "Pas du tout d'accord",
   scale2: "Pas d'accord",
   scale3: "Ni d'accord ni pas d'accord",

@@ -3,9 +3,11 @@
  * and only ever reads or changes rows in that organization. Pages and actions
  * get the id from requirePractitioner(), never from the browser.
  */
-import { and, asc, count, desc, eq, getTableColumns, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, getTableColumns, gt, isNull, or, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import { assessment, item, raterSuggestion } from "@/db/schema";
+import { defaultCloseAt, latestCloseAt } from "@/lib/survey/ongoing";
+import { visibleResponses } from "./response-data";
 import { getResults, unfreezeResults } from "./results";
 
 export async function listAssessments(db: Db, orgId: string) {
@@ -16,9 +18,7 @@ export async function listAssessments(db: Db, orgId: string) {
       status: assessment.status,
       round: assessment.round,
       createdAt: assessment.createdAt,
-      // Table names written out: inside the subquery, Drizzle would otherwise
-      // render both ids as a bare "id" and compare the response with itself.
-      responses: sql<number>`(select count(*) from "response" r where r."assessment_id" = "assessment"."id")`.mapWith(Number),
+      responses: visibleResponses,
     })
     .from(assessment)
     // 360s are listed in the 360 feedback area, by rater groups, not here with live response counts.
@@ -69,7 +69,7 @@ export function isAcceptingAnswers(a: { status: string; closeAt: Date | null }, 
 }
 
 export type StatusChange = "open" | "close" | "reopen";
-export type StatusResult = "ok" | "not-found" | "not-allowed" | "no-questions" | "data-deleted";
+export type StatusResult = "ok" | "not-found" | "not-allowed" | "no-questions" | "data-deleted" | "ongoing";
 
 /**
  * Open a draft (its questions are then fixed), close an open assessment, or
@@ -87,7 +87,17 @@ export async function changeAssessmentStatus(
     if (a.status !== "draft") return "not-allowed";
     const [{ n }] = await db.select({ n: count() }).from(item).where(eq(item.assessmentId, id));
     if (n === 0) return "no-questions";
-    await db.update(assessment).set({ status: "open" }).where(eq(assessment.id, id));
+    // An ongoing survey always has a close date, so it ends and its data is cleaned up.
+    const now = new Date();
+    const keepsDate = a.closeAt && a.closeAt > now && a.closeAt <= latestCloseAt(a.createdAt, null);
+    const closeAt = a.ongoing && !keepsDate ? defaultCloseAt(now) : a.closeAt;
+    // Only if it is still the draft that was read: it may have been made ongoing meanwhile.
+    const opened = await db
+      .update(assessment)
+      .set({ status: "open", closeAt })
+      .where(and(eq(assessment.id, id), eq(assessment.status, "draft"), eq(assessment.ongoing, a.ongoing)))
+      .returning({ id: assessment.id });
+    if (!opened.length) return "not-allowed";
     return "ok";
   }
   if (change === "close") {
@@ -99,6 +109,8 @@ export async function changeAssessmentStatus(
     await getResults(db, orgId, id);
     return "ok";
   }
+  // Closing and reopening an ongoing survey would show when a fifth answer came in.
+  if (a.ongoing) return "ongoing";
   if (a.status !== "closed" && !(a.status === "open" && a.closeAt && a.closeAt <= new Date())) return "not-allowed";
   // Emails or comments were deleted under the retention settings: reopening would change the results.
   const [kept] = await db
@@ -124,20 +136,40 @@ export async function setCloseDate(
   orgId: string,
   id: string,
   closeAt: Date | null,
-): Promise<"ok" | "not-found" | "data-deleted"> {
+): Promise<"ok" | "not-found" | "data-deleted" | "ongoing-closed" | "ongoing-needs-date"> {
   const [a] = await db
     .select({
       status: assessment.status,
       closeAt: assessment.closeAt,
       invites: assessment.invitesDeletedAt,
       comments: assessment.commentsDeletedAt,
+      ongoing: assessment.ongoing,
+      createdAt: assessment.createdAt,
     })
     .from(assessment)
     .where(and(eq(assessment.orgId, orgId), eq(assessment.id, id)));
   if (!a) return "not-found";
+  if (a.ongoing && a.status !== "draft") {
+    const now = new Date();
+    if (a.status === "closed" || (a.closeAt && a.closeAt <= now)) return "ongoing-closed";
+    if (!closeAt || closeAt <= now || closeAt > latestCloseAt(a.createdAt, a.closeAt)) return "ongoing-needs-date";
+    // Its results are never unfrozen, and it must still be running when the new date is saved.
+    const moved = await db
+      .update(assessment)
+      .set({ closeAt })
+      .where(and(eq(assessment.orgId, orgId), eq(assessment.id, id), eq(assessment.status, "open"), isNull(assessment.resultsFrozenAt), gt(assessment.closeAt, sql`clock_timestamp()`)))
+      .returning({ id: assessment.id });
+    return moved.length ? "ok" : "ongoing-closed";
+  }
   const closedByDate = a.status === "open" && a.closeAt !== null && a.closeAt <= new Date();
   if (closedByDate && (a.invites || a.comments)) return "data-deleted";
-  await db.update(assessment).set({ closeAt }).where(and(eq(assessment.orgId, orgId), eq(assessment.id, id)));
+  const saved = await db
+    .update(assessment)
+    .set({ closeAt })
+    // Only if it hasn't opened as an ongoing survey meanwhile: that one can't lose its close date.
+    .where(and(eq(assessment.orgId, orgId), eq(assessment.id, id), or(eq(assessment.ongoing, false), eq(assessment.status, "draft"))))
+    .returning({ id: assessment.id });
+  if (!saved.length) return "ongoing-needs-date";
   if (a.status === "open") await unfreezeResults(db, id);
   return "ok";
 }

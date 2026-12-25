@@ -370,11 +370,11 @@ export function loadPart(view: LoadView, groups: string[]): Part {
   return part;
 }
 
-export function responsesPart(rows: { name: string; round: string | null; responses: number; needed: number | null }[]): Part {
+export function responsesPart(rows: { name: string; round: string | null; responses: number; needed: number | null; /** An ongoing survey with no results yet: its count isn't known, on purpose. */ waiting?: boolean }[]): Part {
   return {
     title: "Responses",
-    sentences: rows.slice(0, 2).map((r) => `${r.name}: ${r.responses} ${r.responses === 1 ? "response" : "responses"}${r.needed ? `. Results show at ${r.needed}` : ""}.`),
-    table: { caption: "Responses in the latest round", columns: ["Survey", "Round", "Responses", "Results"], rows: rows.map((r) => [r.name, r.round ?? "Latest", String(r.responses), r.needed ? `Show at ${r.needed}` : "Showing"]) },
+    sentences: rows.slice(0, 2).map((r) => r.waiting ? `${r.name}: stays open as people come and go, so its count isn't shown until results are.` : `${r.name}: ${r.responses} ${r.responses === 1 ? "response" : "responses"}${r.needed ? `. Results show at ${r.needed}` : ""}.`),
+    table: { caption: "Responses in the latest round", columns: ["Survey", "Round", "Responses", "Results"], rows: rows.map((r) => [r.name, r.round ?? "Latest", r.waiting ? "Not shown yet" : String(r.responses), r.needed ? `Show at ${r.needed}` : "Showing"]) },
     notes: ["Talentz never shows who has or hasn't answered."],
     link: { href: "/dashboard/assessments", label: "See your assessments" },
   };

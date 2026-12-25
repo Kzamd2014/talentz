@@ -79,7 +79,7 @@ export function ReadinessRounds({ rounds, steps, current, links = true }: { roun
                   </>
                 ) : (
                   <td colSpan={2} className="px-4 py-2 text-muted-foreground">
-                    Shows at {r.needed} responses ({r.responses} so far)
+                    {r.ongoing ? "Ongoing survey, no results yet" : `Shows at ${r.needed} responses (${r.responses} so far)`}
                   </td>
                 )}
               </tr>

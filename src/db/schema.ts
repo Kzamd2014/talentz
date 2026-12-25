@@ -409,6 +409,8 @@ export type TemplateContent = {
     /** Suggested actions used when drafting an action plan without AI. */
     suggestions?: string[];
   }[];
+  /** An assessment made from it starts as an ongoing survey (src/lib/survey/ongoing.ts). */
+  ongoing?: boolean;
   /** Open questions answered in the respondent's own words. */
   commentQuestions: string[];
 };
@@ -594,6 +596,8 @@ export const assessment = pgTable("assessment", {
     { onDelete: "set null" },
   ),
   closeAt: timestamp("close_at", { withTimezone: true }),
+  /** Stays open while people are added a few at a time (joiners, leavers). See src/lib/survey/ongoing.ts. */
+  ongoing: boolean("ongoing").notNull().default(false),
   // The change this assessment belongs to, if any, and its place in it
   // (for example "Baseline" or "After go-live").
   changeId: uuid("change_id").references(() => change.id, { onDelete: "set null" }),
@@ -764,6 +768,7 @@ export const response = pgTable("response", {
     .notNull()
     .references(() => assessment.id, { onDelete: "cascade" }),
   groupTag: text("group_tag"),
+  /** The day it was sent. For an ongoing survey, the first day of that quarter, and a fixed date once it is in the results. */
   submittedOn: date("submitted_on").notNull(),
 }, (t) => [index("response_assessment").on(t.assessmentId)]);
 

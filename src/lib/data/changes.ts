@@ -9,8 +9,8 @@ import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import { assessment, change } from "@/db/schema";
 import type { ChangeInput } from "@/lib/changes/validate";
+import { visibleResponses as responses } from "./response-data";
 
-const responses = sql<number>`(select count(*) from "response" r where r."assessment_id" = "assessment"."id")`.mapWith(Number);
 
 export async function listChanges(db: Db, orgId: string) {
   return db

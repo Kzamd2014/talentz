@@ -32,6 +32,7 @@ Each template:
 | `name` | Up to 200 characters |
 | `description` | Up to 1,000 characters, may be empty |
 | `for` | `survey`, or `360` for feedback on one person |
+| `ongoing` | Optional. `true` for a survey that stays open as people come and go, such as a leaver survey |
 | `sectionsAre` | `competencies` or `themes` |
 | `license` | Credit and terms, up to 500 characters, or `null` |
 | `sections` | Up to 30, each with `name`, `description`, `target` (1 to 5 in half steps, or `null`), `statements` (1 to 30, each with `text` and `allowDontKnow`) and `suggestedActions` (up to 10) |

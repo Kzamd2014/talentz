@@ -69,6 +69,7 @@ export function mapTexts(t: PackTemplate, change: (text: string) => string): Pac
     description: change(t.description),
     content: {
       audience: t.content.audience,
+      ...(t.content.ongoing ? { ongoing: true } : {}),
       competencies: t.content.competencies.map((c) => ({
         ...c,
         name: change(c.name),
@@ -95,6 +96,7 @@ export function serializePack(templates: PackTemplate[]): string {
         name: t.name,
         description: t.description,
         for: t.content.audience === "360" ? "360" : "survey",
+        ...(t.content.ongoing ? { ongoing: true } : {}),
         sectionsAre: t.kind === "competency" ? "competencies" : "themes",
         license: t.license,
         sections: t.content.competencies.map((c) => ({
@@ -209,7 +211,7 @@ function readTemplate(input: unknown, position: string, errors: string[], allNot
     // Only competency sets can start a 360.
     kind: audience === "360" || t.sectionsAre === "competencies" ? "competency" : "pulse",
     license,
-    content: { audience, competencies, commentQuestions },
+    content: { audience, ...(audience === "team" && t.ongoing === true ? { ongoing: true } : {}), competencies, commentQuestions },
   };
   allNotes.push(notesFor(template, problem));
   return template;

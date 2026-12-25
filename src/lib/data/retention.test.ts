@@ -159,7 +159,8 @@ describe.skipIf(!hasDb)("retention cleanup (database)", () => {
       .select({ who: activity.actorEmail, subject: activity.subject })
       .from(activity)
       .where(and(eq(activity.organizationId, orgId), eq(activity.action, "retention_cleanup")));
-    expect(logged.length).toBe(3);
+    // The emails and the comments; not the saved progress, which would say that someone had started.
+    expect(logged.length).toBe(2);
     expect(logged.every((l) => l.who === "Talentz" && l.subject === null)).toBe(true);
   });
 

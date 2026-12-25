@@ -13,7 +13,7 @@ import { getPrivacySettings } from "@/lib/data/privacy";
 import { getSurveySections } from "@/lib/data/survey";
 import { isUuid } from "@/lib/ids";
 import { toLanguage } from "@/lib/i18n/languages";
-import { RESPONDENT_WORDS } from "@/lib/i18n/respondent";
+import { wordsFor } from "@/lib/i18n/respondent";
 import { SurveyView } from "@/app/s/[token]/survey-view";
 
 export const metadata: Metadata = { title: "Preview survey · Talentz" };
@@ -66,7 +66,7 @@ async function Preview({ params }: { params: Promise<{ id: string }> }) {
       <div className="mx-auto w-full max-w-3xl rounded-2xl border bg-background px-4 py-8 sm:px-8">
         <SurveyView
           token=""
-          version={{ language, title: a.name, sections, words: RESPONDENT_WORDS[language] }}
+          version={{ language, title: a.name, sections, words: wordsFor(language, a.ongoing) }}
           orgName={practitioner.orgName}
           privacy={privacy}
           feedbackFor={name}

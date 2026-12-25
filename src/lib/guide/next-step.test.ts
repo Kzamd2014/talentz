@@ -4,6 +4,15 @@ import { nextStep, type NextStepInput } from "./next-step";
 const base: NextStepInput = { status: "draft", invited: 0, sent: 0, responses: 0, floor: 5, readiness: false };
 
 describe("nextStep", () => {
+  it("never says how many answers an ongoing survey is waiting for, or suggests a reminder or reopening", () => {
+    for (const status of ["draft", "open", "closed"] as const) {
+      const s = nextStep({ ...base, ongoing: true, status, invited: 3, sent: 3 });
+      expect(JSON.stringify(s)).not.toMatch(/reminder|Reopen|of 5|more (is|are) needed/);
+    }
+    expect(nextStep({ ...base, ongoing: true, status: "open", invited: 1, sent: 0 }).title).toBe("Send links to 1 person");
+    expect(nextStep({ ...base, ongoing: true, status: "open", responses: 6 }).title).toBe("Read the results so far");
+  });
+
   it("starts a new draft with adding people, and offers a preview", () => {
     const s = nextStep(base);
     expect(s.title).toBe("Add the people you want to ask");
