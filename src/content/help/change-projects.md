@@ -1,0 +1,39 @@
+---
+title: Set up a change project
+summary: Group everything for one initiative, such as a new system or a restructure, on one timeline.
+section: change
+order: 1
+keywords: change initiative restructure rollout timeline go-live date assessment round label create project management
+related: readiness, getting-started, read-results
+open: /dashboard/changes/new Start a change project
+---
+A change project brings together the surveys, stakeholder map, adoption figures and plan for one change.
+
+## Create it
+
+1. Open **Change projects** and choose **New change project**.
+2. Give it a name people will recognize, and say in a sentence what is changing.
+3. Add the start date, and a go-live date if you have one.
+
+## Put surveys on the timeline
+
+- Choose **New assessment for this change** to create one, usually from the **Change readiness** template.
+- Or use **Add an assessment you already have**.
+- Give each round a label, such as Baseline, Mid-point or After go-live.
+
+## What else is in a project
+
+- **Stakeholder map**: the people and roles who can make or break the change, and what you will do with each.
+- **Adoption**: a few figures that show whether people are using the new way.
+- **Change plan**: actions to prepare, launch and sustain, drafted from what you know so far.
+- **Rehearse an announcement**: try out a message before you send it.
+- **Change report**: one page for leaders.
+
+## A simple rhythm
+
+1. Before you announce it, map your stakeholders and run a baseline readiness survey.
+2. Draft the change plan from the lowest areas.
+3. Run readiness again halfway, and adjust the plan.
+4. After go-live, record adoption and run readiness once more.
+
+Deleting a project keeps its surveys and their results. They just stop being grouped together.
