@@ -4,7 +4,7 @@ summary: Agree goals and actions with someone, share their private page and reco
 section: people
 order: 2
 keywords: development plan goal action check-in rhythm reminder level suggest idp growth career close
-related: your-development-plan, read-a-360, people-and-teams
+related: roles-and-paths, your-development-plan, read-a-360, people-and-teams
 open: /dashboard/plans Open development plans
 ---
 A development plan is about one person by name, so it isn't anonymous. It is never filled in from survey answers.
