@@ -8,7 +8,7 @@
  * person was on when they shared, is checked on every request, and stops
  * when they turn it off or move team.
  */
-import { and, desc, eq, inArray, type SQL, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, or, type SQL, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import { assessment, devGoal, devPlan, managerTeam, organization, person, team } from "@/db/schema";
 import { buildReport, type FeedbackReport, goalFromRow } from "@/lib/feedback/report";
@@ -90,13 +90,17 @@ function visibleTo(db: Db, orgId: string, userId: string): SQL {
   )!;
 }
 
-/** People with a 360 report this manager can see now. Their figures count as known to the manager. */
-export async function peopleSharedWith(db: Db, orgId: string, userId: string): Promise<Set<string>> {
+/**
+ * People who have shared a 360 report with a manager at any time. A manager
+ * may have read it, so moving team or turning sharing off doesn't make their
+ * figures unknown again: they stay out of every manager's roll-ups.
+ */
+export async function peopleEverShared(db: Db, orgId: string): Promise<Set<string>> {
   const rows = await db
     .selectDistinct({ id: person.id })
     .from(assessment)
     .innerJoin(person, and(eq(person.id, assessment.subjectPersonId), eq(person.orgId, orgId)))
-    .where(visibleTo(db, orgId, userId));
+    .where(and(eq(assessment.orgId, orgId), eq(assessment.kind, "feedback_360"), or(eq(assessment.reportSharedWithManager, true), isNotNull(assessment.reportSharingChangedAt))));
   return new Set(rows.map((r) => r.id));
 }
 

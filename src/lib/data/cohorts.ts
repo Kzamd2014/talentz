@@ -43,7 +43,7 @@ import type { Db } from "@/db";
 import { assessment, cohort, cohortMember, cohortView, managerTeam, organization, person, team, user } from "@/db/schema";
 import { compareScores, mean, round2, type Scores } from "@/lib/scoring/score";
 import { get360Results } from "./feedback-results";
-import { peopleSharedWith } from "./feedback-report";
+import { peopleEverShared } from "./feedback-report";
 import { personLabel } from "./pseudonyms";
 
 export const COHORT_FLOOR = 5;
@@ -355,7 +355,7 @@ export async function listManagerCohorts(db: Db, orgId: string, userId: string) 
 
 /**
  * A cohort's roll-up for a manager: not-found unless 5+ of the people counted
- * are on their teams. People whose report the manager can see are left out of
+ * are on their teams. People who ever shared their report are left out of
  * the figures, and nothing but the figures and the number of people shows.
  */
 export async function getManagerCohortRollup(db: Db, orgId: string, userId: string, cohortId: string): Promise<CohortRollup> {
@@ -364,8 +364,8 @@ export async function getManagerCohortRollup(db: Db, orgId: string, userId: stri
   const teams = await managerTeamIds(db, orgId, userId);
   const data = await counted(db, orgId, cohortId);
   if (!coversTeams(data.people, teams)) return { state: "not-found" };
-  // Known to the manager: reports shared with them, and their own 360 if they are on the people list.
-  const known = await peopleSharedWith(db, orgId, userId);
+  // Known to the manager: reports they were ever able to read, and their own 360 if they are on the people list.
+  const known = await peopleEverShared(db, orgId);
   const [self] = await db
     .select({ id: person.id })
     .from(person)

@@ -158,7 +158,13 @@ test("an owner chooses departments, checks the preview, applies it, and later se
     await expect(page.getByRole("link", { name: "Go to Connections to reconnect" })).toBeVisible();
     await page.setViewportSize({ width: 320, height: 740 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    for (const list of ["assessments", "changes"]) {
+      await page.goto(`/dashboard/${list}`);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    }
     await page.setViewportSize({ width: 1280, height: 720 });
+    await page.goto("/dashboard");
     await expectAccessible(page);
     await page.goto("/dashboard/settings");
     await expect(page.getByTestId("activity-table")).toContainText("1 added, 1 updated, 1 removed");

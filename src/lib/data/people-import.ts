@@ -163,6 +163,14 @@ export async function plan(
       conflicts.push({ who: row.name, reason: "Someone on your list with this email address has a different directory record, so neither was changed." });
       continue;
     }
+    if (known && row.email !== known.email && managers.some((m) => lower(m.email) === lower(known.email))) {
+      // Their own 360 is matched by this email, to keep it out of the figures they see as a manager.
+      conflicts.push({
+        who: row.name,
+        reason: "They sign in as a manager with the email address on your list, so their record wasn't changed. Invite them with the new address and remove the old account in Settings first.",
+      });
+      continue;
+    }
     if (!known) {
       result.adds.push({ line: row.line, name: row.name, teamName: teamKey(row.teamName) });
       internal.inserts.push(row);

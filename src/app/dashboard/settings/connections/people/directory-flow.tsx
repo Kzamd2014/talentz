@@ -304,7 +304,7 @@ function Preview({ preview, ticks, setTicks, apply, pending }: { preview: Direct
         <Group
           title={`May have left (${count(missing)})`}
           testId="directory-leavers"
-          hint="Removing someone from the list also deletes their development plans. Anyone you don't tick stays as they are."
+          hint="Removing someone from the list also deletes their development plans, talent review placements and any 360 feedback about them. Anyone you don't tick stays as they are."
         >
           {pseudonymous ? (
             <>

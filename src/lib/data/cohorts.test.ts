@@ -284,6 +284,31 @@ describe.skipIf(!hasDb)("cohort roll-ups (database)", () => {
     expect(await getManagerCohortRollup(db, other.orgId, manager, made.id)).toEqual({ state: "not-found" });
   });
 
+  it("keeps leaving out people whose report a manager may have read, after they move team or stop sharing", async () => {
+    const o = await org("moved");
+    const [was, now] = await db.insert(team).values([{ orgId: o.orgId, name: `Wards ${run}` }, { orgId: o.orgId, name: `Ward care ${run}` }]).returning();
+    const five = await people(o, "w", [3, 3, 4, 3, 2], { teamId: was.id });
+    const manager = crypto.randomUUID();
+    await db.insert(user).values({ id: manager, name: "M", email: mail("wards"), organizationId: o.orgId, organizationRole: "manager" });
+    userIds.push(manager);
+    await db.insert(managerTeam).values([was, now].map((t) => ({ userId: manager, teamId: t.id })));
+    const made = await createCohort(db, o.orgId, { name: "Program", personIds: five.map((p) => p.personId) });
+    if (!made.ok) throw new Error();
+    const four = inArray(assessment.subjectPersonId, five.slice(0, 4).map((p) => p.personId));
+    await db.update(assessment).set({ reportSharedWithManager: true, reportSharedTeamId: was.id, reportSharingChangedAt: new Date() }).where(four);
+    const hidden = { state: "unavailable", name: "Program" };
+    expect(await getManagerCohortRollup(db, o.orgId, manager, made.id)).toEqual(hidden);
+    // The department is renamed in the staff directory, so everyone moves and sharing stops.
+    await db.update(person).set({ teamId: now.id }).where(eq(person.teamId, was.id));
+    expect(await getManagerCohortRollup(db, o.orgId, manager, made.id)).toEqual(hidden);
+    await db.update(assessment).set({ reportSharedWithManager: false, reportSharedTeamId: null }).where(four);
+    expect(await getManagerCohortRollup(db, o.orgId, manager, made.id)).toEqual(hidden);
+    // Five whose reports nobody was shown can still be.
+    const fresh = await people(o, "f", [3, 3, 4, 4], { teamId: now.id });
+    await updateCohort(db, o.orgId, made.id, { name: "Program", personIds: [...five, ...fresh].map((p) => p.personId) });
+    expect(await getManagerCohortRollup(db, o.orgId, manager, made.id)).toMatchObject({ state: "ready", people: 5 });
+  });
+
   it("keeps cohorts to the organization's own people", async () => {
     const o = await org("own");
     const other = await org("own-other");

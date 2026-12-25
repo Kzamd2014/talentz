@@ -25,7 +25,7 @@ export function SurveyClosing({ closeAt }: { closeAt: string }) {
         </time>{" "}
         (your local time).
       </p>
-      <AddToCalendar href={`/calendar/survey-closes.ics?on=${on}&at=${at}`} label="Add closing date to calendar" />
+      <AddToCalendar href={`/calendar/survey-closes.ics?on=${on}&at=${at}`} label="Add closing date to calendar" mayChange />
     </div>
   );
 }

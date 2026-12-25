@@ -207,6 +207,21 @@ describe.skipIf(!hasDb)("directory people (database)", () => {
     expect(await db.select().from(managerTeam).where(eq(managerTeam.userId, sam))).toHaveLength(1);
   });
 
+  it("doesn't change the email of someone who signs in as a manager with it", async () => {
+    // Their own 360 is found by that email, and left out of the figures they see.
+    const { orgId } = await newOrg();
+    await apply(orgId, [someone("boss")]);
+    const boss = crypto.randomUUID();
+    await db.insert(user).values({ id: boss, name: "", email: mail("boss").toUpperCase(), organizationId: orgId, organizationRole: "manager" });
+    others.push(boss);
+    const renamed = [someone("boss", { mail: mail("boss.new"), jobTitle: "Matron" })];
+    const { preview } = await review(orgId, renamed);
+    expect(preview.changes).toEqual([]);
+    expect(preview.problems).toEqual([{ who: "Person boss", reason: expect.stringMatching(/sign in as a manager/) }]);
+    await apply(orgId, renamed);
+    expect((await people(orgId))[0].email).toBe(mail("boss"));
+  });
+
   it("adds an unclear entry only when it is chosen", async () => {
     const { orgId } = await newOrg();
     const staff = [someone("a"), someone("room", { displayName: "Board room", jobTitle: null })];
