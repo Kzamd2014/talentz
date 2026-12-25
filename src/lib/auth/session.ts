@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { cache } from "react";
 import { getDb } from "@/db";
 import { organization, user } from "@/db/schema";
 import { getAuth } from "./config";
@@ -27,8 +28,13 @@ export type Manager = {
 
 export const ONLY_OWNERS = "Only an owner of your organization can do this.";
 
-/** The signed-in user, or null. Organization may not be set up yet. */
-export async function getSignedInUser() {
+/**
+ * The signed-in user, or null. Organization may not be set up yet. Looked up
+ * once per page view: the layout, the title and the page all ask. React's
+ * cache lasts for one render only, so signing out or a changed role takes
+ * effect on the next request, and server actions always look it up afresh.
+ */
+export const getSignedInUser = cache(async function getSignedInUser() {
   // Read the request first: during prerendering this stops here, before any
   // database access.
   const requestHeaders = await headers();
@@ -48,7 +54,7 @@ export async function getSignedInUser() {
     .leftJoin(organization, eq(organization.id, user.organizationId))
     .where(eq(user.id, session.user.id));
   return row ?? null;
-}
+});
 
 /**
  * Use at the top of every dashboard page and server action. Sends signed-out

@@ -116,7 +116,7 @@ const ABOUT: Record<Stage, { title: string; text: string; button: string }> = {
   },
   managers: {
     title: "Ask their managers (optional)",
-    text: "What managers see in their teams, never about one person. Worth it when at least 5 managers have people who took part.",
+    text: "Asks about teams, not named people. Worth it when at least 5 managers have people who took part. Leave out managers with only one person on the program: their comments would be about that person.",
     button: "Set up the managers’ survey",
   },
 };
@@ -193,7 +193,7 @@ function Results({ training, impact }: { training: Training; impact: TrainingImp
             {NOT_PROOF} {SMALL_GROUPS}
           </p>
           <StageChart areas={comparison.areas} stages={stages} />
-          <ScrollTable label="Scores by area and survey">
+          <ScrollTable className="print-keep" label="Scores by area and survey">
             <table className="w-full text-sm" data-testid="training-table">
               <caption className="pb-2 text-left text-muted-foreground">Average score from 1 (low) to 5 (high), everyone combined</caption>
               <thead>

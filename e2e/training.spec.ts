@@ -63,6 +63,9 @@ test("the before-and-after view shows combined figures, the caution and works on
     await app.client.end();
   }
 
+  await page.goto("/dashboard/training");
+  await expect(page.getByTestId("training-list")).toContainText("3 of 3 surveys opened");
+  await expectAccessible(page);
   await page.goto(`/dashboard/training/${id}`);
   await expect(page.getByTestId("training-headline")).toBeVisible();
   await expect(page.getByTestId("not-proof")).toContainText("doesn't prove the training caused it");
@@ -82,6 +85,7 @@ test("the before-and-after view shows combined figures, the caution and works on
 
   await page.goto(`/dashboard/training/${id}/edit`);
   await page.getByRole("button", { name: "Delete this program" }).click();
+  await expectAccessible(page);
   await page.getByRole("button", { name: "Delete it" }).click();
   await expect(page).toHaveURL(/\/dashboard\/training$/);
   await page.goto("/dashboard/assessments");

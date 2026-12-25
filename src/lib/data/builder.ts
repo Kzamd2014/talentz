@@ -79,41 +79,42 @@ type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 /** Write a template's sections, statements and open questions into a new, empty assessment. */
 export async function insertContent(tx: Tx, assessmentId: string, content: TemplateContent) {
   let position = 0;
-  for (const [index, c] of content.competencies.entries()) {
-    const [row] = await tx
-      .insert(competency)
-      .values({
+  const comps = content.competencies.length
+    ? await tx
+        .insert(competency)
+        .values(
+          content.competencies.map((c, index) => ({
+            assessmentId,
+            name: c.name,
+            description: c.description ?? null,
+            targetLevel: c.targetLevel === undefined ? null : String(c.targetLevel),
+            position: index,
+          })),
+        )
+        .returning({ id: competency.id, position: competency.position })
+    : [];
+  const idAt = new Map(comps.map((c) => [c.position, c.id]));
+  const items = [
+    ...content.competencies.flatMap((c, index) =>
+      c.items.map((it) => ({
         assessmentId,
-        name: c.name,
-        description: c.description ?? null,
-        targetLevel: c.targetLevel === undefined ? null : String(c.targetLevel),
-        position: index,
-      })
-      .returning({ id: competency.id });
-    if (c.items.length) {
-      await tx.insert(item).values(
-        c.items.map((it) => ({
-          assessmentId,
-          competencyId: row.id,
-          type: "rating" as const,
-          text: it.text,
-          allowDontKnow: it.allowDontKnow ?? true,
-          position: position++,
-        })),
-      );
-    }
-  }
-  if (content.commentQuestions.length) {
-    await tx.insert(item).values(
-      content.commentQuestions.map((text) => ({
-        assessmentId,
-        type: "comment" as const,
-        text,
-        allowDontKnow: false,
+        competencyId: idAt.get(index)!,
+        type: "rating" as const,
+        text: it.text,
+        allowDontKnow: it.allowDontKnow ?? true,
         position: position++,
       })),
-    );
-  }
+    ),
+    ...content.commentQuestions.map((text) => ({
+      assessmentId,
+      competencyId: null,
+      type: "comment" as const,
+      text,
+      allowDontKnow: false,
+      position: position++,
+    })),
+  ];
+  if (items.length) await tx.insert(item).values(items);
 }
 
 export type AssessmentForBuilder = {

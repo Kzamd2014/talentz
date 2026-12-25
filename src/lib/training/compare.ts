@@ -118,7 +118,7 @@ export function whatChanged(c: Comparison): string[] {
   }
   const tracked = c.areas.filter((a) => a.since !== null);
   const slipped = tracked.filter((a) => direction(a.since!) === "down");
-  if (slipped.length) out.push(`${list(slipped.map((a) => a.name))} scored lower later than right after the program. A refresher or more help from managers may be worth trying there.`);
+  if (slipped.length) out.push(`Some weeks later, scores were lower than right after the program for: ${list(slipped.map((a) => a.name))}. A refresher or more help from managers may be worth trying there.`);
   else if (tracked.length) out.push("Scores held up after the program ended.");
   return out;
 }

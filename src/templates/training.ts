@@ -106,7 +106,7 @@ export const trainingManagersSurvey: BundledTemplate = {
   key: "training-managers",
   name: "Training follow-up for managers",
   description:
-    "6 statements asking managers what they have seen since their people took part in a program, plus one open question. It asks about people as a group and never about one person.",
+    "6 statements asking managers what they have seen since their people took part in a program, plus one open question. It asks about teams, not named people: leave out managers with only one person on the program.",
   kind: "pulse",
   license: LICENSE,
   content: {
@@ -134,6 +134,6 @@ export const trainingManagersSurvey: BundledTemplate = {
         suggestions: ["Send managers a short summary of the program with two questions to ask their team."],
       },
     ],
-    commentQuestions: ["What would help your team use these skills more? Please don't name anyone."],
+    commentQuestions: ["What would help your team use these skills more? Please don't name or describe anyone."],
   },
 };

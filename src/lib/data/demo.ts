@@ -6,7 +6,7 @@ import { and, count, eq, gte, inArray, isNotNull, lt } from "drizzle-orm";
 import type { Db } from "@/db";
 import { loadSampleAssessment, loadSampleChange, loadSampleTeams } from "@/db/sample-org";
 import { loadSampleOverlap } from "@/db/sample-overlap";
-import { loadSampleRelease5 } from "@/db/sample-release5";
+import { loadSampleRelease5, loadSampleYear } from "@/db/sample-release5";
 import { loadSampleTraining } from "@/db/sample-training";
 import { loadSampleTalent } from "@/db/sample-talent";
 import { organization, user } from "@/db/schema";
@@ -31,13 +31,19 @@ export type DemoView = "practitioner" | "manager";
  */
 export async function setUpDemoOrg(db: Db, userId: string, view: DemoView = "practitioner"): Promise<string> {
   const orgId = await createOrganizationForUser(db, userId, DEMO_ORG_NAME);
-  await loadSampleAssessment(db, orgId);
-  await loadSampleChange(db, orgId);
-  const managerId = await loadSampleTeams(db, orgId, view === "manager" ? { manager: { userId } } : {});
-  await loadSampleTalent(db, orgId, { managerId });
+  // A visitor is waiting: what doesn't depend on the rest loads at the same time.
+  await Promise.all([
+    loadSampleAssessment(db, orgId),
+    loadSampleYear(db, orgId),
+    loadSampleTraining(db, orgId),
+    (async () => {
+      await loadSampleChange(db, orgId);
+      const managerId = await loadSampleTeams(db, orgId, view === "manager" ? { manager: { userId } } : {});
+      await loadSampleTalent(db, orgId, { managerId });
+    })(),
+  ]);
   await loadSampleRelease5(db, orgId);
   await loadSampleOverlap(db, orgId);
-  await loadSampleTraining(db, orgId);
   return orgId;
 }
 

@@ -40,7 +40,6 @@ const slug = (name: string) => name.toLowerCase().replace(/[^a-z]+/g, ".");
 
 export async function loadSampleTalent(db: Db, orgId: string, opts: { managerId?: string | null; now?: Date } = {}) {
   const now = opts.now ?? new Date();
-  const random = seededRandom(360);
 
   // People: the sample plans' people are already there; add the rest.
   const teams = new Map((await db.select({ id: team.id, name: team.name }).from(team).where(eq(team.orgId, orgId))).map((t) => [t.name, t.id]));
@@ -58,7 +57,9 @@ export async function loadSampleTalent(db: Db, orgId: string, opts: { managerId?
   // 360s: a first round six months ago and a rerun now, for everyone in the cohort.
   const set = (await list360Templates(db, orgId)).find((t) => !t.own && t.name === "Leadership 360");
   if (!set) throw new Error("The Leadership 360 template is not loaded.");
-  for (const [n, name] of sampleCohortPeople.entries()) {
+  // Each person's are separate, so they load at the same time, with their own random numbers.
+  const add360s = async (name: string, n: number) => {
+    const random = seededRandom(360 + n);
     const started = await start360(db, orgId, { personId: id(name), templateId: set.id });
     if (!started.ok) throw new Error("Could not start a sample 360.");
     const raters = sample360Raters.map((group, k) => ({ email: `rater${k + 1}.for.${slug(name)}@example.com`, group, line: k + 1 }));
@@ -70,55 +71,67 @@ export async function loadSampleTalent(db: Db, orgId: string, opts: { managerId?
     const rerun = await createRerun(db, orgId, started.id);
     if (!rerun.ok) throw new Error("Could not rerun a sample 360.");
     await run360(db, orgId, rerun.id, { lift: sample360Lift, personal: (n % 3) * 0.1, withSelf: n === 0, random, on: now });
-  }
+    // Listed in the same order every time.
+    await db.update(assessment).set({ createdAt: new Date(now.getTime() - n * 1000) }).where(eq(assessment.id, rerun.id));
+  };
   await createCohort(db, orgId, { name: sampleCohortName, personIds: sampleCohortPeople.map(id) });
 
   // Talent reviews: mid-year (closed) and year-end (open, being calibrated).
-  const teamIds = [...teams.values()];
-  const { first, second, placements, notes, moves, proposal, movedBy } = sampleReviews;
-  const mid = await createReview(db, orgId, { name: first.name, reviewOn: isoDay(new Date(now.getTime() - first.daysAgo * DAY)), teamIds, fromReviewId: null });
-  if (!mid.ok) throw new Error("Could not create the sample review.");
-  for (const [name, [[performance, potential]]] of Object.entries(placements)) {
-    await savePlacement(db, orgId, mid.id, id(name), { performance, potential, note: "" });
-  }
-  await closeReview(db, orgId, mid.id, new Date(now.getTime() - (first.daysAgo - 7) * DAY));
-  const yearEnd = await createReview(db, orgId, { name: second.name, reviewOn: isoDay(new Date(now.getTime() - second.daysAgo * DAY)), teamIds, fromReviewId: mid.id });
-  if (!yearEnd.ok) throw new Error("Could not create the sample review.");
-  for (const [name, [, [performance, potential]]] of Object.entries(placements)) {
-    await savePlacement(db, orgId, yearEnd.id, id(name), { performance, potential, note: notes[name] ?? "" });
-  }
-  for (const m of moves) {
-    await moveInCalibration(db, orgId, { userId: null, email: movedBy }, yearEnd.id, id(m.person), { performance: m.to[0], potential: m.to[1], reason: m.reason });
-  }
-  // The sample manager's proposal. With no manager account (the practitioner
-  // demo) it is stored with no proposer, so calibration still shows it.
-  const [performance, potential] = proposal.placement;
-  if (opts.managerId) {
-    await proposePlacement(db, orgId, opts.managerId, yearEnd.id, id(proposal.person), { performance, potential, note: proposal.note });
-  } else {
-    await db
-      .update(talentPlacement)
-      .set({ proposedPerformance: performance, proposedPotential: potential, proposedNote: proposal.note, proposedBy: null, proposedAt: now })
-      .where(and(eq(talentPlacement.reviewId, yearEnd.id), eq(talentPlacement.personId, id(proposal.person))));
-  }
+  const addReviews = async () => {
+    const teamIds = [...teams.values()];
+    const { first, second, placements, notes, moves, proposal, movedBy } = sampleReviews;
+    const mid = await createReview(db, orgId, { name: first.name, reviewOn: isoDay(new Date(now.getTime() - first.daysAgo * DAY)), teamIds, fromReviewId: null });
+    if (!mid.ok) throw new Error("Could not create the sample review.");
+    for (const [name, [[performance, potential]]] of Object.entries(placements)) {
+      await savePlacement(db, orgId, mid.id, id(name), { performance, potential, note: "" });
+    }
+    await closeReview(db, orgId, mid.id, new Date(now.getTime() - (first.daysAgo - 7) * DAY));
+    const yearEnd = await createReview(db, orgId, { name: second.name, reviewOn: isoDay(new Date(now.getTime() - second.daysAgo * DAY)), teamIds, fromReviewId: mid.id });
+    if (!yearEnd.ok) throw new Error("Could not create the sample review.");
+    for (const [name, [, [performance, potential]]] of Object.entries(placements)) {
+      await savePlacement(db, orgId, yearEnd.id, id(name), { performance, potential, note: notes[name] ?? "" });
+    }
+    for (const m of moves) {
+      await moveInCalibration(db, orgId, { userId: null, email: movedBy }, yearEnd.id, id(m.person), { performance: m.to[0], potential: m.to[1], reason: m.reason });
+    }
+    // The sample manager's proposal. With no manager account (the practitioner
+    // demo) it is stored with no proposer, so calibration still shows it.
+    const [performance, potential] = proposal.placement;
+    if (opts.managerId) {
+      await proposePlacement(db, orgId, opts.managerId, yearEnd.id, id(proposal.person), { performance, potential, note: proposal.note });
+    } else {
+      await db
+        .update(talentPlacement)
+        .set({ proposedPerformance: performance, proposedPotential: potential, proposedNote: proposal.note, proposedBy: null, proposedAt: now })
+        .where(and(eq(talentPlacement.reviewId, yearEnd.id), eq(talentPlacement.personId, id(proposal.person))));
+    }
+    return { midYearReviewId: mid.id, yearEndReviewId: yearEnd.id };
+  };
 
   // Succession.
-  for (const r of sampleRoles) {
-    const role = await createRole(db, orgId, { title: r.title, teamId: teams.get(r.team) ?? null, holderPersonId: id(r.holder) });
-    if (!role.ok) throw new Error("Could not create a sample key role.");
-    for (const s of r.successors) await addSuccessor(db, orgId, role.id, id(s.person), { readiness: s.readiness, note: s.note });
-  }
+  const addSuccession = async () => {
+    for (const r of sampleRoles) {
+      const role = await createRole(db, orgId, { title: r.title, teamId: teams.get(r.team) ?? null, holderPersonId: id(r.holder) });
+      if (!role.ok) throw new Error("Could not create a sample key role.");
+      for (const s of r.successors) await addSuccessor(db, orgId, role.id, id(s.person), { readiness: s.readiness, note: s.note });
+    }
+  };
 
   // Talent pools.
-  for (const p of samplePools) {
-    const pool = await createPool(db, orgId, { name: p.name, purpose: p.purpose, readyAim: p.readyAim });
-    if (!pool.ok) throw new Error("Could not create a sample talent pool.");
-    for (const m of p.people) {
-      const added = await addMember(db, orgId, pool.id, id(m.person), { readiness: m.readiness, note: m.note });
-      if (added !== "ok") throw new Error("Could not add someone to a sample talent pool.");
+  const addPools = async () => {
+    for (const p of samplePools) {
+      const pool = await createPool(db, orgId, { name: p.name, purpose: p.purpose, readyAim: p.readyAim });
+      if (!pool.ok) throw new Error("Could not create a sample talent pool.");
+      for (const m of p.people) {
+        const added = await addMember(db, orgId, pool.id, id(m.person), { readiness: m.readiness, note: m.note });
+        if (added !== "ok") throw new Error("Could not add someone to a sample talent pool.");
+      }
     }
-  }
-  return { midYearReviewId: mid.id, yearEndReviewId: yearEnd.id };
+  };
+
+  // None of these needs the others.
+  const [reviews] = await Promise.all([addReviews(), addSuccession(), addPools(), ...sampleCohortPeople.map(add360s)]);
+  return reviews;
 }
 
 /** Open a 360, add every rater's answers (and the person's own ratings), mark the invites used, and close it. */

@@ -208,6 +208,20 @@ export async function listDueSurveys(db: Db, orgId: string, today: string, ahead
   return out;
 }
 
+/** For a program's managers' survey: the surveys the people who took part got. Empty for any other survey. */
+export async function participantSurveys(db: Db, orgId: string, assessmentId: string) {
+  const [row] = await db
+    .select()
+    .from(trainingProgram)
+    .where(and(eq(trainingProgram.orgId, orgId), eq(trainingProgram.managersId, assessmentId)));
+  const ids = row ? PEOPLE_STAGES.flatMap((s) => row[COLUMN[s]] ?? []) : [];
+  if (ids.length === 0) return [];
+  return db
+    .select({ id: assessment.id, invitesDeletedAt: assessment.invitesDeletedAt })
+    .from(assessment)
+    .where(and(eq(assessment.orgId, orgId), inArray(assessment.id, ids)));
+}
+
 /** The program a survey belongs to, for a link back to it. */
 export async function getSurveyTraining(db: Db, orgId: string, assessmentId: string) {
   const [row] = await db

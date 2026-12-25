@@ -33,7 +33,7 @@ describe("comparing training surveys", () => {
     expect(c.once).toEqual([{ name: "Program", stage: "after", score: 1.11 }]);
     expect(headline(c)).toBe("Scores are higher than in the first survey in all 2 areas.");
     expect(whatChanged(c)[0]).toBe("Know moved most: 2.50 before the program, 3.75 some weeks later (+1.25).");
-    expect(whatChanged(c)[1]).toContain("Know scored lower later than right after the program.");
+    expect(whatChanged(c)[1]).toContain("lower than right after the program for: Know.");
   });
 
   it("leaves out reworded statements and ones held back in any survey, from every survey", () => {

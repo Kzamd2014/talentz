@@ -55,7 +55,7 @@ async function Programs() {
         const sent = PEOPLE_STAGES.filter((s) => p.surveys[s] && p.surveys[s]!.status !== "draft").length;
         return (
           <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
-            <Link href={`/dashboard/training/${p.id}`} className="font-medium underline-offset-4 hover:underline">
+            <Link href={`/dashboard/training/${p.id}`} className="font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
               {p.name}
             </Link>
             <span className="text-sm text-muted-foreground">

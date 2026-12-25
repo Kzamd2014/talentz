@@ -11,6 +11,8 @@ import { useMounted } from "./use-mounted";
 
 /** Light to dark, in the order the surveys were asked. A stage keeps its color when another is missing. */
 const COLOR: Record<PeopleStage, string> = { before: "#b79af0", after: "#8f5fe3", later: "#5320ad" };
+/** The palest bars get a dark edge, so they stand out from the card. */
+const EDGE: Partial<Record<PeopleStage, string>> = { before: "#5320ad" };
 const PRINT_WIDTH = 600;
 const NARROW = 440;
 const BAR = 14;
@@ -73,7 +75,7 @@ export function StageChart({ areas, stages }: { areas: Area[]; stages: PeopleSta
           />
         )}
         {stages.map((s) => (
-          <Bar key={s} dataKey={s} fill={COLOR[s]} barSize={BAR} radius={[0, 4, 4, 0]} isAnimationActive={false}>
+          <Bar key={s} dataKey={s} fill={COLOR[s]} stroke={EDGE[s]} barSize={BAR} radius={[0, 4, 4, 0]} isAnimationActive={false}>
             <LabelList dataKey={s} position="right" formatter={(v: unknown) => (typeof v === "number" ? v.toFixed(2) : "")} style={{ fill: "var(--foreground)", fontSize: 12 }} />
           </Bar>
         ))}
@@ -86,7 +88,7 @@ export function StageChart({ areas, stages }: { areas: Area[]; stages: PeopleSta
       <div className="mb-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted-foreground">
         {stages.map((s) => (
           <span key={s} className="flex items-center gap-1.5">
-            <span className="size-3 rounded-sm" style={{ background: COLOR[s] }} /> {STAGE_LABEL[s]}
+            <span className="size-3 rounded-sm" style={{ background: COLOR[s], border: EDGE[s] ? `1px solid ${EDGE[s]}` : undefined }} /> {STAGE_LABEL[s]}
           </span>
         ))}
       </div>

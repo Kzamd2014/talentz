@@ -3,9 +3,10 @@
  * in CI). Every figure must be one getResults already shows.
  */
 import { and, eq, inArray } from "drizzle-orm";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createDb } from "@/db";
 import { answer, assessment, invite, item, organization, person, response, stakeholder } from "@/db/schema";
+import type { AiRequest } from "@/lib/ai/provider";
 import type { Answer } from "@/lib/ask/answer";
 import { ask, askCatalog, examplesFor } from "./ask";
 import { createMeasure, recordValues } from "./adoption";
@@ -218,6 +219,60 @@ describe.skipIf(!hasDb)("ask (database)", () => {
     expect(catalog.groups).toEqual(["Warehouse"]);
     expect(JSON.stringify(catalog)).not.toContain("Quillon");
     expect(examplesFor(catalog)).toEqual(["Which groups have several changes at once?", "How is adoption going?"]);
+  });
+
+  describe("with an AI provider", () => {
+    const reply = { topic: "groups", order: "low", sources: [], groups: [], areas: [], sinceStart: false, byGap: false, changesOnly: false };
+    const stub = (make: () => string) => {
+      const completeJson = vi.fn(async (request: AiRequest) => (void request, make()));
+      return { client: { completeJson }, completeJson };
+    };
+
+    it("asks it only when the rules fall short, never sends a figure or comment, and answers with Talentz's own numbers", async () => {
+      const org = await newOrg();
+      await pulse(org, "Pulse", [["Kitchen", 6, 2], ["Office", 7, 4]]);
+      await db.insert(person).values({ orgId: org, name: "Quillon Zebedee", email: "q@example.com", code: "P-0002" });
+      const ai = stub(() => JSON.stringify({ ...reply, topic: "groups" }));
+
+      // Read by the rules, or refused for privacy: the AI hears nothing.
+      for (const q of ["Which groups score lowest?", "Who said the workload is heavy?", "How is Quillon doing?", "how is quillon doing?"]) await ask(db, org, q, ai);
+      expect(ai.completeJson).not.toHaveBeenCalled();
+
+      const asked = await ask(db, org, "which bunch is most frazzled", ai);
+      expect(asked).toMatchObject({ ok: true, readBy: "ai", unused: ["bunch", "frazzled"] });
+      expect(JSON.stringify(asked)).toContain("Kitchen is lowest, at 2.00");
+      const { prompt, system } = ai.completeJson.mock.calls[0][0];
+      expect(prompt).toContain("Kitchen");
+      expect(prompt + system).not.toMatch(/\d\.\d|SECRETCOMMENT|workload is heavy|Quillon|responses?:/i);
+    });
+
+    it("isn't used in pseudonymous mode, and falls back when it fails", async () => {
+      const org = await newOrg({ pseudonymous: true });
+      await pulse(org, "Pulse", [["Kitchen", 6, 2]]);
+      await db.insert(person).values({ orgId: org, name: "Quillon Zebedee", email: "q@example.com", code: "P-0003" });
+      const broken = stub(() => "sorry");
+      expect(await ask(db, org, "how is quillon coping?", broken)).toMatchObject({ readBy: "rules" });
+      expect(broken.completeJson).not.toHaveBeenCalled();
+
+      await db.update(organization).set({ pseudonymous: false }).where(eq(organization.id, org));
+      expect(await ask(db, org, "are we frazzled overall", broken)).toMatchObject({ readBy: "rules", unused: ["frazzled"], notice: expect.stringContaining("couldn't help"), answer: { state: "answered" } });
+    });
+
+    it("refuses a name known only from a stakeholder map, and keeps the floor and withheld groups", async () => {
+      const org = await newOrg();
+      await pulse(org, "Pulse", [["Kitchen", 6, 2], ["Office", 4, 5]]);
+      const change = await createChange(db, org, { name: "New rota", description: null, startDate: "2026-10-10", goLiveDate: null });
+      await db.insert(stakeholder).values({ orgId: org, changeId: change, name: "José García", group: null, influence: 3, support: 3, code: "S-0009" });
+      const ai = stub(() => JSON.stringify({ ...reply, groups: [1, 2] }));
+      expect(await ask(db, org, "how is garcia coping?", ai)).toMatchObject({ answer: { state: "refused", reason: "unknown-name" } });
+      expect(ai.completeJson).not.toHaveBeenCalled();
+
+      const asked = await ask(db, org, "which bunch is most frazzled", ai);
+      expect(ai.completeJson).toHaveBeenCalledOnce();
+      if (!asked.ok || asked.answer.state !== "answered") throw new Error("not answered");
+      expect(asked.answer.parts[0].table).toBeUndefined();
+      expect(asked.answer.parts[0].sentences.join(" ")).not.toMatch(/(Kitchen|Office)[^.]*\d\.\d\d/);
+    });
   });
 
   it("asks for a question, and not an essay", async () => {

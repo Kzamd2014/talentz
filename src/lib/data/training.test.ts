@@ -3,12 +3,12 @@
  * always runs in CI): org scoping, the same questions each time, and nothing
  * shown until each survey passes the floor on its own.
  */
-import { eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createDb } from "@/db";
 import { addSampleResponses, seededRandom } from "@/db/sample-org";
 import { loadSampleTraining } from "@/db/sample-training";
-import { assessment, invite, organization } from "@/db/schema";
+import { answer, assessment, invite, item, organization } from "@/db/schema";
 import { syncBundledTemplates } from "@/templates/sync";
 import { changeAssessmentStatus, deleteAssessment } from "./assessments";
 import { getAssessmentForBuilder } from "./builder";
@@ -120,8 +120,38 @@ describe.skipIf(!hasDb)("training programs (database)", () => {
     expect(got.shown).toEqual(["before", "after"]);
     expect(got.comparison.areas.map((a) => a.name)).toEqual(["Knowing how", "Confidence", "Support to use it"]);
     expect(got.comparison.areas.every((a) => a.change > 0)).toBe(true);
+    await respond(managers, 1, 5);
+    expect((await impact(id)).managers).toHaveLength(2);
     // Combined figures only: no comments, groups, counts or ids.
     expect(JSON.stringify(got)).not.toMatch(/secret|response|group|rated|[0-9a-f]{8}-/i);
+  });
+
+  it("leaves a statement with 4 ratings out of both surveys, and holds an open survey still until 5 more answer", async () => {
+    const id = await createTraining(db, orgA, input);
+    const before = await setUp(id, "before");
+    await changeAssessmentStatus(db, orgA, before, "open");
+    await respond(before, 5, 2);
+    // One person takes back a rating: 4 are left on the first statement.
+    const [first] = await db.select({ id: item.id }).from(item).where(eq(item.assessmentId, before)).orderBy(asc(item.position)).limit(1);
+    await db.update(answer).set({ rating: 2, dontKnow: false }).where(eq(answer.itemId, first.id));
+    const [one] = await db.select({ id: answer.id }).from(answer).where(eq(answer.itemId, first.id)).limit(1);
+    await db.update(answer).set({ rating: null, dontKnow: true }).where(eq(answer.id, one.id));
+    const after = await setUp(id, "after");
+    await changeAssessmentStatus(db, orgA, after, "open");
+    await db.update(item).set({ allowDontKnow: false }).where(eq(item.assessmentId, after));
+    await respond(after, 5, 3);
+    await db.update(answer).set({ rating: 3, dontKnow: false }).where(
+      inArray(answer.itemId, db.select({ id: item.id }).from(item).where(and(eq(item.assessmentId, after), eq(item.type, "rating")))),
+    );
+    const got = await impact(id);
+    expect(got.comparison.areas.find((a) => a.name === "Knowing how")).toMatchObject({ leftOut: 1 });
+
+    await respond(after, 4, 5);
+    expect(await impact(id)).toEqual(got);
+    await respond(after, 1, 5);
+    // The sample answers include a few "Don't know"s; without them every statement has 5 more ratings.
+    await db.update(answer).set({ rating: 5, dontKnow: false }).where(and(eq(answer.dontKnow, true), inArray(answer.itemId, db.select({ id: item.id }).from(item).where(eq(item.assessmentId, after)))));
+    expect(await impact(id)).not.toEqual(got);
   });
 
   it("keeps the surveys when the program goes, and leaves a gap when a survey goes", async () => {

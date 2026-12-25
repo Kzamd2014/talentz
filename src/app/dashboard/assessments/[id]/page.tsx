@@ -82,7 +82,7 @@ async function Overview({ params }: { params: Promise<{ id: string }> }) {
         {training ? (
           <p className="text-sm text-muted-foreground" data-testid="training-link">
             Part of the training program{" "}
-            <Link href={`/dashboard/training/${training.id}`} className="underline underline-offset-4">
+            <Link href={`/dashboard/training/${training.id}`} className="underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
               {training.name}
             </Link>
           </p>

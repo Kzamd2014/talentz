@@ -66,38 +66,81 @@ export async function runRound(
   await db.update(assessment).set({ status: "closed" }).where(eq(assessment.id, assessmentId));
 }
 
-export async function loadSampleRelease5(db: Db, orgId: string, opts: { now?: Date } = {}) {
+/**
+ * The year of impact: the quarterly pulse and the second change. Needs nothing
+ * but the organization, so the demo loads it while the rest is loading.
+ */
+export async function loadSampleYear(db: Db, orgId: string, opts: { now?: Date } = {}): Promise<{ changeId: string }> {
   const now = opts.now ?? new Date();
   const ago = (days: number) => new Date(now.getTime() - days * DAY);
-  const random = seededRandom(5);
   const [pulse] = await db.select().from(template).where(eq(template.key, sampleTemplateKey));
   const [readiness] = await db.select().from(template).where(eq(template.key, sampleReadinessTemplateKey));
 
   // A quarterly pulse over the year: one rerun chain.
-  let previous: string | null = null;
-  for (const round of sampleQuarterlyPulse.rounds) {
-    let id: string;
-    if (previous) {
-      const rerun = await createRerun(db, orgId, previous);
-      if (!rerun.ok) throw new Error("Could not rerun the sample pulse.");
-      id = rerun.id;
-    } else {
-      const made = await createAssessment(db, orgId, pulse.id, sampleQuarterlyPulse.name);
-      if (!made) throw new Error("Could not create the sample pulse.");
-      id = made;
+  const addPulses = async () => {
+    const random = seededRandom(5);
+    let previous: string | null = null;
+    for (const round of sampleQuarterlyPulse.rounds) {
+      let id: string;
+      if (previous) {
+        const rerun = await createRerun(db, orgId, previous);
+        if (!rerun.ok) throw new Error("Could not rerun the sample pulse.");
+        id = rerun.id;
+      } else {
+        const made = await createAssessment(db, orgId, pulse.id, sampleQuarterlyPulse.name);
+        if (!made) throw new Error("Could not create the sample pulse.");
+        id = made;
+      }
+      const closedOn = ago(round.daysAgo);
+      await runRound(db, orgId, id, {
+        closedOn,
+        label: monthLabel(closedOn),
+        groups: sampleQuarterlyPulse.groups,
+        scores: lifted(typicalScores, round.lift),
+        comments: sampleComments,
+        random,
+      });
+      previous = id;
     }
-    const closedOn = ago(round.daysAgo);
-    await runRound(db, orgId, id, {
-      closedOn,
-      label: monthLabel(closedOn),
-      groups: sampleQuarterlyPulse.groups,
-      scores: lifted(typicalScores, round.lift),
-      comments: sampleComments,
-      random,
-    });
-    previous = id;
-  }
+  };
 
+  // A second change: readiness before and after, and desk bookings.
+  const addSecondChange = async () => {
+    const random = seededRandom(6);
+    const second = sampleSecondChange;
+    const changeId = await createChange(db, orgId, second.change);
+    const base = lifted(sampleReadinessRounds[0].scores, 0.3);
+    for (const round of second.rounds) {
+      const id = await createAssessment(db, orgId, readiness.id, `Hybrid working readiness: ${round.label.toLowerCase()} (sample)`);
+      if (!id || !(await attachAssessment(db, orgId, changeId, id, round.label))) throw new Error("Could not add a sample readiness round.");
+      await runRound(db, orgId, id, {
+        closedOn: ago(round.daysAgo),
+        groups: sampleReadinessGroups,
+        scores: lifted(base, round.lift),
+        comments: sampleReadinessComments,
+        random,
+      });
+    }
+    const measureId = await createMeasure(db, orgId, changeId, second.measure);
+    if (!measureId) throw new Error("Could not add the sample measure.");
+    await recordValues(
+      db,
+      orgId,
+      changeId,
+      measureId,
+      second.values.map((value, n) => ({ recordedOn: isoDay(ago((second.values.length - n) * 30)), value })),
+    );
+    return changeId;
+  };
+
+  const [changeId] = await Promise.all([addSecondChange(), addPulses()]);
+  return { changeId };
+}
+
+/** The rest, loaded after loadSampleTalent and loadSampleYear. */
+export async function loadSampleRelease5(db: Db, orgId: string, opts: { now?: Date } = {}) {
+  const now = opts.now ?? new Date();
+  const ago = (days: number) => new Date(now.getTime() - days * DAY);
   // The first change's closed baseline, frozen at the end of its round.
   const [baseline] = await db
     .select({ id: assessment.id })
@@ -109,31 +152,6 @@ export async function loadSampleRelease5(db: Db, orgId: string, opts: { now?: Da
     await getResults(db, orgId, baseline.id);
     await db.update(assessment).set({ status: "closed" }).where(eq(assessment.id, baseline.id));
   }
-
-  // A second change: readiness before and after, and desk bookings.
-  const second = sampleSecondChange;
-  const changeId = await createChange(db, orgId, second.change);
-  const base = lifted(sampleReadinessRounds[0].scores, 0.3);
-  for (const round of second.rounds) {
-    const id = await createAssessment(db, orgId, readiness.id, `Hybrid working readiness: ${round.label.toLowerCase()} (sample)`);
-    if (!id || !(await attachAssessment(db, orgId, changeId, id, round.label))) throw new Error("Could not add a sample readiness round.");
-    await runRound(db, orgId, id, {
-      closedOn: ago(round.daysAgo),
-      groups: sampleReadinessGroups,
-      scores: lifted(base, round.lift),
-      comments: sampleReadinessComments,
-      random,
-    });
-  }
-  const measureId = await createMeasure(db, orgId, changeId, second.measure);
-  if (!measureId) throw new Error("Could not add the sample measure.");
-  await recordValues(
-    db,
-    orgId,
-    changeId,
-    measureId,
-    second.values.map((value, n) => ({ recordedOn: isoDay(ago((second.values.length - n) * 30)), value })),
-  );
 
   // Printed access codes on the sample pulse, some used. Only counts ever show.
   const [teamPulse] = await db
@@ -150,7 +168,7 @@ export async function loadSampleRelease5(db: Db, orgId: string, opts: { now?: Da
       .orderBy(asc(invite.id))
       .limit(sampleCodes.used);
     await db.update(invite).set({ used: true }).where(inArray(invite.id, codes.map((c) => c.id)));
-    await addSampleResponses(db, teamPulse.id, Array<string>(sampleCodes.used).fill(sampleCodes.group), typicalScores, sampleComments, random);
+    await addSampleResponses(db, teamPulse.id, Array<string>(sampleCodes.used).fill(sampleCodes.group), typicalScores, sampleComments, seededRandom(7));
     // Nobody has seen the open figures stored while the sample was set up, so start them afresh with these answers in.
     await db.update(assessment).set({ frozenResults: null }).where(and(eq(assessment.id, teamPulse.id), isNull(assessment.resultsFrozenAt)));
   }
@@ -198,5 +216,4 @@ export async function loadSampleRelease5(db: Db, orgId: string, opts: { now?: Da
       }),
     );
   }
-  return { changeId };
 }

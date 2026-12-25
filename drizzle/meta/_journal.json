@@ -346,10 +346,24 @@
       "breakpoints": true
     },
     {
-      "idx": 70,
+      "idx": 60,
       "version": "7",
-      "when": 1798230418697,
-      "tag": "0070_training_program",
+      "when": 1798229138442,
+      "tag": "0060_speed_indexes",
+      "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1798230402418,
+      "tag": "0061_change_impact",
+      "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1798230994561,
+      "tag": "0062_training_program",
       "breakpoints": true
     }
   ]
