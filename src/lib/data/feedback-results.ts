@@ -34,6 +34,7 @@ import { assessment, type FrozenResults, selfRating } from "@/db/schema";
 import { RATER_GROUP_LABELS, type RaterGroup, readRaterGroup } from "@/lib/feedback/groups";
 import { ANONYMITY_FLOOR, countFor, discloseRaters, mayReplace, passesFloor } from "@/lib/privacy/floor";
 import { type Scores, score } from "@/lib/scoring/score";
+import { offeredLanguages } from "./translations";
 import { themeComments } from "@/lib/themes/keywords";
 import { countResponses, freezeTime, isFinished, loadResponses, storeSnapshot } from "./response-data";
 
@@ -183,6 +184,9 @@ async function compute(db: Db, owned: { id: string; name: string }): Promise<Sho
     ? score(competencies, items, [{ groupTag: null, answers: own.map((a) => ({ ...a, comment: null })) }])
     : null;
 
+  // Themes come from English words, so in a 360 offered in several languages a
+  // theme in one or two comments would point to whoever wrote in English.
+  const several = (await offeredLanguages(db, assessmentId)).length > 1;
   const themes = items
     .filter((i) => i.type === "comment")
     .map((i) => {
@@ -195,7 +199,9 @@ async function compute(db: Db, owned: { id: string; name: string }): Promise<Sho
         itemId: i.id,
         question: i.text,
         // A count under 5 is left out too: "1 comment" about a named person narrows down who wrote it.
-        themes: themeComments(comments).map(({ name, count: n, keywords }) => ({ name, count: countFor(n, "shared"), keywords })),
+        themes: themeComments(comments)
+          .map(({ name, count: n, keywords }) => ({ name, count: countFor(n, "shared"), keywords }))
+          .filter((t) => !several || t.count !== null),
       };
     })
     .filter((q) => q.themes.length > 0);

@@ -26,7 +26,7 @@ import { type ChangeRow, compareScores, type Scores } from "@/lib/scoring/score"
 import { teamsToShow } from "@/lib/scoring/teams";
 import { themeComments } from "@/lib/themes/keywords";
 import { loadResponses } from "./response-data";
-import { getResults } from "./results";
+import { commentShown, getResults } from "./results";
 
 export type ManagerTeam = { id: string; name: string; tags: string[] };
 
@@ -130,6 +130,7 @@ export async function teamSnapshot(db: Db, orgId: string, assessmentId: string):
     // Only the responses in the frozen overall figures: those can leave out up
     // to 4 late ones, and a team counting them would give those away.
     row.overall?.included,
+    row.overall?.commentWriters,
   );
   const teams: Record<string, StoredTeam> = {};
   for (const [id, now] of Object.entries(fresh)) {
@@ -164,11 +165,16 @@ async function computeTeams(
   assessmentId: string,
   teams: { id: string; tags: string[] }[],
   included?: string[],
+  /** Only comments the overall figures show may feed a theme. */
+  commentWriters?: Record<string, string[]>,
 ): Promise<Record<string, StoredTeam>> {
   const loaded = await loadResponses(db, assessmentId);
   const { competencies, items } = loaded;
   const only = included ? new Set(included) : null;
-  const scoring = only ? loaded.responses.filter((r) => only.has(r.id)) : loaded.responses;
+  const scoring = (only ? loaded.responses.filter((r) => only.has(r.id)) : loaded.responses).map((r) => ({
+    ...r,
+    answers: r.answers.map((a) => (commentShown({ ...a, responseId: r.id }, commentWriters) ? a : { ...a, comment: null })),
+  }));
 
   const ratingIds = items.filter((i) => i.type === "rating").map((i) => i.id);
   const visible = teamsToShow(scoring, teams, ratingIds);

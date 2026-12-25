@@ -19,6 +19,7 @@ import { mailbox, readRaterGroup } from "@/lib/feedback/groups";
 import { type LanguageCode, toLanguage } from "@/lib/i18n/languages";
 import type { ParsedPerson } from "@/lib/invites/parse";
 import { hashToken, newToken } from "@/lib/invites/token";
+import { offeredLanguages } from "./translations";
 
 async function ownedAssessment(db: Db, orgId: string, assessmentId: string) {
   const [row] = await db
@@ -161,9 +162,10 @@ export async function removeUnsentInvite(db: Db, orgId: string, assessmentId: st
 
 export type IssuedLink = { email: string; token: string };
 
+/** `also` is every other language people can choose, with the survey's name in it. */
 export type IssueResult =
   | { ok: false; reason: "not-found" | "not-open" | "ongoing" }
-  | { ok: true; assessmentName: string; language: LanguageCode; ongoing: boolean; closeAt: Date | null; links: IssuedLink[] };
+  | { ok: true; assessmentName: string; language: LanguageCode; also: { language: LanguageCode; title: string }[]; ongoing: boolean; closeAt: Date | null; links: IssuedLink[] };
 
 /**
  * Issue private links to everyone who hasn't been sent one yet, and mark
@@ -204,6 +206,7 @@ async function issueLinks(
       // Access codes are never emailed or re-issued: they have no email.
       .where(and(eq(invite.assessmentId, assessmentId), which, eq(invite.kind, "email"), ne(invite.email, "")));
 
+    const also = (await offeredLanguages(tx as unknown as Db, assessmentId)).slice(1);
     const links: IssuedLink[] = [];
     for (const t of targets) {
       const token = newToken();
@@ -213,7 +216,8 @@ async function issueLinks(
         .where(eq(invite.id, t.id));
       links.push({ email: t.email, token });
     }
-    return { ok: true, assessmentName: a.name, language: toLanguage(a.language), ongoing: a.ongoing, closeAt: a.ongoing ? answerBy(new Date(), a.closeAt) : a.closeAt, links } as const;
+    const closeAt = a.ongoing ? answerBy(new Date(), a.closeAt) : a.closeAt;
+    return { ok: true, assessmentName: a.name, language: toLanguage(a.language), also, ongoing: a.ongoing, closeAt, links } as const;
   });
 }
 

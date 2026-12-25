@@ -34,6 +34,17 @@ describe("surveyNotice", () => {
   });
 });
 
+describe("surveyNotice for a 360", () => {
+  it("doesn't say comments are shown word for word", () => {
+    const text = (feedback: boolean) => JSON.stringify(surveyNotice("Acme", { contact: null, policyUrl: null }, { feedback, ai: true }));
+    expect(text(false)).toContain("word for word");
+    expect(text(true)).not.toContain("word for word");
+    // Comments in a 360 are never sent to an AI, so it doesn't say so.
+    expect(text(false)).toContain("AI service");
+    expect(text(true)).not.toContain("AI service");
+  });
+});
+
 describe("validatePrivacySettings", () => {
   it("tidies and accepts a contact and an https link, or neither", () => {
     expect(validatePrivacySettings({ contact: "  Jo   in HR ", policyUrl: " https://acme.test/privacy " })).toEqual({

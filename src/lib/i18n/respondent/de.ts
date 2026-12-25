@@ -92,6 +92,16 @@ export const de: RespondentWords = {
   badCode: "Prüfen Sie den Code auf Ihrer Karte und geben Sie ihn noch einmal ein. Wenn er immer noch nicht funktioniert, bitten Sie die Person, die Ihnen die Karte gegeben hat, um einen neuen.",
   typeCode: "Code eingeben",
 
+  // 360 feedback: {name} is the first name of the person it is about
+  feedbackWouldLike:
+    "{org} bittet um Ihre Rückmeldung dazu, wie {name} arbeitet.",
+  feedbackTitle:
+    "Rückmeldung zu {name}",
+  feedbackInstructions:
+    "Geben Sie bei jeder Aussage an, wie sehr Sie zustimmen, ausgehend von dem, was Sie von der Arbeit von {name} gesehen haben. Wählen Sie „Weiß nicht“, wenn Sie es nicht gesehen haben.",
+  feedbackPromise:
+    "Ihre Antworten werden mit denen von mindestens 4 anderen Personen zusammengefasst und nie einzeln gezeigt. {name} sieht die Ergebnisse einer Gruppe nur, wenn 5 oder mehr Personen daraus geantwortet haben, und Kommentare nur als Themen, nie im Wortlaut. Niemand kann sehen, welche Antworten von Ihnen sind.",
+
   // Codes from a printed card: the page to type one, and the card itself
   codeTitle: "Geben Sie Ihren Code ein",
   codeIntro: "Geben Sie den Code von Ihrer Karte ein, um die Umfrage zu starten.",

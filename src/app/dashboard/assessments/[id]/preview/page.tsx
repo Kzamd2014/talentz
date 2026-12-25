@@ -10,6 +10,7 @@ import { getAssessment } from "@/lib/data/assessments";
 import { get360, personalizeSections } from "@/lib/data/feedback";
 import { firstName } from "@/lib/feedback/groups";
 import { getPrivacySettings } from "@/lib/data/privacy";
+import { offeredVersions } from "@/lib/data/translations";
 import { getSurveySections } from "@/lib/data/survey";
 import { isUuid } from "@/lib/ids";
 import { toLanguage } from "@/lib/i18n/languages";
@@ -44,7 +45,9 @@ async function Preview({ params }: { params: Promise<{ id: string }> }) {
   // statement (their code in pseudonymous mode, as everywhere in the dashboard).
   const name = feedback ? firstName(feedback.person.label) : undefined;
   const language = toLanguage(a.language);
-  const sections = name ? personalizeSections(rawSections, name) : rawSections;
+  // Complete translations show before they are reviewed, so a fluent reader can check them in place.
+  const offered = await offeredVersions(db, a.id, rawSections, { drafts: true });
+  const versions = offered.map((v) => ({ ...v, sections: name ? personalizeSections(v.sections, name) : v.sections, words: wordsFor(v.language, a.ongoing) }));
 
   return (
     <div className="space-y-8">
@@ -66,7 +69,8 @@ async function Preview({ params }: { params: Promise<{ id: string }> }) {
       <div className="mx-auto w-full max-w-3xl rounded-2xl border bg-background px-4 py-8 sm:px-8">
         <SurveyView
           token=""
-          version={{ language, title: a.name, sections, words: wordsFor(language, a.ongoing) }}
+          versions={versions}
+          startIn={language}
           orgName={practitioner.orgName}
           privacy={privacy}
           feedbackFor={name}

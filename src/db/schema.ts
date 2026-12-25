@@ -702,6 +702,11 @@ export type FrozenResults = {
   seen?: Record<string, number>;
   /** Server-only, never returned: the responses the figures were worked out from, so team views use the same ones. */
   included?: string[];
+  /**
+   * Server-only, never returned: in a survey offered in several languages, the
+   * responses whose comments are shown, by language (commentWritersToShow).
+   */
+  commentWriters?: Record<string, string[]>;
 };
 export type FrozenTeamResults = { version: number; frozenAt: string; teams: Record<string, unknown> };
 
@@ -741,6 +746,33 @@ export const item = pgTable("item", {
   allowDontKnow: boolean("allow_dont_know").notNull().default(true),
   position: integer("position").notNull().default(0),
 }, (t) => [index("item_assessment").on(t.assessmentId), index("item_competency").on(t.competencyId)]);
+
+/**
+ * One sentence of a translation: the original it was made from, so a later
+ * edit to the question shows, and whether the words are still the AI's.
+ */
+export type TranslationEntry = { from: string; text: string; ai?: boolean };
+/** Keyed "title", "c:<competency id>" or "i:<item id>" (src/lib/i18n/translation.ts). */
+export type TranslationContent = Record<string, TranslationEntry>;
+
+/**
+ * A survey's questions in another language. People can choose it only once a
+ * person has marked it as reviewed (`reviewed_at`) and nothing is missing.
+ */
+export const surveyTranslation = pgTable(
+  "survey_translation",
+  {
+    id: id(),
+    assessmentId: uuid("assessment_id")
+      .notNull()
+      .references(() => assessment.id, { onDelete: "cascade" }),
+    language: text("language").notNull(),
+    content: jsonb("content").$type<TranslationContent>().notNull().default({}),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [unique("survey_translation_language").on(t.assessmentId, t.language)],
+);
 
 /**
  * How a person got their private link: by email, or as a printed access code

@@ -135,6 +135,7 @@ async function emailLinks(
           reminder,
           timeZone,
           language: result.language,
+          also: result.also,
           ongoing: result.ongoing,
         }),
       );

@@ -3,6 +3,7 @@
  * round copies the sections, statements, open questions and targets, never
  * the people, links or answers.
  */
+import { randomUUID } from "node:crypto";
 import { and, asc, eq, ne } from "drizzle-orm";
 import type { Db } from "@/db";
 import { assessment, competency, invite, item } from "@/db/schema";
@@ -10,6 +11,7 @@ import { readRaterGroup } from "@/lib/feedback/groups";
 import { addRaters } from "./feedback";
 import { type ChangeRow, compareScores } from "@/lib/scoring/score";
 import { getResults } from "./results";
+import { copyTranslations } from "./translations";
 import { type FeedbackGroupKey, get360Results } from "./feedback-results";
 
 export type RerunResult = { ok: true; id: string; kind: "survey" | "feedback_360" } | { ok: false; reason: "not-found" | "draft" };
@@ -87,8 +89,11 @@ async function copyRound(db: Db, orgId: string, sourceId: string): Promise<Rerun
 
     const items = await tx.select().from(item).where(eq(item.assessmentId, source.id)).orderBy(asc(item.position));
     if (items.length) {
+      const copies = items.map((i) => ({ ...i, newId: randomUUID() }));
+      for (const i of copies) newIds.set(i.id, i.newId);
       await tx.insert(item).values(
-        items.map((i) => ({
+        copies.map((i) => ({
+          id: i.newId,
           assessmentId: created.id,
           competencyId: i.competencyId ? (newIds.get(i.competencyId) ?? null) : null,
           type: i.type,
@@ -98,6 +103,7 @@ async function copyRound(db: Db, orgId: string, sourceId: string): Promise<Rerun
         })),
       );
     }
+    await copyTranslations(tx as unknown as Db, source.id, created.id, newIds);
     return { ok: true, id: created.id, kind: source.kind } as const;
   });
 }
