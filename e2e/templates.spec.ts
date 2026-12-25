@@ -11,6 +11,13 @@ async function accessible(page: Page, name: string) {
   }).toPass({ timeout: 10_000 });
 }
 
+async function noSidewaysScroll(page: Page) {
+  const size = page.viewportSize()!;
+  await page.setViewportSize({ width: 320, height: 640 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await page.setViewportSize(size);
+}
+
 test("save a survey as a template, share it as a file, and add it in another organization", async ({ page, browser }) => {
   test.setTimeout(90_000);
   await signUp(page, uniqueEmail("pack-from"), "Fernhill Foods");
@@ -48,6 +55,7 @@ test("save a survey as a template, share it as a file, and add it in another org
   await signUp(them, uniqueEmail("pack-to"), "Other Co");
   await them.goto("/dashboard/templates");
   await accessible(them, "templates");
+  await noSidewaysScroll(them);
   await them.getByRole("button", { name: "Download ticked templates as one file" }).click();
   await expect(them.getByTestId("templates-done")).toContainText("Tick between");
   await them.getByRole("link", { name: "Add from a file" }).click();
@@ -58,6 +66,8 @@ test("save a survey as a template, share it as a file, and add it in another org
   await expect(them.locator("#pack-preview-heading")).toBeFocused();
   await expect(them.getByTestId("pack-preview")).toContainText("I am proud to work at our organization.");
   await accessible(them, "add templates from a file");
+  await expect(them.getByRole("heading", { level: 3, name: "Shared pulse" })).toBeVisible();
+  await noSidewaysScroll(them);
   await them.getByRole("button", { name: "Add 1 template" }).click();
   await expect(them.getByTestId("pack-done")).toBeFocused();
 
@@ -69,7 +79,10 @@ test("save a survey as a template, share it as a file, and add it in another org
   await expect(them.getByRole("textbox", { name: "Statement 1" }).first()).toHaveValue("I am proud to work at our organization.");
 
   // The same file again is recognized; then the template is deleted.
-  await them.goto("/dashboard/templates/import");
+  // Through the link, so the page is ready for the file (a fresh load may not be yet).
+  await them.goto("/dashboard/templates");
+  await them.getByRole("link", { name: "Add from a file" }).click();
+  await expect(them.getByRole("heading", { level: 1, name: "Add templates from a file" })).toBeVisible();
   await them.locator("#pack-file").setInputFiles(file);
   await expect(them.getByTestId("pack-notes")).toContainText("You already have this template");
   await expect(them.getByRole("checkbox", { name: "Shared pulse" })).not.toBeChecked();

@@ -57,19 +57,19 @@ async function Library({ searchParams }: { searchParams: Promise<Record<string, 
           <FocusOnMount id="templates-done" />
         </>
       ) : null}
+      <p className="text-sm text-muted-foreground">
+        Tick up to {PACK_LIMITS.templates} templates to download them as one file. To read one first, open it.
+      </p>
       <Group
         id="own"
-        title="Your organization's"
+        title="Your organization's templates"
         templates={library.filter((t) => t.own)}
         empty="None yet. Open an assessment's Questions page and choose “Save as a template”, or add one from a file."
       />
-      <Group id="bundled" title="Come with Talentz" templates={library.filter((t) => !t.own)} empty="" />
-      <div className="space-y-2">
-        <Button type="submit" variant="outline">
-          Download ticked templates as one file
-        </Button>
-        <p className="text-sm text-muted-foreground">To read through a template before you share it, open it first.</p>
-      </div>
+      <Group id="bundled" title="Templates that come with Talentz" templates={library.filter((t) => !t.own)} empty="" />
+      <Button type="submit" variant="outline" className="h-auto min-h-9 max-w-full whitespace-normal">
+        Download ticked templates as one file
+      </Button>
     </form>
   );
 }
@@ -89,7 +89,7 @@ function Group({ id, title, templates, empty }: { id: string; title: string; tem
                 name="id"
                 value={t.id}
                 aria-label={`Include ${t.name} in the file`}
-                className="mt-1 size-4 shrink-0 accent-primary"
+                className="mt-1 size-4 shrink-0 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               />
               <div className="min-w-0 space-y-1">
                 <h3 className="font-medium wrap-anywhere">

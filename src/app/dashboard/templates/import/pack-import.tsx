@@ -106,8 +106,12 @@ export function PackImport() {
             id="pack-file"
             type="file"
             accept=".json,application/json"
-            className="block max-w-full text-sm file:mr-3 file:rounded-md file:border file:border-input file:bg-background file:px-3 file:py-1.5 file:text-sm"
+            className="block max-w-full text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring file:mr-3 file:rounded-md file:border file:border-input file:bg-background file:px-3 file:py-1.5 file:text-sm"
             aria-describedby="pack-file-hint"
+            // So picking the same file again, after a failed try, reads it again.
+            onClick={(e) => {
+              e.currentTarget.value = "";
+            }}
             onChange={(e) => chooseFile(e.target.files?.[0])}
           />
           <p id="pack-file-hint" className="text-sm text-muted-foreground">
@@ -142,15 +146,17 @@ export function PackImport() {
                   <input
                     id={`pack-${i}`}
                     type="checkbox"
-                    className="mt-1 size-4 shrink-0 accent-primary"
+                    className="mt-1 size-4 shrink-0 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                     checked={chosen.includes(i)}
                     onChange={(e) => setChosen((c) => (e.target.checked ? [...c, i] : c.filter((x) => x !== i)))}
-                    aria-describedby={`pack-${i}-summary`}
+                    aria-describedby={`pack-${i}-summary${here || notes.length ? ` pack-${i}-notes` : ""}`}
                   />
                   <div className="min-w-0 space-y-1">
-                    <Label htmlFor={`pack-${i}`} className="text-base font-semibold wrap-anywhere">
-                      {t.name}
-                    </Label>
+                    <h3>
+                      <Label htmlFor={`pack-${i}`} className="text-base font-semibold wrap-anywhere">
+                        {t.name}
+                      </Label>
+                    </h3>
                     <p id={`pack-${i}-summary`} className="text-sm">
                       {templateSummary(t)}
                     </p>
@@ -159,7 +165,7 @@ export function PackImport() {
                   </div>
                 </div>
                 {here || notes.length ? (
-                  <ul className="list-disc space-y-1 pl-5 text-sm" data-testid="pack-notes">
+                  <ul id={`pack-${i}-notes`} className="list-disc space-y-1 pl-5 text-sm" data-testid="pack-notes">
                     {here ? (
                       <li>
                         {here === "same"
@@ -173,11 +179,11 @@ export function PackImport() {
                   </ul>
                 ) : null}
                 <details open={preview.templates.length === 1}>
-                  <summary className="cursor-pointer text-sm font-medium">
+                  <summary className="cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring text-sm font-medium">
                     Every question<span className="sr-only"> in {t.name}</span>
                   </summary>
                   <div className="mt-3">
-                    <TemplateContents template={t} level={3} />
+                    <TemplateContents template={t} level={4} />
                   </div>
                 </details>
               </li>
