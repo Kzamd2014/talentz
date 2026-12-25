@@ -1,12 +1,12 @@
 # Talentz Release 6 build plan
 
-Status: draft for Kelly (Dec 24, 2026). Not approved yet; no build has started. Source: Kelly's messages of Dec 24, docs/architecture.md and what shipped in Release 5.
+Status: approved by Kelly (Dec 24, 2026), with a daily check for staff changes. Source: Kelly's messages of Dec 24, docs/architecture.md and what shipped in Release 5.
 
 Release 6 is about **less setup and fewer missed dates**. An organization can connect its **Microsoft 365 or Google Workspace staff directory**, so the people list stays current without pasting or uploading files. And **"Add to calendar" buttons** put survey closing dates, check-ins and review meetings on people's own calendars, with nothing to connect.
 
 **How this plan reads the request.** Kelly first asked for outside plugins, then for outside tools that fit, then how they connect, and then said "Push". This plan takes that to mean connecting Talentz to tools organizations already use. It does not let other people's code run inside Talentz.
 
-Each task is one branch and one pull request, with tests, and ends with the docs updates CLAUDE.md asks for. GitHub issues are made once Kelly approves the plan.
+Each task is one branch and one pull request, with tests, and ends with the docs updates CLAUDE.md asks for. Each task's GitHub issue is labelled `Release 6` and `Release 6 stage N`; see "Task issues" below.
 
 ## What a practitioner will see
 
@@ -18,7 +18,7 @@ Each task is one branch and one pull request, with tests, and ends with the docs
 
 ## Decisions this plan relies on
 
-Kelly set the scope (Dec 24). The rest are Claude's proposals, for Kelly to approve with the plan.
+Kelly set the scope (Dec 24). The rest were Claude's proposals, approved with the plan.
 
 - **Optional, like AI.** With no connection, everything works as today, including CSV import and pasting. `docker compose up` still needs no outside account.
 - **It reuses the people import.** Directory entries go through the same preview and apply steps as a CSV file (`planImport` and `applyImport`), so the same locks and pseudonymous mode rules hold.
@@ -32,14 +32,14 @@ Kelly set the scope (Dec 24). The rest are Claude's proposals, for Kelly to appr
 - **Separate from sign-in.** The connection uses its own app keys, not the "Sign in with Google or Microsoft" ones. Signing in keeps asking for name and email only, and a problem with one can't break the other.
 - **Calendar entries say little.** Other people can often see someone's calendar, so an entry never contains a private link, a code, a result or the name of the person a 360 is about.
 
-### Decision for Kelly: daily check, or only when asked
+### Decided: daily check
+
+Kelly chose the daily check (Dec 24, 2026).
 
 | Choice | What it means |
 |---|---|
-| **Daily check (recommended)** | Keeps the list current, which is the point of connecting. Talentz must store an encrypted access key for each connected organization. |
+| **Daily check (chosen)** | Keeps the list current, which is the point of connecting. Talentz must store an encrypted access key for each connected organization. |
 | **Only when an owner presses "Check now"** | No access key is stored, so a stolen database gives no way into the directory. The owner signs in each time, and the list goes stale in between. |
-
-Tasks 3 and 5 are smaller with the second choice. Everything else stays the same.
 
 ## What Microsoft and Google require (checked Dec 24, 2026)
 
@@ -59,7 +59,6 @@ Sources: Microsoft [list users](https://learn.microsoft.com/en-us/graph/api/user
 
 ## What Kelly needs to do
 
-- **Before the build:** approve this plan, including the choice above.
 - **For the demo:** nothing. The demo uses a made-up staff directory, so it needs no Microsoft or Google keys.
 - **Before release:** find one Microsoft 365 and one Google Workspace organization willing to try it, with an admin who can approve. A personal Gmail or Outlook account has no staff directory. Without a real try-out, that provider ships labelled "Preview".
 
@@ -142,6 +141,19 @@ Accessibility check of every new page, docs up to date, version 6.0.0 and a pref
 Done when:
 - Each provider has been tried with a real organization, or is labelled "Preview" in the app and the README.
 - docs/changelog.md, docs/project-status.md, docs/architecture.md and docs/security-review.md match what shipped.
+
+## Task issues
+
+| Task | Issue |
+|---|---|
+| 1. Calendar files and buttons for people answering and people with plans | #210 |
+| 2. Calendar buttons for practitioners and managers | #211 |
+| 3. Connections page and safe sign-in to Microsoft and Google | #212 |
+| 4. Read the directory, choose departments, preview and apply | #213 |
+| 5. Daily check for changes | #214 |
+| 6. Demo, setup guide and docs | #215 |
+| 7. Security review | #216 |
+| 8. Release 6 check | #217 |
 
 ## Data model additions
 
