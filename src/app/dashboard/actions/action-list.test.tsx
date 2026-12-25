@@ -27,6 +27,17 @@ it("keeps a later saved status when an earlier save fails", async () => {
   expect(screen.getByTestId("action-status")).toHaveTextContent("Saved: done.");
 });
 
+it("takes a new list from the server over what was chosen before", async () => {
+  save.mockResolvedValue({ ok: true });
+  const { rerender } = render(<ActionList actions={[action]} today="2027-01-05" show="open" />);
+  const select = screen.getByLabelText("Status of Brief leads, New rota");
+  fireEvent.change(select, { target: { value: "done" } });
+  await waitFor(() => expect(screen.getByTestId("action-status")).toHaveTextContent("Saved: done."));
+  rerender(<ActionList actions={[{ ...action, status: "in_progress" }]} today="2027-01-05" show="open" />);
+  expect(select).toHaveValue("in_progress");
+  expect(screen.getByTestId("action-status")).toBeEmptyDOMElement();
+});
+
 it("goes back to the stored status when a save fails, and names the action", async () => {
   save.mockResolvedValue({ error: "Gone." });
   render(<ActionList actions={[action]} today="2027-01-05" show="open" />);

@@ -1,12 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState, useTransition } from "react";
-import { selectClass } from "@/components/plan-fields";
-import { useMounted } from "@/components/report/use-mounted";
+import { ActionStatusMessage, ActionStatusSelect } from "@/components/action-status";
+import { useActionStatuses } from "@/components/use-action-statuses";
 import type { PlanAction } from "@/lib/data/plan-actions";
-import { ACTION_STATUS_LABELS, ACTION_STATUSES, type ActionStatus } from "@/lib/dev-plans/validate";
-import { OFFLINE, orOffline } from "@/lib/or-offline";
+import type { ActionStatus } from "@/lib/dev-plans/validate";
 import { type DueGroup, DUE_SOON_DAYS, dueGroup, mediumDay } from "@/lib/plan/progress";
 import { cn } from "@/lib/utils";
 import { setActionStatusAction } from "./actions";
@@ -31,36 +29,13 @@ function dueText(a: PlanAction, status: ActionStatus, today: string) {
 
 /** Actions by when they are due, each with a status that saves as soon as it changes. `today` comes from the server. */
 export function ActionList({ actions, today, show }: { actions: PlanAction[]; today: string; show: "open" | "done" }) {
-  const mounted = useMounted();
-  const [statuses, setStatuses] = useState<Record<string, ActionStatus>>({});
-  const [message, setMessage] = useState<{ error: boolean; text: string }>({ error: false, text: "" });
-  const [, start] = useTransition();
-  // The last status the server took for each action, and its latest request, so a failed save goes back to what is really stored.
-  const saved = useRef<Record<string, ActionStatus>>({});
-  const requests = useRef<Record<string, number>>({});
-  const statusOf = (a: PlanAction) => statuses[keyOf(a)] ?? a.status;
+  const { statusOf: current, setStatus: save, message } = useActionStatuses(actions);
+  const statusOf = (a: PlanAction) => current({ key: keyOf(a), status: a.status });
+  const setStatus = (a: PlanAction, status: ActionStatus) =>
+    save({ key: keyOf(a), title: a.title, status: a.status }, status, () => setActionStatusAction(a.source.kind, a.source.id, a.id, status));
 
   const counts: Record<DueGroup, number> = { overdue: 0, soon: 0, later: 0, "no-date": 0, done: 0 };
   for (const a of actions) counts[dueGroup({ dueOn: a.dueOn, status: statusOf(a) }, today)]++;
-
-  const setStatus = (a: PlanAction, status: ActionStatus) => {
-    const key = keyOf(a);
-    const request = (requests.current[key] ?? 0) + 1;
-    requests.current[key] = request;
-    setStatuses((now) => ({ ...now, [key]: status }));
-    setMessage({ error: false, text: "Saving…" });
-    start(async () => {
-      const result = await orOffline(setActionStatusAction(a.source.kind, a.source.id, a.id, status), { error: OFFLINE });
-      if (result.ok) saved.current[key] = status;
-      // A newer choice for the same action is on its way, so it has the last word.
-      if (requests.current[key] !== request) return;
-      if (result.ok) setMessage({ error: false, text: `Saved: ${ACTION_STATUS_LABELS[status].toLowerCase()}.` });
-      else {
-        setStatuses((now) => ({ ...now, [key]: saved.current[key] ?? a.status }));
-        setMessage({ error: true, text: `“${a.title}” wasn't saved. ${result.error ?? "Please try again."}` });
-      }
-    });
-  };
 
   return (
     <div className="space-y-8">
@@ -107,19 +82,7 @@ export function ActionList({ actions, today, show }: { actions: PlanAction[]; to
                       </p>
                       {a.aboutStakeholder ? <p className="text-xs text-muted-foreground">About someone on the stakeholder map. Managers don&rsquo;t see it, and it&rsquo;s left out when you print.</p> : null}
                     </div>
-                    <select
-                      aria-label={`Status of ${a.title}, ${a.source.name}`}
-                      className={cn(selectClass, "scroll-mb-32")}
-                      disabled={!mounted}
-                      value={status}
-                      onChange={(e) => setStatus(a, e.target.value as ActionStatus)}
-                    >
-                      {ACTION_STATUSES.map((s) => (
-                        <option key={s} value={s}>
-                          {ACTION_STATUS_LABELS[s]}
-                        </option>
-                      ))}
-                    </select>
+                    <ActionStatusSelect label={`Status of ${a.title}, ${a.source.name}`} value={status} onChange={(next) => setStatus(a, next)} />
                   </li>
                 );
               })}
@@ -127,17 +90,7 @@ export function ActionList({ actions, today, show }: { actions: PlanAction[]; to
           </section>
         );
       })}
-      <p
-        role="status"
-        data-testid="action-status"
-        className={cn(
-          "text-sm print:hidden",
-          message.text && "sticky bottom-4 w-fit max-w-full rounded-lg border bg-card px-4 py-2 break-words shadow-md",
-          message.error && "text-destructive",
-        )}
-      >
-        {message.text}
-      </p>
+      <ActionStatusMessage message={message} />
     </div>
   );
 }

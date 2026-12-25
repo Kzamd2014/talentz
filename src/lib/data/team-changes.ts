@@ -1,5 +1,6 @@
 /**
- * Changes as a manager sees them: read-only, and only changes with a
+ * Changes as a manager sees them: read-only apart from the status of their
+ * own actions, and only changes with a
  * finished readiness round in which one of their teams can be shown.
  *
  * - Readiness per team comes only from the team figures in team-results.ts
@@ -10,7 +11,8 @@
  * - Change plan actions: only those whose owner names this manager (their
  *   name or email), and never an action about stakeholders or one that
  *   mentions anyone on the stakeholder map, even by first or last name or
- *   code. Owners and the map itself never leave the server.
+ *   code. Owners and the map itself never leave the server. The manager may
+ *   set the status of these actions and of no others.
  * - The change's description is left out: practitioners write it freely and
  *   it may name people.
  *
@@ -20,9 +22,12 @@ import { and, asc, eq } from "drizzle-orm";
 import type { Db } from "@/db";
 import { assessment, type ChangePlanStage, change, stakeholder, user } from "@/db/schema";
 import { type ChangeRow, compareScores } from "@/lib/scoring/score";
+import type { ActionStatus } from "@/lib/dev-plans/validate";
+import { plainDay } from "@/lib/tasks/file";
 import { listMeasures } from "./adoption";
 import { getSavedChangePlan } from "./change-plan";
 import { reportPlan } from "./change-report";
+import { setActionStatus } from "./plan-actions";
 import { managerTeams, type Snapshot, teamSnapshot } from "./team-results";
 
 export type TeamRound =
@@ -31,7 +36,7 @@ export type TeamRound =
 export type TeamStep = { from: string; to: string; state: "ready"; overall: ChangeRow; rows: ChangeRow[] } | { from: string; to: string; state: "withheld" };
 export type TeamReadiness = { teamId: string; name: string; rounds: TeamRound[]; steps: TeamStep[] };
 export type ManagerMeasure = { name: string; unit: string | null; target: number | null; values: { date: string; value: number }[] };
-export type ManagerAction = { stage: ChangePlanStage; title: string; detail?: string; due?: string };
+export type ManagerAction = { id: string; stage: ChangePlanStage; title: string; detail?: string; due?: string; status: ActionStatus; doneOn: string | null };
 
 export type TeamChangeView = {
   name: string;
@@ -116,6 +121,45 @@ export function mentionsStakeholder(text: string, map: { name: string; code: str
   );
 }
 
+/** The manager's own actions in a change's saved plan. Callers check first that the manager can see the change. */
+async function managerActions(db: Db, orgId: string, userId: string, changeId: string): Promise<ManagerAction[]> {
+  const [plan, map, [me]] = await Promise.all([
+    getSavedChangePlan(db, orgId, changeId),
+    db.select({ name: stakeholder.name, code: stakeholder.code }).from(stakeholder).where(and(eq(stakeholder.orgId, orgId), eq(stakeholder.changeId, changeId))),
+    db.select({ name: user.name, email: user.email }).from(user).where(and(eq(user.id, userId), eq(user.organizationId, orgId))),
+  ]);
+  if (!plan || !me) return [];
+  return reportPlan(plan, false, map.map((s) => s.name))
+    .content.items.filter((i) => !i.stakeholder && ownedBy(i.owner, me.name, me.email))
+    .filter((i) => !mentionsStakeholder([i.title, i.detail, i.due].filter(Boolean).join(" "), map))
+    .map((i) => ({
+      id: i.id!,
+      stage: i.stage,
+      title: i.title,
+      ...(i.detail ? { detail: i.detail } : {}),
+      ...(i.due ? { due: i.due } : {}),
+      status: plan.progress[i.id!]?.status ?? "not_started",
+      doneOn: plan.progress[i.id!]?.doneOn ?? null,
+    }));
+}
+
+/** The manager's open actions across the changes they can see (from listTeamChanges), soonest due first. */
+export async function openManagerActions(db: Db, orgId: string, userId: string, changes: { id: string; name: string }[]) {
+  const lists = await Promise.all(changes.map(async (c) => (await managerActions(db, orgId, userId, c.id)).map((a) => ({ ...a, change: { id: c.id, name: c.name } }))));
+  const day = (a: ManagerAction) => plainDay(a.due) ?? "9999";
+  return lists
+    .flat()
+    .filter((a) => a.status !== "done")
+    .sort((a, b) => day(a).localeCompare(day(b)));
+}
+
+/** Set the status of one of the manager's own actions. False for any action getTeamChange wouldn't show them. */
+export async function setManagerActionStatus(db: Db, orgId: string, userId: string, changeId: string, actionId: string, status: ActionStatus): Promise<boolean> {
+  const view = await getTeamChange(db, orgId, userId, changeId);
+  if (!view?.actions.some((a) => a.id === actionId)) return false;
+  return setActionStatus(db, orgId, "change-plan", changeId, actionId, status);
+}
+
 /** One change for a manager, or null when it isn't the organization's or covers none of their teams. */
 export async function getTeamChange(db: Db, orgId: string, userId: string, changeId: string): Promise<TeamChangeView | null> {
   const [found] = await db
@@ -145,19 +189,7 @@ export async function getTeamChange(db: Db, orgId: string, userId: string, chang
     return { teamId: t.id, name: t.name, rounds: teamRounds, steps };
   });
 
-  const [measures, plan, map, [me]] = await Promise.all([
-    listMeasures(db, orgId, changeId),
-    getSavedChangePlan(db, orgId, changeId),
-    db.select({ name: stakeholder.name, code: stakeholder.code }).from(stakeholder).where(and(eq(stakeholder.orgId, orgId), eq(stakeholder.changeId, changeId))),
-    db.select({ name: user.name, email: user.email }).from(user).where(and(eq(user.id, userId), eq(user.organizationId, orgId))),
-  ]);
-  const safe = plan ? reportPlan(plan, false, map.map((s) => s.name)).content.items : [];
-  const actions: ManagerAction[] = me
-    ? safe
-        .filter((i) => !i.stakeholder && ownedBy(i.owner, me.name, me.email))
-        .filter((i) => !mentionsStakeholder([i.title, i.detail, i.due].filter(Boolean).join(" "), map))
-        .map((i) => ({ stage: i.stage, title: i.title, ...(i.detail ? { detail: i.detail } : {}), ...(i.due ? { due: i.due } : {}) }))
-    : [];
+  const [measures, actions] = await Promise.all([listMeasures(db, orgId, changeId), managerActions(db, orgId, userId, changeId)]);
 
   return {
     ...found,

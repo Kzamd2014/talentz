@@ -6,10 +6,10 @@
 import { eq, inArray } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createDb } from "@/db";
-import { adoptionMeasure, adoptionValue, answer, assessment, change, changePlan, item, managerTeam, organization, response, stakeholder, team, user } from "@/db/schema";
+import { adoptionMeasure, adoptionValue, answer, assessment, change, changePlan, item, managerTeam, organization, response, stakeholder, team, user, planActionProgress } from "@/db/schema";
 import { createAssessment, listTemplates } from "./builder";
 import { managerEntry } from "./calendar";
-import { getTeamChange, listTeamChanges, mentionsStakeholder, ownedBy } from "./team-changes";
+import { getTeamChange, listTeamChanges, mentionsStakeholder, ownedBy, openManagerActions, setManagerActionStatus } from "./team-changes";
 
 const hasDb = Boolean(process.env.DATABASE_URL);
 
@@ -142,7 +142,19 @@ describe.skipIf(!hasDb)("manager change view (database)", () => {
     expect(view.adoption).toEqual([
       { name: "Shifts on the new rota", unit: "%", target: 90, values: [{ date: "2027-02-01", value: 40 }, { date: "2027-03-01", value: 75 }] },
     ]);
-    expect(view.actions).toEqual([{ stage: "prepare", title: "Brief the ward leads", detail: "Before rota goes live", due: "Week 1" }]);
+    expect(view.actions).toEqual([{ id: "a0", stage: "prepare", title: "Brief the ward leads", detail: "Before rota goes live", due: "Week 1", status: "not_started", doneOn: null }]);
+
+    // They set the status of their own action, and of no other: not one about a stakeholder, someone else's, or from outside.
+    for (const other of ["a1", "a2", "a3", "a4", "a5", "a6", "a99"]) expect(await setManagerActionStatus(db, orgA, m, changeId, other, "done"), other).toBe(false);
+    expect(await setManagerActionStatus(db, orgB, m, changeId, "a0", "done")).toBe(false);
+    const stranger = await newManager(orgA, "Riley Park", [{ name: "Night porters", tags: ["porters"] }]);
+    expect(await setManagerActionStatus(db, orgA, stranger, changeId, "a0", "done")).toBe(false);
+    expect(await db.select().from(planActionProgress).innerJoin(changePlan, eq(changePlan.id, planActionProgress.changePlanId)).where(eq(changePlan.changeId, changeId))).toEqual([]);
+    const listed = [{ id: changeId, name: "New rota" }];
+    expect((await openManagerActions(db, orgA, m, listed)).map((a) => [a.title, a.change.name])).toEqual([["Brief the ward leads", "New rota"]]);
+    expect(await setManagerActionStatus(db, orgA, m, changeId, "a0", "done")).toBe(true);
+    expect((await getTeamChange(db, orgA, m, changeId))!.actions[0].status).toBe("done");
+    expect(await openManagerActions(db, orgA, m, listed)).toEqual([]);
 
     const json = JSON.stringify(view);
     for (const leak of ["Morgan", "Hale", "Private note", "Coffee chat", "key sponsor", "Someone else", "Secret", "responses", "Pulse 3", "S-"]) {

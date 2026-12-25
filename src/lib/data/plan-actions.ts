@@ -1,11 +1,12 @@
 /**
- * Every action in the organization's saved plans, across surveys and change
+ * listPlanActions gives every action in the organization's saved plans, across surveys and change
  * projects, for the practitioners' Actions page. Survey plans go through
  * getPlan, so one under the anonymity floor is left out, and change plans
  * through getSavedChangePlan, which hides names in pseudonymous mode.
  *
  * It includes actions about people on the private stakeholder map, marked as
- * such: never use it for managers, share links or files.
+ * such: never use it for managers, share links or files. Managers have their
+ * own reader in team-changes.ts.
  */
 import { and, asc, eq } from "drizzle-orm";
 import type { Db } from "@/db";

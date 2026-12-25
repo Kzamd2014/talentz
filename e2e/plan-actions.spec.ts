@@ -68,6 +68,21 @@ test("one page shows open and overdue actions, and marking one done keeps", asyn
   await expect(page.getByTestId("actions-done")).toContainText("Brief the ward leads");
   await expectAccessible(page);
 
+  // Coming back to the page shows a status changed elsewhere meanwhile, not the one chosen here before.
+  const views = page.getByRole("navigation", { name: "Which actions" });
+  await views.getByRole("link", { name: "Open" }).click();
+  const soon = page.getByTestId("actions-soon").getByLabel("Status of Run a drop-in, New rota");
+  await soon.selectOption("done");
+  await expect(page.getByTestId("action-status").filter({ visible: true })).toHaveText("Saved: done.");
+  await page.getByTestId("actions-soon").getByRole("link", { name: "New rota plan" }).click();
+  await page.getByTestId("stage-launch").getByLabel("Status").selectOption("in_progress");
+  await page.getByRole("button", { name: "Save plan" }).click();
+  await expect(page.getByTestId("change-plan-status")).toContainText("Plan saved.");
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Actions", exact: true }).click();
+  await expect(page).toHaveURL(/\/dashboard\/actions$/);
+  await expect(soon).toHaveValue("in_progress");
+  await views.getByRole("link", { name: "Done" }).click();
+
   // The plan editor shows the same status.
   await page.getByTestId("actions-done").getByRole("link", { name: "New rota plan" }).click();
   await expect(page.getByTestId("stage-prepare").getByLabel("Status")).toHaveValue("done");
