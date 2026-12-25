@@ -2,7 +2,7 @@
 title: Connect your staff directory
 summary: Keep the People list current from Microsoft 365 or Google Workspace.
 section: owners
-order: 5
+order: 7
 keywords: directory microsoft 365 entra azure google workspace sync connect department leaver joiner integration hris
 related: people-and-teams, privacy-settings
 open: /dashboard/settings/connections Open connections

@@ -2,7 +2,7 @@
 title: Give leaders a change report
 summary: One page to print or present, with readiness, adoption and the plan for a change.
 section: change
-order: 9
+order: 10
 keywords: leaders steering committee sponsor update status report print pdf summary powerpoint pptx slides deck presentation
 related: readiness, track-adoption, share-a-report
 open: /dashboard/changes Open change projects
