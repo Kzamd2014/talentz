@@ -57,7 +57,7 @@ export function PlanEditor({
       );
       if (result.ok) {
         setDirty(false);
-        setStatus({ kind: "ok", text: "Plan saved. It now appears at the end of the report." });
+        setStatus({ kind: "ok", text: "Plan saved. It now appears at the end of the report, and you can download it for Asana or Jira below." });
       } else setStatus({ kind: "error", text: result.error ?? "The plan couldn't be saved." });
     });
 

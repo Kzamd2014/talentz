@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { SendToTasks } from "@/components/tasks/send-to-tasks";
 import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
 import { getAiSettingsView } from "@/lib/data/ai";
 import { getChangePlan } from "@/lib/data/change-plan";
+import { planTasks } from "@/lib/data/task-files";
 import { isUuid } from "@/lib/ids";
 import { ChangePlanEditor } from "./change-plan-editor";
 
@@ -33,6 +35,7 @@ async function Plan({ params }: { params: Promise<{ id: string }> }) {
   const db = getDb();
   const [view, ai] = await Promise.all([getChangePlan(db, practitioner.orgId, id), getAiSettingsView(db, practitioner.orgId)]);
   if (!view) notFound();
+  const file = view.saved ? await planTasks(db, practitioner.orgId, "change-plan", id) : null;
   const basis = view.round
     ? `the ${view.round} readiness round's lowest areas and comment themes`
     : "your stakeholder map and adoption measures (no readiness round has 5 or more responses yet)";
@@ -59,6 +62,7 @@ async function Plan({ params }: { params: Promise<{ id: string }> }) {
         </p>
       </header>
       <ChangePlanEditor changeId={id} initial={view.plan.items} saved={view.saved} aiEnabled={ai.hasKey} />
+      <SendToTasks kind="change-plan" id={id} saved={view.saved} count={file?.tasks.length ?? 0} leftOut={file?.leftOut} />
     </div>
   );
 }

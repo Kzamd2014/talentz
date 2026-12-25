@@ -96,17 +96,23 @@ export function ownedBy(owner: string | undefined, name: string, email: string) 
     .some((part) => mine.has(part));
 }
 
+/** For spotting names: accents don't count. Not for ownedBy, where José and Jose may be two people. */
+const plain = (text: string) => norm(text.normalize("NFD").replace(/\p{M}/gu, ""));
+
+/** Words in a role ("Head of the region") that name nobody. */
+const SMALL_WORDS = new Set(["the", "and", "for"]);
+
 /** Does this text mention anyone on the map: a whole word of their name (3+ letters) or their code? */
 export function mentionsStakeholder(text: string, map: { name: string; code: string }[]) {
-  const words = new Set(norm(text).split(/[^\p{L}\p{N}]+/u).filter(Boolean));
-  const lower = norm(text);
+  const words = new Set(plain(text).split(/[^\p{L}\p{N}]+/u).filter(Boolean));
+  const lower = plain(text);
   return map.some(
     (s) =>
-      lower.includes(norm(s.code)) ||
-      lower.includes(norm(s.name)) ||
-      norm(s.name)
+      lower.includes(plain(s.code)) ||
+      lower.includes(plain(s.name)) ||
+      plain(s.name)
         .split(/[^\p{L}\p{N}]+/u)
-        .some((part) => part.length >= 3 && words.has(part)),
+        .some((part) => part.length >= 3 && !SMALL_WORDS.has(part) && words.has(part)),
   );
 }
 

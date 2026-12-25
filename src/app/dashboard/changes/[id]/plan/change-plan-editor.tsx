@@ -123,7 +123,7 @@ export function ChangePlanEditor({ changeId, initial, saved, aiEnabled }: { chan
       );
       if (result.ok) {
         setDirty(false);
-        setStatus({ kind: "ok", text: "Plan saved." });
+        setStatus({ kind: "ok", text: "Plan saved. You can download it for Asana or Jira below." });
       } else setStatus({ kind: "error", text: result.error ?? "The plan couldn't be saved." });
     });
   };
