@@ -12,6 +12,8 @@ vi.mock("@/lib/data/directory-check", () => ({ checkDirectories: vi.fn(async () 
 vi.mock("@/lib/data/activity", () => ({ clearOldSignIns: vi.fn() }));
 vi.mock("@/lib/data/domains", () => ({ recheckDomains: vi.fn(async () => ({ checked: 1, missing: 0, lapsed: 0 })) }));
 
+vi.mock("@/lib/data/schedule", () => ({ runScheduledSurveys: vi.fn(async () => ({ opened: 0, emails: 0, failed: 0, notices: 0 })) }));
+
 beforeEach(() => {
   vi.useFakeTimers();
   vi.spyOn(console, "log").mockImplementation(() => {});

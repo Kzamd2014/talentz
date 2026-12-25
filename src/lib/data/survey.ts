@@ -29,6 +29,8 @@ export type LinkState =
       closeAt: Date | null;
       /** It stays open as people come and go, so answers and addresses are handled differently. */
       ongoing: boolean;
+      /** It repeats with the same people, so their addresses are kept for the next round. */
+      repeats: boolean;
       privacy: PrivacySettings;
       /** Whether the organization has an AI provider set up, so the notice can say so. */
       aiOn: boolean;
@@ -63,6 +65,7 @@ export async function lookUpLink(db: Db, token: string, now = new Date()): Promi
       kind: assessment.kind,
       inviteKind: invite.kind,
       ongoing: assessment.ongoing,
+      repeats: assessment.repeatPeople,
     })
     .from(invite)
     .innerJoin(assessment, eq(assessment.id, invite.assessmentId))
@@ -83,6 +86,7 @@ export async function lookUpLink(db: Db, token: string, now = new Date()): Promi
     orgName: row.orgName,
     closeAt: row.ongoing ? answerBy(row.sentAt, row.closeAt) : row.closeAt,
     ongoing: row.ongoing,
+    repeats: row.repeats === true,
     privacy: { contact: row.privacyContact, policyUrl: row.privacyPolicyUrl },
     // Comments in an ongoing survey are never sent to an AI service.
     aiOn: Boolean(row.aiProvider) && !row.ongoing,

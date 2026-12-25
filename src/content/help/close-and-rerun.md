@@ -4,7 +4,7 @@ summary: Freeze the results when you're done, then ask the same questions later 
 section: surveys
 order: 5
 keywords: close reopen freeze frozen final rerun round repeat again compare change over time second round follow up
-related: read-results, action-plan, impact
+related: joiners-and-leavers, read-results, action-plan, impact
 open: /dashboard/assessments Open your assessments
 ---
 ## Close it
@@ -24,6 +24,8 @@ You can't reopen a survey after its email addresses and links have been deleted.
 1. On **Overview**, choose **Start round 2** (or the next number).
 2. Add people again on **People and links**. People, links and answers aren't copied, but the questions and targets are.
 3. Open it and send the links as before.
+
+To have rounds open by themselves every few months, see [Repeat a survey every few months](repeat-a-survey.md).
 
 The new report shows the change since the last round for each theme. Both rounds need at least 5 responses.
 

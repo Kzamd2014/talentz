@@ -25,11 +25,12 @@ describe("respondent words", () => {
 
   it.each(LANGUAGE_CODES)("%s says how a survey that stays open works, in place of the usual promises", (code) => {
     const usual = RESPONDENT_WORDS[code];
-    const ongoing = wordsFor(code, true);
-    expect(wordsFor(code, false)).toBe(usual);
+    const ongoing = wordsFor(code, { ongoing: true });
+    expect(wordsFor(code, {})).toBe(usual);
     for (const key of ["promise", "noticeCollect", "noticeWho", "noticeEmail"] as const) expect(ongoing[key], key).not.toBe(usual[key]);
     expect(ongoing.noticeEmail).toContain(String(ONGOING_LINK_DAYS));
     expect(ongoing.submit).toBe(usual.submit);
+    expect(wordsFor(code, { repeats: true }).noticeEmail).toBe(`${usual.noticeEmail} ${usual.repeatingEmail}`);
   });
 
   it("gives five different answers to choose from in each language", () => {

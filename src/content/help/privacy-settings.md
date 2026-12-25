@@ -2,7 +2,7 @@
 title: Set up privacy
 summary: Your privacy notice, how long data is kept, and showing codes instead of names.
 section: owners
-order: 2
+order: 4
 keywords: privacy notice gdpr retention delete data policy contact pseudonymous codes names reveal subject access download consent fairness fields
 related: anonymity, invite-colleagues, fairness-check
 open: /dashboard/settings Open settings

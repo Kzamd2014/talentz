@@ -39,6 +39,9 @@ export const de: RespondentWords = {
   noticeNoContact: "Wenn Sie Fragen zu dieser Umfrage oder Ihren Daten haben, fragen Sie die Person, die sie Ihnen gesendet hat.",
   noticePolicy: "Die vollständige Datenschutzerklärung lesen (öffnet sich in einem neuen Tab)",
   noticeRead: "Datenschutzhinweis lesen",
+  repeatingEmail:
+    "Diese Umfrage wird alle paar Monate wiederholt. Ihre Adresse wird deshalb auch aufbewahrt, um Ihnen die nächste zu senden, egal ob Sie dieses Mal antworten oder nicht. Wenn Sie das nicht möchten, bitten Sie darum, von der Liste genommen zu werden.",
+
   // A survey that stays open
   ongoingPromise:
     "Ihre Antworten werden mit denen anderer Personen zusammengefasst, und niemand kann sehen, welche von Ihnen sind. Diese Umfrage bleibt offen, während Menschen kommen und gehen. Antworten fließen deshalb nur in Gruppen von 5 oder mehr in die Ergebnisse ein, nachdem der Dreimonatszeitraum zu Ende ist, in dem sie gegeben wurden.",

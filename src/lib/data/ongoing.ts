@@ -9,7 +9,7 @@ import type { Db } from "@/db";
 import { assessment, invite } from "@/db/schema";
 import { mailbox } from "@/lib/feedback/groups";
 
-export type SetOngoingResult = "ok" | "not-found" | "not-draft" | "has-codes" | "same-person";
+export type SetOngoingResult = "ok" | "not-found" | "not-draft" | "has-codes" | "same-person" | "scheduled";
 
 /**
  * Only a draft team survey can change. Groups already typed for its people
@@ -20,12 +20,14 @@ export async function setOngoing(db: Db, orgId: string, id: string, on: boolean)
   return db.transaction(async (tx) => {
     // The same row lock as adding people, codes and links.
     const [a] = await tx
-      .select({ status: assessment.status })
+      .select({ status: assessment.status, opensOn: assessment.opensOn })
       .from(assessment)
       .where(and(eq(assessment.orgId, orgId), eq(assessment.id, id), eq(assessment.kind, "survey")))
       .for("update");
     if (!a) return "not-found";
     if (a.status !== "draft") return "not-draft";
+    // An ongoing survey already stays open, so it doesn't repeat.
+    if (on && a.opensOn) return "scheduled";
     if (on) {
       const [{ codes }] = await tx
         .select({ codes: count() })

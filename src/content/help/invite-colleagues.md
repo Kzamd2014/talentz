@@ -4,7 +4,7 @@ summary: Give people the right role, take it away again, and help someone who ca
 section: owners
 order: 1
 keywords: invite colleague owner practitioner manager role permission access sign in login link expired remove user account password google microsoft activity
-related: manager-view, people-and-teams, privacy-settings
+related: company-sign-in, manager-view, people-and-teams, privacy-settings
 open: /dashboard/settings Open settings
 ---
 ## Choose a role
@@ -27,7 +27,7 @@ Someone who already uses Talentz with another organization can't join yours with
 
 ## If someone can't sign in
 
-There are no passwords. They type their email on the sign-in page and get a link that works once and lasts 15 minutes.
+There are no passwords in Talentz. They type their email on the sign-in page and get a link that works once and lasts 15 minutes. If an owner has set up [company sign-in](company-sign-in.md), they can use their work account instead, and your organization may require that.
 
 - **The link expired**: ask for a new one and use the newest email.
 - **No email**: check the spam folder, then the spelling of the address.
@@ -35,4 +35,4 @@ There are no passwords. They type their email on the sign-in page and get a link
 
 ## Remove access
 
-In **Colleagues**, remove the person. **Activity**, at the bottom of Settings, lists the last 100 things colleagues did. It records nothing about people who answer surveys.
+In **Colleagues**, remove the person. **Activity**, at the bottom of Settings, lists the last 100 things colleagues did, and owners can open the [full log](activity-log.md). It records nothing about people who answer surveys.

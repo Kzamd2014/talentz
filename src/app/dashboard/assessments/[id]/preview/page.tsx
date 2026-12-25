@@ -47,7 +47,7 @@ async function Preview({ params }: { params: Promise<{ id: string }> }) {
   const language = toLanguage(a.language);
   // Complete translations show before they are reviewed, so a fluent reader can check them in place.
   const offered = await offeredVersions(db, a.id, rawSections, { drafts: true });
-  const versions = offered.map((v) => ({ ...v, sections: name ? personalizeSections(v.sections, name) : v.sections, words: wordsFor(v.language, a.ongoing) }));
+  const versions = offered.map((v) => ({ ...v, sections: name ? personalizeSections(v.sections, name) : v.sections, words: wordsFor(v.language, { ongoing: a.ongoing, repeats: a.repeatPeople === true }) }));
 
   return (
     <div className="space-y-8">

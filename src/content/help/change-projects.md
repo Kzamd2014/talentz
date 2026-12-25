@@ -25,6 +25,7 @@ A change project brings together the surveys, stakeholder map, adoption figures 
 
 - [Stakeholder map](stakeholder-map.md): the people and roles who can make or break the change, and what you will do with each.
 - [Who is affected](who-is-affected.md): what changes for each group, and how much.
+- [Messages and training](messages-and-training.md): who hears what and when, and who needs practice.
 - [Adoption](track-adoption.md): a few figures that show whether people are using the new way.
 - [Change plan](change-plan.md): actions to prepare, launch and sustain, drafted from what you know so far.
 - [Rehearse an announcement](rehearse-an-announcement.md): try out a message before you send it.

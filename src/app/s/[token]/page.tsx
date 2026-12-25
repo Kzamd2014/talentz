@@ -81,7 +81,7 @@ async function Survey({ params }: { params: Promise<{ token: string }> }) {
   const versions = offered.map(({ language, title, sections }) => ({
     language,
     title,
-    words: wordsFor(language, link.ongoing),
+    words: wordsFor(language, link),
     // 360 statements name the person: "{name} listens to concerns" becomes "Kim listens to concerns".
     sections: feedback ? personalizeSections(sections, feedback.firstName) : sections,
   }));

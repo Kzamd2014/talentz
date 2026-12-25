@@ -3,7 +3,7 @@ title: Create a survey
 summary: Start from a template or a blank page, set targets and check the questions before anyone sees them.
 section: surveys
 order: 1
-keywords: assessment template questions statements competency theme target edit wording preview draft blank new pulse leadership open question comment recommend score nps 0-10 single choice multiple choice option
+keywords: onboarding exit joiner leaver assessment template questions statements competency theme target edit wording preview draft blank new pulse leadership open question comment recommend score nps 0-10 single choice multiple choice option
 related: invite-people, anonymity, read-results
 open: /dashboard/assessments/new Start a new assessment
 ---
@@ -19,6 +19,7 @@ open: /dashboard/assessments/new Start a new assessment
 - **Engagement pulse**: 12 statements on clarity, support, growth, and workload and belonging. About five minutes.
 - **Leadership competencies**: 24 statements on six areas of leadership. About eight minutes.
 - **Change readiness**: 19 statements on how ready a team is for a change. Run it before, during and after. See [See how ready people are for a change](readiness.md).
+- **New joiner survey** and **Leaver survey**: 12 statements each, for people in their first months and people who are leaving. See [Survey people as they join or leave](joiners-and-leavers.md).
 - **Readiness for change, published questions**: 18 statements from published research. Keep the wording as it is, because editing a statement means the research behind it no longer applies.
 
 Each template also has two open questions. The statements written for Talentz haven't been tested for reliability or validity, so use the results to start a conversation, not as a measurement on their own.
