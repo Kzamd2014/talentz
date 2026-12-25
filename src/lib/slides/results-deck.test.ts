@@ -46,6 +46,13 @@ describe("survey results as slides", () => {
     ]);
   });
 
+  it("says things in words, not only in color", () => {
+    const text = allText(pptx(resultsDeck(input)));
+    expect(text).toContain("2.90 (below)");
+    expect(text).toContain('descr="Table of the score and target out of 5 for each theme."');
+    expect(text).toMatch(/name="Action 1 card"><a:extLst>.{0,120}decorative/);
+  });
+
   it("leaves out slides there is nothing to show for", () => {
     const bare = { ...input, gaps: [], sections: input.sections.map((s) => ({ ...s, target: null, gap: null })), change: { state: "withheld" as const, round: 1 }, groups: [], themes: [], plan: [] };
     expect(titles(bare)).toEqual(["Spring <pulse>", "The results at a glance", "Scores by theme, lowest first", "How to read these results"]);

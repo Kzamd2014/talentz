@@ -57,6 +57,7 @@ export function cover(input: { title: string; over: string; summary: SummaryPart
         ? []
         : ([
             { kind: "ring", name: "Dial", ...dial, share: input.score / 5, color: "accent2", track: "tx2", width: 20 },
+            { kind: "text", name: "Dial label", x: dial.x - 0.5, y: 5.3, w: 4, h: 0.4, size: 16, color: "accent6", paragraphs: [{ align: "ctr", runs: [{ text: input.scoreLabel }] }] },
             {
               kind: "text",
               name: "Overall score",
@@ -69,7 +70,6 @@ export function cover(input: { title: string; over: string; summary: SummaryPart
                 { align: "ctr", runs: [{ text: "out of 5" }] },
               ],
             },
-            { kind: "text", name: "Dial label", x: dial.x - 0.5, y: 5.3, w: 4, h: 0.4, size: 16, color: "accent6", paragraphs: [{ align: "ctr", runs: [{ text: input.scoreLabel }] }] },
           ] satisfies Shape[])),
     ],
   };
@@ -87,6 +87,9 @@ export const figureCard = (label: string, figure: string, note: string, box: { x
     line(note, { size: 14, color: "tx2" }),
   ], 16, "ctr");
 
+/** For the notes: names too long to show whole on the slide. */
+export const full = (names: string[], max: number) => names.filter((name) => clip(name, max) !== name.trim()).map((name) => `Full name: ${name}`);
+
 /** Rows as tall as the space allows, up to a comfortable size. */
 export const rowHeight = (rows: number) => Math.min(0.56, 4.5 / (rows + 1));
 
@@ -94,10 +97,11 @@ export const rowHeight = (rows: number) => Math.min(0.56, 4.5 / (rows + 1));
 export function barsAndTable(input: {
   title: string;
   categories: string[];
-  series: { name: string; color: Color; values: (number | null)[] }[];
+  series: { name: string; color: Color; outline?: Color; values: (number | null)[] }[];
   head: string[];
   rows: TableCell[][];
-  alt: string;
+  /** What the figures are, for the spoken descriptions. */
+  what: string;
   foot?: string;
   notes: string;
 }): Slide[] {
@@ -113,7 +117,7 @@ export function barsAndTable(input: {
     return {
       layout: "content",
       title: paged(input.title, n, groups.length),
-      notes: input.notes,
+      notes: [input.notes, ...full(categories, 42)].join("\n"),
       shapes: [
         {
           kind: "chart",
@@ -122,7 +126,7 @@ export function barsAndTable(input: {
           y: TOP - 0.1,
           w: 6.35,
           h: 4.75,
-          alt: input.alt,
+          alt: `Bar chart of ${input.what}. The table on this slide has the same figures.`,
           chart: { kind: "bar", max: 5, categories: categories.map((c) => clip(c, 45)), series: input.series.map((s) => ({ ...s, values: s.values.slice(from, from + size) })) },
         },
         {
@@ -137,9 +141,9 @@ export function barsAndTable(input: {
           rows,
           size: rows.length > 6 ? 12 : 14,
           rowHeight: height,
-          alt: `${input.alt} The same figures as a table.`,
+          alt: `Table of ${input.what}.`,
         },
-        ...(input.foot ? [{ kind: "text" as const, name: "Note", x: LEFT, y: 6.45, w: WIDTH, h: 0.45, size: 12, color: "tx2" as const, paragraphs: [line(input.foot)] }] : []),
+        ...(input.foot ? [{ kind: "text" as const, name: "Note", x: LEFT, y: 6.45, w: WIDTH, h: 0.45, size: 14, color: "tx2" as const, paragraphs: [line(input.foot)] }] : []),
       ],
     };
   });

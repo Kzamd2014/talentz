@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 export function SlidesButton({ kind, id }: { kind: "results"; id: string }) {
   return (
     <Button asChild variant="outline" className="text-foreground focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-ink print:hidden">
-      <a href={`/dashboard/slides/${kind}/${id}`} download>
+      <a href={`/dashboard/slides/${kind}/${id}`} aria-describedby="slides-note">
         Download slides
       </a>
     </Button>

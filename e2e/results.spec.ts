@@ -251,7 +251,11 @@ test("results download as slides once 5 people have answered", async ({ page }) 
   expect((await page.request.get(`/dashboard/slides/results/${id}`)).status()).toBe(404);
 
   await addResponses(id, [{ rating: 3, group: null }]);
+  // On a small phone the dial keeps its size beside the two buttons.
+  await page.setViewportSize({ width: 320, height: 700 });
   await page.goto(`/dashboard/assessments/${id}/results`);
+  expect((await page.getByRole("img", { name: /^Overall score/ }).boundingBox())!.width).toBeGreaterThan(140);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "Download slides" }).click()]);
   expect(download.suggestedFilename()).toBe("spring-pulse.pptx");
   const file = Buffer.concat(await (await download.createReadStream()).toArray());

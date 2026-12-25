@@ -8,7 +8,7 @@
 import type { SharedFigures } from "@/lib/data/shares";
 import { formatGap } from "@/lib/report/gap";
 import { resultsLimits } from "@/lib/report/limits";
-import { type Action, actionSlides, barsAndTable, cap, card, clip, cover, figureCard, LEFT, paged, pages, plural, readingSlide, rowHeight, ROWS_PER_SLIDE, TOP, two, WIDTH } from "./parts";
+import { type Action, actionSlides, barsAndTable, cap, card, clip, cover, figureCard, full, LEFT, paged, pages, plural, readingSlide, rowHeight, ROWS_PER_SLIDE, TOP, two, WIDTH } from "./parts";
 import type { Deck, Slide, TableCell } from "./pptx";
 
 export type ResultsDeckInput = SharedFigures & { orgName: string; plan: Action[]; publishedQuestions: boolean };
@@ -108,18 +108,19 @@ function scores(r: ResultsDeckInput): Slide[] {
     : worst.gap > 0
       ? `${clip(worst.name, 80)} is furthest below its target`
       : `Every ${r.label} with a target is at or above it`;
+  const dash = list.some((s) => s.mean === null) ? " A dash means there is no score to show." : "";
   return barsAndTable({
     title,
     categories: list.map((s) => s.name),
     series: [
       { name: "Score", color: "accent1", values: list.map((s) => s.mean) },
-      ...(targets ? [{ name: "Target", color: "accent4" as const, values: list.map((s) => s.target) }] : []),
+      ...(targets ? [{ name: "Target", color: "accent4" as const, outline: "accent5" as const, values: list.map((s) => s.target) }] : []),
     ],
     head: [cap(r.label), "Score", ...(targets ? ["Target", "Gap"] : [])],
     rows: list.map((s) => [clip(s.name, 42), two(s.mean), ...(targets ? [two(s.target), orange(s.gap)] : [])]),
-    alt: `Bar chart of the score${targets ? " and target" : ""} out of 5 for each ${r.label}.`,
+    what: `the score${targets ? " and target" : ""} out of 5 for each ${r.label}`,
     foot: targets ? "Largest gap first. A minus sign means below target. Targets are starting points, not benchmarks." : undefined,
-    notes: `Score${targets ? " and target" : ""} for each ${r.label}, from ${plural(r.responses, "response", "responses")}. To change the look of the chart, select it and use Chart Design.`,
+    notes: `Score${targets ? " and target" : ""} for each ${r.label}, from ${plural(r.responses, "response", "responses")}. To change the look of the chart, select it and use Chart Design.${dash}`,
   });
 }
 
@@ -134,12 +135,12 @@ function change(r: ResultsDeckInput): Slide[] {
     title,
     categories: rows.map((x) => x.name),
     series: [
-      { name: `Round ${c.round}`, color: "accent3", values: rows.map((x) => x.before) },
+      { name: `Round ${c.round}`, color: "accent3", outline: "accent1", values: rows.map((x) => x.before) },
       { name: "Now", color: "accent1", values: rows.map((x) => x.after) },
     ],
     head: [cap(r.label), `Round ${c.round}`, "Now", "Change"],
     rows: rows.map((x) => [x.name === "Overall" ? { text: x.name, bold: true } : clip(x.name, 42), two(x.before), two(x.after), { text: signed(x.change), bold: true }]),
-    alt: `Bar chart of scores out of 5 in round ${c.round} and now.`,
+    what: `scores out of 5 in round ${c.round} and now`,
     foot: `Round ${c.round} had ${plural(c.responses, "response", "responses")}, this one ${r.responses}. The people who answered may differ, so read small changes with care.`,
     notes: `Change is this round minus round ${c.round}. A dash means that ${r.label} wasn\u2019t in both rounds, or had no score.`,
   });
@@ -155,7 +156,11 @@ function groups(r: ResultsDeckInput): Slide[] {
     return {
       layout: "content",
       title: paged("Scores by group", n, parts.length),
-      notes: "Look for where a group needs something different, not for who is best. Small differences between groups may not mean much.",
+      notes: [
+        "Look for where a group needs something different, not for who is best. Small differences between groups may not mean much. A dash means there is no score to show.",
+        ...full(s.map((x) => x.name), 60),
+        ...full(g.map((x) => x.name), 28),
+      ].join("\n"),
       shapes: [
         {
           kind: "table",
@@ -168,11 +173,9 @@ function groups(r: ResultsDeckInput): Slide[] {
           head: [cap(r.label), `Everyone (${r.responses})`, ...g.map((x) => `${clip(x.name, 28)} (${x.responses})`)],
           rows: s.map((row) => [
             clip(row.name, 60),
-            two(row.mean),
-            ...g.map((x): TableCell => {
-              const mean = x.sections[row.name] ?? null;
+            ...[row.mean, ...g.map((x) => x.sections[row.name] ?? null)].map((mean): TableCell => {
               const below = mean !== null && row.target !== null && mean < row.target;
-              return { text: two(mean), ...(below ? { fill: "bg2" as const, color: "accent5" as const, bold: true } : {}) };
+              return below ? { text: `${two(mean)} (below)`, fill: "bg2", color: "accent5", bold: true } : two(mean);
             }),
           ]),
           size: s.length > 6 ? 12 : 14,
@@ -186,13 +189,13 @@ function groups(r: ResultsDeckInput): Slide[] {
           y: 6.3,
           w: WIDTH,
           h: 0.6,
-          size: 12,
+          size: 14,
           color: "tx2",
           paragraphs: [
             {
               runs: [
                 {
-                  text: `Responses in brackets.${r.gaps.length ? " Bold orange is below target." : ""}${r.hiddenGroups.length ? ` Not shown, to protect anonymity: ${clip(r.hiddenGroups.join(", "), 160)}.` : ""}`,
+                  text: `Responses in brackets.${r.gaps.length ? " (below) means below target." : ""}${r.hiddenGroups.length ? ` Not shown, to protect anonymity: ${clip(r.hiddenGroups.join(", "), 160)}.` : ""}`,
                 },
               ],
             },
@@ -229,7 +232,7 @@ function themes(r: ResultsDeckInput): Slide[] {
         y: 6.45,
         w: WIDTH,
         h: 0.4,
-        size: 12,
+        size: 14,
         color: "tx2",
         paragraphs: [{ runs: [{ text: "A comment can fall under more than one theme." }] }],
       },

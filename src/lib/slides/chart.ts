@@ -3,7 +3,7 @@ import { type Cell, column, excelDay } from "./workbook";
 import { type Color, colorXml, FONT_BODY } from "./theme";
 import { XML_HEAD, xml } from "./xml";
 
-export type Series = { name: string; values: (number | null)[]; color: Color; dashed?: boolean };
+export type Series = { name: string; values: (number | null)[]; color: Color; /** An edge for pale bars, so they stand out from the slide. */ outline?: Color; dashed?: boolean };
 export type Chart =
   | { kind: "bar"; categories: string[]; series: Series[]; max: number }
   | { kind: "line"; dates: string[]; series: Series[]; /** Written after each value, such as "%". */ suffix?: string };
@@ -36,7 +36,7 @@ export function chartXml(chart: Chart): string {
     const line = chart.kind === "line";
     const look = line
       ? `<c:spPr><a:ln w="${s.dashed ? 22225 : 34925}" cap="rnd">${fill(s.color)}${s.dashed ? '<a:prstDash val="dash"/>' : ""}<a:round/></a:ln></c:spPr><c:marker>${s.dashed ? '<c:symbol val="none"/>' : `<c:symbol val="circle"/><c:size val="8"/><c:spPr>${fill(s.color)}<a:ln w="9525">${fill("bg1")}</a:ln></c:spPr>`}</c:marker>`
-      : `<c:spPr>${fill(s.color)}</c:spPr><c:invertIfNegative val="0"/>`;
+      : `<c:spPr>${fill(s.color)}${s.outline ? `<a:ln w="9525">${fill(s.outline)}</a:ln>` : ""}</c:spPr><c:invertIfNegative val="0"/>`;
     const labels =
       line && s.dashed
         ? ""

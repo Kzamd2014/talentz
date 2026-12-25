@@ -85,10 +85,11 @@ function cell(c: TableCell, column: number, header: boolean, size: number) {
 /** One shape's XML. `chartRel` is the slide's link to the chart, when it is one. */
 function shapeXml(s: Shape, id: number, chartRel: string): string {
   const props = (alt?: string) => `<p:cNvPr id="${id}" name="${xml(s.name)}"${alt ? ` descr="${xml(alt)}"` : ""}/>`;
+  const plain = `<p:cNvPr id="${id}" name="${xml(s.name)}">${DECORATIVE}</p:cNvPr>`;
   if (s.kind === "text") {
     const pad = emu(s.pad ?? 0);
     const geometry = s.shape === "roundRect" ? `<a:prstGeom prst="roundRect"><a:avLst><a:gd name="adj" fmla="val ${Math.round((0.12 / Math.min(s.w, s.h)) * 100_000)}"/></a:avLst></a:prstGeom>` : `<a:prstGeom prst="${s.shape ?? "rect"}"><a:avLst/></a:prstGeom>`;
-    return `<p:sp><p:nvSpPr>${props()}<p:cNvSpPr${s.fill ? "" : ' txBox="1"'}/><p:nvPr/></p:nvSpPr><p:spPr>${frame(s)}${geometry}${fill(s.fill)}<a:ln${s.outline ? ' w="9525"' : ""}>${fill(s.outline)}</a:ln></p:spPr><p:txBody><a:bodyPr wrap="square" lIns="${pad}" tIns="${pad}" rIns="${pad}" bIns="${pad}" anchor="${s.anchor ?? "t"}"><a:normAutofit/></a:bodyPr><a:lstStyle/>${s.paragraphs.map((p) => paragraph(p, s.size, s.color ?? "tx1")).join("") || "<a:p/>"}</p:txBody></p:sp>`;
+    return `<p:sp><p:nvSpPr>${s.paragraphs.length ? props() : plain}<p:cNvSpPr${s.fill ? "" : ' txBox="1"'}/><p:nvPr/></p:nvSpPr><p:spPr>${frame(s)}${geometry}${fill(s.fill)}<a:ln${s.outline ? ' w="9525"' : ""}>${fill(s.outline)}</a:ln></p:spPr><p:txBody><a:bodyPr wrap="square" lIns="${pad}" tIns="${pad}" rIns="${pad}" bIns="${pad}" anchor="${s.anchor ?? "t"}"><a:normAutofit/></a:bodyPr><a:lstStyle/>${s.paragraphs.map((p) => paragraph(p, s.size, s.color ?? "tx1")).join("") || "<a:p/>"}</p:txBody></p:sp>`;
   }
   if (s.kind === "ring") {
     const share = Math.min(1, Math.max(0, s.share));
@@ -113,7 +114,7 @@ function shapeXml(s: Shape, id: number, chartRel: string): string {
   const row = (cells: TableCell[], header: boolean) => `<a:tr h="${emu(s.rowHeight)}">${cells.map((c, n) => cell(c, n, header, s.size)).join("")}</a:tr>`;
   return graphic(
     "http://schemas.openxmlformats.org/drawingml/2006/table",
-    `<a:tbl><a:tblPr firstRow="1"/><a:tblGrid>${s.columns.map((w) => `<a:gridCol w="${emu(w)}"/>`).join("")}</a:tblGrid>${row(s.head, true)}${s.rows.map((r) => row(r, false)).join("")}</a:tbl>`,
+    `<a:tbl><a:tblPr firstRow="1" firstCol="1"/><a:tblGrid>${s.columns.map((w) => `<a:gridCol w="${emu(w)}"/>`).join("")}</a:tblGrid>${row(s.head, true)}${s.rows.map((r) => row(r, false)).join("")}</a:tbl>`,
   );
 }
 
