@@ -221,7 +221,7 @@ describe.skipIf(!hasDb)("results and the anonymity floor (database)", () => {
     expect(after.groups).toEqual(first.groups);
   });
 
-  it("holds an open survey's group that was shown, hidden, then shown again, until it moved by 5 since anyone saw it", async () => {
+  it("holds an open survey's group that was shown, hidden, then shown again, even though the other figures move on", async () => {
     const { id, items } = await newAssessment();
     await changeAssessmentStatus(db, orgA, id, "open");
     for (let n = 0; n < 5; n++) await addResponse(id, items, 4, "Ops");
@@ -238,12 +238,12 @@ describe.skipIf(!hasDb)("results and the anonymity floor (database)", () => {
     expect(second.responses).toBe(16);
     expect(second.groups.filter((g) => g.shown).map((g) => g.name)).toEqual(["Sales"]);
 
-    // 5 more untagged would show Ops again at 6: one more than anyone saw. Held.
+    // 5 more untagged would show Ops again at 6: one more than anyone saw. It stays withheld.
     for (let n = 0; n < 5; n++) await addResponse(id, items, 3, null);
     const third = await getResults(db, orgA, id);
     if (third.state !== "ready") throw new Error("expected ready");
-    expect(third).toMatchObject({ responses: 16, behind: 5 });
-    expect(third.groups).toEqual(second.groups);
+    expect(third.responses).toBe(21);
+    expect(third.groups.filter((g) => g.shown).map((g) => g.name)).toEqual(["Sales"]);
   });
 
   it("holds an open survey's figures when 5 new responses move one statement's ratings by only 1 to 4", async () => {
@@ -268,6 +268,121 @@ describe.skipIf(!hasDb)("results and the anonymity floor (database)", () => {
     if (after.state !== "ready") throw new Error("expected ready");
     expect(after).toMatchObject({ responses: 5, behind: 5 });
     expect(after.scores).toEqual(first.scores);
+  });
+
+  /** Responses that rate every statement the same, or "Don't know" on the first one. */
+  async function addMany(assessmentId: string, items: (typeof item.$inferSelect)[], n: number, groupTag: string, rating: number, skipFirst = false) {
+    const ratings = items.filter((i) => i.type === "rating");
+    const people = await db.insert(response).values(Array.from({ length: n }, () => ({ assessmentId, groupTag, submittedOn: "2026-12-12" }))).returning();
+    await db.insert(answer).values(
+      people.flatMap((r) => ratings.map((i, k) => (skipFirst && k === 0 ? { responseId: r.id, itemId: i.id, rating: null, dontKnow: true } : { responseId: r.id, itemId: i.id, rating, dontKnow: false }))),
+    );
+  }
+  const shownNames = (r: Awaited<ReturnType<typeof getResults>>) => (r.state === "ready" ? r.groups.filter((g) => g.shown).map((g) => g.name) : []);
+
+  it("withholds a group that would show for the first time while an earlier reading makes it unsafe, and shows it otherwise", async () => {
+    const { id, items } = await newAssessment();
+    await changeAssessmentStatus(db, orgA, id, "open");
+    await addMany(id, items, 10, "Ops", 4);
+    await addMany(id, items, 5, "Sales", 3);
+    await addMany(id, items, 2, "Lab", 1);
+    expect(shownNames(await getResults(db, orgA, id))).toEqual(["Ops"]);
+    await addMany(id, items, 5, "Lab", 5);
+    const second = await getResults(db, orgA, id);
+    // The figures still move on; only the new groups wait.
+    expect(second).toMatchObject({ responses: 22 });
+    expect(shownNames(second)).toEqual(["Ops"]);
+
+    // The same start, but the new answers come from both groups: nothing small can be worked out.
+    const mixed = await newAssessment();
+    await changeAssessmentStatus(db, orgA, mixed.id, "open");
+    await addMany(mixed.id, mixed.items, 10, "Ops", 4);
+    await addMany(mixed.id, mixed.items, 5, "Sales", 3);
+    await addMany(mixed.id, mixed.items, 2, "Lab", 1);
+    await getResults(db, orgA, mixed.id);
+    await addMany(mixed.id, mixed.items, 5, "Lab", 5);
+    await addMany(mixed.id, mixed.items, 3, "Sales", 3);
+    expect(shownNames(await getResults(db, orgA, mixed.id))).toEqual(["Lab", "Ops", "Sales"]);
+  });
+
+  it("does the same for a statement that would show in a group for the first time", async () => {
+    const { id, items } = await newAssessment();
+    await changeAssessmentStatus(db, orgA, id, "open");
+    await addMany(id, items, 10, "Ops", 4);
+    await addMany(id, items, 5, "Sales", 3);
+    await addMany(id, items, 2, "Lab", 1);
+    await addMany(id, items, 5, "Lab", 5, true);
+    const first = items.find((i) => i.type === "rating")!.id;
+    const ratedBy = (r: Awaited<ReturnType<typeof getResults>>, name: string) => {
+      const g = r.state === "ready" && r.groups.find((x) => x.name === name);
+      return g && g.shown ? g.scores.competencies.flatMap((c) => c.items).find((i) => i.itemId === first)!.rated : null;
+    };
+    const before = await getResults(db, orgA, id);
+    expect([ratedBy(before, "Ops"), ratedBy(before, "Sales"), ratedBy(before, "Lab")]).toEqual([10, 0, 0]);
+    await addMany(id, items, 5, "Lab", 5);
+    const after = await getResults(db, orgA, id);
+    expect(after).toMatchObject({ responses: 27 });
+    expect([ratedBy(after, "Ops"), ratedBy(after, "Sales"), ratedBy(after, "Lab")]).toEqual([10, 0, 0]);
+  });
+
+  it("checks new groups against figures stored before the history was kept, and keeps every group already shown", async () => {
+    const { id, items } = await newAssessment();
+    await changeAssessmentStatus(db, orgA, id, "open");
+    await addMany(id, items, 10, "Ops", 4);
+    await addMany(id, items, 5, "Sales", 3);
+    await addMany(id, items, 2, "Lab", 1);
+    await getResults(db, orgA, id);
+    const [row] = await db.select().from(assessment).where(eq(assessment.id, id));
+    const old = { ...row.frozenResults! };
+    delete old.history;
+    await db.update(assessment).set({ frozenResults: old }).where(eq(assessment.id, id));
+    await addMany(id, items, 5, "Lab", 5);
+    const after = await getResults(db, orgA, id);
+    expect(after).toMatchObject({ responses: 22 });
+    expect(shownNames(after)).toEqual(["Ops"]);
+    expect(JSON.stringify(after)).not.toContain("history");
+  });
+
+  it("keeps the stored figures when nothing says which responses they counted and more have come in", async () => {
+    for (const version of [1, 2]) {
+      const { id, items } = await newAssessment();
+      await changeAssessmentStatus(db, orgA, id, "open");
+      await addMany(id, items, 10, "Ops", 4);
+      await addMany(id, items, 5, "Sales", 3);
+      await addMany(id, items, 2, "Lab", 1);
+      const first = await getResults(db, orgA, id);
+      await db.update(assessment).set({ frozenResults: { version, results: first } }).where(eq(assessment.id, id));
+      await addMany(id, items, 5, "Lab", 5);
+      const after = await getResults(db, orgA, id);
+      expect(after).toMatchObject({ responses: 17, behind: 5 });
+      expect(shownNames(after)).toEqual(["Ops"]);
+    }
+  });
+
+  it("answers for a survey left open and frozen at once by a reopen that didn't finish", async () => {
+    const { id, items } = await newAssessment();
+    await changeAssessmentStatus(db, orgA, id, "open");
+    await addMany(id, items, 5, "Ops", 4);
+    await changeAssessmentStatus(db, orgA, id, "close");
+    await db.update(assessment).set({ status: "open" }).where(eq(assessment.id, id));
+    await addMany(id, items, 5, "Ops", 2);
+    // Its close date passes between the reader's clock and the database's: it still answers.
+    await db.update(assessment).set({ closeAt: new Date(Date.now() - 50) }).where(eq(assessment.id, id));
+    expect(await getResults(db, orgA, id, new Date(Date.now() - 1000))).toMatchObject({ state: "ready" });
+    await db.update(assessment).set({ closeAt: null }).where(eq(assessment.id, id));
+    expect(await getResults(db, orgA, id)).toMatchObject({ responses: 10 });
+  });
+
+  it("doesn't freeze a survey whose close date moved after it was read", async () => {
+    const { id, items } = await newAssessment();
+    await changeAssessmentStatus(db, orgA, id, "open");
+    await addMany(id, items, 5, "Ops", 4);
+    const passed = new Date(Date.now() - 1000);
+    const { storeSnapshot } = await import("./response-data");
+    await db.update(assessment).set({ closeAt: new Date(Date.now() + 86_400_000) }).where(eq(assessment.id, id));
+    expect(await storeSnapshot(db, id, { frozenAt: null, frozen: null }, { version: 2, results: {} }, passed)).toBe(false);
+    await db.update(assessment).set({ closeAt: passed }).where(eq(assessment.id, id));
+    expect(await storeSnapshot(db, id, { frozenAt: null, frozen: null }, { version: 2, results: {} }, passed)).toBe(true);
   });
 
   it("never stores figures over ones a reader stored after it read", async () => {

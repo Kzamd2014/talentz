@@ -21,12 +21,13 @@
 import { and, asc, eq, isNotNull, ne, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import { assessment, type FrozenTeamResults, managerTeam, team } from "@/db/schema";
-import { countFor, safeShift, scoreShown } from "@/lib/privacy/floor";
+import { countFor, scoreShown } from "@/lib/privacy/floor";
+import type { Pieces, Reading } from "@/lib/privacy/history";
 import { type ChangeRow, compareScores, type Scores } from "@/lib/scoring/score";
 import { teamsToShow } from "@/lib/scoring/teams";
 import { themeComments } from "@/lib/themes/keywords";
-import { loadResponses } from "./response-data";
-import { commentShown, getResults } from "./results";
+import { countResponses, loadResponses } from "./response-data";
+import { commentShown, earlierReadings, getResults } from "./results";
 
 export type ManagerTeam = { id: string; name: string; tags: string[] };
 
@@ -93,7 +94,7 @@ export type TeamResultsView =
 export type TeamFigures = { scores: Scores; themes: string[] };
 export type Snapshot = { name: string; sectionLabel: "competency" | "theme" | "section"; teams: Record<string, TeamFigures | null> };
 /** One team as stored: the survey groups it was worked out with, how many people that was, and the figures (null when withheld). */
-type StoredTeam = { tags: string[]; count: number; figures: TeamFigures | null };
+type StoredTeam = { tags: string[]; count: number; figures: TeamFigures | null; /** Made after the first figures: never shown. */ late?: true };
 const TEAM_RESULTS_VERSION = 2;
 
 /**
@@ -103,17 +104,19 @@ const TEAM_RESULTS_VERSION = 2;
  *
  * A snapshot managers may have seen is never thrown away. When a reopened
  * survey closes again, each team keeps the survey groups it had before, and
- * its new figures replace the old ones only if its number of people changed
- * by 0 or by at least the floor. Otherwise the old figures stay, so a
- * manager can't compare readings either side of 1 to 4 new answers or of a
- * team's groups being narrowed.
+ * its new figures replace the old ones only if they are safe beside every
+ * organization and team figure shown before (teamsToShow, with the history).
+ * Otherwise the old figures stay, so a manager can't compare readings either
+ * side of 1 to 4 new answers or of a team's groups being narrowed. A team made
+ * after the first figures never shows for that survey: it could split groups
+ * that have only been shown together.
  */
 export async function teamSnapshot(db: Db, orgId: string, assessmentId: string): Promise<Snapshot | null> {
   const overall = await getResults(db, orgId, assessmentId);
   if (overall.state !== "ready" || !overall.frozenAt) return null;
   const base = { name: overall.name, sectionLabel: overall.sectionLabel };
   const [row] = await db
-    .select({ frozenAt: assessment.resultsFrozenAt, stored: assessment.frozenTeamResults, overall: assessment.frozenResults })
+    .select({ frozenAt: assessment.resultsFrozenAt, stored: assessment.frozenTeamResults, overall: assessment.frozenResults, ongoing: assessment.ongoing })
     .from(assessment)
     .where(and(eq(assessment.orgId, orgId), eq(assessment.id, assessmentId), isNotNull(assessment.resultsFrozenAt)));
   if (!row?.frozenAt) return null;
@@ -121,38 +124,51 @@ export async function teamSnapshot(db: Db, orgId: string, assessmentId: string):
   const previous = row.stored?.version === TEAM_RESULTS_VERSION ? (row.stored.teams as Record<string, StoredTeam>) : null;
   if (previous && row.stored!.frozenAt === frozenAt) return { ...base, teams: figuresOf(previous) };
 
+  const history = await earlierReadings(db, { id: assessmentId, ongoing: row.ongoing, frozen: row.overall, frozenTeams: row.stored });
+  const at = history.length - 1;
+  const shownBefore = row.stored?.readings;
+  const save = async (teams: Record<string, StoredTeam>, readings: FrozenTeamResults["readings"]): Promise<Snapshot | null> => {
+    const stored: FrozenTeamResults = { version: TEAM_RESULTS_VERSION, frozenAt, teams, ...(readings ? { readings } : {}) };
+    // Only the first reader stores it, so two at once can't disagree.
+    const [saved] = await db
+      .update(assessment)
+      .set({ frozenTeamResults: stored })
+      .where(
+        and(
+          eq(assessment.id, assessmentId),
+          eq(assessment.resultsFrozenAt, row.frozenAt!),
+          row.stored ? sql`${assessment.frozenTeamResults} = ${JSON.stringify(row.stored)}::jsonb` : sql`${assessment.frozenTeamResults} is null`,
+        ),
+      )
+      .returning({ id: assessment.id });
+    return saved ? { ...base, teams: figuresOf(teams) } : teamSnapshot(db, orgId, assessmentId);
+  };
+  // The organization's figures are the same as last time, or what teams were shown before isn't known: nothing moves.
+  if (previous && (!shownBefore || shownBefore.some((r) => r.at === at))) return save(previous, shownBefore);
+
+  // Nothing says which responses the overall figures counted, and there are more now: a team could give the extra ones away.
+  if (!row.overall?.included && (await countResponses(db, assessmentId)) !== overall.responses) return { ...base, teams: previous ? figuresOf(previous) : {} };
+
   const allTeams = await db.select({ id: team.id, tags: team.groupTags }).from(team).where(eq(team.orgId, orgId));
   // Teams already in the snapshot keep the groups they were worked out with.
-  const fresh = await computeTeams(
+  const inTime = allTeams.filter((t) => !previous || (previous[t.id] && !previous[t.id].late));
+  const { teams: fresh, pieces } = await computeTeams(
     db,
     assessmentId,
-    allTeams.map((t) => ({ id: t.id, tags: previous?.[t.id]?.tags ?? t.tags })),
+    inTime.map((t) => ({ id: t.id, tags: previous?.[t.id]?.tags ?? t.tags })),
     // Only the responses in the frozen overall figures: those can leave out up
     // to 4 late ones, and a team counting them would give those away.
     row.overall?.included,
     row.overall?.commentWriters,
+    history,
   );
   const teams: Record<string, StoredTeam> = {};
-  for (const [id, now] of Object.entries(fresh)) {
-    const before = previous?.[id];
-    const moved = before ? Math.abs(now.count - before.count) : 0;
-    teams[id] = before?.figures && !safeShift(moved) ? before : now;
+  for (const t of allTeams) {
+    const now = fresh[t.id];
+    if (!now) teams[t.id] = { tags: t.tags, count: 0, figures: null, late: true };
+    else teams[t.id] = now.figures ? now : (previous?.[t.id] ?? now);
   }
-  const stored: FrozenTeamResults = { version: TEAM_RESULTS_VERSION, frozenAt, teams };
-  // Only the first reader stores it, so two at once can't disagree.
-  const [saved] = await db
-    .update(assessment)
-    .set({ frozenTeamResults: stored })
-    .where(
-      and(
-        eq(assessment.id, assessmentId),
-        eq(assessment.resultsFrozenAt, row.frozenAt),
-        row.stored ? sql`${assessment.frozenTeamResults} = ${JSON.stringify(row.stored)}::jsonb` : sql`${assessment.frozenTeamResults} is null`,
-      ),
-    )
-    .returning({ id: assessment.id });
-  if (!saved) return teamSnapshot(db, orgId, assessmentId);
-  return { ...base, teams: figuresOf(teams) };
+  return save(teams, history.length ? [...(shownBefore ?? []), { at, pieces }] : undefined);
 }
 
 function figuresOf(teams: Record<string, StoredTeam>): Snapshot["teams"] {
@@ -167,7 +183,9 @@ async function computeTeams(
   included?: string[],
   /** Only comments the overall figures show may feed a theme. */
   commentWriters?: Record<string, string[]>,
-): Promise<Record<string, StoredTeam>> {
+  /** What the organization's results and its teams showed at each reading. */
+  history?: Reading[],
+): Promise<{ teams: Record<string, StoredTeam>; pieces: Pieces }> {
   const loaded = await loadResponses(db, assessmentId);
   const { competencies, items } = loaded;
   const only = included ? new Set(included) : null;
@@ -177,7 +195,7 @@ async function computeTeams(
   }));
 
   const ratingIds = items.filter((i) => i.type === "rating").map((i) => i.id);
-  const visible = teamsToShow(scoring, teams, ratingIds);
+  const visible = teamsToShow(scoring, teams, ratingIds, history);
   const result: Record<string, StoredTeam> = {};
   for (const t of teams) {
     const tags = new Set(t.tags.map((tag) => tag.trim().toLowerCase()));
@@ -199,7 +217,7 @@ async function computeTeams(
       .map((th) => th.name);
     result[t.id] = { tags: t.tags, count, figures: { scores: scoreShown(competencies, items, trimmed), themes } };
   }
-  return result;
+  return { teams: result, pieces: visible.pieces };
 }
 
 /** The manager's teams' results for one assessment. Only assessments in their organization. */

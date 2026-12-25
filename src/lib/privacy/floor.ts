@@ -16,6 +16,8 @@
  *   the manager's, and what is left out may not be only the manager's.
  * - Figures someone has already seen are replaced only if every count moved by
  *   0 or at least the floor (mayReplace, safeShift).
+ * - Figures shown for the first time are checked against every earlier reading
+ *   too, not only against their own last count (src/lib/privacy/history.ts).
  * - Which themes move together is worked out for everyone only, never a
  *   group, and only with LINKS_FLOOR people (enoughForLinks). No link rests on
  *   fewer people than the floor (PEOPLE_A_LINK_SURVIVES).
@@ -47,6 +49,9 @@ export const passesFloor = (responses: number) => responses >= ANONYMITY_FLOOR;
  * rule: it paces share-link refreshes, so it must not change if passesFloor does.
  */
 export const enoughNewToRepublish = (newResponses: number) => newResponses >= ANONYMITY_FLOOR;
+
+/** Whether figures from this many responses may have replaced earlier ones: the first need the floor, and so does each step. */
+export const mayHaveEarlier = (responses: number) => responses >= 2 * ANONYMITY_FLOOR;
 
 /** Fewer people than this can't say which themes move together: a few people's answers would decide it. */
 export const LINKS_FLOOR = 30;
@@ -248,36 +253,40 @@ export type GroupFigures = { name: string; shown: true; scores: Scores } | { nam
  * Figures for a survey: everyone, and each group that may show, with the
  * statements that could be worked out by subtraction left out of the group's
  * figures. The caller has already checked passesFloor for the whole set.
+ * `holdBack` may leave out more, given what was shown before (history.ts).
  */
 export function discloseGroups(
   competencies: ScoringCompetency[],
   items: ScoringItem[],
   responses: ScoringResponse[],
-): { scores: Scores; groups: GroupFigures[] } {
+  holdBack: (shown: Map<string, Set<string>>) => Map<string, Set<string>> = (shown) => shown,
+): { scores: Scores; groups: GroupFigures[]; shown: Map<string, Set<string>> } {
   const scoreSet = (set: ScoringResponse[]) => scoreShown(competencies, items, set);
 
   const sizes = new Map<string | null, number>();
   for (const r of responses) sizes.set(r.groupTag, (sizes.get(r.groupTag) ?? 0) + 1);
-  const shown = groupsToShow(sizes);
+  const candidates = groupsToShow(sizes);
   const ratingIds = items.filter((i) => i.type === "rating").map((i) => i.id);
-  const withheld = statementsToWithhold(
-    ratingIds,
-    ratedPerStatement(responses),
-    new Map([...shown].map((g) => [g, ratedPerStatement(responses.filter((r) => r.groupTag === g))])),
+  const shown = holdBack(
+    statementsToWithhold(
+      ratingIds,
+      ratedPerStatement(responses),
+      new Map([...candidates].map((g) => [g, ratedPerStatement(responses.filter((r) => r.groupTag === g))])),
+    ),
   );
   const groups: GroupFigures[] = [...sizes.keys()]
     .filter((g): g is string => g !== null)
     .sort((a, b) => a.localeCompare(b))
     .map((name) => {
       if (!shown.has(name)) return { name, shown: false };
-      const leaveOut = withheld.get(name)!;
+      const leaveOut = shown.get(name)!;
       const set = responses
         .filter((r) => r.groupTag === name)
         .map((r) => ({ ...r, answers: r.answers.filter((a) => !leaveOut.has(a.itemId)) }));
       return { name, shown: true, scores: scoreSet(set) };
     });
 
-  return { scores: scoreSet(responses), groups };
+  return { scores: scoreSet(responses), groups, shown };
 }
 
 /** One 360 rater: the set they fall in, whether they are the manager, and their answers. */
