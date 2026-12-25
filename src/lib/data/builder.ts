@@ -66,6 +66,7 @@ export async function createAssessment(
         templateId,
         name,
         status: "draft",
+        ongoing: !feedback && content?.ongoing === true,
         ...(feedback ? { kind: "feedback_360" as const, subjectPersonId: feedback.subjectPersonId } : {}),
       })
       .returning({ id: assessment.id });

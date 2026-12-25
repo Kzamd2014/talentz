@@ -12,7 +12,7 @@ import { getDraftAnswers, getSurveySections, lookUpLink } from "@/lib/data/surve
 import { looksLikeCode } from "@/lib/invites/code";
 import { clientIp } from "@/lib/turnstile";
 import { DEFAULT_LANGUAGE, LANGUAGE_CODES, LANGUAGES, matchLanguage } from "@/lib/i18n/languages";
-import { RESPONDENT_WORDS, type RespondentWords } from "@/lib/i18n/respondent";
+import { RESPONDENT_WORDS, type RespondentWords, wordsFor } from "@/lib/i18n/respondent";
 import { SurveyView } from "./survey-view";
 
 export const metadata: Metadata = {
@@ -83,7 +83,7 @@ async function Survey({ params }: { params: Promise<{ token: string }> }) {
     <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:py-12">
       <SurveyView
         token={token}
-        version={{ language: link.language, title: link.assessmentName, sections, words: RESPONDENT_WORDS[link.language] }}
+        version={{ language: link.language, title: link.assessmentName, sections, words: wordsFor(link.language, link.ongoing) }}
         orgName={link.orgName}
         privacy={link.privacy}
         aiOn={link.aiOn}

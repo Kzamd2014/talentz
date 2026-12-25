@@ -9,6 +9,7 @@ import {
   sendRemindersAction,
   type SendState,
 } from "../invite-actions";
+import { ONGOING_LINK_DAYS } from "@/lib/survey/ongoing";
 import { csvCell } from "@/lib/export/csv";
 
 const timeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -23,6 +24,7 @@ export function SendPanel({
   sent,
   responses,
   demo,
+  ongoing = false,
 }: {
   assessmentId: string;
   accepting: boolean;
@@ -32,6 +34,7 @@ export function SendPanel({
   sent: number;
   responses: number;
   demo: boolean;
+  ongoing?: boolean;
 }) {
   const [pending, start] = useTransition();
   const [result, setResult] = useState<SendState>({});
@@ -77,7 +80,8 @@ export function SendPanel({
   if (!accepting) {
     return (
       <p className="rounded-xl border bg-card p-5 shadow-sm text-sm">
-        This assessment is closed, so no links can be sent. Reopen it on the Overview tab to send more.
+        This assessment is closed, so no links can be sent.{" "}
+        {ongoing ? "Run it again from the Overview tab to start the next one." : "Reopen it on the Overview tab to send more."}
       </p>
     );
   }
@@ -100,6 +104,7 @@ export function SendPanel({
             Get links to send yourself
           </Button>
         ) : null}
+        {ongoing ? null : (
         <Button
           variant="outline"
           disabled={pending || sent === 0 || sent <= responses}
@@ -107,9 +112,12 @@ export function SendPanel({
         >
           Remind people who haven&apos;t answered
         </Button>
+        )}
       </div>
       <p className="text-xs text-muted-foreground">
-        Reminders go only to people who haven&apos;t answered, with a fresh link. Talentz never tells you who they are.
+        {ongoing
+          ? `Each link works for ${ONGOING_LINK_DAYS} days. You can't send reminders here, because with a few people on the list that would show who has answered.`
+          : "Reminders go only to people who haven't answered, with a fresh link. Talentz never tells you who they are."}
       </p>
 
       <div aria-live="polite" className="space-y-3 text-sm">

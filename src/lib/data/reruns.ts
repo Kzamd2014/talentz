@@ -60,6 +60,7 @@ async function copyRound(db: Db, orgId: string, sourceId: string): Promise<Rerun
         changeId: source.changeId,
         // A 360 is run again for the same person.
         kind: source.kind,
+        ongoing: source.ongoing,
         subjectPersonId: source.subjectPersonId,
       })
       .returning({ id: assessment.id });

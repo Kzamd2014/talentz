@@ -32,6 +32,7 @@ The last 10 pull requests merged into `main`, added automatically when each one 
 - Start from a template (a leadership competency set, a short engagement pulse, an employee survey, a new joiner survey, a leaver survey or a change readiness check in two versions) or build your own assessment.
 - Which themes move with engagement: with 30 or more responses, the results say in words which themes tend to rise and fall together, beside their scores, so you know where to start the conversation. It never claims that one causes the other.
 - Open templates, honest about their limits: Talentz's own statements are not yet validated. See [where the questions come from](docs/published-questions.md) and [what the research says](docs/template-research.md).
+- Keep a joiner or leaver survey open all year: add people one at a time, and see results only in batches of 5 or more.
 - Send respondents private links. They answer without creating an account.
 - Protect anonymity: group results stay hidden until at least 5 people respond.
 - Score results and show gaps automatically.

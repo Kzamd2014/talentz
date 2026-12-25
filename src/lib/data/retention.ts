@@ -13,10 +13,14 @@
  *   The results are frozen first, and their keyword themes keep their names,
  *   counts and keywords but lose the example comments; AI themes lose their
  *   quotes.
+ * An ongoing survey doesn't wait for its close: each person's address is
+ * deleted, with any saved progress, when their link runs out (30 days after it
+ * was first sent), whether or not they answered. What stays until the close is
+ * a keyed hash of the address, so nobody can be added (and answer) twice.
  * Closed development plans are deleted after `retentionPlanMonths`, and
  * closed talent reviews with their placements after `retentionReviewMonths`.
  */
-import { and, eq, inArray, isNotNull, lte, ne, notLike, or, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, like, lte, ne, notLike, or, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import { pruneCodeTries } from "./code-attempts";
 import { saveMonthlyBenchSnapshot } from "./impact";
@@ -36,6 +40,8 @@ import {
 } from "@/db/schema";
 import type { RetentionSettings } from "@/lib/privacy/retention";
 import { get360Results } from "./feedback-results";
+import { PAST_PERSON, pastPerson } from "./ongoing";
+import { linkCutoff } from "@/lib/survey/ongoing";
 import { getResults } from "./results";
 
 export { RETENTION_LIMITS, type RetentionField, type RetentionSettings, validateRetention } from "@/lib/privacy/retention";
@@ -93,8 +99,23 @@ export type CleanupSummary = { drafts: number; invites: number; comments: number
 /** Apply one organization's retention settings. Safe to run any number of times. */
 export async function cleanUpOrganization(db: Db, orgId: string, now = new Date()): Promise<CleanupSummary> {
   const settings = await getRetentionSettings(db, orgId);
+  // Whether something was due, not whether anything was found: an entry that appears
+  // only when there was a comment or saved progress would say that someone left one.
+  let due = false;
   const summary: CleanupSummary = { drafts: 0, invites: 0, comments: 0, plans: 0, reviews: 0 };
   if (!settings) return summary;
+
+  const ongoing = db.select({ id: assessment.id }).from(assessment).where(and(eq(assessment.orgId, orgId), eq(assessment.ongoing, true)));
+  const ranOut = await db.transaction(async (tx) => {
+    const gone = await tx
+      .delete(invite)
+      .where(and(inArray(invite.assessmentId, ongoing), ne(invite.email, ""), lte(invite.sentAt, linkCutoff(now))))
+      .returning({ assessmentId: invite.assessmentId, email: invite.email });
+    // Two spellings of one mailbox leave one marker.
+    if (gone.length) await tx.insert(invite).values(gone.map((i) => pastPerson(i.assessmentId, i.email))).onConflictDoNothing({ target: invite.tokenHash });
+    return gone.length;
+  });
+  summary.invites += ranOut;
 
   const candidates = await db
     .select({
@@ -122,10 +143,13 @@ export async function cleanUpOrganization(db: Db, orgId: string, now = new Date(
     const invitesHere = db.select({ id: invite.id }).from(invite).where(eq(invite.assessmentId, a.id));
     const drafts = await db.delete(draftAnswer).where(inArray(draftAnswer.inviteId, invitesHere)).returning({ id: draftAnswer.id });
     summary.drafts += drafts.length;
+    // Nobody can be added any more, so an ongoing survey's markers have done their job.
+    await db.delete(invite).where(and(eq(invite.assessmentId, a.id), like(invite.tokenHash, `${PAST_PERSON}%`)));
     // A 360's rater suggestions are only needed until it closes.
     await db.delete(raterSuggestion).where(eq(raterSuggestion.assessmentId, a.id));
 
     if (!a.invitesDeletedAt && addDays(closed, settings.inviteDays) <= now) {
+      due = true;
       // Empty the rows rather than delete them, so response rates still add up.
       // The new token hash is not a hash of any token, so no link can match it.
       const emptied = await db.transaction(async (tx) => {
@@ -142,6 +166,7 @@ export async function cleanUpOrganization(db: Db, orgId: string, now = new Date(
     }
 
     if (!a.commentsDeletedAt && addMonths(closed, settings.commentMonths) <= now) {
+      due = true;
       // Freeze first, so scores and theme counts stay as they were.
       // (360s have their own reader, which freezes them the same way.)
       if ((await getResults(db, orgId, a.id)).state === "not-found") await get360Results(db, orgId, a.id);
@@ -195,7 +220,7 @@ export async function cleanUpOrganization(db: Db, orgId: string, now = new Date(
     .returning({ id: talentReview.id });
   summary.reviews += reviews.length;
 
-  if (summary.drafts || summary.invites || summary.comments || summary.plans || summary.reviews) {
+  if (due || ranOut || summary.plans || summary.reviews) {
     await db.insert(activity).values({ organizationId: orgId, userId: null, actorEmail: "Talentz", action: "retention_cleanup", subject: null });
   }
   return summary;

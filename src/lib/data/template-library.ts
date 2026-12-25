@@ -89,7 +89,7 @@ export async function assessmentAsTemplate(
   const a = await getAssessmentForBuilder(db, orgId, assessmentId);
   if (!a) return null;
   const [source] = await db
-    .select({ kind: assessment.kind, subject: person.name, from: template })
+    .select({ kind: assessment.kind, ongoing: assessment.ongoing, subject: person.name, from: template })
     .from(assessment)
     .leftJoin(person, and(eq(person.id, assessment.subjectPersonId), eq(person.orgId, orgId)))
     .leftJoin(template, eq(template.id, assessment.templateId))
@@ -107,6 +107,7 @@ export async function assessmentAsTemplate(
     license: source.from?.license ? credit(source.from.name, source.from.license) : null,
     content: {
       audience: is360 ? "360" : "team",
+      ...(source.ongoing ? { ongoing: true } : {}),
       competencies: a.draft.competencies.map((c) => {
         const actions = suggestions.get(c.name);
         return {

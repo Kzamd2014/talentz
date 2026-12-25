@@ -39,6 +39,16 @@ export const ptBR: RespondentWords = {
   noticeNoContact: "Se você tiver dúvidas sobre esta pesquisa ou sobre seus dados, pergunte à pessoa que a enviou a você.",
   noticePolicy: "Ler a política de privacidade completa (abre em uma nova aba)",
   noticeRead: "Ler o aviso de privacidade",
+  // A survey that stays open
+  ongoingPromise:
+    "Suas respostas são combinadas com as de outras pessoas, e ninguém pode ver quais são suas. Esta pesquisa fica aberta conforme as pessoas chegam e saem, por isso as respostas entram nos resultados somente em grupos de 5 ou mais, depois que termina o período de três meses em que foram dadas.",
+  ongoingCollect:
+    "Suas respostas às afirmações, os comentários que você escrever e o período de três meses em que você as envia. O dia e o horário não são registrados.",
+  ongoingWho:
+    "{org} vê apenas resultados combinados e não é informada de quantas respostas estão esperando para entrar. Novas respostas entram somente quando há pelo menos 5.",
+  ongoingEmail:
+    "Ele é usado apenas para enviar a você este link privado e para registrar se o seu link já foi usado, para que não seja usado duas vezes. Ele é excluído cerca de 30 dias depois do envio do link, quer você responda ou não. Até a pesquisa terminar, um código embaralhado criado a partir dele é guardado, só para que ninguém seja convidado duas vezes. Depois que você envia suas respostas, nada as liga ao seu e-mail.",
+
   scale1: "Discordo totalmente",
   scale2: "Discordo",
   scale3: "Não concordo nem discordo",

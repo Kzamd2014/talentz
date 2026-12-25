@@ -9,6 +9,7 @@ import type { Db } from "@/db";
 import { answer, assessment, competency, draftAnswer, invite, item, organization, response } from "@/db/schema";
 import { type Answers, cleanAnswers, missingRatings, type SurveyItem } from "@/lib/survey/answers";
 import { type LanguageCode, toLanguage } from "@/lib/i18n/languages";
+import { answerBy, linkExpired, quarterOf } from "@/lib/survey/ongoing";
 import { linkHash } from "@/lib/invites/code";
 import { isAcceptingAnswers } from "./assessments";
 
@@ -24,7 +25,10 @@ export type LinkState =
       /** The language the questions are written in. */
       language: LanguageCode;
       orgName: string;
+      /** The last moment this person can answer: for an ongoing survey, when their link runs out. */
       closeAt: Date | null;
+      /** It stays open as people come and go, so answers and addresses are handled differently. */
+      ongoing: boolean;
       privacy: PrivacySettings;
       /** Whether the organization has an AI provider set up, so the notice can say so. */
       aiOn: boolean;
@@ -58,6 +62,7 @@ export async function lookUpLink(db: Db, token: string, now = new Date()): Promi
       aiProvider: organization.aiProvider,
       kind: assessment.kind,
       inviteKind: invite.kind,
+      ongoing: assessment.ongoing,
     })
     .from(invite)
     .innerJoin(assessment, eq(assessment.id, invite.assessmentId))
@@ -66,6 +71,8 @@ export async function lookUpLink(db: Db, token: string, now = new Date()): Promi
 
   if (!row || !row.sentAt || row.status === "draft") return { state: "invalid" };
   if (!isAcceptingAnswers(row, now)) return { state: "closed" };
+  // An ongoing survey never closes for the person, so their link runs out instead.
+  if (row.ongoing && linkExpired(row.sentAt, now)) return { state: "closed" };
   if (row.used) return { state: "used" };
   return {
     state: "open",
@@ -74,9 +81,11 @@ export async function lookUpLink(db: Db, token: string, now = new Date()): Promi
     assessmentName: row.assessmentName,
     language: toLanguage(row.language),
     orgName: row.orgName,
-    closeAt: row.closeAt,
+    closeAt: row.ongoing ? answerBy(row.sentAt, row.closeAt) : row.closeAt,
+    ongoing: row.ongoing,
     privacy: { contact: row.privacyContact, policyUrl: row.privacyPolicyUrl },
-    aiOn: Boolean(row.aiProvider),
+    // Comments in an ongoing survey are never sent to an AI service.
+    aiOn: Boolean(row.aiProvider) && !row.ongoing,
     kind: row.kind,
     viaCode: row.inviteKind === "code",
   };
@@ -193,6 +202,7 @@ export async function submitResponse(db: Db, token: string, input: unknown, now 
         assessmentId: assessment.id,
         status: assessment.status,
         closeAt: assessment.closeAt,
+        ongoing: assessment.ongoing,
       })
       .from(invite)
       .innerJoin(assessment, eq(assessment.id, invite.assessmentId))
@@ -200,6 +210,7 @@ export async function submitResponse(db: Db, token: string, input: unknown, now 
       .for("update", { of: invite });
     if (!row || !row.sentAt || row.status === "draft") return { ok: false, reason: "invalid" } as const;
     if (!isAcceptingAnswers(row, now)) return { ok: false, reason: "closed" } as const;
+    if (row.ongoing && linkExpired(row.sentAt, now)) return { ok: false, reason: "closed" } as const;
     if (row.used) return { ok: false, reason: "used" } as const;
 
     const items = allItems(await getSurveySections(tx as unknown as Db, row.assessmentId));
@@ -209,7 +220,12 @@ export async function submitResponse(db: Db, token: string, input: unknown, now 
 
     const [created] = await tx
       .insert(response)
-      .values({ assessmentId: row.assessmentId, groupTag: row.groupTag, submittedOn: now.toISOString().slice(0, 10) })
+      .values({
+        assessmentId: row.assessmentId,
+        // An ongoing survey keeps no group and only the quarter, so few people never stand out.
+        groupTag: row.ongoing ? null : row.groupTag,
+        submittedOn: row.ongoing ? quarterOf(now) : now.toISOString().slice(0, 10),
+      })
       .returning({ id: response.id });
     if (answers.length) {
       await tx.insert(answer).values(answers.map((a) => ({ responseId: created.id, ...a })));

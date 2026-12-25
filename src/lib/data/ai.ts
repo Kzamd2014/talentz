@@ -99,11 +99,15 @@ const AI_FAILED = "The AI couldn't write this just now, so the results without A
 export const AI_AFTER_DELETE =
   "Themes can't be written with AI now: the email addresses used to take names out of comments were deleted, as set under How long data is kept in Settings.";
 
+export const AI_ONGOING =
+  "Themes can't be written with AI for an ongoing survey: people's addresses, which are used to take names out of comments, are deleted 30 days after their link is sent.";
+
 /** Ask the AI for comment themes and save them for the report. */
 export async function generateAiThemes(db: Db, orgId: string, assessmentId: string, client?: AiClient): Promise<SaveResult> {
   const results = await getResults(db, orgId, assessmentId);
   if (results.state === "not-found") return { ok: false, error: "This assessment wasn't found." };
   if (results.state === "locked") return { ok: false, error: "Themes can be written once 5 people have answered." };
+  if (results.ongoing) return { ok: false, error: AI_ONGOING };
   if (results.comments.length === 0) return { ok: false, error: "Nobody left a comment." };
   const ai = await aiClient(db, orgId, client);
   if (!ai) return { ok: false, error: "Add an AI provider in Settings first." };
