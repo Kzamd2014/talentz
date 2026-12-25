@@ -48,9 +48,17 @@ export default function Home() {
             <BrandMark className="size-7" />
             Talentz
           </h1>
-          <Button asChild variant="outline">
-            <Link href="/sign-in">Sign in</Link>
-          </Button>
+          <div className="flex items-center gap-5">
+            <Link
+              href="/help"
+              className="rounded-sm py-1 font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+            >
+              Help
+            </Link>
+            <Button asChild variant="outline">
+              <Link href="/sign-in">Sign in</Link>
+            </Button>
+          </div>
         </header>
         <div className="mx-auto grid w-full max-w-6xl items-center gap-14 px-6 pt-6 pb-16 lg:grid-cols-[1fr_1fr] lg:pt-10 lg:pb-20">
           <div className="space-y-7">

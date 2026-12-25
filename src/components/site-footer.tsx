@@ -1,3 +1,5 @@
+import { HelpLink } from "@/components/help/help-link";
+
 /**
  * Shown at the foot of every page except printouts. Says who is responsible
  * for the data collected with Talentz: the organization that uses it, not the
@@ -21,6 +23,9 @@ export function SiteFooter() {
             MIT license
           </a>
           , provided as is, without warranty of any kind.
+        </p>
+        <p className="empty:hidden">
+          <HelpLink publicOnly className="py-1" />
         </p>
       </div>
     </footer>

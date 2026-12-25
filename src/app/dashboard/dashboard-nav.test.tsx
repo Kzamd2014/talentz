@@ -22,6 +22,7 @@ describe("DashboardNav", () => {
       ["Plans", "/dashboard/plans"],
       ["Templates", "/dashboard/templates"],
       ["Settings", "/dashboard/settings"],
+      ["Help", "/help"],
     ]) {
       expect(nav.querySelector(`a[href="${href}"]`)).toHaveTextContent(name);
     }
