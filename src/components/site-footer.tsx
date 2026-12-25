@@ -16,7 +16,7 @@ export function SiteFooter() {
           Talentz is free, open-source software under the{" "}
           <a
             href="https://github.com/Kzamd2014/talentz/blob/main/LICENSE"
-            className="rounded-sm underline underline-offset-4 hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+            className="rounded-sm underline underline-offset-4 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
           >
             MIT license
           </a>

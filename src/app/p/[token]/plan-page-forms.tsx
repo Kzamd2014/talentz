@@ -111,7 +111,7 @@ export function ActionDone({ token, actionId, text, done }: { token: string; act
               setState(result);
             });
           }}
-          className="mt-0.5 size-5 shrink-0 accent-primary focus-visible:outline-none"
+          className="mt-0.5 size-5 shrink-0 accent-primary"
         />
         <span className="text-sm font-medium">{text}</span>
       </label>

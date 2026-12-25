@@ -89,7 +89,7 @@ export default function Home() {
             </ul>
             <a
               href="https://github.com/Kzamd2014/talentz"
-              className="inline-flex items-center gap-2 rounded-sm text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+              className="inline-flex items-center gap-2 rounded-sm text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
             >
               <GitHubMark className="size-4" />
               Read the project on GitHub
