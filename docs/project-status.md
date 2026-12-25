@@ -3,11 +3,12 @@
 Updated at the end of every session.
 
 ## Current phase
-Release 6 in progress (docs/release-6-plan.md, issues #210-#217): calendar buttons, then the staff directory connection.
-Release 5 built as 5.0.0 (Dec 22, 2026; docs/release-5-plan.md, issues #175-#189), pending the GitHub release. Release 4 built as 4.0.0 (Dec 17, 2026).
-Release 3 complete as 3.0.0 (development plans, manager view, privacy groundwork; docs/v3-plan.md, issues #69-#81), pending the GitHub release. Release 2 (2.0.0) released on GitHub (Dec 13, 2026).
+Release 6 built as 6.0.0 (Dec 25, 2026; docs/release-6-plan.md, issues #210-#217): calendar buttons and the staff directory connection (Preview), pending the GitHub release.
+Release 5 released as 5.0.0 (Dec 22, 2026; docs/release-5-plan.md, issues #175-#189). Release 4 released as 4.0.0 (Dec 17, 2026).
+Release 3 complete as 3.0.0 (development plans, manager view, privacy groundwork; docs/v3-plan.md, issues #69-#81), released on GitHub. Release 2 (2.0.0) released on GitHub (Dec 13, 2026).
 
 ## Done
+- Release 6 task 8 (#217): release check, version 6.0.0 (Dec 25, 2026). Release 6 is built. Both directory providers are labelled Preview in the app and README until each has been tried with a real organization.
 - Release 6 task 7 (#216): security review in docs/security-review.md; one high finding fixed (360 cohort roll-ups after a team move) (Dec 25, 2026).
 - Release 6 task 6 (#215): the demo's made-up directory (`src/lib/directory/demo.ts`, `src/lib/data/directory-demo.ts`) and the README setup guide, which nobody outside the project has followed yet (Dec 25, 2026). Stage 2 is ready to try in the demo.
 - Release 6 task 5 (#214): the daily check (`src/lib/data/directory-check.ts`, migration 0046), notices on Home and People (Dec 25, 2026). On Vercel it rides on the check-in reminders call; a new Vercel cron wasn't added.
@@ -130,12 +131,13 @@ Release 3 complete as 3.0.0 (development plans, manager view, privacy groundwork
 - Release 3 task 12 (issue #80): demo and docs: sample teams, manager and an unshared plan; "Try it as a manager" in the demo; README walkthroughs and privacy section (Dec 14, 2026).
 
 ## Next
-- Kelly: publish the v5.0.0 GitHub release from the prefilled link (/mnt/project-files/release/v5.0.0-release-link.txt).
+- Kelly: publish the v6.0.0 GitHub release from the prefilled link (/mnt/project-files/release/v6.0.0-release-link.txt).
+- Kelly: in the demo, add a survey's closing date and a check-in to your own calendar, and connect the made-up staff directory in Settings > Connections (Release 6 stages 1 and 2).
+- Find one Microsoft 365 and one Google Workspace organization to try the directory connection. Until each has been tried, it stays labelled Preview.
 - Kelly or a practitioner who has never seen Talentz: in the demo, print access codes, build an impact report and share it, and run a fairness check, without help (Release 5's "done when").
 - Not yet tried against real Slack or Teams webhooks (this environment can't reach them).
-- Publish the v4.0.0 GitHub release (Kelly, prefilled link) and Kelly's stage 2 and 3 practitioner checks in the demo.
+- Kelly's Release 4 stage 2 and 3 practitioner checks in the demo.
 - Release 4 (docs/release-4-plan.md): 360 feedback (with reruns and cohort roll-ups), 9-box talent reviews with calibration, succession, and people import with an open API. Plan drafted Dec 14, 2026, advanced additions Dec 15; Kelly approved it Dec 17 and the build is under way; the 360 statements and 9-box wording were approved as drafted.
-- Kelly: publish Release 3.0.0 from the prefilled link once the release check PR merges.
 - Kelly or a practitioner: try development plans and the person's page on Jordan Lee's sample plan, and "Try it as a manager", in the demo.
 - Reports plan (docs/reports-plan.md, issues #88-#91): all four tasks built. Later candidates: trends across many rounds, scheduled digests, exports. Worth a follow-up: the practitioner's own results page also shows live figures while a survey is open (the known limit in docs/architecture.md).
 - Later, optional: show the team's anonymous gaps beside a plan (left out of task 5).
@@ -147,7 +149,7 @@ Release 3 complete as 3.0.0 (development plans, manager view, privacy groundwork
 - Kelly: have someone who has never seen Talentz run a change in the demo (set up a change, run a readiness round, map stakeholders, record adoption, share the report) without help.
 
 ## Where we left off
-Dec 25, 2026: Release 6 is being built. Stage 1 (calendar buttons, #210 and #211), the Connections page (#212) bringing in people (#213), the daily check (#214), the demo directory and setup guide (#215), and the security review (#216) are done; next is task 8 (#217, the release check). Kelly dropped the Google and Microsoft footer line. Still needed before release: one real Microsoft 365 and one real Google Workspace organization to try the connection, or it ships labelled "Preview".
+Dec 25, 2026: Release 6 is built as version 6.0.0 (tasks 1-8, issues #210-#217): "Add to calendar" buttons, and an optional read-only Microsoft 365 or Google Workspace staff directory connection with a preview of every change, a daily check and a made-up directory in the demo. The security review found and fixed one gap in managers' 360 cohort roll-ups. Neither provider has been tried with a real organization, so both are labelled Preview. Kelly dropped the Google and Microsoft footer line. Next: Kelly publishes v6.0.0, tries stages 1 and 2 in the demo, and finds one organization on each provider.
 
 Dec 24, 2026: Release 6 plan drafted (docs/release-6-plan.md): Microsoft 365 and Google Workspace staff directory connection, and "Add to calendar" buttons. Kelly approved it the same day, with a daily check for staff changes. Task issues #210-#217, in task order; next is task 1 (#210).
 
