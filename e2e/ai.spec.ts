@@ -27,7 +27,14 @@ test.beforeAll(async () => {
       const wantsImpact = body.includes("what changed in an organization");
       const wantsChangePlan = body.includes("plan an organizational change");
       const wantsPlan = body.includes("action plan");
-      const content = wantsImpact
+      const wantsRehearsal = body.includes("rehearse an announcement");
+      const content = wantsRehearsal
+        ? {
+            concerns: ["why", "belief", "support", "leadership", "capacity"].map((id) => ({ id, reaction: `People may doubt this (${id}).`, questions: ["Why now?"] })),
+            lines: [{ quote: "The new rota starts on Monday.", why: "It may feel sudden.", concerns: ["capacity"], suggestion: "Give more notice." }],
+            rewrite: "The new rota starts on [date].",
+          }
+        : wantsImpact
         ? { paragraphs: ["App use climbed steadily and is close to target."] }
         : wantsChangePlan
         ? { items: [{ stage: "prepare", title: "Meet Stakeholder 1 early", detail: "Influence there is very high and support is low." }] }
@@ -191,6 +198,20 @@ test("a change plan can be drafted with AI, sending no stakeholder names, and fa
   expect(sent).toContain("Stakeholder 1: very high influence, resisting");
   for (const secret of ["Priya", "Shah", "bonuses"]) expect(sent).not.toContain(secret);
   await expectAccessible(page);
+
+  // The rehearsal sends the draft with known names hidden, and says it is a guess.
+  await page.goto(`${changeUrl}/rehearsal`);
+  const sentBefore = requests.length;
+  await page.getByLabel("Your draft announcement").fill("The new rota starts on Monday. Questions? Ask Priya or priya@example.com.");
+  await page.getByRole("button", { name: "Rehearse", exact: true }).click();
+  await expect(page.getByTestId("rehearsal-label")).toContainText("AI guesses, not facts.");
+  await expect(page.getByTestId("rehearsal-line")).toContainText("The new rota starts on Monday.");
+  await expect(page.getByTestId("rehearsal-one-to-one")).toBeVisible();
+  const rehearsed = requests.slice(sentBefore).join("\n");
+  expect(rehearsed).toContain("The new rota starts on Monday.");
+  for (const secret of ["riya", "Shah", "bonuses", "Sales"]) expect(rehearsed).not.toContain(secret);
+  await expectAccessible(page);
+  await page.goto(`${changeUrl}/plan`);
 
   // A failed call falls back to the plan drafted without AI.
   mode = "fail";
