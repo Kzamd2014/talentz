@@ -20,11 +20,20 @@ it("keeps a later saved status when an earlier save fails", async () => {
   const select = screen.getByLabelText("Status of Brief leads, New rota");
   fireEvent.change(select, { target: { value: "in_progress" } });
   fireEvent.change(select, { target: { value: "done" } });
-  await waitFor(() => expect(screen.getByTestId("action-status")).toHaveTextContent("Saved: done."));
+  await waitFor(() => expect(screen.getByTestId("action-status")).toHaveTextContent("“Brief leads” saved: done."));
   failFirst({ error: "Late failure" });
   await new Promise((r) => setTimeout(r, 0));
   expect(select).toHaveValue("done");
-  expect(screen.getByTestId("action-status")).toHaveTextContent("Saved: done.");
+  expect(screen.getByTestId("action-status")).toHaveTextContent("“Brief leads” saved: done.");
+});
+
+it("keeps an error in view while another action saves", async () => {
+  save.mockResolvedValueOnce({ error: "Gone." }).mockResolvedValueOnce({ ok: true });
+  render(<ActionList actions={[action, { ...action, id: "a1", title: "Run a drop-in" }]} today="2027-01-05" show="open" />);
+  fireEvent.change(screen.getByLabelText("Status of Brief leads, New rota"), { target: { value: "done" } });
+  fireEvent.change(screen.getByLabelText("Status of Run a drop-in, New rota"), { target: { value: "done" } });
+  await waitFor(() => expect(screen.getByTestId("action-status")).toHaveTextContent("“Run a drop-in” saved: done."));
+  expect(screen.getByTestId("action-status")).toHaveTextContent("“Brief leads” wasn't saved. Gone.");
 });
 
 it("takes a new list from the server over what was chosen before", async () => {
@@ -32,7 +41,7 @@ it("takes a new list from the server over what was chosen before", async () => {
   const { rerender } = render(<ActionList actions={[action]} today="2027-01-05" show="open" />);
   const select = screen.getByLabelText("Status of Brief leads, New rota");
   fireEvent.change(select, { target: { value: "done" } });
-  await waitFor(() => expect(screen.getByTestId("action-status")).toHaveTextContent("Saved: done."));
+  await waitFor(() => expect(screen.getByTestId("action-status")).toHaveTextContent("“Brief leads” saved: done."));
   rerender(<ActionList actions={[{ ...action, status: "in_progress" }]} today="2027-01-05" show="open" />);
   expect(select).toHaveValue("in_progress");
   expect(screen.getByTestId("action-status")).toBeEmptyDOMElement();

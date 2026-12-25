@@ -2,6 +2,7 @@
 
 import { selectClass } from "@/components/plan-fields";
 import { useMounted } from "@/components/report/use-mounted";
+import type { StatusMessage } from "@/components/use-action-statuses";
 import { ACTION_STATUS_LABELS, ACTION_STATUSES, type ActionStatus } from "@/lib/dev-plans/validate";
 import { cn } from "@/lib/utils";
 
@@ -19,19 +20,24 @@ export function ActionStatusSelect({ label, value, onChange, className }: { labe
   );
 }
 
-/** Says what was saved, or what wasn't. Stays in view at the bottom of the screen. */
-export function ActionStatusMessage({ message }: { message: { error: boolean; text: string } }) {
+/** Says what was saved and what wasn't. Stays in view at the bottom of the screen. */
+export function ActionStatusMessage({ message }: { message: StatusMessage }) {
+  const errors = Object.entries(message.errors);
   return (
-    <p
+    <div
       role="status"
       data-testid="action-status"
       className={cn(
-        "text-sm print:hidden",
-        message.text && "sticky bottom-4 w-fit max-w-full rounded-lg border bg-card px-4 py-2 break-words shadow-md",
-        message.error && "text-destructive",
+        "space-y-1 text-sm print:hidden",
+        (message.news || errors.length > 0) && "sticky bottom-4 w-fit max-w-full rounded-lg border bg-card px-4 py-2 break-words shadow-md",
       )}
     >
-      {message.text}
-    </p>
+      {errors.map(([key, text]) => (
+        <p key={key} className="text-destructive">
+          {text}
+        </p>
+      ))}
+      {message.news ? <p>{message.news}</p> : null}
+    </div>
   );
 }

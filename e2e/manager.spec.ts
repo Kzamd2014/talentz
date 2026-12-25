@@ -148,7 +148,7 @@ test("a manager sees a change affecting their team: readiness, adoption and thei
   await expect(them.getByTestId("manager-stage-prepare")).toContainText("Brief the ward leads");
   // They set the status of their own action, and it is off their list of open actions once done.
   await them.getByTestId("manager-stage-prepare").getByLabel("Status of Brief the ward leads, New rota").selectOption("in_progress");
-  await expect(them.getByTestId("action-status").filter({ visible: true })).toHaveText("Saved: in progress.");
+  await expect(them.getByTestId("action-status").filter({ visible: true })).toHaveText("“Brief the ward leads” saved: in progress.");
   await expectAccessible(them);
   await them.goto("/manager");
   const mine = them.getByTestId("manager-actions");
@@ -156,7 +156,7 @@ test("a manager sees a change affecting their team: readiness, adoption and thei
   await expect(mine).not.toContainText("Morgan");
   await expectAccessible(them);
   await mine.getByLabel("Status of Brief the ward leads, New rota").selectOption("done");
-  await expect(them.getByTestId("action-status")).toHaveText("Saved: done.");
+  await expect(them.getByTestId("action-status")).toHaveText("“Brief the ward leads” saved: done.");
   await them.reload();
   await expect(them.getByTestId("manager-changes")).toBeVisible();
   await expect(mine).toHaveCount(0);

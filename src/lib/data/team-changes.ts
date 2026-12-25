@@ -24,6 +24,7 @@ import { assessment, type ChangePlanStage, change, stakeholder, user } from "@/d
 import { type ChangeRow, compareScores } from "@/lib/scoring/score";
 import type { ActionStatus } from "@/lib/dev-plans/validate";
 import { plainDay } from "@/lib/tasks/file";
+import { sealText } from "@/lib/ai/crypto";
 import { listMeasures } from "./adoption";
 import { getSavedChangePlan } from "./change-plan";
 import { reportPlan } from "./change-report";
@@ -121,8 +122,19 @@ export function mentionsStakeholder(text: string, map: { name: string; code: str
   );
 }
 
-/** The manager's own actions in a change's saved plan. Callers check first that the manager can see the change. */
-async function managerActions(db: Db, orgId: string, userId: string, changeId: string): Promise<ManagerAction[]> {
+/**
+ * Ids in a drafted plan count up through all its actions, so gaps between a
+ * manager's own would tell how many hidden ones, such as about stakeholders,
+ * sit between them. Managers get a sealed id instead.
+ */
+const sealId = (changeId: string, actionId: string) => sealText(`plan-action:${changeId}:${actionId}`);
+
+/** The manager's own actions, with ids sealed for the browser. */
+const managerActions = async (db: Db, orgId: string, userId: string, changeId: string): Promise<ManagerAction[]> =>
+  (await ownActions(db, orgId, userId, changeId)).map((a) => ({ ...a, id: sealId(changeId, a.id) }));
+
+/** The manager's own actions in a change's saved plan, with their stored ids. Callers check first that the manager can see the change. */
+async function ownActions(db: Db, orgId: string, userId: string, changeId: string): Promise<ManagerAction[]> {
   const [plan, map, [me]] = await Promise.all([
     getSavedChangePlan(db, orgId, changeId),
     db.select({ name: stakeholder.name, code: stakeholder.code }).from(stakeholder).where(and(eq(stakeholder.orgId, orgId), eq(stakeholder.changeId, changeId))),
@@ -153,11 +165,11 @@ export async function openManagerActions(db: Db, orgId: string, userId: string, 
     .sort((a, b) => day(a).localeCompare(day(b)));
 }
 
-/** Set the status of one of the manager's own actions. False for any action getTeamChange wouldn't show them. */
-export async function setManagerActionStatus(db: Db, orgId: string, userId: string, changeId: string, actionId: string, status: ActionStatus): Promise<boolean> {
-  const view = await getTeamChange(db, orgId, userId, changeId);
-  if (!view?.actions.some((a) => a.id === actionId)) return false;
-  return setActionStatus(db, orgId, "change-plan", changeId, actionId, status);
+/** Set the status of one of the manager's own actions, by its sealed id. False for any action getTeamChange wouldn't show them. */
+export async function setManagerActionStatus(db: Db, orgId: string, userId: string, changeId: string, sealedId: string, status: ActionStatus): Promise<boolean> {
+  if (!(await getTeamChange(db, orgId, userId, changeId))) return false;
+  const action = (await ownActions(db, orgId, userId, changeId)).find((a) => sealId(changeId, a.id) === sealedId);
+  return action ? setActionStatus(db, orgId, "change-plan", changeId, action.id, status) : false;
 }
 
 /** One change for a manager, or null when it isn't the organization's or covers none of their teams. */

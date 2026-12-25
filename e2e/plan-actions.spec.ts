@@ -48,7 +48,7 @@ test("one page shows open and overdue actions, and marking one done keeps", asyn
   // Done: the count moves, the action keeps its place and focus stays put.
   const status = page.getByLabel("Status of Brief the ward leads, New rota");
   await status.selectOption("done");
-  await expect(page.getByTestId("action-status")).toHaveText("Saved: done.");
+  await expect(page.getByTestId("action-status")).toHaveText("“Brief the ward leads” saved: done.");
   await expect(overdue).toContainText("Done today");
   await expect(page.getByTestId("action-counts")).toContainText(/0\s*Overdue|Overdue\s*0/);
   await expectAccessible(page);
@@ -73,7 +73,7 @@ test("one page shows open and overdue actions, and marking one done keeps", asyn
   await views.getByRole("link", { name: "Open" }).click();
   const soon = page.getByTestId("actions-soon").getByLabel("Status of Run a drop-in, New rota");
   await soon.selectOption("done");
-  await expect(page.getByTestId("action-status").filter({ visible: true })).toHaveText("Saved: done.");
+  await expect(page.getByTestId("action-status").filter({ visible: true })).toHaveText("“Run a drop-in” saved: done.");
   await page.getByTestId("actions-soon").getByRole("link", { name: "New rota plan" }).click();
   await page.getByTestId("stage-launch").getByLabel("Status").selectOption("in_progress");
   await page.getByRole("button", { name: "Save plan" }).click();
