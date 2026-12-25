@@ -20,7 +20,7 @@ export const fr: RespondentWords = {
   noticeTitle: "Avis de confidentialité : ce qui est recueilli et qui le voit",
   noticeCollectHeading: "Ce que nous recueillons",
   noticeCollect:
-    "Vos réponses aux affirmations, les commentaires que vous écrivez, le groupe auquel vous avez été ajouté(e) (une équipe ou un site, par exemple) s'il y en a un, et la date d'envoi de vos réponses. L'heure n'est pas enregistrée.",
+    "Vos réponses aux questions, les commentaires que vous écrivez, le groupe auquel vous avez été ajouté(e) (une équipe ou un site, par exemple) s'il y en a un, et la date d'envoi de vos réponses. L'heure n'est pas enregistrée.",
   noticeProgress:
     "Pendant que vous répondez, votre progression est enregistrée avec votre lien privé pour que vous puissiez y revenir. Lorsque vous envoyez vos réponses, cette copie est supprimée et vos réponses sont conservées sans votre nom ni votre adresse e-mail.",
   noticeWhoHeading: "Qui voit quoi",
@@ -43,7 +43,7 @@ export const fr: RespondentWords = {
   ongoingPromise:
     "Vos réponses sont regroupées avec celles d'autres personnes, et personne ne peut voir lesquelles sont les vôtres. Cette enquête reste ouverte au fil des arrivées et des départs : les réponses ne rejoignent les résultats que par groupes de 5 ou plus, une fois terminée la période de trois mois où elles ont été données.",
   ongoingCollect:
-    "Vos réponses aux affirmations, les commentaires que vous écrivez et la période de trois mois pendant laquelle vous les envoyez. Le jour et l'heure ne sont pas enregistrés.",
+    "Vos réponses aux questions, les commentaires que vous écrivez et la période de trois mois pendant laquelle vous les envoyez. Le jour et l'heure ne sont pas enregistrés.",
   ongoingWho:
     "{org} ne voit que des résultats regroupés et ne sait pas combien de réponses attendent de les rejoindre. Les nouvelles réponses ne sont ajoutées que lorsqu'il y en a au moins 5.",
   ongoingEmail:
@@ -59,6 +59,14 @@ export const fr: RespondentWords = {
   openHint: "Ces questions sont facultatives. Merci de ne pas citer de noms.",
   chooseAnswer: "Veuillez choisir une réponse.",
   answeredCount: "Affirmations avec réponse : {n} sur {total}",
+  moreHeading: "Encore quelques questions",
+  moreHint: "Vos réponses sont comptées avec celles des autres. Un choix fait par quelques personnes seulement n'est jamais affiché.",
+  preferNot: "Je préfère ne pas répondre",
+  recommendLow: "Pas du tout probable",
+  recommendHigh: "Extrêmement probable",
+  answeredCountAll: "Questions avec réponse : {n} sur {total}",
+  missingOneAll: "Veuillez répondre à 1 question de plus avant l'envoi. Elle est signalée ci-dessous.",
+  missingManyAll: "Veuillez répondre à {n} questions de plus avant l'envoi. Elles sont signalées ci-dessous.",
   submit: "Envoyer mes réponses",
   sending: "Envoi…",
   saveLater: "Enregistrer et finir plus tard",

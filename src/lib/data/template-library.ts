@@ -9,7 +9,7 @@ import type { Db } from "@/db";
 import { assessment, organization, person, stakeholder, team, template, user } from "@/db/schema";
 import { cleanTemplate, type OrgDetails } from "@/lib/packs/clean";
 import { type PackTemplate, plainText } from "@/lib/packs/format";
-import { getAssessmentForBuilder } from "./builder";
+import { draftExtras, getAssessmentForBuilder } from "./builder";
 import { isPseudonymous } from "./pseudonyms";
 
 /** The most templates one organization can keep of its own. */
@@ -118,7 +118,8 @@ export async function assessmentAsTemplate(
           ...(actions?.length ? { suggestions: actions } : {}),
         };
       }),
-      commentQuestions: a.draft.commentQuestions.map((q) => q.text),
+      ...(a.draft.extraQuestions.length ? { extraQuestions: draftExtras(a.draft) } : {}),
+    commentQuestions: a.draft.commentQuestions.map((q) => q.text),
     },
   };
   const org = await orgDetails(db, orgId);
@@ -169,6 +170,7 @@ export function alreadyHere(library: LibraryTemplate[], incoming: PackTemplate):
       t.content.audience,
       t.content.competencies.map((c) => [c.name, c.items.map((i) => i.text)]),
       t.content.commentQuestions,
+      t.content.extraQuestions ?? [],
     ]);
   const named = library.filter((t) => t.name.toLowerCase() === incoming.name.toLowerCase());
   if (named.some((t) => fingerprint(t) === fingerprint(incoming))) return "same";

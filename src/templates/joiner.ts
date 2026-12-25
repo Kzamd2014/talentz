@@ -1,3 +1,4 @@
+import { RECOMMEND_QUESTION } from "@/lib/builder/draft";
 import type { BundledTemplate } from "./types";
 
 /**
@@ -9,7 +10,7 @@ export const joinerSurvey: BundledTemplate = {
   key: "new-joiner",
   name: "New joiner survey",
   description:
-    "Twelve statements for people in their first few months: getting set up, knowing the role, support, and settling in, plus two open questions. Takes about five minutes.",
+    "Twelve statements for people in their first few months: getting set up, knowing the role, support, and settling in, a 0 to 10 recommend score, and two open questions. Takes about five minutes.",
   kind: "pulse",
   license: "CC BY 4.0, Talentz contributors",
   content: {
@@ -72,6 +73,7 @@ export const joinerSurvey: BundledTemplate = {
         ],
       },
     ],
+    extraQuestions: [{ type: "recommend", text: RECOMMEND_QUESTION }],
     commentQuestions: ["What would have made your first weeks easier?", "What should we keep doing for new people?"],
   },
 };

@@ -16,6 +16,10 @@ Nothing is shown until at least 5 people have answered: no scores, no comments a
 
 Say 12 people answered, and 8 of them are in Sales. If Talentz showed everyone's result and Sales' result, you could subtract one from the other and work out the other 4. So it hides Sales as well.
 
+## Choices that few people made
+
+In a question with a list of choices, a choice picked by fewer than 5 people shows as **Not shown**. If only one choice would be hidden and you could work it out from the rest, the next smallest is hidden too. A recommend score is left out when nearly everyone answered the same way, because it would point to the few who didn't.
+
 ## What you never see
 
 - Who has answered and who hasn't. Reminders go to the right people without telling you who they are.

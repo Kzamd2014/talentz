@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanAnswers, COMMENT_MAX, missingRatings, type SurveyItem } from "./answers";
+import { cleanAnswers, COMMENT_MAX, missingAnswers, type SurveyItem } from "./answers";
 
 const items: SurveyItem[] = [
   { id: "r1", type: "rating", text: "A", allowDontKnow: true },
@@ -31,9 +31,9 @@ describe("cleanAnswers", () => {
   });
 });
 
-describe("missingRatings", () => {
+describe("missingAnswers", () => {
   it("lists rating statements without an answer; comments are optional", () => {
     const answers = cleanAnswers(items, { r1: { rating: 3 } });
-    expect(missingRatings(items, answers).map((i) => i.id)).toEqual(["r2"]);
+    expect(missingAnswers(items, answers).map((i) => i.id)).toEqual(["r2"]);
   });
 });

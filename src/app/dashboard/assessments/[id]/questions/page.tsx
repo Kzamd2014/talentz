@@ -72,6 +72,7 @@ async function AssessmentEditor({ params }: { params: Promise<{ id: string }> })
           initialDraft={assessment.draft}
           templateName={assessment.templateName}
           readOnly={false}
+          is360={assessment.kind === "feedback_360"}
         />
       )}
     </div>

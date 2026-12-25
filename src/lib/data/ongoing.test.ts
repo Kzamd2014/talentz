@@ -1,5 +1,5 @@
 /** Ongoing surveys against a real Postgres (skipped without DATABASE_URL; always runs in CI). */
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createDb } from "@/db";
 import { activity, answer, assessment, draftAnswer, invite, item, organization, response, trainingProgram } from "@/db/schema";
@@ -89,7 +89,9 @@ describe.skipIf(!hasDb)("ongoing surveys (database)", () => {
         i.id,
         i.type === "comment"
           ? { rating: null, dontKnow: false, comment }
-          : { rating: dontKnow.includes(i.id) ? null : rating, dontKnow: dontKnow.includes(i.id), comment: null },
+          : i.type === "recommend"
+            ? { choice: 8 }
+            : { rating: dontKnow.includes(i.id) ? null : rating, dontKnow: dontKnow.includes(i.id), comment: null },
       ]),
     );
     expect(await submitResponse(db, token, given, at)).toEqual({ ok: true });
@@ -116,8 +118,8 @@ describe.skipIf(!hasDb)("ongoing surveys (database)", () => {
     await changeAssessmentStatus(db, org, id, "open");
     const issued = await issueFirstLinks(db, org, id);
     if (!issued.ok) throw new Error(issued.reason);
-    const items = await db.select().from(item).where(and(eq(item.assessmentId, id), eq(item.type, "rating")));
-    const all = Object.fromEntries(items.map((i) => [i.id, { rating: 4, dontKnow: false, comment: null }]));
+    const items = await db.select().from(item).where(and(eq(item.assessmentId, id), inArray(item.type, ["rating", "recommend"])));
+    const all = Object.fromEntries(items.map((i) => [i.id, { rating: 4, choice: 8, dontKnow: false, comment: null }]));
     expect(await submitResponse(db, issued.links[0].token, all)).toEqual({ ok: true });
     const [r] = await db.select().from(response).where(eq(response.assessmentId, id));
     expect(r.groupTag).toBeNull();

@@ -99,6 +99,7 @@ async function copyRound(db: Db, orgId: string, sourceId: string): Promise<Rerun
           type: i.type,
           text: i.text,
           allowDontKnow: i.allowDontKnow,
+          options: i.options,
           position: i.position,
         })),
       );
@@ -111,7 +112,7 @@ async function copyRound(db: Db, orgId: string, sourceId: string): Promise<Rerun
 export type Comparison =
   | { state: "none" }
   | { state: "withheld"; round: number }
-  | { state: "ready"; round: number; responses: number; overall: ChangeRow; rows: ChangeRow[] };
+  | { state: "ready"; round: number; responses: number; overall: ChangeRow; rows: ChangeRow[]; /** Recommend scores the earlier round showed, by question. */ recommend?: Record<string, number> };
 
 /**
  * Change since the earlier round. Both rounds must pass the anonymity floor
@@ -134,7 +135,14 @@ export async function getComparison(db: Db, orgId: string, assessmentId: string)
     getResults(db, orgId, current.parentId),
   ]);
   if (after.state !== "ready" || before.state !== "ready") return { state: "withheld", round: parent.round };
-  return { state: "ready", round: parent.round, responses: before.responses, ...compareScores(before.scores, after.scores) };
+  const recommend = Object.fromEntries((before.extras ?? []).flatMap((q) => (q.type === "recommend" && q.state === "ready" ? [[q.text, q.score]] : [])));
+  return {
+    state: "ready",
+    round: parent.round,
+    responses: before.responses,
+    ...compareScores(before.scores, after.scores),
+    ...(Object.keys(recommend).length ? { recommend } : {}),
+  };
 }
 
 export type FeedbackChangeSet = { key: "all" | FeedbackGroupKey | "self"; label: string; overall: ChangeRow; rows: ChangeRow[] };

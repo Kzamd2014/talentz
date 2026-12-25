@@ -3,7 +3,7 @@ title: Create a survey
 summary: Start from a template or a blank page, set targets and check the questions before anyone sees them.
 section: surveys
 order: 1
-keywords: assessment template questions statements competency theme target edit wording preview draft blank new pulse leadership open question comment
+keywords: assessment template questions statements competency theme target edit wording preview draft blank new pulse leadership open question comment recommend score nps 0-10 single choice multiple choice option
 related: invite-people, anonymity, read-results
 open: /dashboard/assessments/new Start a new assessment
 ---
@@ -30,9 +30,21 @@ On the **Questions** page you can:
 - Change, add or remove statements, and group them under a competency or theme.
 - Set a **Target (1 to 5)** for each theme. The report measures gaps against it. A target is your own aim, not a benchmark from other organizations.
 - Choose whether each statement offers **Don't know**. Those answers are left out of scores.
+- Add a **recommend score** or a **choice question**. See below.
 - Add open questions that people answer in their own words.
 
 Choose **Save draft** when you're done. Your changes don't alter the template you started from.
+
+## Ask for a recommend score or a choice
+
+Under **Recommend and choice questions**:
+
+- **Add recommend score** asks people to answer from 0 to 10, such as how likely they are to tell a friend that this is a good place to work.
+- **Add choice question** lets people pick one answer from a list of 2 to 10 that you write.
+
+People answer these after the statements, and can always choose **Prefer not to say**. They don't count towards the scores or gaps.
+
+A choice picked by fewer than 5 people is hidden, so in a small team offer two or three choices rather than ten. Don't ask things that point to one person, such as a job title. A 360 can't have these questions.
 
 ## Check it before you send it
 

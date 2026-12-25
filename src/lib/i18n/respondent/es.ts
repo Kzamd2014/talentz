@@ -20,7 +20,7 @@ export const es: RespondentWords = {
   noticeTitle: "Aviso de privacidad: qué se recoge y quién lo ve",
   noticeCollectHeading: "Qué recogemos",
   noticeCollect:
-    "Sus respuestas a las afirmaciones, los comentarios que escriba, el grupo al que se le añadió (por ejemplo, un equipo o un lugar), si lo hay, y la fecha en que envía sus respuestas. La hora no se registra.",
+    "Sus respuestas a las preguntas, los comentarios que escriba, el grupo al que se le añadió (por ejemplo, un equipo o un lugar), si lo hay, y la fecha en que envía sus respuestas. La hora no se registra.",
   noticeProgress:
     "Mientras responde, su progreso se guarda con su enlace privado para que pueda continuar más tarde. Cuando envía sus respuestas, esa copia se borra y las respuestas se guardan sin su nombre ni su correo electrónico.",
   noticeWhoHeading: "Quién ve qué",
@@ -43,7 +43,7 @@ export const es: RespondentWords = {
   ongoingPromise:
     "Sus respuestas se combinan con las de otras personas y nadie puede ver cuáles son suyas. Esta encuesta permanece abierta a medida que las personas llegan y se van, así que las respuestas se suman a los resultados solo en grupos de 5 o más, cuando ha terminado el periodo de tres meses en que se dieron.",
   ongoingCollect:
-    "Sus respuestas a las afirmaciones, los comentarios que escriba y el periodo de tres meses en que las envía. El día y la hora no se registran.",
+    "Sus respuestas a las preguntas, los comentarios que escriba y el periodo de tres meses en que las envía. El día y la hora no se registran.",
   ongoingWho:
     "{org} solo ve resultados combinados y no se le indica cuántas respuestas están esperando para sumarse. Las respuestas nuevas se suman solo cuando hay al menos 5.",
   ongoingEmail:
@@ -59,6 +59,14 @@ export const es: RespondentWords = {
   openHint: "Estas preguntas son opcionales. No incluya nombres.",
   chooseAnswer: "Elija una respuesta.",
   answeredCount: "{n} de {total} afirmaciones respondidas",
+  moreHeading: "Algunas preguntas más",
+  moreHint: "Sus respuestas se cuentan junto con las de los demás. Una opción que solo eligieron unas pocas personas nunca se muestra.",
+  preferNot: "Prefiero no decirlo",
+  recommendLow: "Nada probable",
+  recommendHigh: "Muy probable",
+  answeredCountAll: "{n} de {total} preguntas respondidas",
+  missingOneAll: "Responda 1 pregunta más antes de enviar. Está marcada abajo.",
+  missingManyAll: "Responda {n} preguntas más antes de enviar. Están marcadas abajo.",
   submit: "Enviar mis respuestas",
   sending: "Enviando…",
   saveLater: "Guardar y terminar más tarde",

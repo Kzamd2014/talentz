@@ -7,8 +7,8 @@
  * anything else in the file is dropped. The format is described for people in
  * docs/template-packs.md.
  */
-import type { TemplateContent } from "@/db/schema";
-import { LIMITS, TARGET_MAX, TARGET_MIN } from "@/lib/builder/draft";
+import type { ExtraQuestion, TemplateContent } from "@/db/schema";
+import { LIMITS, optionProblems, TARGET_MAX, TARGET_MIN } from "@/lib/builder/draft";
 
 export const PACK_FORMAT = "talentz-template-pack";
 export const PACK_VERSION = 1;
@@ -77,6 +77,9 @@ export function mapTexts(t: PackTemplate, change: (text: string) => string): Pac
         items: c.items.map((i) => ({ ...i, text: change(i.text) })),
         ...(c.suggestions ? { suggestions: c.suggestions.map(change) } : {}),
       })),
+      ...(t.content.extraQuestions
+        ? { extraQuestions: t.content.extraQuestions.map((q) => ({ ...q, text: change(q.text), ...(q.type === "choice" ? { options: q.options.map(change) } : {}) }) as ExtraQuestion) }
+        : {}),
       commentQuestions: t.content.commentQuestions.map(change),
     },
   };
@@ -106,6 +109,9 @@ export function serializePack(templates: PackTemplate[]): string {
           statements: c.items.map((i) => ({ text: i.text, allowDontKnow: i.allowDontKnow ?? true })),
           suggestedActions: c.suggestions ?? [],
         })),
+        ...(t.content.extraQuestions?.length
+          ? { moreQuestions: t.content.extraQuestions.map((q) => (q.type === "choice" ? { type: q.type, text: q.text, choices: q.options } : { type: q.type, text: q.text })) }
+          : {}),
         openQuestions: t.content.commentQuestions,
       })),
     },
@@ -200,10 +206,21 @@ function readTemplate(input: unknown, position: string, errors: string[], allNot
       ...(suggestions.length ? { suggestions } : {}),
     };
   });
+  const extraQuestions = list(t.moreQuestions, "recommend and choice questions", LIMITS.extraQuestions).map((raw, n): ExtraQuestion => {
+    const q = isRecord(raw) ? raw : {};
+    const where = `recommend or choice question ${n + 1}`;
+    if (q.type !== "recommend" && q.type !== "choice") problem(`${where} doesn't say which kind it is.`);
+    const asked = text(q.text, where, LIMITS.itemText);
+    if (q.type !== "choice") return { type: "recommend", text: asked };
+    const options = list(q.choices, `the choices of ${where}`, LIMITS.options).map((o) => plainText(o).slice(0, LIMITS.optionText + 1));
+    for (const p of optionProblems(options)) problem(`${where}: ${p}`);
+    return { type: "choice", text: asked, options };
+  });
+  if (audience === "360" && extraQuestions.length) problem("it is for a 360, which can't have recommend or choice questions.");
   const commentQuestions = list(t.openQuestions, "open questions", LIMITS.commentQuestions).map((q, n) =>
     text(q, `open question ${n + 1}`, LIMITS.itemText),
   );
-  if (!competencies.length && !commentQuestions.length) problem("it has no questions.");
+  if (!competencies.length && !extraQuestions.length && !commentQuestions.length) problem("it has no questions.");
 
   const template: PackTemplate = {
     name,
@@ -211,7 +228,7 @@ function readTemplate(input: unknown, position: string, errors: string[], allNot
     // Only competency sets can start a 360.
     kind: audience === "360" || t.sectionsAre === "competencies" ? "competency" : "pulse",
     license,
-    content: { audience, ...(audience === "team" && t.ongoing === true ? { ongoing: true } : {}), competencies, commentQuestions },
+    content: { audience, ...(audience === "team" && t.ongoing === true ? { ongoing: true } : {}), competencies, ...(extraQuestions.length ? { extraQuestions } : {}), commentQuestions },
   };
   allNotes.push(notesFor(template, problem));
   return template;
@@ -219,7 +236,7 @@ function readTemplate(input: unknown, position: string, errors: string[], allNot
 
 function notesFor(t: PackTemplate, problem: (text: string) => void): string[] {
   const notes: string[] = [];
-  const asked = [...t.content.competencies.flatMap((c) => c.items.map((i) => i.text)), ...t.content.commentQuestions];
+  const asked = [...t.content.competencies.flatMap((c) => c.items.map((i) => i.text)), ...(t.content.extraQuestions ?? []).flatMap((q) => [q.text, ...(q.type === "choice" ? q.options : [])]), ...t.content.commentQuestions];
   const named = asked.some((q) => q.includes(NAME_SLOT));
   if (t.content.audience === "360") {
     if (!named) notes.push("None of its statements name the person. In a 360, {name} in a statement becomes their first name.");

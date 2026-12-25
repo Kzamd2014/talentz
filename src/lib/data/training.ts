@@ -17,7 +17,7 @@ import { addDays } from "@/lib/dev-plans/check-ins";
 import { compareStages, type Comparison, type StageResults } from "@/lib/training/compare";
 import { contentFor, dueOn, PEOPLE_STAGES, setUpBlock, type Stage, STAGES, surveyName, type TrainingInput } from "@/lib/training/stages";
 import { trainingManagersSurvey, trainingProgramSurvey } from "@/templates/training";
-import { getAssessmentForBuilder, insertContent } from "./builder";
+import { draftExtras, getAssessmentForBuilder, insertContent } from "./builder";
 import { visibleResponses } from "./response-data";
 import { getResults } from "./results";
 
@@ -155,6 +155,7 @@ async function questionsOf(db: Db, orgId: string, assessmentId: string): Promise
       ...(c.targetLevel === null ? {} : { targetLevel: c.targetLevel }),
       items: c.items.map(({ text, allowDontKnow }) => ({ text, allowDontKnow })),
     })),
+    ...(a.draft.extraQuestions.length ? { extraQuestions: draftExtras(a.draft) } : {}),
     commentQuestions: a.draft.commentQuestions.map((q) => q.text),
   };
 }

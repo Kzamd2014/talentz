@@ -22,17 +22,20 @@
  * - An ongoing survey (src/lib/survey/ongoing.ts) follows the same steps, but
  *   an answer isn't looked at until its quarter is over, and nothing here says
  *   how many are waiting: not while locked, not beside the figures.
+ * - Recommend scores and single-choice questions follow their own rules
+ *   (src/lib/privacy/extras.ts): each response is counted in them once.
  */
 import { and, eq, inArray } from "drizzle-orm";
 import type { Db } from "@/db";
 import { assessment, type FrozenResults, response, template } from "@/db/schema";
 import { ANONYMITY_FLOOR, commentMayShow, commentWritersToShow, discloseGroups, enoughNewToRepublish, type GroupFigures, mayReplace, passesFloor, safeShift } from "@/lib/privacy/floor";
+import { discloseExtra, type ExtraFigure, type ExtraReadings, nextBatch } from "@/lib/privacy/extras";
 import { settleLinks, type ThemeLink, themeLinks } from "@/lib/scoring/links";
 import { quarterOf, RELEASED_ON } from "@/lib/survey/ongoing";
 import type { Scores } from "@/lib/scoring/score";
 import { type Theme, themeComments } from "@/lib/themes/keywords";
 import { commentLanguage } from "@/lib/i18n/detect";
-import { countResponses, freezeTime, isFinished, loadResponses, storeSnapshot } from "./response-data";
+import { countResponses, freezeTime, isFinished, loadExtras, loadResponses, storeSnapshot } from "./response-data";
 import { offeredLanguages } from "./translations";
 
 export type GroupResult = GroupFigures;
@@ -84,6 +87,8 @@ export type Results =
        * was worked out: those aren't taken again, as that would skip mayShowNew.
        */
       links?: ThemeLink[];
+      /** Recommend scores and single-choice questions, for everyone only. Absent when the survey has none. */
+      extras?: ExtraFigure[];
     };
 
 /**
@@ -128,7 +133,7 @@ export async function getResults(db: Db, orgId: string, assessmentId: string, no
   if (!owned || owned.assessmentKind === "feedback_360") return { state: "not-found" };
 
   if (!isFinished(owned, now)) {
-    const { results, fresh, snapshot } = await currentResults(db, owned, now);
+    const { results, fresh, snapshot } = await withExtras(db, owned, await currentResults(db, owned, now), now);
     // Store what is shown now, so the next read compares against it.
     if (fresh && results.state === "ready") {
       if (!(await store(db, owned, snapshot, null))) return getResults(db, orgId, assessmentId, now);
@@ -140,7 +145,7 @@ export async function getResults(db: Db, orgId: string, assessmentId: string, no
   if (owned.frozen?.version === RESULTS_VERSION && owned.frozenAt) {
     return { ...(owned.frozen.results as Shown), name: owned.name, frozenAt: owned.frozenAt.toISOString() };
   }
-  const current = await currentResults(db, owned, now);
+  const current = await withExtras(db, owned, await currentResults(db, owned, now), now);
   let { results } = current;
   // Retention may have deleted the comments since an older snapshot was taken:
   // keep that snapshot's comments and themes rather than lose them.
@@ -217,6 +222,37 @@ export function mayShowNew(before: Ready, after: Ready, seen: Record<string, num
   return Object.entries(shownCounts(after)).every(([key, n]) => seen[key] === undefined || safeShift(n - seen[key]));
 }
 
+type Current = { results: Shown; fresh: boolean; snapshot: FrozenResults };
+
+/**
+ * Add the recommend and choice questions. An ordinary survey counts them when
+ * it closes. One that stays open does so whenever enough new people are in its
+ * figures. Everyone is counted once (nextBatch), so after a reopening the
+ * figures stay, unless enough new people answered to have figures of their own.
+ */
+async function withExtras(db: Db, owned: Owned, current: Current, now: Date): Promise<Current> {
+  const { results, snapshot } = current;
+  if (results.state !== "ready" || !snapshot.included) return current;
+  const asked = await loadExtras(db, owned.id);
+  if (!asked.length) return current;
+  let readings: ExtraReadings = owned.frozen?.extras ?? { read: [], figures: [] };
+  const finished = isFinished(owned, now);
+  const batch = owned.ongoing || finished ? nextBatch(snapshot.included, readings.read, finished) : null;
+  if (batch) {
+    const figures = asked.map(({ question, picks }): ExtraFigure => {
+      const figure = discloseExtra(question, picks.filter((p) => batch.has(p.responseId)).map((p) => p.choice), batch.size);
+      const last = readings.figures.find((f) => f.id === question.id);
+      // Figures about earlier people beat none about the latest.
+      return figure.state === "withheld" && last?.state === "ready" ? last : figure;
+    });
+    readings = { read: [...readings.read, ...batch], figures };
+  }
+  const extras = asked.map(
+    ({ question: { id, text, type } }): ExtraFigure => readings.figures.find((f) => f.id === id) ?? { id, text, type, state: owned.ongoing ? "collecting" : "waiting" },
+  );
+  return { ...current, results: { ...results, extras }, snapshot: { ...snapshot, results: { ...(snapshot.results as Ready), extras }, extras: readings } };
+}
+
 /**
  * Results as they are now (`fresh`), unless figures were shown before (while
  * open, or at an earlier close) and too few answers have come in since: then
@@ -224,7 +260,7 @@ export function mayShowNew(before: Ready, after: Ready, seen: Record<string, num
  * what to store: the figures, every count shown so far, and the responses
  * they were worked out from (both server-only).
  */
-async function currentResults(db: Db, owned: Owned, now: Date): Promise<{ results: Shown; fresh: boolean; snapshot: FrozenResults }> {
+async function currentResults(db: Db, owned: Owned, now: Date): Promise<Current> {
   const { results, included, linkCounts, commentWriters } = await computeResults(db, owned, now);
   const stored = owned.frozen;
   // Figures shown by an earlier version are worked out again from the same
@@ -236,7 +272,7 @@ async function currentResults(db: Db, owned: Owned, now: Date): Promise<{ result
         ? (await computeResults(db, owned, now, new Set(stored.included))).results
         : null;
   const seen = stored?.seen ?? (held?.state === "ready" ? shownCounts(held) : {});
-  const fresh = (): { results: Shown; fresh: boolean; snapshot: FrozenResults } => {
+  const fresh = (): Current => {
     if (results.state !== "ready") return { results, fresh: true, snapshot: { version: RESULTS_VERSION, results } };
     const { links, counts } = settleLinks(
       { links: (held?.state === "ready" && held.links) || [], counts: Object.fromEntries(Object.entries(seen).filter(([key]) => key.startsWith("link:"))) },

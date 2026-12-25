@@ -3,7 +3,7 @@ title: Read your results
 summary: What the scores, gaps, groups and comment themes mean, and how far to trust them.
 section: surveys
 order: 3
-keywords: slides powerpoint engagement drivers link scores gap target average chart report comments themes groups hidden locked statement distribution explore compare pdf print meaning ai
+keywords: slides powerpoint engagement drivers link scores gap target average chart report comments themes groups hidden locked statement distribution explore compare pdf print meaning ai recommend nps choice not shown
 related: anonymity, action-plan, share-a-report
 open: /dashboard/assessments Open your assessments
 ---
@@ -22,6 +22,17 @@ Open an assessment and choose **Results**. If you see **Results unlock at 5 resp
 **How people answered** shows the spread for each theme. An average of 3 can mean everyone chose the middle, or that half agree and half disagree. Those need different conversations.
 
 With few people, one person's answers move a figure by several points, so read small differences with care.
+
+## Read recommend and choice questions
+
+If your survey has them, they are in their own section once the survey closes. In a survey that stays open, they come once 20 people's answers are in the results.
+
+Each person is counted once. If you reopen a survey, these figures stay as they were, unless 20 or more new people answer. Then those people get figures of their own.
+
+- **Recommend score**: the percentage of people who answered 9 or 10, minus the percentage who answered 0 to 6. It runs from −100 to +100, and 0 means as many of one as the other. If you ran the survey before with the same question, the earlier score is beside it.
+- **Choice question**: how many people picked each answer.
+
+These are for everyone together, never for a group. **Not shown** beside a choice means fewer than 5 people picked it, or that showing it would let you work out one that fewer than 5 picked. With few people, the whole question may be hidden.
 
 ## Explore by group and round
 

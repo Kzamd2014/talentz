@@ -6,11 +6,29 @@ const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : 
 /** "360 feedback, 24 statements, 2 open questions" */
 export function templateSummary(t: Pick<PackTemplate, "content">) {
   const open = t.content.commentQuestions.length;
+  const extras = t.content.extraQuestions ?? [];
+  const scores = extras.filter((q) => q.type === "recommend").length;
+  const choices = extras.length - scores;
   return [
     t.content.audience === "360" ? "360 feedback" : "Survey",
     count(countStatements(t.content), "statement", "statements"),
+    ...(scores ? [count(scores, "recommend score", "recommend scores")] : []),
+    ...(choices ? [count(choices, "choice question", "choice questions")] : []),
     ...(open ? [count(open, "open question", "open questions")] : []),
   ].join(", ");
+}
+
+/** How a recommend or choice question is answered. */
+export function ExtraDetail({ type, options }: { type: "recommend" | "choice"; options: string[] }) {
+  return type === "recommend" ? (
+    <span className="text-muted-foreground">(0 to 10)</span>
+  ) : (
+    <ul className="mt-1 list-disc space-y-0.5 pl-5 text-muted-foreground wrap-anywhere">
+      {options.map((o, n) => (
+        <li key={n}>{o}</li>
+      ))}
+    </ul>
+  );
 }
 
 /** Every word in a template, as plain text, so it can be read through before it is used or shared. */
@@ -47,6 +65,18 @@ export function TemplateContents({ template: t, level = 2 }: { template: PackTem
           ) : null}
         </section>
       ))}
+      {t.content.extraQuestions?.length ? (
+        <section className="space-y-2 rounded-xl border bg-card p-5 shadow-sm">
+          <Heading className="font-semibold">Recommend and choice questions</Heading>
+          <ol className="list-decimal space-y-1.5 pl-5 text-sm wrap-anywhere">
+            {t.content.extraQuestions.map((q, n) => (
+              <li key={n}>
+                {q.text} <ExtraDetail type={q.type} options={q.type === "choice" ? q.options : []} />
+              </li>
+            ))}
+          </ol>
+        </section>
+      ) : null}
       {t.content.commentQuestions.length ? (
         <section className="space-y-2 rounded-xl border bg-card p-5 shadow-sm">
           <Heading className="font-semibold">Open questions</Heading>

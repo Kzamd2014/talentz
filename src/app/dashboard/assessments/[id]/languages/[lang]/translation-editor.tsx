@@ -11,7 +11,7 @@ import { OFFLINE_KEPT, orOffline } from "@/lib/or-offline";
 import { cn } from "@/lib/utils";
 import { draftTranslationAction, removeLanguageAction, saveTranslationAction, type TranslationSaveState } from "../actions";
 
-const KINDS = { title: "Survey name", section: "Section", statement: "Statement", question: "Open question" } as const;
+const KINDS = { title: "Survey name", section: "Section", statement: "Statement", question: "Question", choice: "Choice" } as const;
 
 const wrapClass = "h-auto min-h-9 max-w-full shrink whitespace-normal aria-disabled:cursor-not-allowed aria-disabled:opacity-50";
 

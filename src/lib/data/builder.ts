@@ -5,7 +5,7 @@
 import { randomUUID } from "node:crypto";
 import { and, asc, eq, isNull, or, sql } from "drizzle-orm";
 import type { Db } from "@/db";
-import { assessment, competency, item, template, type TemplateContent } from "@/db/schema";
+import { assessment, competency, item, template, type ExtraQuestion, type TemplateContent } from "@/db/schema";
 import type { AssessmentDraft } from "@/lib/builder/draft";
 import { type LanguageCode, toLanguage } from "@/lib/i18n/languages";
 
@@ -107,6 +107,15 @@ export async function insertContent(tx: Tx, assessmentId: string, content: Templ
         position: position++,
       })),
     ),
+    ...(content.audience === "360" ? [] : (content.extraQuestions ?? [])).map((q) => ({
+      assessmentId,
+      competencyId: null,
+      type: q.type,
+      text: q.text,
+      allowDontKnow: true,
+      options: q.type === "choice" ? q.options : null,
+      position: position++,
+    })),
     ...content.commentQuestions.map((text) => ({
       assessmentId,
       competencyId: null,
@@ -176,6 +185,7 @@ export async function getAssessmentForBuilder(
           .filter((i) => i.competencyId === c.id && i.type === "rating")
           .map((i) => ({ id: i.id, text: i.text, allowDontKnow: i.allowDontKnow })),
       })),
+      extraQuestions: items.flatMap((i) => (i.type === "recommend" || i.type === "choice" ? [{ id: i.id, type: i.type, text: i.text, options: i.options ?? [] }] : [])),
       commentQuestions: items
         .filter((i) => i.type === "comment")
         .map((i) => ({ id: i.id, text: i.text })),
@@ -183,7 +193,11 @@ export async function getAssessmentForBuilder(
   };
 }
 
-export type SaveResult = "saved" | "not-found" | "not-draft";
+/** A draft's recommend and choice questions, as a template holds them. */
+export const draftExtras = (draft: AssessmentDraft): ExtraQuestion[] =>
+  draft.extraQuestions.map(({ type, text, options }) => (type === "choice" ? { type, text, options } : { type, text }));
+
+export type SaveResult = "saved" | "not-found" | "not-draft" | "not-for-360";
 
 /**
  * Replace a draft assessment's name, sections and questions with a validated
@@ -197,12 +211,14 @@ export async function saveDraft(
 ): Promise<SaveResult> {
   return db.transaction(async (tx) => {
     const [a] = await tx
-      .select({ status: assessment.status })
+      .select({ status: assessment.status, kind: assessment.kind })
       .from(assessment)
       .where(and(eq(assessment.orgId, orgId), eq(assessment.id, id)))
       .for("update");
     if (!a) return "not-found";
     if (a.status !== "draft") return "not-draft";
+    // A 360 has its own rules for who sees what, and none for these questions.
+    if (a.kind === "feedback_360" && draft.extraQuestions.length) return "not-for-360";
 
     await tx.update(assessment).set({ name: draft.name }).where(eq(assessment.id, id));
     // Drafts have no answers yet, so sections and questions are simply replaced.
@@ -243,6 +259,19 @@ export async function saveDraft(
           })),
         );
       }
+    }
+    if (draft.extraQuestions.length) {
+      await tx.insert(item).values(
+        draft.extraQuestions.map((q) => ({
+          id: keep(q.id, ownItemIds),
+          assessmentId: id,
+          type: q.type,
+          text: q.text,
+          allowDontKnow: true,
+          options: q.type === "choice" ? q.options : null,
+          position: position++,
+        })),
+      );
     }
     if (draft.commentQuestions.length) {
       await tx.insert(item).values(

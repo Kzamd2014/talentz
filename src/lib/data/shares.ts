@@ -23,6 +23,7 @@ import { hashToken, looksLikeToken, newToken } from "@/lib/invites/token";
 import { detailForLeaders } from "@/lib/plan/leaders";
 import { reportSummary, type SummaryPart } from "@/lib/report/summary";
 import { countFor, enoughNewToRepublish, mayReplace } from "@/lib/privacy/floor";
+import type { ExtraFigure } from "@/lib/privacy/extras";
 import { byLargestGap } from "@/lib/scoring/score";
 import { getAiThemes } from "./ai";
 import { getSavedPlan } from "./plan";
@@ -159,6 +160,13 @@ export type SharedReport =
       publishedQuestions: boolean;
       /** True when more responses have come in than the figures show yet. */
       behind: boolean;
+      /**
+       * Recommend scores and choice questions, as the results page shows them
+       * now. Not part of the published version: they mostly appear when the
+       * survey closes, when too few answers may have come in since for a new
+       * version. Each person is in one set of them only (nextBatch).
+       */
+      extras: ExtraFigure[];
     });
 
 /** The report behind a share link. */
@@ -250,6 +258,7 @@ export async function getSharedReport(db: Db, token: string, now = new Date()): 
     closed,
     publishedQuestions: await usesPublishedQuestions(db, share.orgId, assessmentId),
     // Responses not yet in the page's own figures count too.
+    extras: results.extras ?? [],
     behind: results.responses + (results.behind ?? 0) > snapshot.responses,
   };
 }

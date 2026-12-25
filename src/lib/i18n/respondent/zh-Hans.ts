@@ -16,7 +16,7 @@ export const zhHans: RespondentWords = {
   commentsByLanguage: "本问卷提供多种语言。只有至少 5 人用某种语言写了意见，该语言的意见才会显示。Talentz 根据文字判断语言，偶尔可能出错。",
   noticeTitle: "隐私说明：收集哪些信息，谁能看到",
   noticeCollectHeading: "我们收集什么",
-  noticeCollect: "您对各条陈述的回答、您写的意见、您所属的组别（例如团队或地点，如有），以及您提交回答的日期。不记录具体时间。",
+  noticeCollect: "您对各个问题的回答、您写的意见、您所属的组别（例如团队或地点，如有），以及您提交回答的日期。不记录具体时间。",
   noticeProgress: "在您作答期间，进度会与您的私人链接一起保存，方便您稍后继续。提交回答后，这份保存的副本会被删除，您的回答在保存时不带您的姓名或电子邮箱。",
   noticeWhoHeading: "谁能看到什么",
   noticeWho: "{org} 只能看到合并后的结果。一个组别中至少有 5 人作答后，才会显示该组的任何内容。",
@@ -35,7 +35,7 @@ export const zhHans: RespondentWords = {
   ongoingPromise:
     "您的回答会与其他人的回答合并，没有人能看到哪些是您的。随着人员加入和离开，本问卷会一直开放，因此只有在作答所在的三个月期间结束后，回答才会以至少 5 份为一批计入结果。",
   ongoingCollect:
-    "您对各条陈述的回答、您写的意见，以及您提交回答所在的三个月期间。不记录具体日期和时间。",
+    "您对各个问题的回答、您写的意见，以及您提交回答所在的三个月期间。不记录具体日期和时间。",
   ongoingWho:
     "{org} 只能看到合并后的结果，也不会得知有多少份回答正在等待计入。新的回答至少达到 5 份时才会计入。",
   ongoingEmail:
@@ -51,6 +51,14 @@ export const zhHans: RespondentWords = {
   openHint: "以下问题为选答。请不要写出姓名。",
   chooseAnswer: "请选择一个答案。",
   answeredCount: "已回答 {n} 条，共 {total} 条",
+  moreHeading: "还有几个问题",
+  moreHint: "您的回答会与其他人的回答合并统计。只有少数人选择的选项绝不会显示。",
+  preferNot: "不便透露",
+  recommendLow: "完全不可能",
+  recommendHigh: "非常有可能",
+  answeredCountAll: "已回答 {n} 个问题，共 {total} 个",
+  missingOneAll: "提交前请再回答 1 个问题。该问题已在下方标出。",
+  missingManyAll: "提交前请再回答 {n} 个问题。这些问题已在下方标出。",
   submit: "提交我的回答",
   sending: "正在提交…",
   saveLater: "保存，稍后完成",

@@ -6,12 +6,14 @@
  * the notes.
  */
 import type { SharedFigures } from "@/lib/data/shares";
+import type { ExtraFigure } from "@/lib/privacy/extras";
+import { bandRows, HIDDEN_CHOICES, percent, signedScore, WHAT_THE_SCORE_IS } from "@/lib/report/extras";
 import { formatGap } from "@/lib/report/gap";
 import { resultsLimits } from "@/lib/report/limits";
 import { type Action, actionSlides, barsAndTable, cap, card, clip, cover, figureCard, full, LEFT, paged, pages, plural, readingSlide, rowHeight, ROWS_PER_SLIDE, TOP, two, WIDTH } from "./parts";
 import type { Deck, Slide, TableCell } from "./pptx";
 
-export type ResultsDeckInput = SharedFigures & { orgName: string; plan: Action[]; publishedQuestions: boolean };
+export type ResultsDeckInput = SharedFigures & { orgName: string; plan: Action[]; publishedQuestions: boolean; extras?: ExtraFigure[] };
 
 const GROUPS_PER_SLIDE = 6;
 const THEMES_PER_SLIDE = 10;
@@ -32,6 +34,7 @@ export function resultsDeck(r: ResultsDeckInput): Deck {
     }),
     ...glance(r),
     ...scores(r),
+    ...extras(r),
     ...change(r),
     ...groups(r),
     ...themes(r),
@@ -121,6 +124,48 @@ function scores(r: ResultsDeckInput): Slide[] {
     what: `the score${targets ? " and target" : ""} out of 5 for each ${r.label}`,
     foot: targets ? "Largest gap first. A minus sign means below target. Targets are starting points, not benchmarks." : undefined,
     notes: `Score${targets ? " and target" : ""} for each ${r.label}, from ${plural(r.responses, "response", "responses")}. To change the look of the chart, select it and use Chart Design.${dash}`,
+  });
+}
+
+/** One slide for each recommend or choice question that has something to show. */
+function extras(r: ResultsDeckInput): Slide[] {
+  return (r.extras ?? []).flatMap((q): Slide[] => {
+    if (q.state !== "ready") return [];
+    const rows = q.type === "choice" ? q.options : q.bands ? bandRows(q.bands) : [];
+    const height = rowHeight(rows.length);
+    const hidden = rows.some((x) => x.count === null);
+    const top = q.type === "recommend" ? TOP + 2.3 : TOP;
+    return [
+      {
+        layout: "content",
+        title: q.type === "recommend" ? `Recommend score: ${signedScore(q.score)}` : clip(q.text, 90),
+        notes: [`The question: ${q.text}`, ...(q.type === "recommend" ? [WHAT_THE_SCORE_IS] : []), ...(hidden ? [HIDDEN_CHOICES] : []), `From ${plural(q.from, "response", "responses")}, everyone together.`, ...full(rows.map((x) => x.label), 90)].join("\n"),
+        shapes: [
+          ...(q.type === "recommend" ? [figureCard(clip(q.text, 110), signedScore(q.score), "on a scale from \u2212100 to +100", { x: LEFT, y: TOP, w: WIDTH, h: 2 })] : []),
+          ...(rows.length
+            ? [
+                {
+                  kind: "table" as const,
+                  name: "Answers",
+                  x: LEFT,
+                  y: top,
+                  w: WIDTH,
+                  h: height * (rows.length + 1),
+                  columns: [WIDTH - 4, 2, 2],
+                  head: ["Answer", "People", "Share"],
+                  rows: rows.map((x): TableCell[] => [clip(x.label, 90), x.count === null ? "Not shown" : String(x.count), x.count === null ? "\u2013" : `${percent(x.count, q.from)}%`]),
+                  size: rows.length > 6 ? 12 : 14,
+                  rowHeight: height,
+                  alt: `Table of how many people gave each answer to: ${clip(q.text, 120)}`,
+                },
+              ]
+            : []),
+          ...(hidden
+            ? [{ kind: "text" as const, name: "Note", x: LEFT, y: 6.45, w: WIDTH, h: 0.45, size: 14, color: "tx2" as const, paragraphs: [{ runs: [{ text: "Not shown: fewer than 5 people, or it would give away a choice that had fewer." }] }] }]
+            : []),
+        ],
+      },
+    ];
   });
 }
 

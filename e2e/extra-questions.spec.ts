@@ -1,0 +1,98 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, type Page, test } from "@playwright/test";
+import { db, getLinkFromEmail, signUp, uniqueEmail } from "./helpers";
+
+async function expectAccessible(page: Page) {
+  await expect(async () => {
+    const axe = await new AxeBuilder({ page }).analyze();
+    expect(axe.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" ")}`)).toEqual([]);
+  }).toPass({ timeout: 5000 });
+}
+
+test("ask for a recommend score and a choice, answer them, and read only what is safe to show", async ({ page }) => {
+  await signUp(page, uniqueEmail("extras"), "Extras Co");
+  await page.goto("/dashboard/assessments/new");
+  await page.getByRole("radio", { name: /Engagement pulse/ }).check();
+  await page.getByLabel("Assessment name").fill("Autumn pulse");
+  await page.getByRole("button", { name: "Create draft" }).click();
+  await expect(page).toHaveURL(/\/questions$/);
+  const base = page.url().replace(/\/questions$/, "");
+  const id = base.split("/").at(-1)!;
+
+  await page.getByRole("button", { name: "Add recommend score" }).click();
+  await expect(page.locator(":focus")).toHaveValue(/^How likely/);
+  await page.getByRole("button", { name: "Add choice question" }).click();
+  await page.locator(":focus").fill("What would help you most?");
+  await page.getByRole("textbox", { name: "Choice 1" }).fill("More time");
+  await page.getByRole("button", { name: "Save draft" }).click();
+  await expect(page.getByText("Choice question 2: one of the choices is empty.")).toBeVisible();
+  await page.getByRole("textbox", { name: "Choice 2" }).fill("Better tools");
+  await page.getByRole("button", { name: "Add choice", exact: true }).click();
+  await page.locator(":focus").fill("Clearer plans");
+  await expectAccessible(page);
+  await page.getByRole("button", { name: "Save draft" }).click();
+  await expect(page.getByText("Draft saved")).toBeVisible();
+
+  const person = uniqueEmail("answers");
+  await page.goto(`${base}/people`);
+  await page.getByLabel("Paste email addresses").fill(person);
+  await page.getByRole("button", { name: "Add people" }).click();
+  await page.getByRole("link", { name: "Overview" }).click();
+  await expect(page.getByTestId("next-step")).toBeVisible();
+  await page.getByRole("button", { name: "Open for answers" }).click();
+  await expect(page.getByTestId("status-text")).toContainText("Open.");
+  await page.getByRole("link", { name: "People and links" }).click();
+  await page.getByRole("button", { name: /Email links to/ }).click();
+  await expect(page.getByTestId("send-summary")).toBeVisible();
+
+  // On a narrow phone.
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto(await getLinkFromEmail(person, /https?:\/\/\S+\/s\/[A-Za-z0-9_-]{43}/));
+  const questions = page.locator("form fieldset");
+  const total = await questions.count();
+  for (let n = 0; n < total - 2; n++) await questions.nth(n).getByRole("radio", { name: "Agree", exact: true }).check();
+  await expect(page.getByTestId("answered-count")).toHaveText(`${total - 2} of ${total} questions answered`);
+  await page.getByRole("button", { name: "Send my answers" }).click();
+  await expect(page.locator("#survey-error")).toContainText("Please answer 2 more questions");
+  await expectAccessible(page);
+  const score = page.getByRole("group", { name: /^How likely/ });
+  await score.getByRole("radio", { name: "0, Not at all likely", exact: true }).check();
+  await page.keyboard.press("ArrowRight");
+  await expect(score.getByRole("radio", { name: "1", exact: true })).toBeChecked();
+  await page.getByRole("group", { name: "What would help you most?" }).getByRole("radio", { name: "Prefer not to say" }).check();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.getByRole("button", { name: "Send my answers" }).click();
+  await expect(page.getByTestId("survey-thanks")).toBeVisible();
+  await page.setViewportSize({ width: 1280, height: 900 });
+
+  // 24 more people, straight to the database: 10 and 9 pick the first two choices, 2 the last, 3 say nothing.
+  const sql = db();
+  try {
+    const items = await sql`select id, type from item where assessment_id = ${id}`;
+    for (let n = 0; n < 24; n++) {
+      const [r] = await sql`insert into response (assessment_id, submitted_on) values (${id}, current_date) returning id`;
+      for (const i of items) {
+        if (i.type === "rating") await sql`insert into answer (response_id, item_id, rating) values (${r.id}, ${i.id}, 4)`;
+        if (i.type === "recommend") await sql`insert into answer (response_id, item_id, choice) values (${r.id}, ${i.id}, ${n < 12 ? 10 : n < 18 ? 8 : 4})`;
+        if (i.type === "choice" && n < 21) await sql`insert into answer (response_id, item_id, choice) values (${r.id}, ${i.id}, ${n < 10 ? 0 : n < 19 ? 1 : 2})`;
+      }
+    }
+  } finally {
+    await sql.end();
+  }
+
+  await page.goto(`${base}/results`);
+  const extras = page.getByTestId("extra-results");
+  await expect(extras.getByText("Shown when the survey closes.", { exact: false })).toHaveCount(2);
+  await page.goto(base);
+  page.on("dialog", (d) => void d.accept());
+  await page.getByRole("button", { name: "Close now" }).click();
+  await expect(page.getByTestId("status-text")).toContainText("Closed");
+  await page.goto(`${base}/results`);
+  await expect(extras).toContainText("+20");
+  await expect(extras).toContainText("12 of 25 (48%)");
+  const pick = extras.getByRole("listitem").filter({ has: page.getByRole("heading", { name: "What would help you most?" }) });
+  await expect(pick).toContainText("10 of 25 (40%)");
+  await expect(pick).toContainText("Clearer plansNot shown");
+  await expectAccessible(page);
+});
