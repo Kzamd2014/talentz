@@ -7,9 +7,10 @@
  * hr.example.com, which may belong to someone else.
  */
 import { randomBytes } from "node:crypto";
-import { and, asc, count, eq } from "drizzle-orm";
+import { and, asc, count, eq, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import type { Db } from "@/db";
-import { organizationDomain } from "@/db/schema";
+import { activity, organizationDomain } from "@/db/schema";
+import { isDemo } from "@/lib/demo";
 import { cleanDomain } from "@/lib/sso/domain";
 import { lookUpTxt, proofRecordName, type TxtResolver } from "@/lib/sso/dns";
 import { isOwner } from "./colleagues";
@@ -18,7 +19,7 @@ export const MAX_DOMAINS = 10;
 
 type Owner = { orgId: string; userId: string };
 
-export type DomainView = { id: string; domain: string; recordName: string; recordValue: string; verifiedAt: Date | null };
+export type DomainView = { id: string; domain: string; recordName: string; recordValue: string; verifiedAt: Date | null; missingSince: Date | null };
 
 export async function listDomains(db: Db, orgId: string): Promise<DomainView[]> {
   const rows = await db.select().from(organizationDomain).where(eq(organizationDomain.orgId, orgId)).orderBy(asc(organizationDomain.domain));
@@ -28,6 +29,7 @@ export async function listDomains(db: Db, orgId: string): Promise<DomainView[]> 
     recordName: proofRecordName(r.domain),
     recordValue: r.proof,
     verifiedAt: r.verifiedAt,
+    missingSince: r.missingSince,
   }));
 }
 
@@ -56,8 +58,9 @@ export type VerifyDomainResult =
 
 /**
  * Look for the domain's record, and mark the domain proved if it is there.
- * The first organization to prove a domain keeps it until it removes it, so
- * nobody can move a working sign-in to another organization.
+ * The first organization to prove a domain keeps it until it removes it or its
+ * record has been gone for a week (recheckDomains), so nobody can quietly move
+ * a working sign-in to another organization.
  */
 export async function verifyDomain(db: Db, owner: Owner, id: string, resolve: TxtResolver = lookUpTxt): Promise<VerifyDomainResult> {
   const mine = and(eq(organizationDomain.id, id), eq(organizationDomain.orgId, owner.orgId));
@@ -78,7 +81,7 @@ export async function verifyDomain(db: Db, owner: Owner, id: string, resolve: Tx
       const updated = await tx.transaction((inner) =>
         inner
           .update(organizationDomain)
-          .set({ verifiedAt: new Date() })
+          .set({ verifiedAt: new Date(), checkedAt: new Date(), missingSince: null })
           .where(and(mine, eq(organizationDomain.proof, row.proof)))
           .returning({ id: organizationDomain.id }),
       );
@@ -106,4 +109,62 @@ export async function removeDomain(db: Db, owner: Owner, id: string): Promise<st
       .returning({ domain: organizationDomain.domain });
     return gone?.domain ?? null;
   });
+}
+
+/** How long a proved domain's record can be gone before the domain stops counting. */
+export const MISSING_DAYS = 7;
+/** A little under a day, so a daily job that starts early still runs. */
+const EVERY = 20 * 3_600_000;
+
+/**
+ * The daily look at every proved domain. A domain can be sold or lapse, and its
+ * old owner must not go on vouching for the new owner's addresses. The record
+ * has to be gone for a week first, so a slip while editing DNS can be put
+ * right, and "no answer" never counts as gone.
+ */
+export async function recheckDomains(
+  db: Db,
+  { now = new Date(), resolve = lookUpTxt, budget = 60_000, atOnce = 5, orgIds }: { now?: Date; resolve?: TxtResolver; budget?: number; atOnce?: number; /** Tests only. */ orgIds?: string[] } = {},
+): Promise<{ checked: number; missing: number; lapsed: number }> {
+  const totals = { checked: 0, missing: 0, lapsed: 0 };
+  if (isDemo()) return totals;
+  const queue = await db
+    .select()
+    .from(organizationDomain)
+    .where(
+      and(
+        isNotNull(organizationDomain.verifiedAt),
+        or(isNull(organizationDomain.checkedAt), lt(organizationDomain.checkedAt, new Date(now.getTime() - EVERY))),
+        orgIds ? inArray(organizationDomain.orgId, orgIds) : undefined,
+      ),
+    )
+    .orderBy(sql`${organizationDomain.checkedAt} asc nulls first`, asc(organizationDomain.id));
+
+  const started = Date.now();
+  const worker = async () => {
+    for (let row = queue.shift(); row && Date.now() - started < budget; row = queue.shift()) {
+      const found = await resolve(proofRecordName(row.domain));
+      // Nobody answered: say nothing and look again next time.
+      if (found.state === "failed") continue;
+      totals.checked++;
+      // Only while it is still the same proof we looked for.
+      const same = and(eq(organizationDomain.id, row.id), eq(organizationDomain.verifiedAt, row.verifiedAt!));
+      if (found.state === "found" && found.values.some((value) => value.trim() === row.proof)) {
+        await db.update(organizationDomain).set({ checkedAt: now, missingSince: null }).where(same);
+        continue;
+      }
+      totals.missing++;
+      const since = row.missingSince ?? now;
+      if (now.getTime() - since.getTime() < MISSING_DAYS * 86_400_000) {
+        await db.update(organizationDomain).set({ checkedAt: now, missingSince: since }).where(same);
+        continue;
+      }
+      const lapsed = await db.update(organizationDomain).set({ verifiedAt: null, checkedAt: now, missingSince: null }).where(same).returning({ id: organizationDomain.id });
+      if (!lapsed.length) continue;
+      totals.lapsed++;
+      await db.insert(activity).values({ organizationId: row.orgId, userId: null, actorEmail: "Talentz", action: "domain_lapsed", subject: row.domain });
+    }
+  };
+  await Promise.all(Array.from({ length: atOnce }, worker));
+  return totals;
 }

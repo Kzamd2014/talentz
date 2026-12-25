@@ -2,12 +2,12 @@
  * Proving email domains, against a real Postgres (skipped without
  * DATABASE_URL; runs in CI). DNS answers are made up; nothing here calls out.
  */
-import { inArray, like } from "drizzle-orm";
+import { eq, inArray, like } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { createDb } from "@/db";
-import { organization, organizationDomain, user } from "@/db/schema";
+import { activity, organization, organizationDomain, user } from "@/db/schema";
 import type { TxtLookup } from "@/lib/sso/dns";
-import { addDomain, listDomains, MAX_DOMAINS, removeDomain, verifyDomain } from "./domains";
+import { addDomain, listDomains, MAX_DOMAINS, recheckDomains, removeDomain, verifyDomain } from "./domains";
 
 const hasDb = Boolean(process.env.DATABASE_URL);
 
@@ -84,6 +84,37 @@ describe.skipIf(!hasDb)("organization domains (database)", () => {
     const [winner, loser] = results[0].ok ? [[ana, a], [bo, b]] as const : [[bo, b], [ana, a]] as const;
     expect(await removeDomain(db, winner[0], winner[1].id)).toBe(name);
     expect(await verifyDomain(db, loser[0], loser[1].id, both)).toMatchObject({ ok: true });
+  });
+
+  it("stops counting a domain only after its record has been gone for a week", async () => {
+    const d = await add(ana);
+    await verifyDomain(db, ana, d.id, found(d.recordValue));
+    const start = Date.now();
+    const day = (n: number) => new Date(start + n * 86_400_000);
+    const recheck = (n: number, resolve: ReturnType<typeof says>) => recheckDomains(db, { now: day(n), resolve, orgIds: [ana.orgId] });
+    const now = async () => (await listDomains(db, ana.orgId))[0];
+    const gone = says({ state: "none" });
+
+    // Not due yet: it was looked at just now.
+    expect(await recheck(0, gone)).toEqual({ checked: 0, missing: 0, lapsed: 0 });
+    expect(await recheck(1, gone)).toEqual({ checked: 1, missing: 1, lapsed: 0 });
+    expect(await now()).toMatchObject({ verifiedAt: expect.any(Date), missingSince: day(1) });
+    // Put back in time: the count starts again.
+    await recheck(2, found(d.recordValue));
+    expect((await now()).missingSince).toBeNull();
+    // No answer is never "gone".
+    for (const n of [3, 12, 20]) expect(await recheck(n, says({ state: "failed" }))).toEqual({ checked: 0, missing: 0, lapsed: 0 });
+    expect((await now()).missingSince).toBeNull();
+    // Another owner's record under the same name counts as gone too.
+    await recheck(21, found("talentz-verify=someone-else"));
+    expect(await recheck(27, gone)).toMatchObject({ missing: 1, lapsed: 0 });
+    expect(await recheck(28.5, gone)).toMatchObject({ missing: 1, lapsed: 1 });
+    expect(await now()).toMatchObject({ verifiedAt: null, missingSince: null });
+    const [note] = await db.select().from(activity).where(eq(activity.organizationId, ana.orgId));
+    expect(note).toMatchObject({ action: "domain_lapsed", actorEmail: "Talentz", subject: name });
+    // The new owner of the domain can now prove it.
+    const b = await add(bo);
+    expect(await verifyDomain(db, bo, b.id, found(b.recordValue))).toMatchObject({ ok: true });
   });
 
   it("is for owners only, checked again when the change is made", async () => {

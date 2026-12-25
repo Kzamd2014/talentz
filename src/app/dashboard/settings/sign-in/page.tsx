@@ -5,8 +5,9 @@ import { BackLink } from "@/components/back-link";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
-import { type DomainView, listDomains, MAX_DOMAINS } from "@/lib/data/domains";
+import { type DomainView, listDomains, MAX_DOMAINS, MISSING_DAYS } from "@/lib/data/domains";
 import { isDemo } from "@/lib/demo";
+import { LocalTime } from "../local-time";
 import { AddDomainForm, DOMAINS_HEADING_ID, RemoveDomainButton, VerifyDomainForm } from "./domain-forms";
 
 export const metadata: Metadata = { title: "Company sign-in · Talentz" };
@@ -70,15 +71,24 @@ function Domains({ domains }: { domains: DomainView[] }) {
                 <span className="rounded-full bg-secondary px-2.5 py-0.5 text-xs font-medium">{d.verifiedAt ? "Proved" : "Not proved yet"}</span>
               </div>
               {d.verifiedAt ? (
-                <p className="text-sm text-muted-foreground">Keep the DNS record in place. It shows that the domain is still yours.</p>
+                d.missingSince ? (
+                  <div className="space-y-2 text-sm" data-testid="domain-missing">
+                    <p className="font-medium">
+                      The DNS record has been gone since <LocalTime iso={d.missingSince.toISOString()} />. Put it back within{" "}
+                      {MISSING_DAYS} days of then, or this domain stops counting as yours.
+                    </p>
+                    <Record domain={d} />
+                  </div>
+                ) : (
+                  <p className="text-sm text-muted-foreground">
+                    Keep the DNS record in place. Talentz checks it once a day, and a domain whose record has been gone for{" "}
+                    {MISSING_DAYS} days stops counting as yours.
+                  </p>
+                )
               ) : (
                 <>
                   <p className="text-sm">Add this record where your domain&apos;s DNS is managed, then check it here:</p>
-                  <dl className="space-y-2 text-sm">
-                    <Field name="Type" value="TXT" />
-                    <Field name="Name" value={d.recordName} />
-                    <Field name="Value" value={d.recordValue} />
-                  </dl>
+                  <Record domain={d} />
                   <p className="text-sm text-muted-foreground">
                     Some DNS services add your domain to the name for you. If yours does, enter only the part before{" "}
                     <span className="wrap-anywhere">.{d.domain}</span>.
@@ -91,8 +101,18 @@ function Domains({ domains }: { domains: DomainView[] }) {
           ))}
         </ul>
       ) : null}
-      {domains.length < MAX_DOMAINS ? <AddDomainForm /> : <p className="text-sm">You can list up to {MAX_DOMAINS} domains.</p>}
+      <AddDomainForm full={domains.length < MAX_DOMAINS ? null : `You can list up to ${MAX_DOMAINS} domains.`} />
     </section>
+  );
+}
+
+function Record({ domain }: { domain: DomainView }) {
+  return (
+    <dl className="space-y-2 text-sm">
+      <Field name="Type" value="TXT" />
+      <Field name="Name" value={domain.recordName} />
+      <Field name="Value" value={domain.recordValue} />
+    </dl>
   );
 }
 

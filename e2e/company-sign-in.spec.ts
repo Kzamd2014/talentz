@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 import { fakeDns } from "./fake-dns";
-import { signUp, uniqueEmail } from "./helpers";
+import { db, signUp, uniqueEmail } from "./helpers";
 
 async function expectAccessible(page: Page) {
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
@@ -46,6 +46,14 @@ test("an owner proves an email domain with a DNS record", async ({ page }) => {
   await expect(page.getByText(`${domain} is proved.`)).toBeVisible();
   await expect(check).toHaveCount(0);
   await expect(page.getByTestId("domain-list")).toContainText("Proved");
+  const sql = db();
+  try {
+    await sql`update organization_domain set missing_since = now() where domain = ${domain}`;
+  } finally {
+    await sql.end();
+  }
+  await page.reload();
+  await expect(page.getByTestId("domain-missing")).toContainText("has been gone since");
   await page.setViewportSize({ width: 320, height: 740 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   await expectAccessible(page);

@@ -16,7 +16,7 @@ describe("email domains", () => {
 
   it("reads the domain of an address, and never from an odd one", () => {
     expect(emailDomain("Pat@Example.com")).toBe("example.com");
-    for (const raw of ["pat", "pat@evil.test@example.com", "pat@example.com ,x", "@example.com", undefined]) expect(emailDomain(raw), String(raw)).toBeNull();
+    for (const raw of ["pat", "pat@evil.test@example.com", "pat@example.com ,x", "@example.com", "pat@example.com.", "pat@\uff45xample.com", "pat@exam\u00adple.com", undefined]) expect(emailDomain(raw), String(raw)).toBeNull();
   });
 
   it("asks for the record under its own name, from the server's own DNS unless told otherwise", () => {

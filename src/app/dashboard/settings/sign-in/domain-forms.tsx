@@ -10,16 +10,31 @@ import { addDomainAction, type DomainState, removeDomainAction, verifyDomainActi
 export const DOMAINS_HEADING_ID = "domains-heading";
 
 /** The result of pressing a button, read out as it appears. */
-function Result({ id, state }: { id: string; state: DomainState }) {
+function Result({ id, state, pending }: { id: string; state: DomainState; pending: boolean }) {
   return (
     <p id={id} role="status" className="text-sm" data-testid={id}>
-      {state.error ? <span className="text-destructive">{state.error}</span> : state.message}
+      {/* Empty while it runs, so the same answer twice is read out twice. */}
+      {pending ? null : state.error ? <span className="text-destructive">{state.error}</span> : state.message}
     </p>
   );
 }
 
-export function AddDomainForm() {
+export function AddDomainForm({ full }: { full: string | null }) {
   const [state, action, pending] = useActionState<DomainState, FormData>(addDomainAction, {});
+  const wasFull = useRef(full);
+  useEffect(() => {
+    // Adding the last one takes the field away, so move focus to the heading.
+    if (full && !wasFull.current) document.getElementById(DOMAINS_HEADING_ID)?.focus();
+    wasFull.current = full;
+  }, [full]);
+  if (full) {
+    return (
+      <div className="space-y-2">
+        <p className="text-sm">{full}</p>
+        <Result id="domain-status" state={state} pending={pending} />
+      </div>
+    );
+  }
   return (
     <form action={action} className="space-y-3" noValidate onSubmit={(e) => pending && e.preventDefault()}>
       <div className="space-y-2">
@@ -43,7 +58,7 @@ export function AddDomainForm() {
       <Button type="submit" variant="outline" aria-disabled={pending || undefined}>
         {pending ? "Adding…" : "Add domain"}
       </Button>
-      <Result id="domain-status" state={state} />
+      <Result id="domain-status" state={state} pending={pending} />
     </form>
   );
 }
@@ -55,7 +70,11 @@ export function AddDomainForm() {
 export function VerifyDomainForm({ id, domain, proved }: { id: string; domain: string; proved: boolean }) {
   const [state, action, pending] = useActionState<DomainState, FormData>(verifyDomainAction, {});
   const result = useRef<HTMLDivElement>(null);
+  // Effects run again when a cached page is shown again: move focus only for a new answer.
+  const last = useRef(state);
   useEffect(() => {
+    if (last.current === state) return;
+    last.current = state;
     if (state.message) result.current?.focus();
   }, [state]);
   return (
@@ -68,7 +87,7 @@ export function VerifyDomainForm({ id, domain, proved }: { id: string; domain: s
         </Button>
       )}
       <div ref={result} tabIndex={-1} className="outline-none">
-        <Result id={`verify-${id}`} state={state} />
+        <Result id={`verify-${id}`} state={state} pending={pending} />
       </div>
     </form>
   );

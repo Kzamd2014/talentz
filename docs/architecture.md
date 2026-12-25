@@ -96,6 +96,7 @@ Deleting an organization deletes everything under it.
 ## Company sign-in (Preview)
 An organization's own sign-in service (Okta, Microsoft Entra ID and others). Built in small steps; each part stays off until an owner sets it up, and the whole page is off in the demo.
 - **Proving a domain** (`organization_domain`, `src/lib/data/domains.ts`): an owner lists an email domain and adds a TXT record at `_talentz-challenge.<domain>`. A listed domain counts for nothing until the record is found. A partial unique index lets one organization at a time hold a proved domain, and only the exact domain counts, never its subdomains.
+- A daily check (`recheckDomains`, on the same daily run as the reminders) stops counting a domain once its record has been gone for 7 days, so a former owner can't go on vouching for the next one's addresses.
 - DNS "not there" and "no answer" are kept apart (`src/lib/sso/dns.ts`), so an outage is never read as a lost domain. `DNS_SERVERS` is optional, for servers that must ask particular DNS servers.
 
 ## Templates and the builder

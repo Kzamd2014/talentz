@@ -116,4 +116,5 @@ export const ACTIVITY_WORDS: Record<ActivityAction, string> = {
   domain_added: "started proving the email domain",
   domain_verified: "proved the email domain",
   domain_removed: "removed the email domain",
+  domain_lapsed: "stopped counting this email domain as proved, because its DNS record was gone for a week:",
 };

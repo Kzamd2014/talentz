@@ -17,8 +17,15 @@ export function cleanDomain(raw: unknown): string | null {
   return DOMAIN_PATTERN.test(host) ? host : null;
 }
 
-/** The domain of an email address, or null if the address isn't valid. */
+/**
+ * The domain of an email address, or null if the address isn't valid. The
+ * address must already be written in DNS form: "pat@example.com." or a
+ * lookalike letter is refused rather than read as example.com, because
+ * accounts are matched on the whole address as written.
+ */
 export function emailDomain(rawEmail: unknown): string | null {
   const email = cleanEmail(rawEmail);
-  return email ? cleanDomain(email.slice(email.lastIndexOf("@") + 1)) : null;
+  if (!email) return null;
+  const written = email.slice(email.lastIndexOf("@") + 1);
+  return cleanDomain(written) === written ? written : null;
 }

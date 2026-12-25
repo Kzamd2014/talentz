@@ -230,6 +230,10 @@ export const organizationDomain = pgTable(
     /** What the DNS record must say. Not a secret: DNS is public. */
     proof: text("proof").notNull(),
     verifiedAt: timestamp("verified_at", { withTimezone: true }),
+    /** When the daily check last got an answer about a proved domain. */
+    checkedAt: timestamp("checked_at", { withTimezone: true }),
+    /** Since when the daily check has found the record gone. A domain gone for a week is no longer proved. */
+    missingSince: timestamp("missing_since", { withTimezone: true }),
     createdAt: createdAt(),
   },
   (t) => [
@@ -308,6 +312,8 @@ export const activityAction = pgEnum("activity_action", [
   "domain_added",
   "domain_verified",
   "domain_removed",
+  // The daily check found the record gone for a week.
+  "domain_lapsed",
 ]);
 
 export const activity = pgTable("activity", {

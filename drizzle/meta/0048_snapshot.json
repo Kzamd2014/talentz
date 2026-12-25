@@ -1,5 +1,5 @@
 {
-  "id": "78436382-ddf3-48d6-865f-40c2f987318b",
+  "id": "301005dc-a9ee-459e-b8cd-ddd5bf9a6c9f",
   "prevId": "e1128af7-ff05-452e-b882-37ca53236a43",
   "version": "7",
   "dialect": "postgresql",
@@ -3514,6 +3514,18 @@
           "primaryKey": false,
           "notNull": false
         },
+        "checked_at": {
+          "name": "checked_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "missing_since": {
+          "name": "missing_since",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -5517,7 +5529,8 @@
         "directory_applied",
         "domain_added",
         "domain_verified",
-        "domain_removed"
+        "domain_removed",
+        "domain_lapsed"
       ]
     },
     "public.api_key_scope": {
