@@ -10,6 +10,8 @@ describe("DemoButton", () => {
     render(<DemoButton />);
     fireEvent.click(screen.getByRole("button", { name: "Try it as a manager" }));
     await waitFor(() => expect(startDemo).toHaveBeenCalledWith("manager"));
+    // A click does nothing until the first try finishes.
+    await waitFor(() => expect(screen.getByRole("button", { name: "Try it as a talent practitioner" })).not.toHaveAttribute("aria-disabled"));
     fireEvent.click(screen.getByRole("button", { name: "Try it as a talent practitioner" }));
     await waitFor(() => expect(startDemo).toHaveBeenLastCalledWith("practitioner"));
   });
