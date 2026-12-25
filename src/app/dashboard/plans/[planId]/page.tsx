@@ -1,8 +1,8 @@
+import { BackLink } from "@/components/back-link";
 import { FocusOnMount } from "@/components/focus-on-mount";
 import type { Metadata } from "next";
 import { RevealName } from "@/components/reveal-name";
 import { revealNameAction } from "../../reveal-actions";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { PageSkeleton } from "@/components/page-skeleton";
@@ -49,23 +49,18 @@ import {
 
 export const metadata: Metadata = { title: "Development plan · Talentz" };
 
-const linkClass = "underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 const summaryClass =
   "cursor-pointer rounded-sm text-sm font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
-/** A yyyy-mm-dd date as "13 Dec 2026". */
-const day = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { dateStyle: "medium", timeZone: "UTC" });
-const when = (d: Date) => d.toLocaleDateString("en-GB", { dateStyle: "medium", timeZone: "UTC" });
+/** A yyyy-mm-dd date as "Dec 13, 2026". */
+const day = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en", { dateStyle: "medium", timeZone: "UTC" });
+const when = (d: Date) => d.toLocaleDateString("en", { dateStyle: "medium", timeZone: "UTC" });
 const AUTHOR = { person: "They wrote", practitioner: "A practitioner wrote", manager: "Their manager wrote" } as const;
 
 export default function PlanPage({ params, searchParams }: PageProps<"/dashboard/plans/[planId]">) {
   return (
     <div className="max-w-4xl space-y-8">
-      <p className="text-sm text-muted-foreground">
-        <Link href="/dashboard/plans" className={linkClass}>
-          <span aria-hidden="true">← </span>Development plans
-        </Link>
-      </p>
+      <BackLink href="/dashboard/plans">Development plans</BackLink>
       <Suspense fallback={<PageSkeleton />}>
         <Plan params={params} searchParams={searchParams} />
       </Suspense>
@@ -106,7 +101,7 @@ async function Plan({
         </h1>
         <p className="text-sm text-muted-foreground" data-testid="plan-summary">
           {about ? `${about}. ` : ""}
-          {open ? "Open" : `Closed${plan.closedAt ? ` on ${plan.closedAt.toLocaleDateString("en-GB", { dateStyle: "medium", timeZone: "UTC" })}` : ""}`}.
+          {open ? "Open" : `Closed${plan.closedAt ? ` on ${plan.closedAt.toLocaleDateString("en", { dateStyle: "medium", timeZone: "UTC" })}` : ""}`}.
           {plan.reviewOn ? ` Review on ${day(plan.reviewOn)}.` : ""}
           {open && plan.nextCheckInOn ? ` Next check-in on ${day(plan.nextCheckInOn)}.` : ""}
         </p>

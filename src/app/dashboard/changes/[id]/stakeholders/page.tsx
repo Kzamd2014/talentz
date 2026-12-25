@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { BackLink } from "@/components/back-link";
 import { RevealName } from "@/components/reveal-name";
 import { revealNameAction } from "../../../reveal-actions";
 import Link from "next/link";
@@ -65,16 +66,7 @@ async function Stakeholders({
   return (
     <div className="space-y-10">
       <header className="space-y-3">
-        <p className="text-sm text-muted-foreground">
-          <Link href="/dashboard" className={linkClass}>
-            Dashboard
-          </Link>{" "}
-          /{" "}
-          <Link href={`/dashboard/changes/${id}`} className={linkClass}>
-            {change.name}
-          </Link>{" "}
-          / Stakeholders
-        </p>
+        <BackLink href={`/dashboard/changes/${id}`}>{change.name}</BackLink>
         <h1 id="map-heading" tabIndex={-1} className="text-3xl font-semibold outline-none">
           Stakeholder map: {change.name}
         </h1>

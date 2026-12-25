@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { BackLink } from "@/components/back-link";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
@@ -15,9 +16,7 @@ export default function WhatIfPage() {
   return (
     <div className="space-y-8">
       <header className="space-y-3">
-        <Link href="/dashboard/succession" className={`text-sm ${linkClass}`}>
-          Back to succession
-        </Link>
+        <BackLink href="/dashboard/succession">Succession</BackLink>
         <h1 className="text-3xl font-semibold">Succession what-ifs</h1>
         <p className="max-w-2xl text-sm text-muted-foreground">
           Choose someone to see which key roles would open or lose cover if they left or moved. It only counts what is already in your

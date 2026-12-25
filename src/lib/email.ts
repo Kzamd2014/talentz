@@ -184,7 +184,7 @@ export function planLinkEmail(opts: { to: string; url: string; orgName: string; 
   return { to, subject: `Your development plan at ${orgName}`, text, html };
 }
 
-const longDay = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { dateStyle: "long", timeZone: "UTC" });
+const longDay = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en", { dateStyle: "long", timeZone: "UTC" });
 
 /**
  * A check-in reminder to the person in a plan. With `url` it carries their

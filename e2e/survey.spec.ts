@@ -232,7 +232,7 @@ test("the closing date can be added to a calendar without saying whose link it w
 
   await page.setViewportSize({ width: 320, height: 740 });
   await page.goto(links[0]);
-  await expect(page.getByTestId("survey-closing")).toContainText("15 March 2030");
+  await expect(page.getByTestId("survey-closing")).toContainText("March 15, 2030");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   await expectNoAxeViolations(page);
   // Text at twice the size still fits: the button wraps.

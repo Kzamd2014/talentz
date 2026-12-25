@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { BackLink } from "@/components/back-link";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { PrintPageButton } from "@/components/print-page-button";
 import { getDb } from "@/db";
@@ -36,9 +37,7 @@ async function Role({ params }: { params: Promise<{ id: string }> }) {
     <div className="space-y-8">
       <PlanLive />
       <div className="space-y-3">
-        <Link href="/dashboard/succession" className={`text-sm print:hidden ${linkClass}`}>
-          Back to succession
-        </Link>
+        <BackLink href="/dashboard/succession">Succession</BackLink>
         <h1 className="text-3xl font-semibold">{role.title}</h1>
         <p className="text-muted-foreground" data-testid="role-summary">
           {role.team ?? "No team"} · Held by {role.holder ?? "no one"} · {role.bench.readyNow} ready now, {role.bench.readyLater} ready later

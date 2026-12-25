@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { BackLink } from "@/components/back-link";
 import { FocusOnMount } from "@/components/focus-on-mount";
 import { TrendChart, type TrendMarker } from "@/components/report/trend-chart";
 import { getDb } from "@/db";
@@ -66,16 +67,7 @@ async function Adoption({
   return (
     <div className="space-y-10">
       <header className="space-y-3">
-        <p className="text-sm text-muted-foreground">
-          <Link href="/dashboard" className={linkClass}>
-            Dashboard
-          </Link>{" "}
-          /{" "}
-          <Link href={`/dashboard/changes/${id}`} className={linkClass}>
-            {change.name}
-          </Link>{" "}
-          / Adoption
-        </p>
+        <BackLink href={`/dashboard/changes/${id}`}>{change.name}</BackLink>
         <h1 id="adoption-heading" tabIndex={-1} className="text-3xl font-semibold outline-none">
           Adoption: {change.name}
         </h1>

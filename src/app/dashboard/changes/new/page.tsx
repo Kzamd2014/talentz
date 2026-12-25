@@ -1,14 +1,14 @@
+import { BackLink } from "@/components/back-link";
 import type { Metadata } from "next";
 import { createChangeAction } from "../actions";
 import { ChangeForm } from "../change-form";
-import { BackToDashboard } from "@/components/back-link";
 
 export const metadata: Metadata = { title: "New change project · Talentz" };
 
 export default function NewChangePage() {
   return (
     <div className="max-w-2xl space-y-6">
-      <BackToDashboard />
+      <BackLink href="/dashboard/changes">Change projects</BackLink>
       <div className="space-y-1">
         <h1 className="text-3xl font-semibold">New change project</h1>
         <p className="text-sm text-muted-foreground">

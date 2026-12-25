@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { BackLink } from "@/components/back-link";
 import { SendToTasks } from "@/components/tasks/send-to-tasks";
 import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
@@ -26,7 +26,6 @@ export default function ChangePlanPage({ params }: PageProps<"/dashboard/changes
   );
 }
 
-const linkClass = "underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 async function Plan({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -43,16 +42,7 @@ async function Plan({ params }: { params: Promise<{ id: string }> }) {
   return (
     <div className="space-y-8">
       <header className="space-y-3">
-        <p className="text-sm text-muted-foreground">
-          <Link href="/dashboard" className={linkClass}>
-            Dashboard
-          </Link>{" "}
-          /{" "}
-          <Link href={`/dashboard/changes/${id}`} className={linkClass}>
-            {view.name}
-          </Link>{" "}
-          / Change plan
-        </p>
+        <BackLink href={`/dashboard/changes/${id}`}>{view.name}</BackLink>
         <h1 className="text-3xl font-semibold">Change plan: {view.name}</h1>
         <p className="max-w-3xl text-sm text-muted-foreground" data-testid="change-plan-source">
           {view.saved

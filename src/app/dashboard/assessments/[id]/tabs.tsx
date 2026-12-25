@@ -1,3 +1,4 @@
+import { BackLink } from "@/components/back-link";
 import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
 import { getAssessment } from "@/lib/data/assessments";
@@ -12,15 +13,18 @@ export async function AssessmentTabs({ params }: { params: Promise<{ id: string 
   const readiness = isUuid(id) && (await hasReadinessView(getDb(), practitioner.orgId, id));
   const is360 = isUuid(id) && (await getAssessment(getDb(), practitioner.orgId, id))?.kind === "feedback_360";
   return (
-    <TabLinks
-      links={[
-        { href: base, label: "Overview" },
-        { href: `${base}/questions`, label: "Questions" },
-        { href: `${base}/people`, label: is360 ? "Raters and links" : "People and links" },
-        { href: `${base}/results`, label: "Results" },
-        ...(readiness ? [{ href: `${base}/readiness`, label: "Readiness" }] : []),
-        { href: `${base}/plan`, label: "Action plan" },
-      ]}
-    />
+    <div className="space-y-6">
+      <BackLink href={is360 ? "/dashboard/feedback" : "/dashboard/assessments"}>{is360 ? "360 feedback" : "Assessments"}</BackLink>
+      <TabLinks
+        links={[
+          { href: base, label: "Overview" },
+          { href: `${base}/questions`, label: "Questions" },
+          { href: `${base}/people`, label: is360 ? "Raters and links" : "People and links" },
+          { href: `${base}/results`, label: "Results" },
+          ...(readiness ? [{ href: `${base}/readiness`, label: "Readiness" }] : []),
+          { href: `${base}/plan`, label: "Action plan" },
+        ]}
+      />
+    </div>
   );
 }

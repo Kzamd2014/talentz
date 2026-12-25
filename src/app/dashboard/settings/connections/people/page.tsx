@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { BackLink } from "@/components/back-link";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
@@ -15,11 +16,7 @@ const linkClass = "underline underline-offset-4 focus-visible:outline-2 focus-vi
 export default function DirectoryPeoplePage() {
   return (
     <div className="space-y-8">
-      <p className="text-sm text-muted-foreground">
-        <Link href="/dashboard/settings/connections" className={linkClass}>
-          <span aria-hidden="true">← </span>Connections
-        </Link>
-      </p>
+      <BackLink href="/dashboard/settings/connections">Connections</BackLink>
       <header className="space-y-3">
         <h1 className="text-3xl font-semibold">Bring in people from your staff directory</h1>
         <p className="max-w-2xl text-sm text-muted-foreground">

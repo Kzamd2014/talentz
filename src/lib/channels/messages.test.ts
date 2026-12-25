@@ -10,14 +10,14 @@ describe("channel messages", () => {
     for (const kind of ["opening", "reminder", "closing-soon"] as const) {
       const text = teamMessage(kind, { orgName: "Acme", surveyName: "Spring pulse", closeAt, timeZone: "Europe/London" });
       expect(text).toContain("Spring pulse");
-      expect(text).toContain("Friday 12 March");
+      expect(text).toContain("Friday, March 12");
       expect(text).toMatch(/link in your email, or the code on your card/);
       expect(() => assertSafeForChannel(text)).not.toThrow();
-      expect(text.replace("at least 5 people", "").replace(/\d+ March/, "")).not.toMatch(/https?:|@|\d/);
+      expect(text.replace("at least 5 people", "").replace(/March \d+/, "")).not.toMatch(/https?:|@|\d/);
     }
     expect(teamMessage("opening", { orgName: "Acme", surveyName: "Pulse", closeAt: null })).not.toContain("open until");
     // The date follows the time zone it's read in.
-    expect(teamMessage("reminder", { orgName: "Acme", surveyName: "Pulse", closeAt, timeZone: "Pacific/Auckland" })).toContain("Saturday 13 March");
+    expect(teamMessage("reminder", { orgName: "Acme", surveyName: "Pulse", closeAt, timeZone: "Pacific/Auckland" })).toContain("Saturday, March 13");
   });
 
   it("take links, emails, codes and tokens out of a survey's own name", () => {
