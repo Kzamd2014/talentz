@@ -68,7 +68,7 @@ export type Rehearsal = Guesses & {
 export type DraftCheck = { ok: true; draft: string } | { ok: false; error: string };
 
 export function checkDraft(input: unknown): DraftCheck {
-  const draft = typeof input === "string" ? input.replace(/\r\n?/g, "\n").trim() : "";
+  const draft = typeof input === "string" ? input.normalize("NFC").replace(/\r\n?/g, "\n").trim() : "";
   if (!draft) return { ok: false, error: "Paste your draft announcement first." };
   if (draft.length < DRAFT_LIMITS.min) return { ok: false, error: "That's too short to rehearse. Paste at least a couple of sentences." };
   if (draft.length > DRAFT_LIMITS.max) return { ok: false, error: `Keep the draft under ${DRAFT_LIMITS.max.toLocaleString("en")} characters.` };

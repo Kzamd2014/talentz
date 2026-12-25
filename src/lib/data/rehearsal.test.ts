@@ -2,10 +2,10 @@
  * Change rehearsal against a real Postgres (skipped without DATABASE_URL;
  * always runs in CI). The AI is a stand-in that records what it was sent.
  */
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createDb } from "@/db";
-import { answer, assessment, item, organization, person, response, template } from "@/db/schema";
+import { answer, assessment, competency, item, organization, person, response, template } from "@/db/schema";
 import type { AiClient } from "@/lib/ai/provider";
 import { CONCERNS, SAMPLE_DRAFT } from "@/lib/rehearsal/concerns";
 import { createAssessment } from "./builder";
@@ -75,6 +75,35 @@ describe.skipIf(!hasDb)("change rehearsal (database)", () => {
     // 5 shown of 9 would leave 4 to work out, so nobody shows on their own.
     const left = await run(await change([...many(5, "Ops"), ...many(4, "Legal")]));
     expect(left.audiences.map((a) => a.title)).toEqual(["Everyone who answered"]);
+  });
+
+  it("keeps to the last round with enough answers, and leaves out an area too few rated", async () => {
+    const changeId = await change([...many(5, "Ops"), ...many(5, "Sales")]);
+    const [readiness] = await db.select().from(template).where(eq(template.key, READINESS_TEMPLATE_KEY));
+    const later = (await createAssessment(db, orgA, readiness.id, "Later"))!;
+    await attachAssessment(db, orgA, changeId, later, "Mid-point");
+    await db.update(assessment).set({ status: "open" }).where(eq(assessment.id, later));
+    for (const groupTag of many(4, "Night crew")) await db.insert(response).values({ assessmentId: later, groupTag, submittedOn: "2026-12-13" });
+    const out = await run(changeId);
+    expect(out.round).toBe("Baseline");
+    expect(JSON.stringify(out)).not.toContain("Night crew");
+
+    // One person in Ops doesn't know about any "Capacity" statement: 4 ratings, so no figure for it.
+    const second = await change([...many(5, "Ops"), ...many(5, "Sales")]);
+    const [round] = await db.select({ id: assessment.id }).from(assessment).where(eq(assessment.changeId, second));
+    const capacity = await db
+      .select({ id: item.id })
+      .from(item)
+      .innerJoin(competency, eq(competency.id, item.competencyId))
+      .where(and(eq(item.assessmentId, round.id), eq(competency.name, "Capacity")));
+    const [someone] = await db.select().from(response).where(and(eq(response.assessmentId, round.id), eq(response.groupTag, "Ops")));
+    await db
+      .update(answer)
+      .set({ rating: null, dontKnow: true })
+      .where(and(eq(answer.responseId, someone.id), inArray(answer.itemId, capacity.map((c) => c.id))));
+    const basis = (await run(second)).audiences.flatMap((a) => a.basis).find((b) => b.startsWith("Ops"));
+    expect(basis).toBeTruthy();
+    expect(basis).not.toContain("Capacity");
   });
 
   it("sends the AI the draft alone: no groups, figures, stakeholders or known names", async () => {

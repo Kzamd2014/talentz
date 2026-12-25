@@ -31,7 +31,7 @@ describe("built-in rehearsal", () => {
     const rewrite = builtInRewrite(SAMPLE_DRAFT);
     expect(rewrite).toContain("[name] has decided to move all shift scheduling to a new system, from [date].");
     expect(rewrite).toContain("We will share the next update on [date].");
-    expect(rewrite).not.toMatch(/excited|due course|effective immediately/);
+    expect(rewrite).not.toMatch(/excited|due course|effective immediately|seamless|efficiencies/);
     expect(rewrite).toContain("- How you'll get help: [");
   });
 

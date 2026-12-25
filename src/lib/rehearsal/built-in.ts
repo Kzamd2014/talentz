@@ -56,7 +56,8 @@ const TOPICS: Record<Concern, Topic> = {
   },
 };
 
-type Rule = { find: RegExp; why: string; concerns: Concern[]; suggestion: string };
+/** `instead` replaces the whole sentence in the rewrite, when no swap of words would mend it. */
+type Rule = { find: RegExp; why: string; concerns: Concern[]; suggestion: string; instead?: string };
 
 const RULES: Rule[] = [
   {
@@ -76,12 +77,14 @@ const RULES: Rule[] = [
     why: "This promises an easy ride. If the first week is bumpy, people may trust the next message less.",
     concerns: ["belief", "capacity"],
     suggestion: "Say what will be harder at first and for how long.",
+    instead: "[What will be harder at first, and for how long.]",
   },
   {
     find: /\b(efficienc(?:y|ies)|streamlin(?:e|es|ed|ing)|right-?siz(?:e|ing)|do(?:ing)? more with less|cost savings?|headcount)\b/i,
     why: "Many people read this as a hint about job cuts.",
     concerns: ["why", "belief"],
     suggestion: "Say plainly what will get quicker or simpler. If jobs aren't affected, say so; if they might be, say when people will know.",
+    instead: "[What will get quicker or simpler, and whether any jobs are affected.]",
   },
   {
     find: /\b(mandatory|(?:is|are|will be) required to|(?:is|are|will be) expected to|must (?:be )?\w+|no exceptions|non-negotiable|failure to)\b/i,
@@ -165,11 +168,17 @@ const speaksTo = (draft: string, c: Concern) =>
     draft
       .split("\n")
       .filter((line) => !/\[[^\]]+\]/.test(line) || !line.trimStart().startsWith("- "))
-      .join("\n"),
+      .join("\n")
+      .replace(/\[[^\]]+\]/g, ""),
   );
 
 export function builtInRewrite(draft: string): string {
   let text = draft.replace(EXCITED, (_, first: string) => first.toUpperCase());
+  for (const sentence of sentences(text)) {
+    const instead = RULES.find((r) => r.instead && r.find.test(sentence))?.instead;
+    // A sentence that also carries other news is left for the writer to mend.
+    if (instead && !/\b(?:decided|mov(?:e|es|ing) to|(?:on|from|by) \w+day)\b|\d/i.test(sentence)) text = text.replace(sentence, () => instead);
+  }
   for (const [find, swap] of SWAPS) {
     text = text.replace(find, (match: string, ...rest: unknown[]) => {
       // The offset is the second-last argument; there are no named groups.

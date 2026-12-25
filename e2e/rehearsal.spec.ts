@@ -46,6 +46,23 @@ test("rehearse an announcement with no AI key, use the rewrite and run it again"
   await page.getByRole("button", { name: "Rehearse again" }).click();
   await expect(page.getByTestId("rehearsal-line-count")).toContainText("Last time: 5 lines.");
   await expect(page.getByTestId("rehearsal-stale")).toHaveCount(0);
-  await page.getByRole("button", { name: "Go back to my earlier draft" }).click();
+  await draft.press("End");
+  await draft.pressSequentially(" EDITED");
+  await page.getByRole("button", { name: "Swap back to my other version" }).click();
   await expect(draft).toHaveValue(/We are excited to announce/);
+  await page.getByRole("button", { name: "Swap back to my other version" }).click();
+  await expect(draft).toHaveValue(/EDITED/);
+
+  // Too long: the text stays, with a message instead of a silent cut.
+  await draft.fill("a ".repeat(3500));
+  await page.getByRole("button", { name: "Rehearse again" }).click();
+  await expect(page.getByText("Keep the draft under 6,000 characters.")).toBeVisible();
+  await expect(draft).toHaveValue(/^(a ){3500}$/);
+
+  // A long web address wraps on a narrow phone.
+  await page.setViewportSize({ width: 320, height: 700 });
+  await draft.fill(`This is mandatory, see https://intranet.example.com/${"x".repeat(200)} for the steps.`);
+  await page.getByRole("button", { name: "Rehearse again" }).click();
+  await expect(page.getByTestId("rehearsal-line")).toContainText("xxxx");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });

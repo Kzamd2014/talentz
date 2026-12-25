@@ -19,6 +19,12 @@ describe("hideNames", () => {
     expect(restore("Ask PERSON_99")).toBe("Ask [name]");
   });
 
+  it("copes with short, hyphenated, accented and oddly typed names", () => {
+    const names = ["Bo Li", "Jo Park", "priya shah", "Jose\u0301 Diaz", "Anne-Marie Cole"];
+    const { text } = hideNames("Ask Bo  Li or Jo. PRIYA SHAH, Priya and priya shah agree, as do Jos\u00e9, Marie and COLE.", names);
+    expect(text).toMatch(/^Ask PERSON_\d or PERSON_\d\. PERSON_\d, PERSON_\d and PERSON_\d agree, as do PERSON_\d, PERSON_\d and PERSON_\d\.$/);
+  });
+
   it("leaves job titles and lower-case words alone", () => {
     expect(hideNames("The Sales director will mark the date.", ["Sales director", "Mark Hill"]).text).toBe("The Sales director will mark the date.");
   });

@@ -5,8 +5,10 @@ import { type FormEvent, useEffect, useRef, useState, useTransition } from "reac
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { CONCERN_WORDS, DRAFT_LIMITS, type Rehearsal, SAMPLE_DRAFT } from "@/lib/rehearsal/concerns";
+import { checkDraft, CONCERN_WORDS, DRAFT_LIMITS, type Rehearsal, SAMPLE_DRAFT } from "@/lib/rehearsal/concerns";
 import { rehearseAction } from "./actions";
+
+const linkClass = "underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 type Run = { draft: string; rehearsal: Rehearsal; linesBefore: number | null };
 
@@ -16,6 +18,8 @@ export function RehearsalForm({ changeId, aiEnabled }: { changeId: string; aiEna
   const [draft, setDraft] = useState("");
   const [run, setRun] = useState<Run | null>(null);
   const [error, setError] = useState("");
+  // Whether the error is about the draft itself, so only then is the box marked.
+  const [badDraft, setBadDraft] = useState(false);
   const [status, setStatus] = useState("");
   // The draft as it was before "Use this rewrite", so it can be put back.
   const [replaced, setReplaced] = useState<string | null>(null);
@@ -31,7 +35,15 @@ export function RehearsalForm({ changeId, aiEnabled }: { changeId: string; aiEna
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
+    if (pending) return;
     setError("");
+    const check = checkDraft(draft);
+    setBadDraft(!check.ok);
+    if (!check.ok) {
+      setError(check.error);
+      focusOn.current = "draft";
+      return;
+    }
     setStatus(aiEnabled ? "Rehearsing. This can take up to a minute." : "Rehearsing.");
     const sent = draft;
     start(async () => {
@@ -40,10 +52,11 @@ export function RehearsalForm({ changeId, aiEnabled }: { changeId: string; aiEna
       if (result.rehearsal) {
         const rehearsal = result.rehearsal;
         setRun((before) => ({ draft: sent, rehearsal, linesBefore: before ? before.rehearsal.lines.length : null }));
-        focusOn.current = "results";
+        // Don't pull anyone away from the box while they are writing in it.
+        if (document.activeElement === box.current) setStatus("Your rehearsal is ready below.");
+        else focusOn.current = "results";
       } else {
         setError(result.error ?? "Something went wrong. Try again.");
-        focusOn.current = "draft";
       }
     });
   };
@@ -65,18 +78,24 @@ export function RehearsalForm({ changeId, aiEnabled }: { changeId: string; aiEna
           ref={box}
           rows={12}
           value={draft}
-          maxLength={DRAFT_LIMITS.max}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={error ? "rehearsal-error" : undefined}
-          onChange={(e) => setDraft(e.target.value)}
+          className="max-h-[60vh] min-h-72"
+          aria-invalid={badDraft || undefined}
+          aria-describedby={error ? "rehearsal-hint rehearsal-error" : "rehearsal-hint"}
+          onChange={(e) => {
+            setDraft(e.target.value);
+            setBadDraft(false);
+          }}
         />
+        <p id="rehearsal-hint" className="text-sm text-muted-foreground">
+          Between {DRAFT_LIMITS.min} and {DRAFT_LIMITS.max.toLocaleString("en")} characters. Paste only the announcement, never survey comments.
+        </p>
         {error ? (
-          <p id="rehearsal-error" className="text-sm text-destructive">
+          <p id="rehearsal-error" role="alert" className="text-sm text-destructive">
             {error}
           </p>
         ) : null}
         <div className="flex flex-wrap items-center gap-3">
-          <Button type="submit" disabled={pending}>
+          <Button type="submit" aria-disabled={pending || undefined} className="aria-disabled:opacity-60">
             {pending ? "Rehearsing…" : run ? "Rehearse again" : "Rehearse"}
           </Button>
           {!draft.trim() ? (
@@ -85,8 +104,8 @@ export function RehearsalForm({ changeId, aiEnabled }: { changeId: string; aiEna
             </Button>
           ) : null}
           {replaced !== null ? (
-            <Button type="button" variant="outline" disabled={pending} onClick={() => replaceDraft(replaced, "Your earlier draft is back.", null)}>
-              Go back to my earlier draft
+            <Button type="button" variant="outline" disabled={pending} onClick={() => replaceDraft(replaced, "Your other version is back.", draft)}>
+              Swap back to my other version
             </Button>
           ) : null}
         </div>
@@ -98,7 +117,7 @@ export function RehearsalForm({ changeId, aiEnabled }: { changeId: string; aiEna
       {run ? (
         <section aria-labelledby="rehearsal-heading" className="space-y-8" data-testid="rehearsal-results">
           <div className="space-y-3">
-            <h2 id="rehearsal-heading" ref={heading} tabIndex={-1} className="text-2xl font-semibold outline-none">
+            <h2 id="rehearsal-heading" ref={heading} tabIndex={-1} className="text-2xl font-semibold outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">
               How it might land
             </h2>
             <p className="max-w-prose rounded-xl border bg-secondary p-4 text-sm" data-testid="rehearsal-label">
@@ -116,7 +135,7 @@ export function RehearsalForm({ changeId, aiEnabled }: { changeId: string; aiEna
             ) : null}
             <p className="text-sm text-muted-foreground" data-testid="rehearsal-basis">
               {run.rehearsal.round
-                ? `Based on the ${run.rehearsal.round} readiness round.`
+                ? `Based on the ${run.rehearsal.round} readiness round. Scores are averages from 1 to 5.`
                 : "No readiness round has 5 or more responses yet, so this covers what people usually ask."}
               {run.rehearsal.hiddenGroups ? " Groups with too few answers to show are left out." : ""}
             </p>
@@ -153,7 +172,11 @@ export function RehearsalForm({ changeId, aiEnabled }: { changeId: string; aiEna
                     ))}
                     {theirs.length ? (
                       <p className="border-t pt-3 text-sm">
-                        Could lose them: {theirs.length === 1 ? "line" : "lines"} {new Intl.ListFormat("en").format(theirs.map(String))} below.
+                        See {theirs.length === 1 ? "item" : "items"} {new Intl.ListFormat("en").format(theirs.map(String))} under{" "}
+                        <a href="#lines-heading" className={linkClass}>
+                          Lines that could lose people
+                        </a>
+                        .
                       </p>
                     ) : null}
                   </li>
@@ -163,7 +186,7 @@ export function RehearsalForm({ changeId, aiEnabled }: { changeId: string; aiEna
             {run.rehearsal.oneToOne ? (
               <p className="max-w-prose text-sm text-muted-foreground" data-testid="rehearsal-one-to-one">
                 One person or role on your{" "}
-                <Link href={`/dashboard/changes/${changeId}/stakeholders`} className="underline underline-offset-4">
+                <Link href={`/dashboard/changes/${changeId}/stakeholders`} className={linkClass}>
                   stakeholder map
                 </Link>{" "}
                 has high influence and low support. Talentz doesn&rsquo;t guess how one person will react. Talk with them before you send this.
@@ -208,7 +231,7 @@ export function RehearsalForm({ changeId, aiEnabled }: { changeId: string; aiEna
               type="button"
               variant="outline"
               disabled={pending || draft === run.rehearsal.rewrite}
-              onClick={() => replaceDraft(run.rehearsal.rewrite.slice(0, DRAFT_LIMITS.max), "The rewrite is now your draft. Edit it, then rehearse again.", draft)}
+              onClick={() => replaceDraft(run.rehearsal.rewrite, "The rewrite is now your draft. Edit it, then rehearse again.", draft)}
             >
               Use this rewrite as my draft
             </Button>

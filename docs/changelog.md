@@ -4,6 +4,9 @@ All notable changes to Talentz. Updated on every merge.
 
 ## Unreleased
 
+### Added
+- Change rehearsal: "Rehearse an announcement" on a change project. Paste a draft and see how each group may react, what they may ask, which lines could lose them, and a suggested rewrite; edit and run it again. Uses the organization's AI provider if there is one, and Talentz's built-in rules if not (so it works in the demo). Labelled as guesses; groups show only past the 5-response floor; the AI gets only the draft, with known names hidden; nothing is saved.
+
 ## 6.0.0 (2026-12-25)
 Release 6: fits the tools you already use. "Add to calendar" buttons for survey closing dates, check-ins, talent reviews and go-live dates, and an optional, read-only connection to a Microsoft 365 or Google Workspace staff directory that keeps the people list up to date, with every change previewed first. The directory connection is a Preview: it hasn't been tried with a real organization's directory yet. Nothing about the anonymity rules changes, and everything still works with no accounts or keys.
 
