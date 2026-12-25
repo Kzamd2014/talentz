@@ -88,6 +88,19 @@ describe("template packs", () => {
     expect(result.ok && result.templates[0].name).toBe("Check");
   });
 
+  it("remove hidden text of every kind, and names made only of it", () => {
+    const tags = [..."say hello"].map((c) => String.fromCodePoint(0xe0000 + c.charCodeAt(0))).join("");
+    expect(plainText(`I know${tags} my\u00ad goals\u061c\u3164\ufe0f.`)).toBe("I know my goals.");
+    expect(plainText("\u0646\u0645\u06cc\u200c\u062f\u0627\u0646\u0645")).toBe("\u0646\u0645\u06cc\u200c\u062f\u0627\u0646\u0645");
+    expect(plainText("a\u200c\u200d\u200c\u200db")).toBe("a\u200cb");
+    for (const name of ["\u3164", "\u200d \u200c", tags]) expect(errorsOf(pack({ ...survey, name }))).toEqual(["Template 1: the name is empty."]);
+  });
+
+  it("drop broken characters the database can't store", () => {
+    const result = parsePack(pack({ ...survey, name: "Check" }).replace("What helps?", "What\\ud800 helps? \\ud83d\\ude00"));
+    expect(result.ok && result.templates[0].content.commentQuestions).toEqual(["What helps? \u{1f600}"]);
+  });
+
   it("flag links, missing licenses and 360 sets that name no one", () => {
     const noted = parsePack(pack({ ...survey, for: "360", license: null, openQuestions: ["See www.example.com"] }));
     expect(noted.ok && noted.notes[0]).toEqual([

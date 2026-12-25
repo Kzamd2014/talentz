@@ -40,6 +40,26 @@ describe("taking an organization's details out of a template", () => {
     expect(statements(cleanTemplate(make("Kim Lee listens."), hidden).template)).toEqual(["[name] listens."]);
   });
 
+  it("finds names however they were typed", () => {
+    const typed = { ...org, orgName: "Children's Trust", names: ["Mary O'Brien", "José García", "Anne-Marie Roy"] };
+    const { template, check } = cleanTemplate(
+      make("Mary O\u2019Brien", "Jose Garcia", "Jose\u0301 GARCÍA", "Anne\u2011Marie Roy", "The Children\u2019s Trust", "Jose asks why.", "Café Joséphine", "Jo\u200bse Gar\u00adcia"),
+      typed,
+    );
+    expect(statements(template)).toEqual(["[name]", "[name]", "[name]", "[name]", "The our organization", "Jose asks why.", "Café Joséphine", "[name]"]);
+    expect(check[0]).toContain("Jose");
+    // And the other way round: an unaccented name on the list, accents in the text.
+    expect(statements(cleanTemplate(make("José García"), { ...typed, names: ["Jose Garcia"] }).template)).toEqual(["[name]"]);
+  });
+
+  it("stays quick for a long template and thousands of names", () => {
+    const names = Array.from({ length: 5_000 }, (_, i) => `Aa${i} Bb${i}`);
+    const started = performance.now();
+    const { template } = cleanTemplate(make(...Array(900).fill("aa bb ".repeat(80)), "Aa42 Bb42"), { ...org, names });
+    expect(statements(template).at(-1)).toBe("[name]");
+    expect(performance.now() - started).toBeLessThan(3_000);
+  });
+
   it("finds email addresses with accented letters", () => {
     expect(statements(cleanTemplate(make("Ask jo.é@acmé.com."), org).template)).toEqual(["Ask [email]."]);
   });

@@ -45,16 +45,20 @@ const MAX_ERRORS = 10;
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
 /**
- * One line of plain text. Control characters and the invisible ones that can
- * reorder or hide text are removed, so what the preview shows is what people get.
+ * One line of plain text. Control characters, broken ones the database can't
+ * hold, and invisible ones that can reorder or hide text are removed, so what
+ * the preview shows is what people (and any AI provider) get. The two joiners
+ * some scripts need stay, one at a time, and don't count as text by themselves.
  */
 export function plainText(v: unknown): string {
   if (typeof v !== "string") return "";
-  return v
-    .normalize("NFC")
-    .replace(/[\u200b\u200e\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g, "")
+  const clean = v
+    .replace(/(?![\u200c\u200d])[\p{Default_Ignorable_Code_Point}\p{Cs}]/gu, "")
+    .replace(/([\u200c\u200d])[\u200c\u200d]+/g, "$1")
     .replace(/[\s\u0000-\u001f\u007f-\u009f]+/g, " ")
+    .normalize("NFC")
     .trim();
+  return /[^\s\u200c\u200d]/.test(clean) ? clean : "";
 }
 
 /** Every piece of text in a template that respondents or practitioners will read, except the license. */
