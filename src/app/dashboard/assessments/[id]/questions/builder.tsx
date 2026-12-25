@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import type { AssessmentDraft, DraftCompetency } from "@/lib/builder/draft";
 import { OFFLINE_KEPT, orOffline } from "@/lib/or-offline";
+import { ExtraQuestions } from "./extra-questions";
 import { saveDraftAction, type SaveState } from "../../actions";
 
 const TARGETS = [1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5];
@@ -30,11 +31,14 @@ export function Builder({
   initialDraft,
   templateName,
   readOnly,
+  is360 = false,
 }: {
   assessmentId: string;
   initialDraft: AssessmentDraft;
   templateName: string | null;
   readOnly: boolean;
+  /** A 360 has only statements and open questions. */
+  is360?: boolean;
 }) {
   const [draft, setDraft] = useState(initialDraft);
   const [dirty, setDirty] = useState(false);
@@ -298,6 +302,10 @@ export function Builder({
           </Button>
         ) : null}
       </section>
+
+      {is360 || readOnly ? null : (
+        <ExtraQuestions questions={draft.extraQuestions} onChange={(extraQuestions) => update((d) => ({ ...d, extraQuestions }))} />
+      )}
 
       <section aria-labelledby="comments-heading" className="space-y-4">
         <div className="space-y-1">

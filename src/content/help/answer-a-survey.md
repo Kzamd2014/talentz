@@ -12,8 +12,9 @@ Someone at your organization sent you a link because they'd like your views. You
 
 1. Open the link from your email. It is yours alone, so don't forward it.
 2. For each statement, choose how much you agree. If "Don't know" is offered and fits, use it.
-3. Write as much or as little as you like in the open questions. They're optional.
-4. Choose **Send my answers**.
+3. Some surveys also ask for a score from 0 to 10, or to pick one answer from a list. Choose "Prefer not to say" if you'd rather not.
+4. Write as much or as little as you like in the open questions. They're optional.
+5. Choose **Send my answers**.
 
 If the survey comes in more than one language, choose yours at the top. You can switch at any time and keep your answers. The people running the survey aren't told which you used.
 

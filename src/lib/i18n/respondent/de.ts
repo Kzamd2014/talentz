@@ -20,7 +20,7 @@ export const de: RespondentWords = {
   noticeTitle: "Datenschutzhinweis: was erfasst wird und wer es sieht",
   noticeCollectHeading: "Was wir erfassen",
   noticeCollect:
-    "Ihre Antworten zu den Aussagen, Kommentare, die Sie schreiben, die Gruppe, der Sie zugeordnet wurden (zum Beispiel ein Team oder Standort), falls es eine gibt, und das Datum, an dem Sie Ihre Antworten senden. Die Uhrzeit wird nicht gespeichert.",
+    "Ihre Antworten auf die Fragen, Kommentare, die Sie schreiben, die Gruppe, der Sie zugeordnet wurden (zum Beispiel ein Team oder Standort), falls es eine gibt, und das Datum, an dem Sie Ihre Antworten senden. Die Uhrzeit wird nicht gespeichert.",
   noticeProgress:
     "Solange Sie noch antworten, wird Ihr Zwischenstand mit Ihrem privaten Link gespeichert, damit Sie später weitermachen können. Wenn Sie Ihre Antworten senden, wird diese Kopie gelöscht, und Ihre Antworten werden ohne Ihren Namen und Ihre E-Mail-Adresse gespeichert.",
   noticeWhoHeading: "Wer was sieht",
@@ -46,7 +46,7 @@ export const de: RespondentWords = {
   ongoingPromise:
     "Ihre Antworten werden mit denen anderer Personen zusammengefasst, und niemand kann sehen, welche von Ihnen sind. Diese Umfrage bleibt offen, während Menschen kommen und gehen. Antworten fließen deshalb nur in Gruppen von 5 oder mehr in die Ergebnisse ein, nachdem der Dreimonatszeitraum zu Ende ist, in dem sie gegeben wurden.",
   ongoingCollect:
-    "Ihre Antworten zu den Aussagen, Kommentare, die Sie schreiben, und der Dreimonatszeitraum, in dem Sie sie senden. Tag und Uhrzeit werden nicht gespeichert.",
+    "Ihre Antworten auf die Fragen, Kommentare, die Sie schreiben, und der Dreimonatszeitraum, in dem Sie sie senden. Tag und Uhrzeit werden nicht gespeichert.",
   ongoingWho:
     "{org} sieht nur zusammengefasste Ergebnisse und erfährt nicht, wie viele Antworten noch warten. Neue Antworten kommen erst hinzu, wenn es mindestens 5 sind.",
   ongoingEmail:
@@ -62,6 +62,14 @@ export const de: RespondentWords = {
   openHint: "Diese Fragen sind freiwillig. Bitte nennen Sie keine Namen.",
   chooseAnswer: "Bitte wählen Sie eine Antwort.",
   answeredCount: "{n} von {total} Aussagen beantwortet",
+  moreHeading: "Noch ein paar Fragen",
+  moreHint: "Ihre Antworten werden zusammen mit denen aller anderen gezählt. Eine Auswahl, die nur wenige getroffen haben, wird nie angezeigt.",
+  preferNot: "Möchte ich nicht sagen",
+  recommendLow: "Überhaupt nicht wahrscheinlich",
+  recommendHigh: "Äußerst wahrscheinlich",
+  answeredCountAll: "{n} von {total} Fragen beantwortet",
+  missingOneAll: "Bitte beantworten Sie vor dem Senden noch 1 Frage. Sie ist unten markiert.",
+  missingManyAll: "Bitte beantworten Sie vor dem Senden noch {n} Fragen. Sie sind unten markiert.",
   submit: "Meine Antworten senden",
   sending: "Wird gesendet…",
   saveLater: "Speichern und später fertigstellen",

@@ -70,7 +70,7 @@ describe.skipIf(!hasDb)("assessment builder (database)", () => {
   it("starts a blank draft with nothing in it", async () => {
     const id = (await createAssessment(db, orgA, null, "Blank"))!;
     const a = (await getAssessmentForBuilder(db, orgA, id))!;
-    expect(a.draft).toEqual({ name: "Blank", competencies: [], commentQuestions: [] });
+    expect(a.draft).toEqual({ name: "Blank", competencies: [], extraQuestions: [], commentQuestions: [] });
   });
 
   it("saves every kind of edit, and editing never changes the template", async () => {
@@ -91,12 +91,20 @@ describe.skipIf(!hasDb)("assessment builder (database)", () => {
         { ...first, items: first.items.slice(0, 1) },
         { id: randomUUID(), name: "New theme", description: "Added", targetLevel: null, items: [{ id: randomUUID(), text: "New statement", allowDontKnow: true }] },
       ],
+      extraQuestions: [
+        { id: randomUUID(), type: "recommend" as const, text: "How likely?", options: [] },
+        { id: randomUUID(), type: "choice" as const, text: "Which one?", options: ["This", "That"] },
+      ],
       commentQuestions: [{ id: randomUUID(), text: "A new question?" }],
     };
     expect(await saveDraft(db, orgA, id, edited)).toBe("saved");
 
     const after = (await getAssessmentForBuilder(db, orgA, id))!;
     expect(after.draft.name).toBe("Edited");
+    expect(after.draft.extraQuestions).toMatchObject([
+      { type: "recommend", text: "How likely?", options: [] },
+      { type: "choice", text: "Which one?", options: ["This", "That"] },
+    ]);
     expect(after.draft.competencies.map((c) => c.name)).toEqual(["Support (edited)", "Clarity", "New theme"]);
     expect(after.draft.competencies[0].targetLevel).toBe(3);
     expect(after.draft.competencies[0].items[0]).toMatchObject({ text: "Changed text", allowDontKnow: false });

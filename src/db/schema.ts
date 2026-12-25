@@ -36,6 +36,7 @@ import {
 import type { ImpactSizes } from "../lib/affected/validate";
 import type { CheckAnswers, CheckKind } from "../lib/checks/questions";
 import type { CommKind } from "../lib/comms/validate";
+import type { ExtraReadings } from "../lib/privacy/extras";
 
 const id = () => uuid("id").primaryKey().defaultRandom();
 const createdAt = () =>
@@ -47,7 +48,11 @@ export const assessmentStatus = pgEnum("assessment_status", [
   "open",
   "closed",
 ]);
-export const itemType = pgEnum("item_type", ["rating", "comment"]);
+/**
+ * How a question is answered: agreement from 1 to 5, in people's own words, a
+ * 0-10 "would you recommend" score, or one choice from a list.
+ */
+export const itemType = pgEnum("item_type", ["rating", "comment", "recommend", "choice"]);
 /** A team survey, or 360 feedback about one named person (Release 4). */
 export const assessmentKind = pgEnum("assessment_kind", ["survey", "feedback_360"]);
 export const planSource = pgEnum("plan_source", ["template", "ai"]);
@@ -413,9 +418,14 @@ export type TemplateContent = {
   }[];
   /** An assessment made from it starts as an ongoing survey (src/lib/survey/ongoing.ts). */
   ongoing?: boolean;
+  /** 0-10 recommend scores and single-choice questions, for team surveys only. */
+  extraQuestions?: ExtraQuestion[];
   /** Open questions answered in the respondent's own words. */
   commentQuestions: string[];
 };
+
+/** Asked after the statements. People can always choose "Prefer not to say". */
+export type ExtraQuestion = { type: "recommend"; text: string } | { type: "choice"; text: string; options: string[] };
 
 export const template = pgTable("template", {
   id: id(),
@@ -746,6 +756,8 @@ export type FrozenResults = {
    * responses whose comments are shown, by language (commentWritersToShow).
    */
   commentWriters?: Record<string, string[]>;
+  /** Server-only, never returned: which responses the recommend and choice figures have counted (src/lib/privacy/extras.ts). */
+  extras?: ExtraReadings;
 };
 export type FrozenTeamResults = { version: number; frozenAt: string; teams: Record<string, unknown> };
 
@@ -783,6 +795,8 @@ export const item = pgTable("item", {
   type: itemType("type").notNull(),
   text: text("text").notNull(),
   allowDontKnow: boolean("allow_dont_know").notNull().default(true),
+  /** The choices of a single-choice question, in order. Null for every other type. */
+  options: jsonb("options").$type<string[]>(),
   position: integer("position").notNull().default(0),
 }, (t) => [index("item_assessment").on(t.assessmentId), index("item_competency").on(t.competencyId)]);
 
@@ -791,7 +805,7 @@ export const item = pgTable("item", {
  * edit to the question shows, and whether the words are still the AI's.
  */
 export type TranslationEntry = { from: string; text: string; ai?: boolean };
-/** Keyed "title", "c:<competency id>" or "i:<item id>" (src/lib/i18n/translation.ts). */
+/** Keyed "title", "c:<competency id>", "i:<item id>" or "o:<item id>:<place of the option>" (src/lib/i18n/translation.ts). */
 export type TranslationContent = Record<string, TranslationEntry>;
 
 /**
@@ -851,9 +865,12 @@ export const draftAnswer = pgTable(
     rating: integer("rating"),
     dontKnow: boolean("dont_know").notNull().default(false),
     comment: text("comment"),
+    /** The 0-10 recommend score, or the place of the option picked in a single-choice question (0 is the first). */
+    choice: integer("choice"),
   },
   (t) => [
     index("draft_answer_item").on(t.itemId),
+    check("draft_answer_choice_range", sql`${t.choice} IS NULL OR (${t.choice} >= 0 AND ${t.choice} <= 10)`),
     unique("draft_answer_invite_item").on(t.inviteId, t.itemId),
     check(
       "draft_answer_rating_range",
@@ -886,9 +903,12 @@ export const answer = pgTable(
     rating: integer("rating"),
     dontKnow: boolean("dont_know").notNull().default(false),
     comment: text("comment"),
+    /** The 0-10 recommend score, or the place of the option picked in a single-choice question (0 is the first). */
+    choice: integer("choice"),
   },
   (t) => [
     index("answer_item").on(t.itemId),
+    check("answer_choice_range", sql`${t.choice} IS NULL OR (${t.choice} >= 0 AND ${t.choice} <= 10)`),
     unique("answer_response_item").on(t.responseId, t.itemId),
     check(
       "answer_rating_range",

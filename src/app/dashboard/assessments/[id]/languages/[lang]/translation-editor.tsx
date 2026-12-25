@@ -11,7 +11,7 @@ import { OFFLINE_KEPT, orOffline } from "@/lib/or-offline";
 import { cn } from "@/lib/utils";
 import { draftTranslationAction, removeLanguageAction, saveTranslationAction, type TranslationSaveState } from "../actions";
 
-const KINDS = { title: "Survey name", section: "Section", statement: "Statement", question: "Open question" } as const;
+const KINDS = { title: "Survey name", section: "Section", statement: "Statement", question: "Question", choice: "Choice" } as const;
 
 const wrapClass = "h-auto min-h-9 max-w-full shrink whitespace-normal aria-disabled:cursor-not-allowed aria-disabled:opacity-50";
 
@@ -165,6 +165,8 @@ export function TranslationEditor({
           const error = state.errors?.[r.key];
           const id = fieldId(n);
           const text = texts[r.key] ?? "";
+          // A choice says which question it belongs to.
+          const question = r.kind === "choice" ? rows.find((q) => q.key === `i:${r.key.split(":")[1]}`)?.text : undefined;
           const notes = [
             r.ai && text === r.translation ? "Drafted by AI, not checked by a person yet." : null,
             r.changed ? "The original has changed since this was translated." : null,
@@ -172,7 +174,17 @@ export function TranslationEditor({
           return (
             <li key={r.key} className="grid gap-2 rounded-xl border bg-card p-4 shadow-sm sm:grid-cols-2 sm:gap-6">
               <div className="space-y-1">
-                <p className="text-xs text-muted-foreground">{KINDS[r.kind]}</p>
+                <p id={`${id}-kind`} className="text-xs text-muted-foreground">
+                  {KINDS[r.kind]}
+                  {question ? (
+                    <>
+                      {" for: "}
+                      <span lang={from} dir={LANGUAGES[from].dir}>
+                        {question}
+                      </span>
+                    </>
+                  ) : null}
+                </p>
                 <p id={`${id}-source`} lang={from} dir={LANGUAGES[from].dir} className="text-sm font-medium">
                   {r.text}
                 </p>
@@ -192,7 +204,7 @@ export function TranslationEditor({
                   disabled={!mounted}
                   onChange={(e) => setTexts({ ...texts, [r.key]: e.target.value })}
                   aria-invalid={error ? true : undefined}
-                  aria-labelledby={`${id}-label ${id}-source`}
+                  aria-labelledby={`${id}-label ${id}-source${question ? ` ${id}-kind` : ""}`}
                   aria-describedby={[notes.length ? `${id}-notes` : "", error ? `${id}-error` : ""].filter(Boolean).join(" ") || undefined}
                 />
                 {notes.length ? (

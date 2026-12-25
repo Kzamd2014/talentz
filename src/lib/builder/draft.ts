@@ -10,8 +10,15 @@ export const LIMITS = {
   itemText: 500,
   competencies: 30,
   itemsPerCompetency: 30,
+  extraQuestions: 10,
+  /** Fewer than 11, so the place of an option always fits the 0-10 answer column. */
+  options: 10,
+  optionText: 120,
   commentQuestions: 10,
 } as const;
+
+/** What a new recommend question starts with. Our own wording; it has a first translation (src/lib/i18n/template-translations.ts). */
+export const RECOMMEND_QUESTION = "How likely are you to tell a friend that this is a good place to work?";
 
 export const TARGET_MIN = 1;
 export const TARGET_MAX = 5;
@@ -27,11 +34,15 @@ export type DraftCompetency = {
   items: DraftItem[];
 };
 
+/** A 0-10 recommend score, or a question with one choice from a list (`options` is empty for a score). */
+export type DraftExtra = { id: string; type: "recommend" | "choice"; text: string; options: string[] };
+
 export type DraftComment = { id: string; text: string };
 
 export type AssessmentDraft = {
   name: string;
   competencies: DraftCompetency[];
+  extraQuestions: DraftExtra[];
   commentQuestions: DraftComment[];
 };
 
@@ -46,6 +57,18 @@ const isRecord = (v: unknown): v is Record<string, unknown> =>
 
 const cleanText = (v: unknown) =>
   typeof v === "string" ? v.trim().replace(/[ \t]+/g, " ") : "";
+
+/** What is wrong with a list of choices, in plain words. */
+export function optionProblems(options: string[]): string[] {
+  const problems: string[] = [];
+  if (options.length < 2) problems.push("give people at least 2 choices.");
+  if (options.length > LIMITS.options) problems.push(`give people at most ${LIMITS.options} choices.`);
+  if (options.some((o) => !o)) problems.push("one of the choices is empty.");
+  if (options.some((o) => o.length > LIMITS.optionText)) problems.push(`keep each choice under ${LIMITS.optionText} characters.`);
+  const written = options.filter(Boolean).map((o) => o.toLowerCase());
+  if (new Set(written).size < written.length) problems.push("two of the choices are the same.");
+  return problems;
+}
 
 /**
  * Check a draft sent from the browser. Returns a cleaned copy, or plain-language
@@ -107,6 +130,20 @@ export function validateDraft(input: unknown): ValidationResult {
     return { id: checkId(c.id), name: compName, description, targetLevel, items };
   });
 
+  const rawExtras = Array.isArray(input.extraQuestions) ? input.extraQuestions : [];
+  if (rawExtras.length > LIMITS.extraQuestions) errors.push(`Use at most ${LIMITS.extraQuestions} recommend and choice questions.`);
+  const extraQuestions = rawExtras.slice(0, LIMITS.extraQuestions).map((raw, i): DraftExtra => {
+    const q = isRecord(raw) ? raw : {};
+    const type = q.type === "choice" ? "choice" : "recommend";
+    const where = `${type === "choice" ? "Choice" : "Recommend"} question ${i + 1}`;
+    const text = cleanText(q.text);
+    if (!text) errors.push(`${where} is empty.`);
+    else if (text.length > LIMITS.itemText) errors.push(`${where} is too long.`);
+    const options = type === "choice" && Array.isArray(q.options) ? q.options.slice(0, LIMITS.options + 1).map(cleanText) : [];
+    if (type === "choice") for (const problem of optionProblems(options)) errors.push(`${where}: ${problem}`);
+    return { id: checkId(q.id), type, text, options };
+  });
+
   const rawComments = Array.isArray(input.commentQuestions) ? input.commentQuestions : [];
   if (rawComments.length > LIMITS.commentQuestions) errors.push(`Use at most ${LIMITS.commentQuestions} open questions.`);
   const commentQuestions: DraftComment[] = rawComments.slice(0, LIMITS.commentQuestions).map((raw, i) => {
@@ -117,10 +154,10 @@ export function validateDraft(input: unknown): ValidationResult {
     return { id: checkId(q.id), text };
   });
 
-  if (competencies.length === 0 && commentQuestions.length === 0) {
-    errors.push("Add at least one competency or theme, or an open question.");
+  if (competencies.length === 0 && extraQuestions.length === 0 && commentQuestions.length === 0) {
+    errors.push("Add at least one competency or theme, or a question.");
   }
 
   const unique = [...new Set(errors)];
-  return unique.length ? { ok: false, errors: unique } : { ok: true, draft: { name, competencies, commentQuestions } };
+  return unique.length ? { ok: false, errors: unique } : { ok: true, draft: { name, competencies, extraQuestions, commentQuestions } };
 }

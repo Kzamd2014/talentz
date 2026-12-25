@@ -19,7 +19,7 @@ import { and, asc, count, desc, eq, isNull, or, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import { assessment, invite, organization, person, raterSuggestion, selfRating, template } from "@/db/schema";
 import { firstName, mailbox, personalize, type RaterGroup, readRaterGroup } from "@/lib/feedback/groups";
-import { type Answers, cleanAnswers, missingRatings } from "@/lib/survey/answers";
+import { type Answers, cleanAnswers, missingAnswers } from "@/lib/survey/answers";
 import type { ParsedPerson } from "@/lib/invites/parse";
 import { hashToken, looksLikeToken, newToken } from "@/lib/invites/token";
 import { createAssessment } from "./builder";
@@ -345,7 +345,7 @@ export async function saveSelfRating(db: Db, token: string, input: unknown, fina
   const items = (await selfSections(db, page.assessmentId, page.personName)).flatMap((s) => s.items);
   const answers = cleanAnswers(items, input).filter((a) => a.rating !== null || a.dontKnow);
   if (final) {
-    const missing = missingRatings(items, answers);
+    const missing = missingAnswers(items, answers);
     if (missing.length) return { ok: false, reason: "missing", missing: missing.map((m) => m.id) };
   }
   await db.transaction(async (tx) => {

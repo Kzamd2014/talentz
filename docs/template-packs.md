@@ -36,6 +36,7 @@ Each template:
 | `sectionsAre` | `competencies` or `themes` |
 | `license` | Credit and terms, up to 500 characters, or `null` |
 | `sections` | Up to 30, each with `name`, `description`, `target` (1 to 5 in half steps, or `null`), `statements` (1 to 30, each with `text` and `allowDontKnow`) and `suggestedActions` (up to 10) |
+| `moreQuestions` | Optional, surveys only. Up to 10 questions, each with `type` (`recommend` for a 0 to 10 score, `choice` for one answer from a list), `text` and, for a choice, `choices` (2 to 10, each up to 120 characters). A Talentz from before December 26, 2026 leaves them out without a word |
 | `openQuestions` | Up to 10 questions answered in people's own words |
 
 Statements are always answered on Talentz's 1 to 5 scale. In a 360, `{name}` becomes the person's first name; it isn't allowed in a survey.

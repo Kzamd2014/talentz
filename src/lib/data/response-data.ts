@@ -6,12 +6,13 @@
  *
  * Nothing here is exported to pages: only the readers above import it.
  */
-import { and, asc, count, eq, isNull, lt, type SQL, sql } from "drizzle-orm";
+import { and, asc, count, eq, inArray, isNotNull, isNull, lt, type SQL, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import { answer, assessment, competency, type FrozenResults, item, response } from "@/db/schema";
+import type { AskedExtra } from "@/lib/privacy/extras";
 import type { ScoringAnswer, ScoringCompetency } from "@/lib/scoring/score";
 
-export type LoadedItem = { id: string; text: string; type: "rating" | "comment"; competencyId: string | null };
+export type LoadedItem = { id: string; text: string; type: "rating" | "comment" | "recommend" | "choice"; competencyId: string | null };
 export type LoadedAnswer = ScoringAnswer & { responseId: string };
 /** One response with its answers. `groupTag` is the survey group, or the rater group for a 360. */
 export type LoadedResponse = { id: string; groupTag: string | null; answers: ScoringAnswer[] };
@@ -74,6 +75,29 @@ export async function loadResponses(db: Db, assessmentId: string, before?: strin
     responses: rows.map((r) => ({ ...r, answers: byResponse.get(r.id)! })),
     answers: known,
   };
+}
+
+/**
+ * The recommend and choice questions of an assessment, with every answer
+ * given. Callers show only what
+ * src/lib/privacy/extras.ts lets through. Nothing is loaded when there are none.
+ */
+export async function loadExtras(db: Db, assessmentId: string): Promise<{ question: AskedExtra; picks: { responseId: string; choice: number }[] }[]> {
+  const questions = await db
+    .select({ id: item.id, type: item.type, text: item.text, options: item.options })
+    .from(item)
+    .where(and(eq(item.assessmentId, assessmentId), inArray(item.type, ["recommend", "choice"])))
+    .orderBy(asc(item.position));
+  if (!questions.length) return [];
+  const rows = await db
+    .select({ responseId: answer.responseId, itemId: answer.itemId, choice: answer.choice })
+    .from(answer)
+    .innerJoin(response, eq(response.id, answer.responseId))
+    .where(and(eq(response.assessmentId, assessmentId), isNotNull(answer.choice)));
+  return questions.map(({ id, type, text, options }) => ({
+    question: type === "choice" ? { id, text, type, options: options ?? [] } : { id, text, type: "recommend" },
+    picks: rows.filter((r) => r.itemId === id).map((r) => ({ responseId: r.responseId, choice: r.choice! })),
+  }));
 }
 
 /** Whether an assessment has stopped taking answers: closed, or open past its close date. */

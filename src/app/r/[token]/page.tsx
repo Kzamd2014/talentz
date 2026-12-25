@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { Wordmark } from "@/components/brand";
 import { CenteredCard } from "@/components/centered-card";
+import { ExtraResults } from "@/components/report/extra-results";
 import { GapChart } from "@/components/report/gap-chart";
 import { ScoreDial } from "@/components/report/score-dial";
 import { getDb } from "@/db";
@@ -166,6 +167,8 @@ function Ready({ report: r }: { report: Extract<SharedReport, { state: "ready" }
           </div>
         </section>
       ) : null}
+
+      {r.extras.length ? <ExtraResults extras={r.extras} responses={r.responses} /> : null}
 
       {r.change.state !== "none" ? (
         <section aria-labelledby="change-heading" className="space-y-4">

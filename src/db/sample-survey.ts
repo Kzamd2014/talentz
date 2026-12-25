@@ -5,6 +5,7 @@
  * areas follow it more closely than others.
  */
 import { and, asc, eq } from "drizzle-orm";
+import { RECOMMEND_QUESTION } from "../lib/builder/draft";
 import { createAssessment } from "../lib/data/builder";
 import { getResults } from "../lib/data/results";
 import type { Db } from "./index";
@@ -32,12 +33,30 @@ const COMMENTS = [
   ["The way the team helps each other.", "My manager's open door.", "Flexible start times.", "Friday catch-ups."],
 ];
 
+const CHOICE = {
+  text: "Which one of these would help you most right now?",
+  options: ["Clearer priorities", "More time to learn", "Better tools", "More people on the team", "More flexible hours"],
+  /** How many picked each. The rest preferred not to say. Flexible hours stays under 5, so the report shows how that is hidden. */
+  picked: [14, 11, 9, 6, 3],
+};
+
 export async function loadSampleSurvey(db: Db, orgId: string, now = new Date()): Promise<string> {
   const [survey] = await db.select({ id: template.id }).from(template).where(eq(template.key, "employee-survey"));
   const id = survey && (await createAssessment(db, orgId, survey.id, sampleSurveyName));
   if (!id) throw new Error("Could not create the sample employee survey.");
   const closeAt = new Date(now.getTime() - 14 * DAY);
   await db.update(assessment).set({ status: "open", closeAt, createdAt: new Date(closeAt.getTime() - 14 * DAY) }).where(eq(assessment.id, id));
+
+  const [recommend, choice] = await db
+    .insert(item)
+    .values([
+      { assessmentId: id, type: "recommend", text: RECOMMEND_QUESTION, position: 1000 },
+      { assessmentId: id, type: "choice", text: CHOICE.text, options: CHOICE.options, position: 1001 },
+    ])
+    .returning({ id: item.id });
+  const picks = CHOICE.picked.flatMap((n, option) => Array<number>(n).fill(option));
+  // Its own numbers, so the scores stay as they were before these questions.
+  const lean = seededRandom(31);
 
   const statements = await db
     .select({ id: item.id, area: competency.name })
@@ -65,6 +84,11 @@ export async function loadSampleSurvey(db: Db, orgId: string, now = new Date()):
           const dontKnow = random() < 0.03;
           return { responseId, itemId: s.id, dontKnow, rating: dontKnow ? null : Math.min(5, Math.max(1, Math.round(typical + lean + (random() - 0.5) * 0.9))) };
         }),
+        { responseId, itemId: recommend.id, choice: Math.min(10, Math.max(0, Math.round(7.4 + mood * 2.2 + (lean() - 0.5) * 2))) },
+        // Spread over everyone, so a choice doesn't follow the groups (7 and 48 share no factor).
+        picks[(n * 7) % PEOPLE] === undefined
+          ? { responseId, itemId: choice.id, dontKnow: true }
+          : { responseId, itemId: choice.id, choice: picks[(n * 7) % PEOPLE] },
         // About one person in four leaves a comment.
         ...questions.filter((_, q) => (n + q) % 4 === 0).map((c, q) => ({ responseId, itemId: c.id, comment: COMMENTS[q][Math.floor(n / 4) % COMMENTS[q].length] })),
       ];

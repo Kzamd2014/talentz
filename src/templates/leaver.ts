@@ -1,3 +1,4 @@
+import { RECOMMEND_QUESTION } from "@/lib/builder/draft";
 import type { BundledTemplate } from "./types";
 
 /**
@@ -9,7 +10,7 @@ export const leaverSurvey: BundledTemplate = {
   key: "leaver",
   name: "Leaver survey",
   description:
-    "Twelve statements for people who are leaving: the work, their manager, growth and pay, and how the organization treated them, plus two open questions. Takes about five minutes.",
+    "Twelve statements for people who are leaving: the work, their manager, growth and pay, and how the organization treated them, a 0 to 10 recommend score, and two open questions. Takes about five minutes.",
   kind: "pulse",
   license: "CC BY 4.0, Talentz contributors",
   content: {
@@ -72,6 +73,7 @@ export const leaverSurvey: BundledTemplate = {
         ],
       },
     ],
+    extraQuestions: [{ type: "recommend", text: RECOMMEND_QUESTION }],
     commentQuestions: ["What was the main thing that led you to leave?", "What could we have done differently?"],
   },
 };

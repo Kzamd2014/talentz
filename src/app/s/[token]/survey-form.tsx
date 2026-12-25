@@ -7,6 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import type { SurveySection } from "@/lib/data/survey";
 import { fill } from "@/lib/i18n/fill";
 import { en, type RespondentWords } from "@/lib/i18n/respondent/en";
+import { RECOMMEND_MAX } from "@/lib/privacy/extras";
 import { type Answer, type Answers, COMMENT_MAX } from "@/lib/survey/answers";
 import { cn } from "@/lib/utils";
 import { saveProgressAction, type SaveState, type StopReason, submitAction, type SubmitState } from "./actions";
@@ -81,8 +82,11 @@ export function SurveyForm({
     if (errorShown) errorRef.current?.focus();
   }, [errorShown]);
 
-  const ratingItems = sections.flatMap((s) => s.items).filter((i) => i.type === "rating");
-  const answeredCount = ratingItems.filter((i) => answers[i.id]?.dontKnow || answers[i.id]?.rating).length;
+  // Everything that needs an answer: statements, recommend scores and choices, not the open questions.
+  const toAnswer = sections.flatMap((s) => s.items).filter((i) => i.type !== "comment");
+  const answeredCount = toAnswer.filter((i) => answers[i.id]?.dontKnow || answers[i.id]?.rating || typeof answers[i.id]?.choice === "number").length;
+  // With only statements the page says "statements"; with other questions among them, "questions".
+  const mixed = sections.some((s) => s.more);
 
   const cancelAutosave = () => {
     if (timer.current) clearTimeout(timer.current);
@@ -172,7 +176,7 @@ export function SurveyForm({
         return;
       }
       const n = result.missing?.length ?? 0;
-      if (result.reason === "missing") setError({ word: n === 1 ? "missingOne" : "missingMany", n });
+      if (result.reason === "missing") setError({ word: n === 1 ? (mixed ? "missingOneAll" : "missingOne") : mixed ? "missingManyAll" : "missingMany", n });
       else setError(result.reason ? { word: REASON_WORDS[result.reason] } : { text: result.message });
       setMissing(result.missing ?? []);
       if (result.done) setStopped(true);
@@ -219,7 +223,7 @@ export function SurveyForm({
           <p className="font-medium">{noteText(error, words)}</p>
           {missing.length ? (
             <ul className="mt-2 list-disc space-y-1 ps-5">
-              {ratingItems
+              {toAnswer
                 .filter((i) => missing.includes(i.id))
                 .map((i) => (
                   <li key={i.id}>
@@ -236,9 +240,10 @@ export function SurveyForm({
       {sections.map((section, s) => (
         <section key={s} aria-labelledby={`section-${s}`} className="space-y-4">
           <h2 id={`section-${s}`} className="text-xl font-semibold">
-            {section.name ?? words.openHeading}
+            {section.name ?? (section.more ? words.moreHeading : words.openHeading)}
           </h2>
-          {section.name === null ? (
+          {section.more ? <p className="text-sm text-muted-foreground">{words.moreHint}</p> : null}
+          {section.name === null && !section.more ? (
             <p id="open-hint" className="text-sm text-muted-foreground">
               {words.openHint}
               {severalLanguages ? ` ${words.commentsByLanguage}` : ""}
@@ -256,6 +261,17 @@ export function SurveyForm({
                 words={words}
                 onChange={(a) => update(item.id, a)}
               />
+            ) : item.type === "recommend" || item.type === "choice" ? (
+              <PickQuestion
+                key={item.id}
+                id={item.id}
+                text={item.text}
+                options={item.type === "choice" ? (item.options ?? []) : null}
+                value={answers[item.id]}
+                missing={missing.includes(item.id)}
+                words={words}
+                onChange={(a) => update(item.id, a)}
+              />
             ) : (
               <div key={item.id} className="space-y-2 rounded-xl border bg-card p-4 shadow-sm sm:p-5">
                 <label htmlFor={`q-${item.id}`} className="block font-medium">
@@ -264,6 +280,7 @@ export function SurveyForm({
                 <Textarea
                   id={`q-${item.id}`}
                   rows={4}
+                  className={CLEAR_OF_BAR}
                   aria-describedby="open-hint"
                   dir={answers[item.id]?.comment ? "auto" : undefined}
                   maxLength={COMMENT_MAX}
@@ -281,11 +298,11 @@ export function SurveyForm({
           <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-border" aria-hidden="true">
             <div
               className="h-full rounded-full bg-brass transition-[width] motion-reduce:transition-none"
-              style={{ width: `${ratingItems.length ? (answeredCount / ratingItems.length) * 100 : 0}%` }}
+              style={{ width: `${toAnswer.length ? (answeredCount / toAnswer.length) * 100 : 0}%` }}
             />
           </div>
           <p className="text-sm text-muted-foreground" data-testid="answered-count">
-            {fill(words.answeredCount, { n: answeredCount, total: ratingItems.length })}
+            {fill(mixed ? words.answeredCountAll : words.answeredCount, { n: answeredCount, total: toAnswer.length })}
           </p>
         </div>
         <div className="flex flex-col gap-3 sm:flex-row">
@@ -319,6 +336,112 @@ export function SurveyForm({
   );
 }
 
+/** Keeps the field with keyboard focus above the bar that sticks to the bottom of a phone. */
+const CLEAR_OF_BAR = "scroll-mb-64";
+
+/** One answer to pick, as a card around its radio button. */
+const OPTION = cn(
+  "flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border-[1.5px] border-input bg-card px-3 py-2.5 text-sm transition-colors hover:border-primary/60 hover:bg-secondary/50",
+  "has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2",
+  "has-[:checked]:border-primary has-[:checked]:bg-primary has-[:checked]:font-semibold has-[:checked]:text-primary-foreground has-[:checked]:hover:bg-primary",
+);
+
+/** The card around a question that needs an answer, marked when it was missed. */
+function QuestionFrame({ id, text, missing, words, children }: { id: string; text: string; missing: boolean; words: RespondentWords; children: React.ReactNode }) {
+  return (
+    <fieldset
+      id={`q-${id}`}
+      tabIndex={-1}
+      aria-invalid={missing || undefined}
+      aria-describedby={missing ? `q-${id}-missing` : undefined}
+      className={cn(
+        "scroll-mt-6 space-y-3 rounded-xl border bg-card p-4 shadow-sm sm:p-5",
+        missing && "border-destructive ring-1 ring-destructive",
+      )}
+    >
+      <legend className="sr-only">{text}</legend>
+      <p aria-hidden="true" className="text-[1.0625rem] leading-snug font-medium">
+        {text}
+      </p>
+      {missing ? (
+        <p id={`q-${id}-missing`} className="text-sm text-destructive">
+          {words.chooseAnswer}
+        </p>
+      ) : null}
+      {children}
+    </fieldset>
+  );
+}
+
+/** A 0-10 recommend score (`options` null) or one choice from a list. "Prefer not to say" is always there. */
+function PickQuestion({
+  id,
+  text,
+  options,
+  value,
+  missing,
+  words,
+  onChange,
+}: {
+  id: string;
+  text: string;
+  options: string[] | null;
+  value: Answer | undefined;
+  missing: boolean;
+  words: RespondentWords;
+  onChange: (a: Answer) => void;
+}) {
+  const radio = (key: number | "none") => (
+    <input
+      type="radio"
+      className={cn("size-4 shrink-0 accent-primary checked:accent-white", CLEAR_OF_BAR)}
+      name={`q-${id}`}
+      value={key}
+      checked={key === "none" ? Boolean(value?.dontKnow) : !value?.dontKnow && value?.choice === key}
+      onChange={() => onChange(key === "none" ? { dontKnow: true } : { choice: key })}
+    />
+  );
+  const ends: Record<number, string> = { 0: words.recommendLow, [RECOMMEND_MAX]: words.recommendHigh };
+  return (
+    <QuestionFrame id={id} text={text} missing={missing} words={words}>
+      {options ? (
+        <div className="grid gap-2">
+          {options.map((o, n) => (
+            <label key={n} className={OPTION}>
+              {radio(n)}
+              <span className="min-w-0 wrap-anywhere">{o}</span>
+            </label>
+          ))}
+        </div>
+      ) : (
+        <div className="space-y-2">
+          <div className="grid grid-cols-4 gap-2 min-[400px]:grid-cols-6 sm:grid-cols-11 sm:gap-1.5">
+            {Array.from({ length: RECOMMEND_MAX + 1 }, (_, n) => (
+              <label key={n} className={cn(OPTION, "flex-col justify-center gap-1 px-1 text-center tabular-nums")}>
+                {radio(n)}
+                <span>
+                  {n}
+                  {ends[n] ? <span className="sr-only">, {ends[n]}</span> : null}
+                </span>
+              </label>
+            ))}
+          </div>
+          <p aria-hidden="true" className="flex justify-between gap-4 text-sm text-muted-foreground">
+            <span>0: {words.recommendLow}</span>
+            <span className="text-end">
+              {RECOMMEND_MAX}: {words.recommendHigh}
+            </span>
+          </p>
+        </div>
+      )}
+      <label className={OPTION}>
+        {radio("none")}
+        <span>{words.preferNot}</span>
+      </label>
+    </QuestionFrame>
+  );
+}
+
 function RatingQuestion({
   id,
   text,
@@ -342,40 +465,20 @@ function RatingQuestion({
     ...(allowDontKnow ? [{ key: "dk", label: words.dontKnow }] : []),
   ];
   return (
-    <fieldset
-      id={`q-${id}`}
-      tabIndex={-1}
-      aria-invalid={missing || undefined}
-      aria-describedby={missing ? `q-${id}-missing` : undefined}
-      className={cn(
-        "scroll-mt-6 space-y-3 rounded-xl border bg-card p-4 shadow-sm sm:p-5",
-        missing && "border-destructive ring-1 ring-destructive",
-      )}
-    >
-      <legend className="sr-only">{text}</legend>
-      <p aria-hidden="true" className="text-[1.0625rem] leading-snug font-medium">
-        {text}
-      </p>
-      {missing ? (
-        <p id={`q-${id}-missing`} className="text-sm text-destructive">
-          {words.chooseAnswer}
-        </p>
-      ) : null}
+    <QuestionFrame id={id} text={text} missing={missing} words={words}>
       <div className="grid gap-2 sm:grid-cols-5 sm:gap-2">
         {options.map((o) => (
           <label
             key={o.key}
             className={cn(
-              "flex cursor-pointer items-center gap-3 rounded-lg border-[1.5px] border-input bg-card px-3 py-2.5 text-sm transition-colors hover:border-primary/60 hover:bg-secondary/50",
-              "has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2",
-              "has-[:checked]:border-primary has-[:checked]:bg-primary has-[:checked]:font-semibold has-[:checked]:text-primary-foreground has-[:checked]:hover:bg-primary",
+              OPTION,
               "sm:flex-col sm:gap-1 sm:px-2 sm:text-center",
               o.key === "dk" && "sm:col-span-5 sm:flex-row sm:justify-center",
             )}
           >
             <input
               type="radio"
-              className="size-4 accent-primary checked:accent-white"
+              className={cn("size-4 accent-primary checked:accent-white", CLEAR_OF_BAR)}
               name={`q-${id}`}
               value={o.key}
               checked={selected === o.key}
@@ -385,6 +488,6 @@ function RatingQuestion({
           </label>
         ))}
       </div>
-    </fieldset>
+    </QuestionFrame>
   );
 }

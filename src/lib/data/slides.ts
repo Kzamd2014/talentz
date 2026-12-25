@@ -46,6 +46,6 @@ export async function getResultsDeck(db: Db, orgId: string, orgName: string, ass
   ]);
   return {
     name: figures.name,
-    file: pptx(resultsDeck({ ...figures, orgName, plan: planActions(plan), publishedQuestions })),
+    file: pptx(resultsDeck({ ...figures, orgName, plan: planActions(plan), publishedQuestions, extras: results.extras ?? [] })),
   };
 }

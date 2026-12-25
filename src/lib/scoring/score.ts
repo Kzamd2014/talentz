@@ -14,7 +14,7 @@
  *   when everyone else chose "Don't know").
  */
 
-export type ScoringItem = { id: string; competencyId: string | null; type: "rating" | "comment" };
+export type ScoringItem = { id: string; competencyId: string | null; type: "rating" | "comment" | "recommend" | "choice" };
 export type ScoringCompetency = { id: string; name: string; targetLevel: number | null };
 export type ScoringAnswer = { itemId: string; rating: number | null; dontKnow: boolean; comment: string | null };
 export type ScoringResponse = { groupTag: string | null; answers: ScoringAnswer[] };

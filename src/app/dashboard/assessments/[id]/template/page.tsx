@@ -26,7 +26,7 @@ async function SaveTemplate({ params }: { params: Promise<{ id: string }> }) {
   const made = await assessmentAsTemplate(getDb(), practitioner.orgId, id);
   if (!made) notFound();
   const { template: t, replaced, check } = made;
-  const empty = !t.content.competencies.length && !t.content.commentQuestions.length;
+  const empty = !t.content.competencies.length && !t.content.extraQuestions?.length && !t.content.commentQuestions.length;
   return (
     <div className="space-y-6">
       <header className="space-y-2">
