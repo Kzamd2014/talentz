@@ -121,11 +121,14 @@ Stage 2 is ready to try when: Kelly can connect the demo's made-up directory, ch
 
 ## Stage 3: Release
 
-### 6. Demo, setup guide and docs
+### 6. Demo, setup guide, docs and footer
 A made-up directory for the demo with new starters, a team move, a changed email and a leaver. README steps for registering the app with Microsoft and with Google, written for an IT admin, with each permission explained. The privacy section says what is read and kept.
+
+The site footer names Google and Microsoft (Kelly asked for this on Dec 24), and goes live with this task, once the features it names work. Draft wording: "Compatible with Microsoft 365 and Google Workspace™ staff directories, and Outlook and Google Calendar™." In smaller text: "Microsoft, Microsoft 365 and Outlook are trademarks of the Microsoft group of companies. Google Workspace and Google Calendar are trademarks of Google LLC. Talentz is not affiliated with or endorsed by either." It uses names, not logos: [Microsoft](https://www.microsoft.com/en-us/legal/intellectualproperty/trademarks) forbids its logos without a license but allows truthful "works with" wording, and [Google](https://about.google/brand-resource-center/brand-elements) limits its logo to partners or people with permission.
 
 Done when:
 - The demo makes no call to Microsoft or Google (test).
+- The footer line shows on the home, sign-in and signed-in pages, but not on survey, access code or personal plan pages, where it could make people think their answers go to Microsoft or Google (test). It uses no logos, and marks a provider "Preview" if it ships that way.
 - Someone other than the builder can follow the setup guide, or the guide says it is untested.
 
 ### 7. Security review
@@ -151,7 +154,7 @@ Done when:
 | 3. Connections page and safe sign-in to Microsoft and Google | #212 |
 | 4. Read the directory, choose departments, preview and apply | #213 |
 | 5. Daily check for changes | #214 |
-| 6. Demo, setup guide and docs | #215 |
+| 6. Demo, setup guide, docs and footer | #215 |
 | 7. Security review | #216 |
 | 8. Release 6 check | #217 |
 
