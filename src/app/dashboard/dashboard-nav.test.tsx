@@ -15,6 +15,7 @@ describe("DashboardNav", () => {
     const nav = screen.getByRole("navigation", { name: "Main", hidden: true });
     for (const [name, href] of [
       ["Home", "/dashboard"],
+      ["Ask a question", "/dashboard/ask"],
       ["Assessments", "/dashboard/assessments"],
       ["Change projects", "/dashboard/changes"],
       ["Actions", "/dashboard/actions"],
