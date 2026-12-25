@@ -6,7 +6,7 @@ import { requirePractitioner } from "@/lib/auth/session";
 import { getAssessmentForBuilder } from "@/lib/data/builder";
 import { isUuid } from "@/lib/ids";
 import Link from "next/link";
-import { Eye } from "lucide-react";
+import { Eye, Files } from "lucide-react";
 import { Builder } from "./builder";
 import { QuestionList } from "./question-list";
 import { PageSkeleton } from "@/components/page-skeleton";
@@ -30,7 +30,14 @@ async function AssessmentEditor({ params }: { params: Promise<{ id: string }> })
 
   return (
     <div className="space-y-4">
-      <p className="flex justify-end">
+      <p className="flex flex-wrap justify-end gap-x-6 gap-y-2">
+        <Link
+          href={`/dashboard/assessments/${assessment.id}/template`}
+          className="inline-flex items-center gap-1.5 text-sm font-medium underline underline-offset-4"
+        >
+          <Files aria-hidden="true" className="size-4" />
+          Save as a template
+        </Link>
         <Link
           href={`/dashboard/assessments/${assessment.id}/preview`}
           className="inline-flex items-center gap-1.5 text-sm font-medium underline underline-offset-4"

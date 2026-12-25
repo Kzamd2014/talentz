@@ -124,6 +124,8 @@ test("every page passes the accessibility check", async ({ page }) => {
   await page.goto("/dashboard/feedback/fairness");
   await expectAccessible(page, "360 fairness check");
   // Release 6. Departments, the preview and the notices are checked in connections.spec.ts, with a stand-in directory.
+  await page.goto("/dashboard/templates/import");
+  await expectAccessible(page, "add templates from a file");
   await page.goto("/dashboard/settings/connections");
   await expect(page.locator("#connections-heading")).toBeVisible();
   await expectAccessible(page, "staff directory connection");

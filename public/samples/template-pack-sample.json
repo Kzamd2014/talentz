@@ -1,0 +1,40 @@
+{
+  "format": "talentz-template-pack",
+  "version": 1,
+  "templates": [
+    {
+      "name": "Meetings check",
+      "description": "A two-minute survey on whether a team's regular meetings are worth the time.",
+      "for": "survey",
+      "sectionsAre": "themes",
+      "license": "CC BY 4.0, Talentz contributors",
+      "sections": [
+        {
+          "name": "Purpose",
+          "description": "People know why a meeting is happening.",
+          "target": 4,
+          "statements": [
+            { "text": "I know what each of our regular meetings is for.", "allowDontKnow": true },
+            { "text": "We cancel a meeting when there is nothing to decide or discuss.", "allowDontKnow": true }
+          ],
+          "suggestedActions": [
+            "Write one line on what each regular meeting is for, and drop any meeting where nobody can."
+          ]
+        },
+        {
+          "name": "Taking part",
+          "description": "People can speak up and are heard.",
+          "target": 4,
+          "statements": [
+            { "text": "I get a chance to speak in the meetings I join.", "allowDontKnow": true },
+            { "text": "We leave meetings knowing who will do what.", "allowDontKnow": true }
+          ],
+          "suggestedActions": [
+            "End each meeting by reading out who will do what, and by when."
+          ]
+        }
+      ],
+      "openQuestions": ["Which meeting would you change first, and how?"]
+    }
+  ]
+}

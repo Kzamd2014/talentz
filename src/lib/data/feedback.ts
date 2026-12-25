@@ -15,7 +15,7 @@
  * - Every function takes the organization id from the session (or finds it
  *   from the person's link) and touches only that organization's rows.
  */
-import { and, asc, count, desc, eq, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, isNull, or, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import { assessment, invite, organization, person, raterSuggestion, selfRating, template } from "@/db/schema";
 import { firstName, mailbox, personalize, type RaterGroup, readRaterGroup } from "@/lib/feedback/groups";
@@ -37,7 +37,8 @@ export async function list360Templates(db: Db, orgId: string) {
     .where(
       and(
         eq(template.kind, "competency"),
-        sql`(${template.orgId} = ${orgId} or (${template.orgId} is null and ${template.content}->>'audience' = '360'))`,
+        or(isNull(template.orgId), eq(template.orgId, orgId)),
+        sql`${template.content}->>'audience' = '360'`,
       ),
     )
     .orderBy(asc(template.name));

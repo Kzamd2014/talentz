@@ -4,6 +4,12 @@ All notable changes to Talentz. Updated on every merge.
 
 ## Unreleased
 
+### Added
+- Templates page and template packs (docs/template-packs.md). "Save as a template" on an assessment's Questions page keeps its questions, targets and suggested actions to use again. Any template can be downloaded as a file, and a file from someone else can be added after reading every question in it. Covers surveys and 360 question sets. Files hold no people, answers or results; full names on the people list, the organization's name and contact details are replaced, and possible first names and team names are pointed out. Imported files are data only and are checked on the server. No new dependency, service or migration.
+
+### Changed
+- An organization's own templates are now offered only where they fit: 360 sets for 360s, survey templates for surveys.
+
 ## 6.0.0 (2026-12-25)
 Release 6: fits the tools you already use. "Add to calendar" buttons for survey closing dates, check-ins, talent reviews and go-live dates, and an optional, read-only connection to a Microsoft 365 or Google Workspace staff directory that keeps the people list up to date, with every change previewed first. The directory connection is a Preview: it hasn't been tried with a real organization's directory yet. Nothing about the anonymity rules changes, and everything still works with no accounts or keys.
 
