@@ -123,8 +123,9 @@ export const defaultQuery = (topic: Topic): Query => ({
  * `people` are names Talentz knows, only to notice a question about one
  * person. Pass none in pseudonymous mode, where an answer must not show
  * whether a typed name is on the list.
+ * `about` is the survey or change the page is about, for a question that names none.
  */
-export function readQuestion(typed: string, catalog: Catalog, people: string[] = []): Reading {
+export function readQuestion(typed: string, catalog: Catalog, people: string[] = [], about: Source | null = null): Reading {
   const raw = plainText(typed);
   const text = flat(raw);
   const words = wordsOf(raw);
@@ -140,9 +141,9 @@ export function readQuestion(typed: string, catalog: Catalog, people: string[] =
   const groups = catalog.groups.filter((g) => flat(g).trim() && text.includes(flat(g)));
   const groupWords = new Set(groups.flatMap((g) => wordsOf(g).map((w) => w.toLowerCase())));
   // Only areas its surveys have. "Why" alone is a question, not "Understanding why".
-  const areaNames = [...new Set((sources.length ? sources : catalog.sources).flatMap((s) => s.areas))];
+  const areaNames = [...new Set((sources.length ? sources : about ? [about] : catalog.sources).flatMap((s) => s.areas))];
   const areas = bestMatches(areaNames, (a) => share(a, asked, telling(a).filter((w) => w !== "why"))).filter((a) => !telling(a).every((w) => groupWords.has(w)));
-  const labelled = (sources.length ? sources : catalog.sources).flatMap((s) => s.rounds).filter((r) => r.label && flat(r.label).trim().length > 3 && text.includes(flat(r.label)));
+  const labelled = (sources.length ? sources : about ? [about] : catalog.sources).flatMap((s) => s.rounds).filter((r) => r.label && flat(r.label).trim().length > 3 && text.includes(flat(r.label)));
 
   let rest = text;
   for (const s of sources) {

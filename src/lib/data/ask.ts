@@ -187,14 +187,27 @@ async function namesToHide(db: Db, orgId: string): Promise<string[]> {
   return [...people.map((p) => p.name), ...mapped.flatMap((s) => [s.name, s.owner ?? ""]), ...users.map((u) => u.name)].filter(Boolean);
 }
 
-export async function ask(db: Db, orgId: string, input: unknown, opts: { client?: AiClient; timeoutMs?: number } = {}): Promise<Asked> {
+/** The survey or change with this id, or that has it as a round. */
+export const sourceFor = (catalog: Catalog, id: unknown): Source | null =>
+  (typeof id === "string" && catalog.sources.find((s) => (s.kind === "change" && s.id === id) || s.rounds.some((r) => r.id === id))) || null;
+
+/** Keep a question that names no survey or change to the one it was asked from. */
+function within(query: Query, about: Source | null, id: unknown): Query {
+  if (!about || query.sources.length || query.topic === "compare" || query.topic === "load") return query;
+  // "What changed" runs up to the newest round; anything else is about the round it was asked from.
+  const round = query.round ?? (query.topic === "movement" ? null : (about.rounds.find((r) => r.id === id)?.id ?? null));
+  return { ...query, sources: [about.key], round };
+}
+
+export async function ask(db: Db, orgId: string, input: unknown, opts: { client?: AiClient; timeoutMs?: number; about?: unknown } = {}): Promise<Asked> {
   const question = typeof input === "string" ? input.replace(/\s+/g, " ").trim() : "";
   if (!question) return { ok: false, error: "Type a question first." };
   if (question.length > QUESTION_LIMIT) return { ok: false, error: `Keep your question under ${QUESTION_LIMIT} characters.` };
   const [catalog, pseudonymous] = await Promise.all([askCatalog(db, orgId), isPseudonymous(db, orgId)]);
   // In pseudonymous mode, an answer mustn't show whether a name is on a list.
   const names = pseudonymous ? [] : await namesToHide(db, orgId);
-  let reading = readQuestion(question, catalog, names);
+  const about = sourceFor(catalog, opts.about);
+  let reading = readQuestion(question, catalog, names, about);
   let readBy: "rules" | "ai" = "rules";
   let notice: string | undefined;
   // The AI is asked only about what the rules couldn't read. What they refuse for privacy stays refused.
@@ -210,12 +223,21 @@ export async function ask(db: Db, orgId: string, input: unknown, opts: { client?
       }
     }
   }
-  const answer = reading.ok ? await answerQuery(db, orgId, catalog, reading.query) : refusal(reading.reason, reading.word);
+  const answer = reading.ok ? await answerQuery(db, orgId, catalog, within(reading.query, about, opts.about)) : refusal(reading.reason, reading.word);
   return { ok: true, answer, unused: reading.ok ? reading.unused : [], readBy, ...(notice ? { notice } : {}) };
 }
 
 /** Example questions that this organization's own data can answer. */
-export function examplesFor(catalog: Catalog): string[] {
+export function examplesFor(catalog: Catalog, about: Source | null = null): string[] {
+  if (about) {
+    const asked = about.rounds.length > 0;
+    return [
+      ...(asked ? [about.kind === "change" ? "Which groups are least ready, and why?" : "Which groups score lowest, and why?"] : []),
+      ...(about.rounds.length > 1 ? ["What moved since the round before?", "What moved since the first round?"] : []),
+      ...(asked ? ["Which areas are furthest below target?", "Which statements are lowest?", "What are people's comments about?"] : []),
+      ...(about.kind === "change" ? ["How is adoption going?"] : []),
+    ];
+  }
   const changes = catalog.sources.filter((s) => s.kind === "change" && s.rounds.length > 0);
   const rerun = catalog.sources.find((s) => s.rounds.length > 1);
   const plain = (title: string) => title.replace(/\s*\(sample\)\s*$/i, "");

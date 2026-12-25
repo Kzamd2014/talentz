@@ -8,7 +8,7 @@ import { createDb } from "@/db";
 import { answer, assessment, invite, item, organization, person, response, stakeholder } from "@/db/schema";
 import type { AiRequest } from "@/lib/ai/provider";
 import type { Answer } from "@/lib/ask/answer";
-import { ask, askCatalog, examplesFor } from "./ask";
+import { ask, askCatalog, examplesFor, sourceFor } from "./ask";
 import { createMeasure, recordValues } from "./adoption";
 import { createAssessment, listTemplates } from "./builder";
 import { attachAssessment, createChange } from "./changes";
@@ -197,6 +197,46 @@ describe.skipIf(!hasDb)("ask (database)", () => {
     const measure = (await createMeasure(db, org, change, { name: "Shifts in the app", unit: "%", target: 80 }))!;
     await recordValues(db, org, change, measure, [{ recordedOn: "2026-11-01", value: 10 }, { recordedOn: "2026-12-01", value: 45 }]);
     expect(parts(await answerTo(org, "How is adoption going?"))[0].sentences[0]).toBe("Shifts in the app: 45% on Dec 1, 2026, from 10% on Nov 1, 2026. The target is 80%.");
+  });
+
+  it("keeps to the survey or change it was asked from, unless the question names another", async () => {
+    const org = await newOrg();
+    const change = await createChange(db, org, { name: "New rota", description: null, startDate: "2026-10-10", goLiveDate: null });
+    const first = await pulse(org, "Rota baseline", [["Kitchen", 6, 2]]);
+    const second = await pulse(org, "Rota check", [["Kitchen", 6, 4]]);
+    await attachAssessment(db, org, change, first, "Baseline");
+    await attachAssessment(db, org, change, second, "Mid-point");
+    const autumn = await pulse(org, "Autumn pulse", [["Kitchen", 6, 3]]);
+    const from = async (about: string, q: string) => {
+      const r = await ask(db, org, q, { about });
+      if (!r.ok) throw new Error(r.error);
+      return parts(r.answer).map((p) => [p.title, p.basis]);
+    };
+    expect(await from(change, "Which areas are lowest?")).toEqual([["New rota", "Mid-point round, 6 responses"]]);
+    expect(await from(first, "Which areas are lowest?")).toEqual([["New rota", "Baseline round, 6 responses"]]);
+    expect(await from(first, "What moved since the round before?")).toEqual([["New rota", "Mid-point round, 6 responses"]]);
+    expect(await from(change, "Which areas are lowest in the Autumn pulse?")).toEqual([["Autumn pulse", "6 responses"]]);
+
+    // Another organization's id, or nonsense, is ignored.
+    const other = await newOrg();
+    expect(sourceFor(await askCatalog(db, other), autumn)).toBeNull();
+    for (const id of [undefined, ["x"], "x"]) expect(sourceFor(await askCatalog(db, org), id)).toBeNull();
+    expect(examplesFor(await askCatalog(db, org), sourceFor(await askCatalog(db, org), change))).toContain("What moved since the first round?");
+  });
+
+  it("keeps the 5-answer floor and withheld groups when asked from a survey, and treats another organization's id as nonsense", async () => {
+    const org = await newOrg();
+    const small = await pulse(org, "Small pulse", [["Kitchen", 4, 2]]);
+    const mixed = await pulse(org, "Mixed pulse", [["Kitchen", 6, 2], ["Office", 4, 5]]);
+    const from = async (about: string, q: string) => JSON.stringify(await ask(db, org, q, { about }));
+    for (const q of ["Which areas are lowest?", "Which statements are lowest?", "Which groups score lowest?"]) {
+      expect(await from(small, q)).toContain("Not enough people have answered yet");
+      expect(await from(small, q)).not.toMatch(/\d\.\d\d/);
+    }
+    expect(await from(mixed, "Which groups score lowest?")).toContain("No group has scores that can be shown here.");
+    const other = await newOrg();
+    await pulse(other, "Theirs", [["Kitchen", 6, 2]]);
+    expect(await ask(db, other, "Which areas are lowest?", { about: mixed })).toEqual(await ask(db, other, "Which areas are lowest?", { about: "nonsense" }));
   });
 
   it("never says whether a name is on the people list in pseudonymous mode", async () => {
