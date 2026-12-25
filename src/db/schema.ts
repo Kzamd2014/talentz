@@ -37,6 +37,7 @@ import type { ImpactSizes } from "../lib/affected/validate";
 import type { CheckAnswers, CheckKind } from "../lib/checks/questions";
 import type { CommKind } from "../lib/comms/validate";
 import type { ExtraReadings } from "../lib/privacy/extras";
+import type { Pieces, Reading } from "../lib/privacy/history";
 
 const id = () => uuid("id").primaryKey().defaultRandom();
 const createdAt = () =>
@@ -752,6 +753,13 @@ export type FrozenResults = {
   /** Server-only, never returned: the responses the figures were worked out from, so team views use the same ones. */
   included?: string[];
   /**
+   * Server-only, never returned: how many people each set of figures added, by
+   * group and statement, and which groups it showed (Reading in
+   * src/lib/privacy/history.ts). Counts only, never which responses. Not kept
+   * for ongoing surveys, where it could give away when someone answered.
+   */
+  history?: Reading[];
+  /**
    * Server-only, never returned: in a survey offered in several languages, the
    * responses whose comments are shown, by language (commentWritersToShow).
    */
@@ -759,7 +767,13 @@ export type FrozenResults = {
   /** Server-only, never returned: which responses the recommend and choice figures have counted (src/lib/privacy/extras.ts). */
   extras?: ExtraReadings;
 };
-export type FrozenTeamResults = { version: number; frozenAt: string; teams: Record<string, unknown> };
+export type FrozenTeamResults = {
+  version: number;
+  frozenAt: string;
+  teams: Record<string, unknown>;
+  /** Which sets of survey groups the team figures showed, and beside which reading of the results (its place in FrozenResults.history). */
+  readings?: { at: number; pieces: Pieces }[];
+};
 
 /** A competency (competency templates) or theme (pulse templates). */
 export const competency = pgTable(

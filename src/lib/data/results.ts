@@ -19,17 +19,21 @@
  *   moved by 0 or 5 or more (the share-link rule). So comparing the page
  *   before and after one person answers shows nothing about their answers.
  *   The figures last shown are stored in the same snapshot column, unfrozen.
+ * - A group or statement that would show for the first time is also checked
+ *   against every earlier reading (src/lib/privacy/history.ts), and stays
+ *   withheld if comparing them could single out fewer than 5 people.
  * - An ongoing survey (src/lib/survey/ongoing.ts) follows the same steps, but
  *   an answer isn't looked at until its quarter is over, and nothing here says
  *   how many are waiting: not while locked, not beside the figures.
  * - Recommend scores and single-choice questions follow their own rules
  *   (src/lib/privacy/extras.ts): each response is counted in them once.
  */
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import type { Db } from "@/db";
-import { assessment, type FrozenResults, response, template } from "@/db/schema";
-import { ANONYMITY_FLOOR, commentMayShow, commentWritersToShow, discloseGroups, enoughNewToRepublish, type GroupFigures, mayReplace, passesFloor, safeShift } from "@/lib/privacy/floor";
+import { assessment, type FrozenResults, type FrozenTeamResults, response, template } from "@/db/schema";
+import { ANONYMITY_FLOOR, commentMayShow, commentWritersToShow, discloseGroups, enoughNewToRepublish, type GroupFigures, mayHaveEarlier, mayReplace, passesFloor, safeShift } from "@/lib/privacy/floor";
 import { discloseExtra, type ExtraFigure, type ExtraReadings, nextBatch } from "@/lib/privacy/extras";
+import { holdBackNew, onlyAsShown, type Reading, readingOf, safeBeside } from "@/lib/privacy/history";
 import { settleLinks, type ThemeLink, themeLinks } from "@/lib/scoring/links";
 import { quarterOf, RELEASED_ON } from "@/lib/survey/ongoing";
 import type { Scores } from "@/lib/scoring/score";
@@ -106,6 +110,7 @@ type Owned = {
   closeAt: Date | null;
   frozenAt: Date | null;
   frozen: FrozenResults | null;
+  frozenTeams: FrozenTeamResults | null;
   ongoing: boolean;
 };
 type Shown = Exclude<Results, { state: "not-found" }>;
@@ -121,6 +126,7 @@ export async function getResults(db: Db, orgId: string, assessmentId: string, no
       closeAt: assessment.closeAt,
       frozenAt: assessment.resultsFrozenAt,
       frozen: assessment.frozenResults,
+      frozenTeams: assessment.frozenTeamResults,
       commentsDeletedAt: assessment.commentsDeletedAt,
       assessmentKind: assessment.kind,
       ongoing: assessment.ongoing,
@@ -133,6 +139,8 @@ export async function getResults(db: Db, orgId: string, assessmentId: string, no
   if (!owned || owned.assessmentKind === "feedback_360") return { state: "not-found" };
 
   if (!isFinished(owned, now)) {
+    // Left frozen by a reopen that didn't finish: storing would never work.
+    if (owned.frozenAt) return getResults(db, orgId, assessmentId, (await unfreezeIfOpen(db, assessmentId)) ? now : new Date());
     const { results, fresh, snapshot } = await withExtras(db, owned, await currentResults(db, owned, now), now);
     // Store what is shown now, so the next read compares against it.
     if (fresh && results.state === "ready") {
@@ -261,16 +269,24 @@ async function withExtras(db: Db, owned: Owned, current: Current, now: Date): Pr
  * they were worked out from (both server-only).
  */
 async function currentResults(db: Db, owned: Owned, now: Date): Promise<Current> {
-  const { results, included, linkCounts, commentWriters } = await computeResults(db, owned, now);
   const stored = owned.frozen;
+  const past = await earlierReadings(db, owned);
+  const { results, included, linkCounts, commentWriters, reading, itemIds } = await computeResults(db, owned, now, { past });
   // Figures shown by an earlier version are worked out again from the same
   // responses, so an update never lets in the one or two that came since.
   const held =
     stored?.version === RESULTS_VERSION
       ? (stored.results as Shown)
       : stored?.included?.length
-        ? (await computeResults(db, owned, now, new Set(stored.included))).results
+        ? (await computeResults(db, owned, now, { only: new Set(stored.included), past, again: true })).results
         : null;
+  // Nothing says which responses those figures counted, and more have come in: they can only stay.
+  const before = stored?.results as Partial<Ready> | undefined;
+  if (before?.state === "ready" && before.scores && !stored!.included && results.state === "ready" && before.responses !== results.responses) {
+    const kept = { ...results, comments: [], themes: [], groups: [], links: [], ...before, name: owned.name } as Ready;
+    const behind = results.responses - kept.responses;
+    return { results: behind > 0 && !owned.ongoing ? { ...kept, behind } : kept, fresh: false, snapshot: { ...stored!, version: RESULTS_VERSION, results: kept } };
+  }
   const seen = stored?.seen ?? (held?.state === "ready" ? shownCounts(held) : {});
   const fresh = (): Current => {
     if (results.state !== "ready") return { results, fresh: true, snapshot: { version: RESULTS_VERSION, results } };
@@ -280,10 +296,10 @@ async function currentResults(db: Db, owned: Owned, now: Date): Promise<Current>
       safeShift,
     );
     const shown: Ready = { ...results, links };
-    return { results: shown, fresh: true, snapshot: { version: RESULTS_VERSION, results: shown, seen: { ...seen, ...shownCounts(shown), ...counts }, included, ...(commentWriters ? { commentWriters } : {}) } };
+    return { results: shown, fresh: true, snapshot: { version: RESULTS_VERSION, results: shown, seen: { ...seen, ...shownCounts(shown), ...counts }, included, ...(reading && !owned.ongoing ? { history: [...past, reading].map(withoutPieces) } : {}), ...(commentWriters ? { commentWriters } : {}) } };
   };
   if (held?.state !== "ready" || results.state !== "ready") return fresh();
-  if (mayShowNew(held, results, seen)) return fresh();
+  if (mayShowNew(held, results, seen) && reading && safeBeside(past, reading, itemIds)) return fresh();
   const behind = results.responses - held.responses;
   const figures: Ready = { ...held, name: owned.name };
   delete figures.behind;
@@ -295,6 +311,7 @@ async function currentResults(db: Db, owned: Owned, now: Date): Promise<Current>
       results: held,
       seen,
       ...(stored?.included ? { included: stored.included } : {}),
+      ...(past.length ? { history: past.map(withoutPieces) } : {}),
       ...(stored?.commentWriters ? { commentWriters: stored.commentWriters } : {}),
     },
   };
@@ -313,8 +330,35 @@ export async function unfreezeResults(db: Db, assessmentId: string) {
     .where(eq(assessment.id, assessmentId));
 }
 
+/** Clear the freeze only if the survey is open right now. Returns whether it was. */
+async function unfreezeIfOpen(db: Db, assessmentId: string): Promise<boolean> {
+  const open = await db
+    .update(assessment)
+    .set({ resultsFrozenAt: null })
+    .where(sql`${assessment.id} = ${assessmentId} and ${assessment.status} = 'open' and (${assessment.closeAt} is null or ${assessment.closeAt} > clock_timestamp())`)
+    .returning({ id: assessment.id });
+  return open.length > 0;
+}
+
+/** The team pieces are kept with the team figures, so they are never stored twice. */
+const withoutPieces = (r: Reading): Reading => ({ responses: r.responses, items: r.items, ...(r.incomplete ? { incomplete: true as const } : {}) });
+
 /** Results from the responses as they are now. */
-async function computeResults(db: Db, owned: Owned, now: Date, only?: Set<string>): Promise<{ results: Shown; included: string[]; linkCounts: Record<string, number>; commentWriters?: Record<string, string[]> }> {
+async function computeResults(
+  db: Db,
+  owned: Owned,
+  now: Date,
+  /** Earlier readings to check against; `only` some responses; `again` for the last reading's own figures, worked out once more. */
+  { past = [], only, again }: { past?: Reading[]; only?: Set<string>; again?: boolean } = {},
+): Promise<{
+  results: Shown;
+  included: string[];
+  linkCounts: Record<string, number>;
+  commentWriters?: Record<string, string[]>;
+  /** What these figures would add to the history. */
+  reading?: Reading;
+  itemIds: string[];
+}> {
   const ongoing = owned.ongoing ? { ongoing: true as const } : {};
   // While an ongoing survey runs, answers from the current quarter don't exist yet as far as results go.
   const before = owned.ongoing && !isFinished(owned, now) ? quarterOf(now) : undefined;
@@ -324,6 +368,7 @@ async function computeResults(db: Db, owned: Owned, now: Date, only?: Set<string
       results: { state: "locked", name: owned.name, responses: owned.ongoing ? 0 : counted, needed: ANONYMITY_FLOOR, ...ongoing },
       included: [],
       linkCounts: {},
+      itemIds: [],
     };
 
   const loaded = await loadResponses(db, owned.id, before);
@@ -332,7 +377,11 @@ async function computeResults(db: Db, owned: Owned, now: Date, only?: Set<string
   const answers = only ? loaded.answers.filter((a) => only.has(a.responseId)) : loaded.answers;
   // Count what was loaded: a response submitted after the count is in the figures too.
   const total = responses.length;
-  const { scores, groups } = discloseGroups(competencies, items, responses);
+  const itemIds = items.filter((i) => i.type === "rating").map((i) => i.id);
+  const last = past.at(-1);
+  const { scores, groups, shown } = discloseGroups(competencies, items, responses, (would) =>
+    again && last ? onlyAsShown(last, would, itemIds) : holdBackNew(past, responses, itemIds, would),
+  );
 
   const questionText = new Map(items.map((i) => [i.id, i.text]));
   const order = new Map(items.map((i, n) => [i.id, n]));
@@ -367,7 +416,45 @@ async function computeResults(db: Db, owned: Owned, now: Date, only?: Set<string
     items: items.filter((i) => i.type === "rating").map(({ id, text, competencyId }) => ({ id, text, competencyId })),
     links,
   };
-  return { results, included: responses.map((r) => r.id), linkCounts, commentWriters };
+  return { results, included: responses.map((r) => r.id), linkCounts, commentWriters, reading: readingOf(past, responses, itemIds, shown), itemIds };
+}
+
+/**
+ * What has been shown so far, as counts. Figures stored before the history was
+ * kept give one reading, worked out from their own responses. If there may
+ * have been others before it, it is marked incomplete.
+ *
+ * An ongoing survey has no groups, so `seen` is enough, and no history is kept:
+ * counts per batch could show which batch someone answered in.
+ */
+export async function earlierReadings(db: Db, owned: Pick<Owned, "id" | "ongoing" | "frozen" | "frozenTeams">): Promise<Reading[]> {
+  const stored = owned.frozen;
+  if (owned.ongoing) return [];
+  // Manager teams' figures count as shown too. Without a record of which, nothing new may show.
+  const teams = owned.frozenTeams;
+  const unknownTeams = Boolean(teams && !teams.readings && Object.values(teams.teams).some((t) => (t as { figures?: unknown } | null)?.figures));
+  if (stored?.history) {
+    return stored.history.map((r, i) => ({
+      ...r,
+      pieces: teams?.readings?.find((s) => s.at === i)?.pieces,
+      ...(unknownTeams ? { incomplete: true as const } : {}),
+    }));
+  }
+  const held = stored?.results as Partial<Ready> | undefined;
+  if (held?.state !== "ready" || !held.scores) return [];
+  const { items, responses } = await loadResponses(db, owned.id);
+  const itemIds = items.filter((i) => i.type === "rating").map((i) => i.id);
+  const included = stored!.included ? new Set(stored!.included) : null;
+  const shown = new Map(
+    (held.groups ?? []).flatMap((g) => {
+      if (!g.shown) return [];
+      const rated = new Set(g.scores.competencies.flatMap((c) => c.items).filter((i) => !i.suppressed).map((i) => i.itemId));
+      return [[g.name, new Set(itemIds.filter((id) => !rated.has(id)))] as const];
+    }),
+  );
+  const counted = included ? responses.filter((r) => included.has(r.id)) : responses;
+  const reading = readingOf([], counted, itemIds, shown);
+  return [unknownTeams || mayHaveEarlier(counted.length) ? { ...reading, incomplete: true } : reading];
 }
 
 /** Whose comments have been shown already. Before a second language was offered, that was everyone in the figures. */

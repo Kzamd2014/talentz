@@ -8,7 +8,7 @@ import type { Db } from "@/db";
 import { assessment, item, raterSuggestion } from "@/db/schema";
 import { defaultCloseAt, latestCloseAt } from "@/lib/survey/ongoing";
 import { visibleResponses } from "./response-data";
-import { getResults, unfreezeResults } from "./results";
+import { getResults } from "./results";
 
 export async function listAssessments(db: Db, orgId: string) {
   return db
@@ -121,8 +121,8 @@ export async function changeAssessmentStatus(
     .where(eq(assessment.id, id));
   if (kept?.invites || kept?.comments) return "data-deleted";
   const closeAt = a.closeAt && a.closeAt <= new Date() ? null : a.closeAt;
-  await db.update(assessment).set({ status: "open", closeAt }).where(eq(assessment.id, id));
-  await unfreezeResults(db, id);
+  // In one step, so it can never be open and frozen at once. The snapshots stay (unfreezeResults).
+  await db.update(assessment).set({ status: "open", closeAt, resultsFrozenAt: null }).where(eq(assessment.id, id));
   return "ok";
 }
 
@@ -167,11 +167,11 @@ export async function setCloseDate(
   if (closedByDate && (a.invites || a.comments)) return "data-deleted";
   const saved = await db
     .update(assessment)
-    .set({ closeAt })
+    // An open one is unfrozen in the same step (unfreezeResults).
+    .set({ closeAt, resultsFrozenAt: sql`case when ${assessment.status} = 'open' then null else ${assessment.resultsFrozenAt} end` })
     // Only if it hasn't opened as an ongoing survey meanwhile: that one can't lose its close date.
     .where(and(eq(assessment.orgId, orgId), eq(assessment.id, id), or(eq(assessment.ongoing, false), eq(assessment.status, "draft"))))
     .returning({ id: assessment.id });
   if (!saved.length) return "ongoing-needs-date";
-  if (a.status === "open") await unfreezeResults(db, id);
   return "ok";
 }

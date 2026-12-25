@@ -149,6 +149,9 @@ export function safeToReplace(before: Ready, after: Ready): boolean {
   const had = new Set(before.groups.map((g) => g.key));
   if (after.groups.some((g) => !had.has(g.key))) return false;
   if (!mayReplace(counts(before), counts(after))) return false;
+  // Nor may a statement show in a set for the first time, for the same reason.
+  const shownIn = (r: Ready, itemId: string) => [...ratedCounts(r, itemId).groups].filter(([, n]) => n > 0).map(([key]) => key);
+  if (after.items.some((i) => shownIn(after, i.id).some((key) => !shownIn(before, i.id).includes(key)))) return false;
   return after.items.every((i) => mayReplace(ratedCounts(before, i.id), ratedCounts(after, i.id)));
 }
 

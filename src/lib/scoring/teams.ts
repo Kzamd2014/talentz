@@ -20,25 +20,33 @@
  * organization total and org-level groups is a sum of pieces of at least the
  * floor, or the rest, which is too. The same is done per statement, counting
  * ratings instead of responses.
+ *
+ * The organization's results may have been read several times while the survey
+ * ran. With that `history`, what the last reading showed is what is known, and
+ * a new piece must also be safe beside every earlier reading (piecesSafe).
  */
 import { groupsToShow, piecesToShow, ratedPerStatement as ratedIn, statementsToWithhold } from "@/lib/privacy/floor";
+import { keepSafe, type Pieces, piecesSafe, type Reading, shownIn } from "@/lib/privacy/history";
 import type { ScoringResponse } from "./score";
 
 export type TeamSpec = { id: string; tags: string[] };
-export type TeamVisibility = { shown: Set<string>; withheld: Map<string, Set<string>>; members: Map<string, ScoringResponse[]> };
+export type TeamVisibility = { shown: Set<string>; withheld: Map<string, Set<string>>; members: Map<string, ScoringResponse[]>; /** The pieces shown, to keep with the history. */ pieces: Pieces };
 
 const norm = (tag: string) => tag.trim().toLowerCase();
 
-export function teamsToShow(responses: ScoringResponse[], teams: TeamSpec[], ratingIds: string[]): TeamVisibility {
+export function teamsToShow(responses: ScoringResponse[], teams: TeamSpec[], ratingIds: string[], history: Reading[] = []): TeamVisibility {
   // The organization's own group rules, as in getResults.
   const groupSizes = new Map<string | null, number>();
   for (const r of responses) groupSizes.set(r.groupTag, (groupSizes.get(r.groupTag) ?? 0) + 1);
-  const orgShown = groupsToShow(groupSizes);
-  const orgWithheld = statementsToWithhold(
-    ratingIds,
-    ratedIn(responses),
-    new Map([...orgShown].map((g) => [g, ratedIn(responses.filter((r) => r.groupTag === g))])),
-  );
+  const last = history.at(-1);
+  const orgShown = last ? new Set(shownIn(last, null)) : groupsToShow(groupSizes);
+  const orgWithheld = last
+    ? new Map([...orgShown].map((g) => [g, new Set(ratingIds.filter((id) => !shownIn(last, id).includes(g)))]))
+    : statementsToWithhold(
+        ratingIds,
+        ratedIn(responses),
+        new Map([...orgShown].map((g) => [g, ratedIn(responses.filter((r) => r.groupTag === g))])),
+      );
 
   const tagSets = teams.map((t) => ({ id: t.id, tags: new Set(t.tags.map(norm)) }));
   const teamsOf = (tag: string | null) => (tag === null ? [] : tagSets.filter((t) => t.tags.has(norm(tag))).map((t) => t.id).sort());
@@ -62,7 +70,15 @@ export function teamsToShow(responses: ScoringResponse[], teams: TeamSpec[], rat
   }
 
   const knownSize = [...orgShown].reduce((n, g) => n + (groupSizes.get(g) ?? 0), 0);
-  const shownPieces = piecesToShow(responses.length, knownSize, new Map([...pieces].map(([k, set]) => [k, set.length])));
+  // Each piece's own survey groups, to check it against the readings before.
+  const tagsIn = new Map([...pieces].map(([k, set]) => [k, [...new Set(set.map((r) => r.groupTag!))]]));
+  const safeBefore = (itemId: string | null, keys: Set<string>, size: (key: string) => number) =>
+    last ? new Set(keepSafe([...keys], size, (kept) => piecesSafe(history, itemId, kept.map((k) => tagsIn.get(k)!)))) : keys;
+  const shownPieces = safeBefore(
+    null,
+    piecesToShow(responses.length, knownSize, new Map([...pieces].map(([k, set]) => [k, set.length]))),
+    (k) => pieces.get(k)!.length,
+  );
 
   // Per statement: the same, with org-level groups counted only where the organization shows that statement.
   const totalRated = ratedIn(responses);
@@ -71,7 +87,11 @@ export function teamsToShow(responses: ScoringResponse[], teams: TeamSpec[], rat
   const pieceWithheld = new Map([...shownPieces].map((k) => [k, new Set<string>()]));
   for (const itemId of ratingIds) {
     const known = [...orgShown].filter((g) => !orgWithheld.get(g)!.has(itemId)).reduce((n, g) => n + (groupRated.get(g)!.get(itemId) ?? 0), 0);
-    const keep = piecesToShow(totalRated.get(itemId) ?? 0, known, new Map([...pieceRated].map(([k, rated]) => [k, rated.get(itemId) ?? 0])));
+    const keep = safeBefore(
+      itemId,
+      piecesToShow(totalRated.get(itemId) ?? 0, known, new Map([...pieceRated].map(([k, rated]) => [k, rated.get(itemId) ?? 0]))),
+      (k) => pieceRated.get(k)!.get(itemId) ?? 0,
+    );
     for (const k of shownPieces) if (!keep.has(k)) pieceWithheld.get(k)!.add(itemId);
   }
 
@@ -85,5 +105,13 @@ export function teamsToShow(responses: ScoringResponse[], teams: TeamSpec[], rat
     shown.add(t.id);
     withheld.set(t.id, new Set([...own.flatMap((k) => [...pieceWithheld.get(k)!]), ...groups.flatMap((g) => [...orgWithheld.get(g)!])]));
   }
-  return { shown, withheld, members };
+  // Only pieces a shown team uses have been shown.
+  const used = [...shownPieces].filter((k) => [...shown].some((id) => teamPieces.get(id)!.has(k)));
+  const tagsOf = (keys: string[]) => keys.map((k) => tagsIn.get(k)!.sort());
+  return {
+    shown,
+    withheld,
+    members,
+    pieces: { responses: tagsOf(used), items: Object.fromEntries(ratingIds.map((id) => [id, tagsOf(used.filter((k) => !pieceWithheld.get(k)!.has(id)))])) },
+  };
 }
