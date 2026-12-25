@@ -64,16 +64,16 @@ async function Review({ params }: { params: Promise<{ id: string }> }) {
         ) : null}
         <p className="max-w-3xl text-sm text-muted-foreground" data-testid="placement-limits">{PLACEMENT_LIMITS}</p>
         {review.placements.length ? (
-          <p className="flex flex-wrap gap-4">
-            <Link href={`/dashboard/reviews/${review.id}/grid`} className={`text-sm font-medium ${linkClass}`}>
+          <p className="flex flex-wrap gap-x-4 gap-y-1">
+            <Link href={`/dashboard/reviews/${review.id}/grid`} className={`inline-block py-1 text-sm font-medium ${linkClass}`}>
               See the 9-box grid and report
             </Link>
             {open ? (
-              <Link href={`/dashboard/reviews/${review.id}/calibrate`} className={`text-sm font-medium ${linkClass}`}>
+              <Link href={`/dashboard/reviews/${review.id}/calibrate`} className={`inline-block py-1 text-sm font-medium ${linkClass}`}>
                 Run a calibration meeting
               </Link>
             ) : null}
-            <Link href={`/dashboard/reviews/${review.id}/fairness`} className={`text-sm font-medium ${linkClass}`}>
+            <Link href={`/dashboard/reviews/${review.id}/fairness`} className={`inline-block py-1 text-sm font-medium ${linkClass}`}>
               Fairness check
             </Link>
           </p>

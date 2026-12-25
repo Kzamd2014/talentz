@@ -82,7 +82,7 @@ export function ImpactView({
               <li key={m.key} className="flex flex-wrap items-baseline gap-x-3">
                 <span>{bold(m.text)}</span>
                 {links && m.href ? (
-                  <Link href={m.href} className={`text-sm print:hidden ${linkClass}`}>
+                  <Link href={m.href} className={`inline-block py-1 text-sm print:hidden ${linkClass}`}>
                     See where this comes from<span className="sr-only">: {m.text.replaceAll("**", "")}</span>
                   </Link>
                 ) : null}

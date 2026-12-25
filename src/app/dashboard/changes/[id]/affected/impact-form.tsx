@@ -1,15 +1,13 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
+import { selectClass } from "@/components/form-field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { ASPECTS, IMPACT_LIMITS, type ImpactField, SIZE_HINTS, SIZE_WORDS } from "@/lib/affected/validate";
 import { deleteImpactAction, type ImpactFormState, type ImpactValues } from "./actions";
-
-const selectClass =
-  "h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive";
 
 const ORDER: ImpactField[] = ["group", "people", ...ASPECTS.map((a) => a.key), "sizes", "before", "after"];
 

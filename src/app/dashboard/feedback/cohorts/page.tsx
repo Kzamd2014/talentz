@@ -42,7 +42,7 @@ async function Cohorts() {
         <ul className="divide-y rounded-lg border" data-testid="cohort-list">
           {cohorts.map((c) => (
             <li key={c.id} className="flex flex-wrap items-baseline justify-between gap-2 px-4 py-3 text-sm">
-              <Link href={`/dashboard/feedback/cohorts/${c.id}`} className={`font-medium ${linkClass}`}>
+              <Link href={`/dashboard/feedback/cohorts/${c.id}`} className={`inline-block py-1 font-medium ${linkClass}`}>
                 {c.name}
               </Link>
               <span className="text-muted-foreground">{c.members === 1 ? "1 person" : `${c.members} people`}</span>
