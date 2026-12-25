@@ -129,7 +129,9 @@ describe.skipIf(!hasDb)("pseudonymous mode (database)", () => {
       actionOwner: null,
     }))!;
     // Written while names showed; shown with the code now.
+    await setPseudonymous(db, orgId, owner, false);
     await saveChangePlan(db, orgId, changeId, { items: [{ stage: "prepare", title: "Win support from Morgan Hale", stakeholder: true }] });
+    await setPseudonymous(db, orgId, owner, true);
     await setReportShowsMap(db, orgId, changeId, true);
 
     const seen = JSON.stringify([
@@ -147,6 +149,12 @@ describe.skipIf(!hasDb)("pseudonymous mode (database)", () => {
     const stakeholder = (await getStakeholder(db, orgId, changeId, sid))!;
     expect(stakeholder.name).toBe(stakeholder.code);
     expect((await getChangePlan(db, orgId, changeId))!.plan.items[0].title).toBe(`Win support from ${stakeholder.code}`);
+    // A name typed while the mode is on stays as typed: it must never come back as a code.
+    const typed = "Meet Morgan Hale, then morgan hale's team";
+    await saveChangePlan(db, orgId, changeId, { items: [{ stage: "prepare", title: typed, owner: "Morgan Hale" }], savedWithCodes: false });
+    const plan = (await getChangePlan(db, orgId, changeId))!;
+    expect(plan).toMatchObject({ pseudonymous: true, plan: { items: [{ title: typed, owner: "Morgan Hale" }] } });
+    expect(JSON.stringify([plan, (await getChangeReport(db, orgId, changeId))?.plan])).not.toContain(stakeholder.code);
     // Sorted by code, so the order says nothing about names.
     const codes = (await listPeople(db, orgId)).map((p) => p.name);
     expect(codes).toEqual([...codes].sort());
