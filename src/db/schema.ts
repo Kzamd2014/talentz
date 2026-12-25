@@ -30,8 +30,10 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import type { ImpactSizes } from "../lib/affected/validate";
 
 const id = () => uuid("id").primaryKey().defaultRandom();
 const createdAt = () =>
@@ -132,7 +134,7 @@ export const user = pgTable("user", {
   updatedAt: timestamp("updated_at", { withTimezone: true })
     .notNull()
     .defaultNow(),
-});
+}, (t) => [index("user_organization").on(t.organizationId)]);
 
 export const session = pgTable("session", {
   id: text("id").primaryKey(),
@@ -147,7 +149,7 @@ export const session = pgTable("session", {
   userId: text("user_id")
     .notNull()
     .references(() => user.id, { onDelete: "cascade" }),
-});
+}, (t) => [index("session_user").on(t.userId)]);
 
 /**
  * Better Auth's sign-in rate limits, kept in the database so they hold
@@ -182,7 +184,7 @@ export const account = pgTable("account", {
   updatedAt: timestamp("updated_at", { withTimezone: true })
     .notNull()
     .defaultNow(),
-});
+}, (t) => [index("account_user").on(t.userId)]);
 
 /** Short-lived values such as sign-in link tokens (stored hashed). */
 export const verification = pgTable("verification", {
@@ -212,7 +214,36 @@ export const colleagueInvite = pgTable("colleague_invite", {
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   accepted: boolean("accepted").notNull().default(false),
   createdAt: createdAt(),
-});
+}, (t) => [index("colleague_invite_organization").on(t.organizationId)]);
+
+/**
+ * An email domain an organization says is its own (company sign-in). It counts
+ * for nothing until a DNS record proves it, and only one organization can hold
+ * a proven domain: others may list the same name, but can't prove it as well.
+ */
+export const organizationDomain = pgTable(
+  "organization_domain",
+  {
+    id: id(),
+    orgId: uuid("org_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    /** Lower case, in DNS form (xn-- for other alphabets). */
+    domain: text("domain").notNull(),
+    /** What the DNS record must say. Not a secret: DNS is public. */
+    proof: text("proof").notNull(),
+    verifiedAt: timestamp("verified_at", { withTimezone: true }),
+    /** When the daily check last got an answer about a proved domain. */
+    checkedAt: timestamp("checked_at", { withTimezone: true }),
+    /** Since when the daily check has found the record gone. A domain gone for a week is no longer proved. */
+    missingSince: timestamp("missing_since", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    unique("organization_domain_org_domain").on(t.orgId, t.domain),
+    uniqueIndex("organization_domain_proven").on(t.domain).where(sql`${t.verifiedAt} is not null`),
+  ],
+);
 
 /**
  * Who did what in an organization, for practitioners to see. Never records
@@ -280,6 +311,12 @@ export const activityAction = pgEnum("activity_action", [
   "directory_disconnected",
   "directory_departments",
   "directory_applied",
+  // Company sign-in. The subject is the email domain; never a person.
+  "domain_added",
+  "domain_verified",
+  "domain_removed",
+  // The daily check found the record gone for a week.
+  "domain_lapsed",
 ]);
 
 export const activity = pgTable("activity", {
@@ -294,7 +331,7 @@ export const activity = pgTable("activity", {
   // The assessment's name, or the colleague's email. Never a respondent.
   subject: text("subject"),
   createdAt: createdAt(),
-}, (t) => [index("activity_org_created").on(t.organizationId, t.createdAt)]);
+}, (t) => [index("activity_user").on(t.userId), index("activity_org_created").on(t.organizationId, t.createdAt)]);
 
 // --- Assessments ----------------------------------------------------------
 
@@ -333,7 +370,7 @@ export const template = pgTable("template", {
   license: text("license"),
   content: jsonb("content").$type<TemplateContent>().notNull(),
   createdAt: createdAt(),
-});
+}, (t) => [index("template_org").on(t.orgId)]);
 
 /**
  * A change: one initiative (a new system, a restructure, a new way of
@@ -352,7 +389,7 @@ export const change = pgTable("change", {
   /** The change report leaves the private stakeholder map out unless the practitioner turns this on. */
   reportShowsMap: boolean("report_shows_map").notNull().default(false),
   createdAt: createdAt(),
-});
+}, (t) => [index("change_org").on(t.orgId)]);
 
 /**
  * A person or role the practitioner tracks for a change, placed on an
@@ -383,6 +420,33 @@ export const stakeholder = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index("stakeholder_change").on(t.changeId), unique("stakeholder_org_code").on(t.orgId, t.code)],
+);
+
+/**
+ * How a change affects one group: how many people, what changes for them and
+ * how much. Typed by the practitioner about a group, never about a person,
+ * and never worked out from invites, responses or answers.
+ */
+export const changeImpact = pgTable(
+  "change_impact",
+  {
+    id: id(),
+    orgId: uuid("org_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    changeId: uuid("change_id")
+      .notNull()
+      .references(() => change.id, { onDelete: "cascade" }),
+    group: text("group").notNull(),
+    /** Roughly how many people, as the practitioner knows it. */
+    people: integer("people"),
+    /** Only the parts that change, each 1 (small) to 3 (large). */
+    sizes: jsonb("sizes").$type<ImpactSizes>().notNull(),
+    before: text("before"),
+    after: text("after"),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("change_impact_group").on(t.changeId, sql`lower(${t.group})`)],
 );
 
 /** Each place a stakeholder has been put on the grid, so shifts show over time. */
@@ -421,7 +485,7 @@ export const adoptionMeasure = pgTable(
     target: doublePrecision("target"),
     createdAt: createdAt(),
   },
-  (t) => [index("adoption_measure_change").on(t.changeId)],
+  (t) => [index("adoption_measure_org").on(t.orgId), index("adoption_measure_change").on(t.changeId)],
 );
 
 /** One recorded value of a measure. One value per measure per day. */
@@ -498,7 +562,7 @@ export const assessment = pgTable("assessment", {
   invitesDeletedAt: timestamp("invites_deleted_at", { withTimezone: true }),
   commentsDeletedAt: timestamp("comments_deleted_at", { withTimezone: true }),
   createdAt: createdAt(),
-});
+}, (t) => [index("assessment_org").on(t.orgId), index("assessment_change").on(t.changeId), index("assessment_template").on(t.templateId), index("assessment_parent").on(t.parentAssessmentId), index("assessment_subject").on(t.subjectPersonId)]);
 
 /** A results snapshot. `version` changes when the shape of results changes. */
 export type FrozenResults = {
@@ -530,6 +594,7 @@ export const competency = pgTable(
     position: integer("position").notNull().default(0),
   },
   (t) => [
+    index("competency_assessment").on(t.assessmentId),
     check(
       "competency_target_level_range",
       sql`${t.targetLevel} IS NULL OR (${t.targetLevel} >= 1 AND ${t.targetLevel} <= 5)`,
@@ -549,7 +614,7 @@ export const item = pgTable("item", {
   text: text("text").notNull(),
   allowDontKnow: boolean("allow_dont_know").notNull().default(true),
   position: integer("position").notNull().default(0),
-});
+}, (t) => [index("item_assessment").on(t.assessmentId), index("item_competency").on(t.competencyId)]);
 
 /**
  * How a person got their private link: by email, or as a printed access code
@@ -573,7 +638,7 @@ export const invite = pgTable("invite", {
   // Used yes/no only. Never store when it was used.
   used: boolean("used").notNull().default(false),
   createdAt: createdAt(),
-});
+}, (t) => [index("invite_assessment").on(t.assessmentId)]);
 
 /** In-progress answers, deleted when the response is submitted. */
 export const draftAnswer = pgTable(
@@ -591,6 +656,7 @@ export const draftAnswer = pgTable(
     comment: text("comment"),
   },
   (t) => [
+    index("draft_answer_item").on(t.itemId),
     unique("draft_answer_invite_item").on(t.inviteId, t.itemId),
     check(
       "draft_answer_rating_range",
@@ -607,7 +673,7 @@ export const response = pgTable("response", {
     .references(() => assessment.id, { onDelete: "cascade" }),
   groupTag: text("group_tag"),
   submittedOn: date("submitted_on").notNull(),
-});
+}, (t) => [index("response_assessment").on(t.assessmentId)]);
 
 export const answer = pgTable(
   "answer",
@@ -624,6 +690,7 @@ export const answer = pgTable(
     comment: text("comment"),
   },
   (t) => [
+    index("answer_item").on(t.itemId),
     unique("answer_response_item").on(t.responseId, t.itemId),
     check(
       "answer_rating_range",
@@ -994,7 +1061,7 @@ export const reportShare = pgTable(
     turnedOffAt: timestamp("turned_off_at", { withTimezone: true }),
     lastOpenedAt: timestamp("last_opened_at", { withTimezone: true }),
   },
-  (t) => [index("report_share_assessment_idx").on(t.assessmentId)],
+  (t) => [index("report_share_org").on(t.orgId), index("report_share_assessment_idx").on(t.assessmentId)],
 );
 
 /**
@@ -1116,6 +1183,7 @@ export const selfRating = pgTable(
     dontKnow: boolean("dont_know").notNull().default(false),
   },
   (t) => [
+    index("self_rating_item_id").on(t.itemId),
     unique("self_rating_item").on(t.assessmentId, t.itemId),
     check("self_rating_range", sql`${t.rating} IS NULL OR (${t.rating} >= 1 AND ${t.rating} <= 5)`),
   ],
@@ -1132,7 +1200,7 @@ export const cohort = pgTable("cohort", {
     .references(() => organization.id, { onDelete: "cascade" }),
   name: text("name").notNull(),
   createdAt: createdAt(),
-});
+}, (t) => [index("cohort_org").on(t.orgId)]);
 
 export const cohortMember = pgTable(
   "cohort_member",
@@ -1244,7 +1312,7 @@ export const talentPlacement = pgTable(
     proposedAt: timestamp("proposed_at", { withTimezone: true }),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [unique("talent_placement_person").on(t.reviewId, t.personId), index("talent_placement_person_id").on(t.personId)],
+  (t) => [index("talent_placement_team").on(t.teamId), unique("talent_placement_person").on(t.reviewId, t.personId), index("talent_placement_person_id").on(t.personId)],
 );
 
 /**

@@ -56,7 +56,7 @@ async function Review({ params }: { params: Promise<{ id: string }> }) {
             </>
           ) : null}
         </p>
-        <p id="review-status" tabIndex={-1} className="text-sm font-medium outline-none focus-visible:outline-2 focus-visible:outline-ring" data-testid="review-status">
+        <p id="review-status" tabIndex={-1} className="text-sm font-medium focus-visible:outline-2 focus-visible:outline-ring" data-testid="review-status">
           {open ? "Open: managers of these teams can propose placements for their own people." : `Closed on ${review.closedAt?.toLocaleDateString("en", { dateStyle: "medium", timeZone: "UTC" })}. Placements are locked.`}
         </p>
         {open && review.reviewOn >= isoDay(new Date()) ? (

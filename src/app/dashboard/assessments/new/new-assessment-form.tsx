@@ -41,7 +41,7 @@ export function NewAssessmentForm({
           <label
             key={o.value}
             className={cn(
-              "flex cursor-pointer gap-3 rounded-xl border bg-card p-5 shadow-sm focus-within:ring-[3px] focus-within:ring-ring",
+              "flex cursor-pointer gap-3 rounded-xl border bg-card p-5 shadow-sm focus-within:outline-hidden focus-within:ring-[3px] focus-within:ring-ring",
               source === o.value && "border-primary",
             )}
           >

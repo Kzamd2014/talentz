@@ -117,7 +117,7 @@ export function RehearsalForm({ changeId, aiEnabled }: { changeId: string; aiEna
       {run ? (
         <section aria-labelledby="rehearsal-heading" className="space-y-8" data-testid="rehearsal-results">
           <div className="space-y-3">
-            <h2 id="rehearsal-heading" ref={heading} tabIndex={-1} className="text-2xl font-semibold outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">
+            <h2 id="rehearsal-heading" ref={heading} tabIndex={-1} className="text-2xl font-semibold focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">
               How it might land
             </h2>
             <p className="max-w-prose rounded-xl border bg-secondary p-4 text-sm" data-testid="rehearsal-label">

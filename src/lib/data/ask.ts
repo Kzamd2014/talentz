@@ -13,15 +13,24 @@
  *   person at a time. Comment text is never returned, only theme counts.
  * - The catalog a question is matched against holds names, never figures.
  *   Groups on access codes only are left out of it, as in change load.
+ * - An AI provider, if the organization has one, is asked only when the rules
+ *   can't read a question in full. It gets the question and lists of names,
+ *   with people's names hidden, and picks from them (src/lib/ai/ask.ts). It
+ *   never gets a figure and never writes any of the answer. It isn't used in
+ *   pseudonymous mode: hiding a listed name would show that it is listed.
  * Practitioners only.
  */
 import { and, asc, desc, eq, isNotNull, ne } from "drizzle-orm";
 import type { Db } from "@/db";
-import { assessment, change, competency, invite, organization, person, stakeholder, team } from "@/db/schema";
+import { assessment, change, competency, invite, person, stakeholder, team, user } from "@/db/schema";
 import { adoptionPart, type Answer, comparePart, loadPart, type Part, readingText, type Ready, refusal, responsesPart, type RoundRead, roundPart } from "@/lib/ask/answer";
 import { type Catalog, type Query, QUESTION_LIMIT, readQuestion, type Source } from "@/lib/ask/question";
+import { readQuestionWithAi } from "@/lib/ai/ask";
+import type { AiClient } from "@/lib/ai/provider";
 import { listMeasures } from "./adoption";
+import { aiClient } from "./ai";
 import { getChangeLoad } from "./change-load";
+import { isPseudonymous } from "./pseudonyms";
 import { getResults } from "./results";
 
 /** At most this many surveys or changes in one answer. */
@@ -164,25 +173,71 @@ export async function answerQuery(db: Db, orgId: string, catalog: Catalog, query
   return answered((fitting.length ? fitting : reads.slice(0, 1)).map((r) => roundPart(r, query)), notes);
 }
 
-export type Asked = { ok: true; answer: Answer; /** Words the rules didn't use. */ unused: string[] } | { ok: false; error: string };
+export type Asked = { ok: true; answer: Answer; /** Words the rules didn't use. */ unused: string[]; readBy: "rules" | "ai"; notice?: string } | { ok: false; error: string };
 
-export async function ask(db: Db, orgId: string, input: unknown): Promise<Asked> {
+const AI_FAILED = "The AI couldn't help just now, so Talentz read this with its own rules.";
+
+/** Names to notice in a question, and to hide from the AI: the people list, stakeholder maps, and everyone who signs in. */
+async function namesToHide(db: Db, orgId: string): Promise<string[]> {
+  const [people, mapped, users] = await Promise.all([
+    db.select({ name: person.name }).from(person).where(eq(person.orgId, orgId)),
+    db.select({ name: stakeholder.name, owner: stakeholder.actionOwner }).from(stakeholder).where(eq(stakeholder.orgId, orgId)),
+    db.select({ name: user.name }).from(user).where(eq(user.organizationId, orgId)),
+  ]);
+  return [...people.map((p) => p.name), ...mapped.flatMap((s) => [s.name, s.owner ?? ""]), ...users.map((u) => u.name)].filter(Boolean);
+}
+
+/** The survey or change with this id, or that has it as a round. */
+export const sourceFor = (catalog: Catalog, id: unknown): Source | null =>
+  (typeof id === "string" && catalog.sources.find((s) => (s.kind === "change" && s.id === id) || s.rounds.some((r) => r.id === id))) || null;
+
+/** Keep a question that names no survey or change to the one it was asked from. */
+function within(query: Query, about: Source | null, id: unknown): Query {
+  if (!about || query.sources.length || query.topic === "compare" || query.topic === "load") return query;
+  // "What changed" runs up to the newest round; anything else is about the round it was asked from.
+  const round = query.round ?? (query.topic === "movement" ? null : (about.rounds.find((r) => r.id === id)?.id ?? null));
+  return { ...query, sources: [about.key], round };
+}
+
+export async function ask(db: Db, orgId: string, input: unknown, opts: { client?: AiClient; timeoutMs?: number; about?: unknown } = {}): Promise<Asked> {
   const question = typeof input === "string" ? input.replace(/\s+/g, " ").trim() : "";
   if (!question) return { ok: false, error: "Type a question first." };
   if (question.length > QUESTION_LIMIT) return { ok: false, error: `Keep your question under ${QUESTION_LIMIT} characters.` };
-  const [catalog, [org]] = await Promise.all([
-    askCatalog(db, orgId),
-    db.select({ pseudonymous: organization.pseudonymous }).from(organization).where(eq(organization.id, orgId)),
-  ]);
-  // In pseudonymous mode, an answer mustn't show whether a name is on the people list.
-  const people = org && !org.pseudonymous ? await db.select({ name: person.name }).from(person).where(eq(person.orgId, orgId)) : [];
-  const reading = readQuestion(question, catalog, people.map((p) => p.name));
-  if (!reading.ok) return { ok: true, answer: refusal(reading.reason, reading.word), unused: [] };
-  return { ok: true, answer: await answerQuery(db, orgId, catalog, reading.query), unused: reading.unused };
+  const [catalog, pseudonymous] = await Promise.all([askCatalog(db, orgId), isPseudonymous(db, orgId)]);
+  // In pseudonymous mode, an answer mustn't show whether a name is on a list.
+  const names = pseudonymous ? [] : await namesToHide(db, orgId);
+  const about = sourceFor(catalog, opts.about);
+  let reading = readQuestion(question, catalog, names, about);
+  let readBy: "rules" | "ai" = "rules";
+  let notice: string | undefined;
+  // The AI is asked only about what the rules couldn't read. What they refuse for privacy stays refused.
+  if (!pseudonymous && catalog.sources.length && (reading.ok ? reading.unused.length : reading.reason === "unclear")) {
+    const ai = await aiClient(db, orgId, opts.client);
+    if (ai) {
+      try {
+        reading = await readQuestionWithAi(ai, { question, names, unused: reading.unused ?? [], ...(reading.ok ? { rules: reading.query } : {}) }, catalog, opts.timeoutMs);
+        readBy = "ai";
+      } catch (error) {
+        console.error("AI question reading failed:", error instanceof Error ? error.message : "unknown error");
+        notice = AI_FAILED;
+      }
+    }
+  }
+  const answer = reading.ok ? await answerQuery(db, orgId, catalog, within(reading.query, about, opts.about)) : refusal(reading.reason, reading.word);
+  return { ok: true, answer, unused: reading.ok ? reading.unused : [], readBy, ...(notice ? { notice } : {}) };
 }
 
 /** Example questions that this organization's own data can answer. */
-export function examplesFor(catalog: Catalog): string[] {
+export function examplesFor(catalog: Catalog, about: Source | null = null): string[] {
+  if (about) {
+    const asked = about.rounds.length > 0;
+    return [
+      ...(asked ? [about.kind === "change" ? "Which groups are least ready, and why?" : "Which groups score lowest, and why?"] : []),
+      ...(about.rounds.length > 1 ? ["What moved since the round before?", "What moved since the first round?"] : []),
+      ...(asked ? ["Which areas are furthest below target?", "Which statements are lowest?", "What are people's comments about?"] : []),
+      ...(about.kind === "change" ? ["How is adoption going?"] : []),
+    ];
+  }
   const changes = catalog.sources.filter((s) => s.kind === "change" && s.rounds.length > 0);
   const rerun = catalog.sources.find((s) => s.rounds.length > 1);
   const plain = (title: string) => title.replace(/\s*\(sample\)\s*$/i, "");

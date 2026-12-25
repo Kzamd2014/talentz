@@ -1,3 +1,5 @@
+import { HelpLink } from "@/components/help/help-link";
+
 /**
  * Shown at the foot of every page except printouts. Says who is responsible
  * for the data collected with Talentz: the organization that uses it, not the
@@ -11,12 +13,15 @@ export function SiteFooter() {
   return (
     <footer lang="en" dir="ltr" className="border-t bg-background print:hidden">
       <div className="mx-auto w-full max-w-6xl space-y-2 px-6 py-6 text-xs leading-relaxed text-muted-foreground">
+        <p className="text-sm empty:hidden">
+          <HelpLink publicOnly icon className="py-2.5" />
+        </p>
         <p className="max-w-3xl">{FOOTER_RESPONSIBILITY}</p>
         <p className="max-w-3xl">
           Talentz is free, open-source software under the{" "}
           <a
             href="https://github.com/Kzamd2014/talentz/blob/main/LICENSE"
-            className="rounded-sm underline underline-offset-4 hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+            className="rounded-sm underline underline-offset-4 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
           >
             MIT license
           </a>

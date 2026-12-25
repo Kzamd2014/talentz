@@ -1,0 +1,48 @@
+---
+title: Read your results
+summary: What the scores, gaps, groups and comment themes mean, and how far to trust them.
+section: surveys
+order: 3
+keywords: scores gap target average chart report comments themes groups hidden locked statement distribution explore compare pdf print meaning ai
+related: anonymity, action-plan, share-a-report
+open: /dashboard/assessments Open your assessments
+---
+Open an assessment and choose **Results**. If you see **Results unlock at 5 responses**, fewer than 5 people have answered so far.
+
+## Start with the gaps
+
+- **Score**: the average answer on a 1 to 5 scale, where 5 is "Strongly agree". "Don't know" answers are left out.
+- **Target**: the level you set for each theme on the Questions page.
+- **Gap to target**: how far the score is from the target. A minus sign means below target, so −0.50 is half a point short.
+
+**Gap analysis** lists the largest shortfall first. That is usually where to start talking.
+
+## Look behind an average
+
+**How people answered** shows the spread for each theme. An average of 3 can mean everyone chose the middle, or that half agree and half disagree. Those need different conversations.
+
+With few people, one person's answers move a figure by several points, so read small differences with care.
+
+## Explore by group and round
+
+In **Explore results** you can:
+
+- Switch between everyone and each group that can be shown.
+- Compare with an earlier round, if there is one.
+- Open a theme to see its statements.
+
+Some groups are listed as hidden. Either fewer than 5 people in them answered, or showing them would let someone work out a smaller group's answers.
+
+## Read the comments
+
+Comments are grouped into themes by the words people used. A comment can fall under more than one theme. Choose **Read all comments** to see them in full.
+
+If your organization has added its own AI key, **Write themes with AI** can group them with a short summary of each. Names, email addresses and phone numbers are taken out first. **Use keyword themes instead** switches back.
+
+Comments are never split by group. If one makes it obvious who wrote it, keep that to yourself.
+
+## Keep or share it
+
+**Save as PDF** makes a report for a meeting. To give a leader a link instead, see [Share a report with leaders](share-a-report.md).
+
+> Use the results to start a conversation, not as a measurement on their own. The statements written for Talentz haven't been validated, and the targets are your own starting points.

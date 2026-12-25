@@ -3,11 +3,12 @@
  * in CI). Every figure must be one getResults already shows.
  */
 import { and, eq, inArray } from "drizzle-orm";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createDb } from "@/db";
 import { answer, assessment, invite, item, organization, person, response, stakeholder } from "@/db/schema";
+import type { AiRequest } from "@/lib/ai/provider";
 import type { Answer } from "@/lib/ask/answer";
-import { ask, askCatalog, examplesFor } from "./ask";
+import { ask, askCatalog, examplesFor, sourceFor } from "./ask";
 import { createMeasure, recordValues } from "./adoption";
 import { createAssessment, listTemplates } from "./builder";
 import { attachAssessment, createChange } from "./changes";
@@ -198,6 +199,46 @@ describe.skipIf(!hasDb)("ask (database)", () => {
     expect(parts(await answerTo(org, "How is adoption going?"))[0].sentences[0]).toBe("Shifts in the app: 45% on Dec 1, 2026, from 10% on Nov 1, 2026. The target is 80%.");
   });
 
+  it("keeps to the survey or change it was asked from, unless the question names another", async () => {
+    const org = await newOrg();
+    const change = await createChange(db, org, { name: "New rota", description: null, startDate: "2026-10-10", goLiveDate: null });
+    const first = await pulse(org, "Rota baseline", [["Kitchen", 6, 2]]);
+    const second = await pulse(org, "Rota check", [["Kitchen", 6, 4]]);
+    await attachAssessment(db, org, change, first, "Baseline");
+    await attachAssessment(db, org, change, second, "Mid-point");
+    const autumn = await pulse(org, "Autumn pulse", [["Kitchen", 6, 3]]);
+    const from = async (about: string, q: string) => {
+      const r = await ask(db, org, q, { about });
+      if (!r.ok) throw new Error(r.error);
+      return parts(r.answer).map((p) => [p.title, p.basis]);
+    };
+    expect(await from(change, "Which areas are lowest?")).toEqual([["New rota", "Mid-point round, 6 responses"]]);
+    expect(await from(first, "Which areas are lowest?")).toEqual([["New rota", "Baseline round, 6 responses"]]);
+    expect(await from(first, "What moved since the round before?")).toEqual([["New rota", "Mid-point round, 6 responses"]]);
+    expect(await from(change, "Which areas are lowest in the Autumn pulse?")).toEqual([["Autumn pulse", "6 responses"]]);
+
+    // Another organization's id, or nonsense, is ignored.
+    const other = await newOrg();
+    expect(sourceFor(await askCatalog(db, other), autumn)).toBeNull();
+    for (const id of [undefined, ["x"], "x"]) expect(sourceFor(await askCatalog(db, org), id)).toBeNull();
+    expect(examplesFor(await askCatalog(db, org), sourceFor(await askCatalog(db, org), change))).toContain("What moved since the first round?");
+  });
+
+  it("keeps the 5-answer floor and withheld groups when asked from a survey, and treats another organization's id as nonsense", async () => {
+    const org = await newOrg();
+    const small = await pulse(org, "Small pulse", [["Kitchen", 4, 2]]);
+    const mixed = await pulse(org, "Mixed pulse", [["Kitchen", 6, 2], ["Office", 4, 5]]);
+    const from = async (about: string, q: string) => JSON.stringify(await ask(db, org, q, { about }));
+    for (const q of ["Which areas are lowest?", "Which statements are lowest?", "Which groups score lowest?"]) {
+      expect(await from(small, q)).toContain("Not enough people have answered yet");
+      expect(await from(small, q)).not.toMatch(/\d\.\d\d/);
+    }
+    expect(await from(mixed, "Which groups score lowest?")).toContain("No group has scores that can be shown here.");
+    const other = await newOrg();
+    await pulse(other, "Theirs", [["Kitchen", 6, 2]]);
+    expect(await ask(db, other, "Which areas are lowest?", { about: mixed })).toEqual(await ask(db, other, "Which areas are lowest?", { about: "nonsense" }));
+  });
+
   it("never says whether a name is on the people list in pseudonymous mode", async () => {
     const plain = await newOrg();
     await pulse(plain, "Pulse", [["Kitchen", 6, 2]]);
@@ -218,6 +259,60 @@ describe.skipIf(!hasDb)("ask (database)", () => {
     expect(catalog.groups).toEqual(["Warehouse"]);
     expect(JSON.stringify(catalog)).not.toContain("Quillon");
     expect(examplesFor(catalog)).toEqual(["Which groups have several changes at once?", "How is adoption going?"]);
+  });
+
+  describe("with an AI provider", () => {
+    const reply = { topic: "groups", order: "low", sources: [], groups: [], areas: [], sinceStart: false, byGap: false, changesOnly: false };
+    const stub = (make: () => string) => {
+      const completeJson = vi.fn(async (request: AiRequest) => (void request, make()));
+      return { client: { completeJson }, completeJson };
+    };
+
+    it("asks it only when the rules fall short, never sends a figure or comment, and answers with Talentz's own numbers", async () => {
+      const org = await newOrg();
+      await pulse(org, "Pulse", [["Kitchen", 6, 2], ["Office", 7, 4]]);
+      await db.insert(person).values({ orgId: org, name: "Quillon Zebedee", email: "q@example.com", code: "P-0002" });
+      const ai = stub(() => JSON.stringify({ ...reply, topic: "groups" }));
+
+      // Read by the rules, or refused for privacy: the AI hears nothing.
+      for (const q of ["Which groups score lowest?", "Who said the workload is heavy?", "How is Quillon doing?", "how is quillon doing?"]) await ask(db, org, q, ai);
+      expect(ai.completeJson).not.toHaveBeenCalled();
+
+      const asked = await ask(db, org, "which bunch is most frazzled", ai);
+      expect(asked).toMatchObject({ ok: true, readBy: "ai", unused: ["bunch", "frazzled"] });
+      expect(JSON.stringify(asked)).toContain("Kitchen is lowest, at 2.00");
+      const { prompt, system } = ai.completeJson.mock.calls[0][0];
+      expect(prompt).toContain("Kitchen");
+      expect(prompt + system).not.toMatch(/\d\.\d|SECRETCOMMENT|workload is heavy|Quillon|responses?:/i);
+    });
+
+    it("isn't used in pseudonymous mode, and falls back when it fails", async () => {
+      const org = await newOrg({ pseudonymous: true });
+      await pulse(org, "Pulse", [["Kitchen", 6, 2]]);
+      await db.insert(person).values({ orgId: org, name: "Quillon Zebedee", email: "q@example.com", code: "P-0003" });
+      const broken = stub(() => "sorry");
+      expect(await ask(db, org, "how is quillon coping?", broken)).toMatchObject({ readBy: "rules" });
+      expect(broken.completeJson).not.toHaveBeenCalled();
+
+      await db.update(organization).set({ pseudonymous: false }).where(eq(organization.id, org));
+      expect(await ask(db, org, "are we frazzled overall", broken)).toMatchObject({ readBy: "rules", unused: ["frazzled"], notice: expect.stringContaining("couldn't help"), answer: { state: "answered" } });
+    });
+
+    it("refuses a name known only from a stakeholder map, and keeps the floor and withheld groups", async () => {
+      const org = await newOrg();
+      await pulse(org, "Pulse", [["Kitchen", 6, 2], ["Office", 4, 5]]);
+      const change = await createChange(db, org, { name: "New rota", description: null, startDate: "2026-10-10", goLiveDate: null });
+      await db.insert(stakeholder).values({ orgId: org, changeId: change, name: "José García", group: null, influence: 3, support: 3, code: "S-0009" });
+      const ai = stub(() => JSON.stringify({ ...reply, groups: [1, 2] }));
+      expect(await ask(db, org, "how is garcia coping?", ai)).toMatchObject({ answer: { state: "refused", reason: "unknown-name" } });
+      expect(ai.completeJson).not.toHaveBeenCalled();
+
+      const asked = await ask(db, org, "which bunch is most frazzled", ai);
+      expect(ai.completeJson).toHaveBeenCalledOnce();
+      if (!asked.ok || asked.answer.state !== "answered") throw new Error("not answered");
+      expect(asked.answer.parts[0].table).toBeUndefined();
+      expect(asked.answer.parts[0].sentences.join(" ")).not.toMatch(/(Kitchen|Office)[^.]*\d\.\d\d/);
+    });
   });
 
   it("asks for a question, and not an essay", async () => {

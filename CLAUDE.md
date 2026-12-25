@@ -62,6 +62,7 @@ Hooks, deny rules, MCP servers, plugins, subagents and the GitHub Action are des
 - Scheduled routine drafts: docs/claude-routines.md.
 
 ## Docs to keep current
+When a feature people use is added or changed, update its guide in src/content/help and, for a new page, src/lib/help/page-guides.ts (see docs/help-guides.md).
 After each feature, update docs/changelog.md, docs/project-status.md, and docs/architecture.md if the design changed. End every session by updating docs/project-status.md.
 
 ## Lessons learned

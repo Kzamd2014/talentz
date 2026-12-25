@@ -342,7 +342,7 @@ async function Plan({
 
       {open ? (
         <section aria-labelledby="add-goal-heading" className="space-y-4 print:hidden">
-          <h2 id="add-goal-heading" tabIndex={-1} className="text-2xl font-semibold outline-none focus-visible:outline-2 focus-visible:outline-ring">
+          <h2 id="add-goal-heading" tabIndex={-1} className="text-2xl font-semibold focus-visible:outline-2 focus-visible:outline-ring">
             Add a goal
           </h2>
           <p className="max-w-2xl text-sm text-muted-foreground">

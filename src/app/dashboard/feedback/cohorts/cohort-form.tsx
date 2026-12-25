@@ -33,7 +33,7 @@ export function CohortForm({
         <FieldError {...name} />
       </div>
       <fieldset className="space-y-2" {...described(peopleError)}>
-        <legend id="cohort-people-legend" tabIndex={-1} className="text-sm font-medium outline-none focus-visible:outline-2 focus-visible:outline-ring">
+        <legend id="cohort-people-legend" tabIndex={-1} className="text-sm font-medium focus-visible:outline-2 focus-visible:outline-ring">
           People in the cohort
         </legend>
         <p className="text-sm text-muted-foreground">

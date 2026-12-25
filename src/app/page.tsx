@@ -48,9 +48,17 @@ export default function Home() {
             <BrandMark className="size-7" />
             Talentz
           </h1>
-          <Button asChild variant="outline">
-            <Link href="/sign-in">Sign in</Link>
-          </Button>
+          <div className="flex items-center gap-5">
+            <Link
+              href="/help"
+              className="rounded-sm py-1 font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+            >
+              Help
+            </Link>
+            <Button asChild variant="outline">
+              <Link href="/sign-in">Sign in</Link>
+            </Button>
+          </div>
         </header>
         <div className="mx-auto grid w-full max-w-6xl items-center gap-14 px-6 pt-6 pb-16 lg:grid-cols-[1fr_1fr] lg:pt-10 lg:pb-20">
           <div className="space-y-7">
@@ -89,7 +97,7 @@ export default function Home() {
             </ul>
             <a
               href="https://github.com/Kzamd2014/talentz"
-              className="inline-flex items-center gap-2 rounded-sm text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+              className="inline-flex items-center gap-2 rounded-sm text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
             >
               <GitHubMark className="size-4" />
               Read the project on GitHub

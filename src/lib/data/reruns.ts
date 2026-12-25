@@ -69,19 +69,19 @@ async function copyRound(db: Db, orgId: string, sourceId: string): Promise<Rerun
       .from(competency)
       .where(eq(competency.assessmentId, source.id))
       .orderBy(asc(competency.position));
-    const newIds = new Map<string, string>();
-    for (const c of comps) {
-      const [row] = await tx
-        .insert(competency)
-        .values({
+    // Ids made here, so all of them can be added in one go.
+    const newIds = new Map(comps.map((c) => [c.id, crypto.randomUUID() as string]));
+    if (comps.length) {
+      await tx.insert(competency).values(
+        comps.map((c) => ({
+          id: newIds.get(c.id)!,
           assessmentId: created.id,
           name: c.name,
           description: c.description,
           targetLevel: c.targetLevel,
           position: c.position,
-        })
-        .returning({ id: competency.id });
-      newIds.set(c.id, row.id);
+        })),
+      );
     }
 
     const items = await tx.select().from(item).where(eq(item.assessmentId, source.id)).orderBy(asc(item.position));

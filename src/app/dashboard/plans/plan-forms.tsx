@@ -621,7 +621,7 @@ export function SuggestActions({ planId, goalId, competency }: { planId: string;
         </p>
       ) : null}
       {state?.actions ? (
-        <div ref={listRef} tabIndex={-1} aria-labelledby={`${id}-heading`} aria-describedby={`${id}-source`} role="group" className="space-y-2 rounded-lg border bg-muted/30 p-3 outline-none focus-visible:ring-2 focus-visible:ring-ring" data-testid="suggestions">
+        <div ref={listRef} tabIndex={-1} aria-labelledby={`${id}-heading`} aria-describedby={`${id}-source`} role="group" className="space-y-2 rounded-lg border bg-muted/30 p-3 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring" data-testid="suggestions">
           <p id={`${id}-heading`} className="text-sm font-medium">
             Suggested actions for {competency}
           </p>
@@ -639,7 +639,7 @@ export function SuggestActions({ planId, goalId, competency }: { planId: string;
                   <p className="text-xs text-muted-foreground">{ACTION_KIND_LABELS[a.kind]}</p>
                 </div>
                 {added.includes(n) ? (
-                  <span id={`${id}-added-${n}`} tabIndex={-1} className="rounded-sm text-sm text-muted-foreground outline-none focus-visible:outline-2 focus-visible:outline-ring">
+                  <span id={`${id}-added-${n}`} tabIndex={-1} className="rounded-sm text-sm text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring">
                     Added<span className="sr-only">: {a.text}</span>
                   </span>
                 ) : (
