@@ -10,6 +10,7 @@ Release 3 complete as 3.0.0 (development plans, manager view, privacy groundwork
 ## Done
 - Security review of the December 25 additions in docs/security-review.md (Dec 25, 2026). Fixed: names that could reach the AI in change rehearsal, and names in change plans in pseudonymous mode.
 - Talent pools (`/dashboard/succession/pools`, `src/lib/data/talent-pools.ts`, migration 0047), with two sample pools in the demo (Dec 25, 2026). Not yet looked at by a practitioner.
+- Ask a question (`/dashboard/ask`, `src/lib/ask/`, `src/lib/data/ask.ts`; no schema change): plain-language questions about surveys and changes, answered by fixed rules from figures already shown (Dec 25, 2026). Not yet tried by a practitioner, so expect questions it can't read. English only.
 - Change load across change projects (`/dashboard/changes/load`, `src/lib/changes/load.ts`, `src/lib/data/change-load.ts`; no schema change), with two overlapping sample changes in the demo (Dec 25, 2026). Not yet looked at by a practitioner. It counts changes, not the size of each one.
 - Change rehearsal at `/dashboard/changes/[id]/rehearsal` (Dec 25, 2026; no schema change). Not tried with a real AI provider yet, only a stand-in. Not built: comparing the guesses with the next pulse survey, which would need rehearsals to be saved.
 - Succession what-ifs (`/dashboard/succession/what-if`, `src/lib/succession/what-if.ts`), no new tables and nothing saved (Dec 25, 2026). Not yet looked at by a practitioner.

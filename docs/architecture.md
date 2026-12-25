@@ -248,6 +248,14 @@ Deleting an organization deletes everything under it.
 - Groups come from stakeholder groups and emailed survey invites' group tags, shown as the team a tag belongs to. Access code groups are left out: withdrawing unused codes keeps the used ones, so their groups would show who answered. Stakeholder names and responses are never read (a group with answers would give away counts under the floor), and 360 rater groups are left out.
 - The demo's two overlapping changes (`src/db/sample-overlap.ts`) are dated from the day they are loaded, so there is always an overlap to see.
 
+## Ask a question
+- `/dashboard/ask`: a practitioner types a question and gets sentences and a table, each part linked to the page its figures are on. Practitioners only. Nothing is saved, no table.
+- Three steps, kept apart. `readQuestion` (`src/lib/ask/question.ts`) turns the words into a `Query` (topic, order, surveys or changes, groups, areas) using fixed rules and a catalog of names; it never sees a figure. `answerQuery` (`src/lib/data/ask.ts`) reads what the query needs. `src/lib/ask/answer.ts` writes the sentences: each number is copied from a figure a results page shows, or is the difference of two of them.
+- Survey figures come only from `getResults`, one survey at a time, so the floor, the subtraction checks and the steps an open survey moves in all hold. Surveys are never added together. Statement scores are for everyone only. Comments give theme counts, never text. Adoption comes from `listMeasures`, overlapping changes from `getChangeLoad`.
+- Reading an open survey counts as showing its figures, so only the surveys an answer needs are read, at most 4 (12 for a side-by-side list).
+- Refused, with the reason: one person, who said or answered what, 360s, talent reviews and succession (all about individuals), benchmarks, and names Talentz doesn't know. The people list is used only to notice a name; in pseudonymous mode it isn't read, so an answer can't show whether a name is on it.
+- Each answer says how the question was read and which words weren't used, so a wrong guess is easy to spot.
+
 ## Stakeholder map
 - `src/lib/data/stakeholders.ts`: list (most influential first, with each one's previous position), create (records a move), update (records a move only when the grid position changes) and delete, all checked against the organization; input checks in `src/lib/stakeholders/validate.ts`. Migration `drizzle/0010_stakeholders.sql`.
 - `/dashboard/changes/[id]/stakeholders` shows a privacy note, an influence-by-support grid (hidden from screen readers) with a "Focus" corner (influence 4 or more, support 2 or less), a table with the same data and each last move, and an add form that places people with menus (keyboard only, no drag). `/dashboard/changes/[id]/stakeholders/[sid]/edit` edits or removes one after a confirmation.
