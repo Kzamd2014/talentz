@@ -86,11 +86,13 @@ export function StatusControls({
             value={day}
             onChange={(e) => setDay(e.target.value)}
             className="w-auto"
+            // Until the page is ready, React would empty a date picked early.
+            disabled={!mounted}
             // The date is shown in this browser's time zone, which the server can't know.
             suppressHydrationWarning
           />
         </div>
-        <Button type="submit" variant="outline" disabled={pending}>
+        <Button type="submit" variant="outline" disabled={pending || !mounted}>
           Save close date
         </Button>
         {closeAt ? (

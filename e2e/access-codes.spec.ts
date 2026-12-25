@@ -43,6 +43,19 @@ test("make access codes, answer with one on a phone, and see counts only", async
   const statements = p.locator("form fieldset");
   const total = await statements.count();
   for (let i = 0; i < total; i++) await statements.nth(i).getByText("Agree", { exact: true }).click();
+  // Losing the connection keeps the answers on the page, and never saves a code's answers part way.
+  await phone.setOffline(true);
+  await p.getByRole("button", { name: "Send my answers" }).click();
+  await expect(p.locator("#survey-error")).toContainText("still on this page");
+  await expect(p.getByTestId("save-status")).toHaveText("");
+  let calls = 0;
+  p.on("request", (r) => {
+    if (r.method() === "POST") calls++;
+  });
+  await phone.setOffline(false);
+  await p.waitForTimeout(1500);
+  expect(calls).toBe(0);
+  await expect(p.getByTestId("save-status")).toHaveText("");
   await p.getByRole("button", { name: "Send my answers" }).click();
   await expect(p.getByTestId("survey-thanks")).toBeVisible();
   await p.goto(`/s/${codes[0]}`);

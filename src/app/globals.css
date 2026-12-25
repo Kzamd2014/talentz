@@ -64,7 +64,8 @@
   --accent-foreground: #1e1633;
   --destructive: #b3261e;
   --border: #eedcd3;
-  --input: #dcc8bf;
+  /* Field borders: at least 3:1 against the page, white panels and lilac (WCAG 1.4.11). */
+  --input: #957b71;
   --ring: #6f35d6;
   /* Orange marks targets, gaps and progress (the old "brass" name is kept). Use brass-foreground for orange text. */
   --brass: #d9681a;
@@ -95,7 +96,7 @@
   --accent-foreground: #f1ecf8;
   --destructive: #f2867e;
   --border: rgb(255 255 255 / 12%);
-  --input: rgb(255 255 255 / 18%);
+  --input: rgb(255 255 255 / 40%);
   --ring: #b79af0;
   --brass: #f0a05a;
   --brass-foreground: #f5b47a;
@@ -128,6 +129,10 @@
     font-family: var(--font-serif);
     letter-spacing: -0.01em;
     text-wrap: balance;
+  }
+  /* Keeps screen-reader-only text inside a scrolling box. Without this it sits against the page and makes the whole page scroll sideways on phones. */
+  .overflow-x-auto {
+    position: relative;
   }
   ::selection {
     background: #e8dbff;

@@ -1,3 +1,4 @@
+import { ScrollTable } from "@/components/scroll-table";
 import { placementText } from "@/components/reviews/levels";
 import type { listMoves } from "@/lib/data/calibration";
 
@@ -7,7 +8,7 @@ type Move = Awaited<ReturnType<typeof listMoves>>[number];
 export function CalibrationLog({ moves }: { moves: Move[] }) {
   if (!moves.length) return <p className="text-sm">No moves yet.</p>;
   return (
-    <div className="overflow-x-auto">
+    <ScrollTable label="Calibration moves">
       <table className="w-full text-sm" data-testid="calibration-log">
         <caption className="sr-only">Calibration moves, newest first</caption>
         <thead>
@@ -33,6 +34,6 @@ export function CalibrationLog({ moves }: { moves: Move[] }) {
           ))}
         </tbody>
       </table>
-    </div>
+    </ScrollTable>
   );
 }

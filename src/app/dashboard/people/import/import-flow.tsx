@@ -117,7 +117,7 @@ export function ImportFlow({ owner }: { owner: boolean }) {
             id="import-file"
             type="file"
             accept=".csv,.tsv,.txt,text/csv"
-            className="block text-sm file:mr-3 file:rounded-md file:border file:border-input file:bg-background file:px-3 file:py-1.5 file:text-sm"
+            className="block w-full min-w-0 text-sm file:mr-3 file:rounded-md file:border file:border-input file:bg-background file:px-3 file:py-1.5 file:text-sm"
             aria-describedby="import-file-hint"
             onChange={(e) => chooseFile(e.target.files?.[0])}
           />

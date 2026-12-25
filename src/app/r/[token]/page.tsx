@@ -99,7 +99,7 @@ function Ready({ report: r }: { report: Extract<SharedReport, { state: "ready" }
     <>
       <header className="rounded-2xl bg-ink px-6 py-7 text-white sm:px-9 sm:py-9 print:rounded-none print:border-t-4 print:border-brass print:bg-white print:px-0 print:text-foreground">
         <div className="flex flex-wrap items-start justify-between gap-6">
-          <div className="max-w-2xl min-w-0 flex-1 space-y-3">
+          <div className="max-w-2xl min-w-0 flex-1 basis-60 space-y-3 sm:basis-0">
             <p className="text-sm text-[#c3b6e0] print:text-muted-foreground">
               {r.orgName}
               {r.round > 1 ? `, round ${r.round}` : null}

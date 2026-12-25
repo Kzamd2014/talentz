@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import type { ChangePlanStage } from "@/db/schema";
+import { OFFLINE, OFFLINE_KEPT, orOffline } from "@/lib/or-offline";
 import { CHANGE_PLAN_LIMITS, type ChangePlanItem, MAX_CHANGE_ITEMS, STAGE_WORDS, STAGES } from "@/lib/changes/plan";
 import { draftAiChangePlanAction, resetChangePlanAction, saveChangePlanAction } from "./actions";
 
@@ -115,11 +116,16 @@ export function ChangePlanEditor({ changeId, initial, saved, aiEnabled }: { chan
       return;
     }
     setInvalidKey(null);
+    // Replace the last message, so the same one is announced again if this save fails too.
+    setStatus({ kind: "idle", text: "Saving…" });
     start(async () => {
-      const result = await saveChangePlanAction(
-        changeId,
-        { items: rows.map((r) => ({ stage: r.stage, title: r.title, detail: r.detail, owner: r.owner, due: r.due, stakeholder: r.stakeholder })) },
-        fromAi,
+      const result = await orOffline(
+        saveChangePlanAction(
+          changeId,
+          { items: rows.map((r) => ({ stage: r.stage, title: r.title, detail: r.detail, owner: r.owner, due: r.due, stakeholder: r.stakeholder })) },
+          fromAi,
+        ),
+        { error: OFFLINE_KEPT },
       );
       if (result.ok) {
         setDirty(false);
@@ -132,7 +138,7 @@ export function ChangePlanEditor({ changeId, initial, saved, aiEnabled }: { chan
     setDrafting(true);
     setStatus({ kind: "idle", text: "Asking the AI. This can take up to a minute." });
     start(async () => {
-      const result = await draftAiChangePlanAction(changeId);
+      const result = await orOffline(draftAiChangePlanAction(changeId), { error: OFFLINE });
       if (result.items) {
         change(result.items.map((item) => ({ ...item, key: nextKey.current++ })));
         setFromAi(!result.error);
@@ -145,7 +151,7 @@ export function ChangePlanEditor({ changeId, initial, saved, aiEnabled }: { chan
 
   const reset = () =>
     start(async () => {
-      const result = await resetChangePlanAction(changeId);
+      const result = await orOffline(resetChangePlanAction(changeId), { error: OFFLINE });
       if (result.ok) window.location.reload();
       else setStatus({ kind: "error", text: result.error ?? "Couldn't start over." });
     });

@@ -13,6 +13,7 @@ Talentz helps talent practitioners diagnose their teams and show the impact of t
 The last 10 pull requests merged into `main`, added automatically when each one merges. The full list is in [docs/changelog.md](docs/changelog.md).
 
 <!-- recent-changes:start -->
+- 2026-12-25: Fix phone layouts, keep answers when the connection drops, and add friendly error pages ([#230](https://github.com/Kzamd2014/talentz/pull/230))
 - 2026-12-25: Talent pools: group people for a type of role and spot thin pools ([#231](https://github.com/Kzamd2014/talentz/pull/231))
 - 2026-12-25: Template packs: share surveys and 360 sets as files ([#229](https://github.com/Kzamd2014/talentz/pull/229))
 - 2026-12-25: Change rehearsal: see how a draft announcement may land ([#228](https://github.com/Kzamd2014/talentz/pull/228))
@@ -22,7 +23,6 @@ The last 10 pull requests merged into `main`, added automatically when each one 
 - 2026-12-25: Made-up staff directory for the demo, and a setup guide (#215) ([#223](https://github.com/Kzamd2014/talentz/pull/223))
 - 2026-12-25: Daily check of the staff directory (#214) ([#222](https://github.com/Kzamd2014/talentz/pull/222))
 - 2026-12-25: Bring in people from the staff directory: departments, preview and apply (#213) ([#221](https://github.com/Kzamd2014/talentz/pull/221))
-- 2026-12-25: Connections page and safe sign-in for a staff directory (#212) ([#220](https://github.com/Kzamd2014/talentz/pull/220))
 <!-- recent-changes:end -->
 
 ## What it does

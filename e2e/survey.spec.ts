@@ -108,6 +108,34 @@ test("answer, come back later, send once", async ({ page, context }) => {
   }
 });
 
+test("losing the connection keeps every answer on the page", async ({ page, context }) => {
+  const tag = `${Date.now()}${Math.floor(Math.random() * 1e4)}`;
+  const { links } = await openSurvey(page, [`noa-${tag}@example.com`]);
+  await context.clearCookies();
+  await page.goto(links[0]);
+  const total = await statements(page).count();
+
+  // An autosave without a connection says so, and catches up once it is back.
+  await context.setOffline(true);
+  await statements(page).nth(0).getByText("Agree", { exact: true }).click();
+  await expect(page.getByTestId("save-status")).toHaveText(/Not saved.*still on this page/);
+  await expectNoAxeViolations(page);
+  await context.setOffline(false);
+  await expect(page.getByTestId("save-status")).toHaveText("Your answers are saved as you go.");
+
+  // Sending without a connection keeps the answers and lets people try again.
+  for (let i = 1; i < total; i++) await statements(page).nth(i).getByText("Agree", { exact: true }).click();
+  await context.setOffline(true);
+  await page.getByRole("button", { name: "Send my answers" }).click();
+  await expect(page.locator("#survey-error")).toContainText("We couldn't confirm that your answers were sent");
+  await expect(page.locator("#survey-error")).toBeFocused();
+  await expect(page.getByTestId("answered-count")).toHaveText(`${total} of ${total} statements answered`);
+  await context.setOffline(false);
+  await page.getByRole("button", { name: "Send my answers" }).click();
+  await expect(page.getByTestId("survey-thanks")).toBeVisible();
+  await expect(page.getByTestId("survey-thanks")).toBeFocused();
+});
+
 test("closed and broken links say so without revealing the survey", async ({ page, context }) => {
   const tag = `${Date.now()}${Math.floor(Math.random() * 1e4)}`;
   const { base, links } = await openSurvey(page, [`sol-${tag}@example.com`]);

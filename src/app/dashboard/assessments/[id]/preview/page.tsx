@@ -51,7 +51,7 @@ async function Preview({ params }: { params: Promise<{ id: string }> }) {
         data-testid="preview-banner"
       >
         <p className="flex items-center gap-2.5 text-sm">
-          <Eye aria-hidden="true" className="size-5 text-brass-foreground" />
+          <Eye aria-hidden="true" className="size-5 shrink-0 text-brass-foreground" />
           <span>
             <strong>Preview.</strong> This is what people see from their link. Try it out: nothing you enter is saved or
             sent.
