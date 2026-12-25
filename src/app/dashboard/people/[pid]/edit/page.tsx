@@ -103,6 +103,13 @@ async function Edit({ params }: { params: Promise<{ pid: string }> }) {
           submitLabel="Start plan"
           idPrefix="new-plan"
         />
+        <p className="text-sm">
+          Growing towards another role?{" "}
+          <Link href="/dashboard/roles" className={linkClass}>
+            Open the role
+          </Link>{" "}
+          to start a plan from what it asks for.
+        </p>
       </section>
       <section aria-labelledby="remove-heading" className="space-y-3 rounded-xl border p-5">
         <h2 id="remove-heading" className="text-lg font-semibold">

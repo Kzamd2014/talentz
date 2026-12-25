@@ -24,6 +24,7 @@ import {
   updateAction,
   updateGoal,
   updatePlan,
+  createPlanWithGoals,
 } from "./dev-plans";
 import { addPerson, createTeam, exportPerson, removePerson } from "./people";
 import { cleanUpOrganization, saveRetentionSettings } from "./retention";
@@ -142,6 +143,18 @@ describe.skipIf(!hasDb)("development plans (database)", () => {
     expect((await getPlan(db, orgA, id))!.goals.map((g) => [g.competency, g.actions.length])).toEqual([["Coaching", 0]]);
     expect(await listPlansForPerson(db, orgA, kim)).toEqual([expect.objectContaining({ id, title: "Growth plan 2027", goals: 1 })]);
     expect((await listPlans(db, orgA)).map((p) => [p.personName, p.title])).toEqual([["Kim Lee", "Growth plan 2027"]]);
+  });
+
+  it("starts a plan with its goals in one go, only for someone in the organization", async () => {
+    const goals = [goal, { ...goal, competency: "Budgets", currentLevel: 1 }];
+    expect(await createPlanWithGoals(db, orgA, other, { title: "Not mine", reviewOn: null }, goals)).toBeNull();
+    const id = (await createPlanWithGoals(db, orgA, kim, { title: "Towards manager", reviewOn: null }, goals))!;
+    expect((await getPlan(db, orgA, id))?.goals).toMatchObject([goal, { competency: "Budgets", currentLevel: 1, targetLevel: 4 }]);
+    // A goal the database refuses leaves no half-made plan behind.
+    const before = (await listPlansForPerson(db, orgA, kim)).length;
+    await expect(createPlanWithGoals(db, orgA, kim, { title: "Broken", reviewOn: null }, [{ ...goal, targetLevel: 9 }])).rejects.toThrow();
+    expect(await listPlansForPerson(db, orgA, kim)).toHaveLength(before);
+    expect(await deletePlan(db, orgA, id)).toBe(kim);
   });
 
   it("keeps every plan, goal and action inside its organization", async () => {

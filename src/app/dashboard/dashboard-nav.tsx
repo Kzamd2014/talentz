@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
-import { CircleCheckBig, ClipboardList, Files, House, ListChecks, Menu, Grid3x3, Network,
-  MessageCircleQuestionMark, MessagesSquare, Plus, Route, Settings, TrendingUp, Users, X, type LucideIcon } from "lucide-react";
+import { CircleCheckBig, CircleQuestionMark, ClipboardList, Files, House, ListChecks, Menu, Grid3x3, Network,
+  MessageCircleQuestionMark, MessagesSquare, Plus, Route, Settings, TrendingUp, Users, Waypoints, X, type LucideIcon } from "lucide-react";
 import { Wordmark } from "@/components/brand";
 import { cn } from "@/lib/utils";
 
@@ -71,6 +71,12 @@ const MAIN: NavItem[] = [
     current: (p) => p.startsWith("/dashboard/succession"),
   },
   {
+    href: "/dashboard/roles",
+    label: "Roles and paths",
+    icon: Waypoints,
+    current: (p) => p.startsWith("/dashboard/roles"),
+  },
+  {
     href: "/dashboard/people",
     label: "People",
     icon: Users,
@@ -95,6 +101,12 @@ const ORG: NavItem[] = [
     label: "Settings",
     icon: Settings,
     current: (p) => p.startsWith("/dashboard/settings"),
+  },
+  {
+    href: "/help",
+    label: "Help",
+    icon: CircleQuestionMark,
+    current: () => false,
   },
 ];
 

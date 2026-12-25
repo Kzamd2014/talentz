@@ -14,6 +14,7 @@ These studies show that a topic matters. They don't show that Talentz's statemen
 | Engagement: Support | Coworker support is linked to work attitudes, withdrawal and effectiveness, across 161 samples ([Chiaburu and Harrison, 2008](https://pubmed.ncbi.nlm.nih.gov/18808227/)). Feeling supported by the organization is linked to performance and well-being, across 558 studies ([Kurtessis et al., 2017](https://doi.org/10.1177/0149206315575554)). | Strong topic evidence |
 | Engagement: Growth | Job resources in general are linked to higher engagement ([Crawford et al., 2010](https://doi.org/10.1037/a0019364)). No study specific to career growth was checked. | Partial topic evidence |
 | Engagement: Workload and belonging | Heavier workload goes with lower well-being and more intention to leave, across 336 studies ([Bowling et al., 2015](https://doi.org/10.1080/02678373.2015.1033037)). Belonging and after-hours boundaries were not matched to a study. | Partial topic evidence |
+| New joiner and Leaver: all themes | Added on December 25, 2026. These themes have not been matched to studies yet. | Not checked |
 | Leadership and 360: Setting direction | Task-focused and change-focused leader behaviors were both linked to managers' effectiveness, in a survey of 235 employees ([Yukl et al., 2019](https://glenn.osu.edu/research-and-impact/effectiveness-broad-and-specific-leadership-behaviors)). | Partial topic evidence |
 | Leadership and 360: Building trust | A review of 106 studies links trust in leaders to a range of outcomes, and finds trust in the direct leader especially important ([Dirks and Ferrin, 2002](https://doi.org/10.1037/0021-9010.87.4.611)). | Strong topic evidence |
 | Leadership and 360: Communicating and listening | Psychological safety, feeling able to speak up, has been studied across 136 samples and over 22,000 people ([Frazier et al., 2017](https://doi.org/10.1111/peps.12183)). This supports the "I can disagree" statement more than the others. | Partial topic evidence |
@@ -33,7 +34,7 @@ No validated set that is commercially reusable under an open license (such as CC
 - The Utrecht Work Engagement Scale is free for non-commercial scientific research, but [commercial use needs the authors' written permission](https://www.wilmarschaufeli.nl/publications/Schaufeli/Tests/UWES_GB_17.pdf).
 - The [International Personality Item Pool](https://www.ipip.ori.org/) is in the public domain, including for commercial use. It measures personality traits, some of them relevant to leadership, not team engagement or how a leader behaves at work.
 
-The engagement, leadership and 360 templates need a pilot of their own before anyone calls them validated.
+The engagement, new joiner, leaver, leadership and 360 templates need a pilot of their own before anyone calls them validated.
 
 ## Limits of 360s and the 9-box
 
