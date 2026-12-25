@@ -24,6 +24,8 @@ All notable changes to Talentz. Updated on every merge.
 - Require company sign-in (Preview). An owner can make it the only way in for people at the organization's proved email domains, managers included. It applies at once, also to people already signed in. Owners can always use an email link, so a broken service can be put right. Settings shows how many people it covers and who it leaves out.
 - A full activity log for owners, by period, with a CSV download. It also notes how owners and practitioners signed in, kept for a year. It never records who answered a survey, or when, and managers' sign-ins are left out.
 - Training. See whether a program made a difference at work: Talentz sets up a short survey for before it starts, right after it ends and 60 days later (you can change the days), plus an optional one for managers. A chart, a table and a few plain sentences compare them, and always say a change doesn't prove the training caused it. Figures cover everyone together, with no groups, comments or names, and the 5-response floor applies. Home says when the next survey is due. The demo has a sample program.
+- Ongoing surveys. A survey can stay open while people are added one or two at a time, such as new joiners and people leaving. New answers join the results only in batches of 5 or more, after the quarter they were given in has ended, and no page says how many are waiting. Groups, access codes, channel messages, AI themes and manual reminders are off for these surveys. Each link works for 30 days, and the survey page and email tell people how it works.
+- Messages and training for a change. Plan who hears what, from whom and when, and who needs to practice. Suggestions come from the project's dates, the affected groups and the lowest readiness area overall, with no AI. A message can be opened in the rehearsal and its draft saved back.
 - Two survey templates in original wording: one for people in their first months and one for people who are leaving. Their statements haven't been validated or matched to published studies.
 
 ### Changed
@@ -48,7 +50,8 @@ All notable changes to Talentz. Updated on every merge.
 - The demo's settings page says "Demo visitor" instead of a made-up email address.
 - On short screens the dashboard menu scrolls, so Sign out can always be reached.
 - The dashboard menu groups its links under Surveys and change, Talent, and Organization, and they are closer together on a computer, so Settings and Help are in view on most laptops. On a phone, tapping beside the open menu closes it.
-- The Training results table fits a phone screen, and labels that wrap onto two lines are easier to read.
+- Tables sit closer together on a phone, so results, plans, readiness and training figures mostly fit without scrolling sideways, and Succession shows who is ready now and later. Tables that fit are no longer an extra stop for keyboard users.
+- Labels that wrap onto two lines are easier to read.
 - 360 fairness hides groupings with nobody in them, and a new cohort asks for people first when the people list is empty.
 - Change rehearsal hides more spellings of a name before a draft goes to an organization's AI provider: without accents, with curly apostrophes, in capitals, in more scripts, and names of people who sign in but aren't on the people list.
 - A shortened AI answer in change rehearsal can no longer name the wrong person.

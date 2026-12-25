@@ -14,6 +14,7 @@ import { listStakeholders, type Stakeholder } from "@/lib/data/stakeholders";
 import { isUuid } from "@/lib/ids";
 import { influenceWord, supportWord } from "@/lib/stakeholders/validate";
 import { createStakeholderAction } from "./actions";
+import { ScrollTable } from "@/components/scroll-table";
 import { StakeholderForm } from "./stakeholder-form";
 
 export async function generateMetadata({ params }: PageProps<"/dashboard/changes/[id]/stakeholders">): Promise<Metadata> {
@@ -111,7 +112,7 @@ async function Stakeholders({
 
 function StakeholderTable({ changeId, list, owner }: { changeId: string; list: Stakeholder[]; owner: boolean }) {
   return (
-    <div role="region" tabIndex={0} aria-label="Table of stakeholders" className="overflow-x-auto rounded-xl border bg-card shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+    <ScrollTable label="Table of stakeholders" className="rounded-xl border bg-card shadow-sm">
       <table className="w-full text-sm" data-testid="stakeholder-table">
         <caption className="sr-only">Stakeholders, most influential first</caption>
         <thead>
@@ -155,6 +156,6 @@ function StakeholderTable({ changeId, list, owner }: { changeId: string; list: S
           ))}
         </tbody>
       </table>
-    </div>
+    </ScrollTable>
   );
 }

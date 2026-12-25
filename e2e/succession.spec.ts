@@ -58,6 +58,13 @@ test("a practitioner keeps a succession plan with bench strength; the manager se
 
   await page.getByRole("link", { name: "Back to succession" }).click();
   await expect(page.getByTestId("roles-table")).toContainText("Head of Sales");
+  // On a phone the team moves under the role, so the bench numbers show without scrolling.
+  const desktop = page.viewportSize()!;
+  await page.setViewportSize({ width: 320, height: 740 });
+  const rolesTable = page.getByTestId("roles-table");
+  await expect(rolesTable.getByRole("columnheader", { name: "Team" })).toBeHidden();
+  await expect(rolesTable.getByRole("columnheader", { name: "Ready later" })).toBeInViewport({ ratio: 1 });
+  await page.setViewportSize(desktop);
   await expect(page.getByTestId("succession-summary")).toContainText("1 key role. 0 with no one ready now");
   await expectAccessible(page);
 

@@ -6,6 +6,7 @@
  */
 import Link from "next/link";
 import type { Round, Step } from "@/lib/data/readiness";
+import { ScrollTable } from "@/components/scroll-table";
 import { LEVEL_WORDS, readinessLevel } from "@/lib/readiness/view";
 
 /** A score, or a dash that screen readers hear as words. */
@@ -21,9 +22,6 @@ export function Num({ n, none = "No score", sign = false }: { n: number | null; 
 }
 
 const linkClass = "underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
-/** Wrapper for a table that may scroll sideways: focusable so keyboards can scroll it in every browser. */
-const scrollClass =
-  "overflow-x-auto rounded-xl border bg-card shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 export const levelText = (score: number | null) => {
   const level = readinessLevel(score);
   return level ? LEVEL_WORDS[level] : "Not enough ratings";
@@ -33,12 +31,7 @@ export function ReadinessRounds({ rounds, steps, current, links = true }: { roun
   const roundName = (r: Round) => r.label ?? r.name;
   return (
     <>
-      <div
-        role="region"
-        tabIndex={0}
-        aria-label="Table of rounds"
-        className={scrollClass}
-      >
+      <ScrollTable label="Table of rounds" className="rounded-xl border bg-card shadow-sm">
         <table className="w-full text-sm" data-testid="readiness-rounds">
           <caption className="sr-only">
             Overall readiness in each round of the change
@@ -93,7 +86,7 @@ export function ReadinessRounds({ rounds, steps, current, links = true }: { roun
             ))}
           </tbody>
         </table>
-      </div>
+      </ScrollTable>
       {steps.map((s) => {
         const from = rounds.find((r) => r.id === s.from)!;
         const to = rounds.find((r) => r.id === s.to)!;
@@ -111,12 +104,7 @@ export function ReadinessRounds({ rounds, steps, current, links = true }: { roun
                 be compared.
               </p>
             ) : (
-              <div
-                role="region"
-                tabIndex={0}
-                aria-label={`Table of change from ${roundName(from)} to ${roundName(to)}`}
-                className={scrollClass}
-              >
+              <ScrollTable label={`Table of change from ${roundName(from)} to ${roundName(to)}`} className="rounded-xl border bg-card shadow-sm">
                 <table className="w-full text-sm" data-testid="readiness-step">
                   <caption className="sr-only">
                     Change in readiness from {roundName(from)} to{" "}
@@ -169,7 +157,7 @@ export function ReadinessRounds({ rounds, steps, current, links = true }: { roun
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </ScrollTable>
             )}
           </div>
         );

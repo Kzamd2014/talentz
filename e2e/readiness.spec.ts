@@ -111,8 +111,12 @@ test("readiness view for a change, with the floor kept across rounds", async ({ 
   // Keyboard users reach the print button and can scroll the wide tables.
   await page.getByRole("button", { name: "Save as PDF" }).focus();
   await expect(page.getByRole("button", { name: "Save as PDF" })).toBeFocused();
+  // A table is only a stop for the keyboard when it is wider than the screen.
+  const desktop = page.viewportSize()!;
+  await page.setViewportSize({ width: 240, height: 740 });
   await page.getByRole("region", { name: "Table of readiness by group" }).focus();
   await expect(page.getByRole("region", { name: "Table of readiness by group" })).toBeFocused();
+  await page.setViewportSize(desktop);
 
   // The print copy drops the button.
   await expect(page.getByRole("button", { name: "Save as PDF" })).toBeVisible();
