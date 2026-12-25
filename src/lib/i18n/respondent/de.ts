@@ -16,7 +16,7 @@ export const de: RespondentWords = {
   computerTranslated:
     "Die eigenen Texte von Talentz auf dieser Seite, etwa Schaltflächen und Datenschutzhinweis, wurden von einem Computer übersetzt und nicht von einem Menschen geprüft. Wenn etwas unklar ist, fragen Sie die Person, die Ihnen diese Umfrage gesendet hat.",
   commentsByLanguage:
-    "Diese Umfrage gibt es in mehreren Sprachen. Kommentare in einer Sprache werden erst gezeigt, wenn mindestens 5 Personen Kommentare in dieser Sprache geschrieben haben.",
+    "Diese Umfrage gibt es in mehreren Sprachen. Kommentare in einer Sprache werden erst gezeigt, wenn mindestens 5 Personen Kommentare in dieser Sprache geschrieben haben. Talentz erkennt die Sprache an den Wörtern und kann sich dabei gelegentlich irren.",
   noticeTitle: "Datenschutzhinweis: was erfasst wird und wer es sieht",
   noticeCollectHeading: "Was wir erfassen",
   noticeCollect:
@@ -30,7 +30,7 @@ export const de: RespondentWords = {
   noticeAi:
     "{org} nutzt einen selbst gewählten KI-Dienst, um Kommentare nach Themen zu ordnen. Namen, E-Mail-Adressen und Telefonnummern werden vor dem Senden aus den Kommentaren entfernt, und gesendet wird erst, wenn mindestens 5 Personen geantwortet haben.",
   noticeLanguage:
-    "Die Sprache, in der Sie antworten, wird nie zusammen mit Ihren Antworten gezeigt. Wenn Sie einen Kommentar schreiben, wird dessen Sprache mit ihm gespeichert, nur damit Kommentare in einer Sprache verborgen bleiben, bis mindestens 5 Personen in ihr geschrieben haben.",
+    "Die Sprache, die Sie wählen, wird nicht gespeichert. Kommentare in einer Sprache bleiben verborgen, bis mindestens 5 Personen in ihr geschrieben haben.",
   noticeEmailHeading: "Ihre E-Mail-Adresse",
   noticeEmail:
     "Sie wird nur genutzt, um Ihnen diesen privaten Link und Erinnerungen zu senden und um zu vermerken, ob Ihr Link benutzt wurde, damit er nicht zweimal benutzt werden kann. Sobald Sie Ihre Antworten senden, verbindet sie nichts mehr mit Ihrer E-Mail-Adresse.",
@@ -81,6 +81,24 @@ export const de: RespondentWords = {
   badCodeTitle: "Dieser Code funktioniert nicht",
   badCode: "Prüfen Sie den Code auf Ihrer Karte und geben Sie ihn noch einmal ein. Wenn er immer noch nicht funktioniert, bitten Sie die Person, die Ihnen die Karte gegeben hat, um einen neuen.",
   typeCode: "Code eingeben",
+
+  // Codes from a printed card: the page to type one, and the card itself
+  codeTitle: "Geben Sie Ihren Code ein",
+  codeIntro: "Geben Sie den Code von Ihrer Karte ein, um die Umfrage zu starten.",
+  codeLabel: "Ihr Code",
+  codeHint: "10 Buchstaben und Ziffern. Großschreibung, Leerzeichen und der Bindestrich spielen keine Rolle.",
+  codeStart: "Starten",
+  codeChecking: "Wird geprüft…",
+  codeEmpty: "Geben Sie den Code von Ihrer Karte ein.",
+  codeFormat: "Das sieht nicht wie ein Code aus. Codes haben 10 Buchstaben und Ziffern, zum Beispiel K7MQ2-XR4TB.",
+  codeWrong: "Dieser Code funktioniert nicht. Vergleichen Sie jeden Buchstaben und jede Ziffer mit Ihrer Karte und versuchen Sie es noch einmal.",
+  codeUsed: "Mit diesem Code wurden bereits Antworten gesendet. Vielen Dank.",
+  codeRandom: "Die Karten werden zufällig verteilt, daher kann niemand sehen, welche Karte Sie bekommen haben. Ihre Antworten werden mit denen aller anderen zusammengefasst, und Ergebnisse werden erst gezeigt, wenn mindestens 5 Personen geantwortet haben.",
+  codeOnce: "Jeder Code funktioniert einmal. Antworten werden zwischendurch nicht gespeichert. Antworten Sie also in einem Durchgang und senden Sie sie am Ende ab.",
+  codeLost: "Karte verloren oder der Code funktioniert nicht? Bitten Sie die Person, die sie Ihnen gegeben hat, um einen neuen.",
+  cardLabel: "Ihr privater Code",
+  cardHow: "Geben Sie ihn unter {address} ein oder scannen Sie das Quadrat.",
+  cardPrivacy: "Niemand kann sehen, welche Karte Sie bekommen haben. Der Code funktioniert einmal.",
   emailHello: "Guten Tag,",
   emailInvite: "{org} möchte Ihre Meinung wissen: „{title}“.",
   emailReminder: "Zur Erinnerung: {org} möchte weiterhin Ihre Meinung wissen: „{title}“.",

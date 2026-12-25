@@ -168,7 +168,8 @@ People can answer in English, Spanish, French, German, Brazilian Portuguese, Sim
 - `assessment.language` is the language the questions are written in, set on `/dashboard/assessments/[id]/languages` while the survey is a draft. The survey page, preview, invitations and reminders follow it. New rounds copy it.
 - `SurveyView` sets `lang` and `dir` on the survey, so the layout mirrors for Arabic. Use logical classes (`ps-`, `text-start`) in anything a respondent sees.
 - Pages for links that can't be used follow the browser's language, which is read and never stored, because they must say nothing about the survey.
-- 360 feedback and the `/code` page are in English for now.
+- The `/code` page starts in the browser's language with a picker for all of them; the choice is passed to the survey after "#", so it stays in the browser. Printed cards are in the survey's own language.
+- 360 feedback is in English for now.
 
 ## Calendar files (Release 6)
 - `src/lib/calendar/ics.ts` writes standard `.ics` files itself: whole-day entries with no time zone, marked private and not busy. The same entry always gets the same id, so adding it twice doesn't duplicate it.
@@ -273,6 +274,12 @@ People can answer in English, Spanish, French, German, Brazilian Portuguese, Sim
 ## Changes
 - `src/lib/data/changes.ts`: create, edit and delete a change; attach, label and detach assessments. Every query checks the organization for the change and for each assessment it touches. Deleting a change leaves its assessments on their own. A rerun of an assessment in a change joins the same change.
 - `/dashboard/changes/[id]` shows a timeline: the start date, each assessment (label, status, response count, the same count the dashboard shows) and the go-live date, in date order. The dashboard lists changes under its own heading, and an assessment's overview links to its change.
+
+## Training impact
+- `training_program` (name, goal, dates, `follow_up_days`) points at up to four ordinary surveys: `before_id`, `after_id`, `later_id` and `managers_id`. Deleting a program keeps its surveys; deleting a survey clears its slot. Pages under `/dashboard/training`; practitioners only.
+- `src/lib/training/stages.ts` (pure) decides what each survey asks and when it can be set up. Later surveys copy the earlier one's statements word for word, so the earlier one must be open first (questions are then fixed). "Using it at work" is skipped right after the program; "The program itself" is asked only then. The surveys are not reruns of each other (no `parent_assessment_id`), so no other page compares them with different questions mixed in.
+- `src/lib/training/compare.ts` (pure) compares only what `getResults` released for each survey, so the floor, the statement floor and the step rule hold first. An area's score uses only statements worded the same and scored every time. Everyone combined: no groups, comments or counts, and never one person's answers across surveys. People are not copied between surveys, because the survey notice says their email address is only used for that survey.
+- The page always says a change doesn't prove the training caused it.
 
 ## Change load
 - `/dashboard/changes/load` ("See change load" on Change projects), practitioners only, no table of its own. `getChangeLoad` (`src/lib/data/change-load.ts`) gathers each change's dates and affected groups; `loadView` (`src/lib/changes/load.ts`) does the date math: each group's most changes at once and biggest total size per month for 12 months, its busiest time, and go-lives within 30 days of each other. A change counts from its start until 30 days after go-live, or as still running with no go-live date.

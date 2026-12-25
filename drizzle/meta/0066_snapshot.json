@@ -1,5 +1,5 @@
 {
-  "id": "7f874fd1-e09d-4504-af20-d012db5345d5",
+  "id": "c43350fa-2ede-479d-b40b-1e8c64506108",
   "prevId": "16592834-d810-495b-bb23-f27f39faa8b6",
   "version": "7",
   "dialect": "postgresql",
@@ -2066,13 +2066,6 @@
         },
         "enabled": {
           "name": "enabled",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "required": {
-          "name": "required",
           "type": "boolean",
           "primaryKey": false,
           "notNull": true,
@@ -6364,6 +6357,185 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.training_program": {
+      "name": "training_program",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "org_id": {
+          "name": "org_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "goal": {
+          "name": "goal",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "starts_on": {
+          "name": "starts_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ends_on": {
+          "name": "ends_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "follow_up_days": {
+          "name": "follow_up_days",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 60
+        },
+        "before_id": {
+          "name": "before_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "after_id": {
+          "name": "after_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "later_id": {
+          "name": "later_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "managers_id": {
+          "name": "managers_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "training_program_org": {
+          "name": "training_program_org",
+          "columns": [
+            {
+              "expression": "org_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "training_program_org_id_organization_id_fk": {
+          "name": "training_program_org_id_organization_id_fk",
+          "tableFrom": "training_program",
+          "tableTo": "organization",
+          "columnsFrom": [
+            "org_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "training_program_before_id_assessment_id_fk": {
+          "name": "training_program_before_id_assessment_id_fk",
+          "tableFrom": "training_program",
+          "tableTo": "assessment",
+          "columnsFrom": [
+            "before_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "training_program_after_id_assessment_id_fk": {
+          "name": "training_program_after_id_assessment_id_fk",
+          "tableFrom": "training_program",
+          "tableTo": "assessment",
+          "columnsFrom": [
+            "after_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "training_program_later_id_assessment_id_fk": {
+          "name": "training_program_later_id_assessment_id_fk",
+          "tableFrom": "training_program",
+          "tableTo": "assessment",
+          "columnsFrom": [
+            "later_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "training_program_managers_id_assessment_id_fk": {
+          "name": "training_program_managers_id_assessment_id_fk",
+          "tableFrom": "training_program",
+          "tableTo": "assessment",
+          "columnsFrom": [
+            "managers_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "training_program_dates": {
+          "name": "training_program_dates",
+          "value": "\"training_program\".\"ends_on\" >= \"training_program\".\"starts_on\""
+        },
+        "training_program_follow_up": {
+          "name": "training_program_follow_up",
+          "value": "\"training_program\".\"follow_up_days\" BETWEEN 7 AND 365"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.user": {
       "name": "user",
       "schema": "",
@@ -6592,11 +6764,7 @@
         "company_sign_in_on",
         "company_sign_in_off",
         "company_sign_in_removed",
-        "company_sign_in_unlinked",
-        "company_sign_in_required",
-        "company_sign_in_optional",
-        "signed_in",
-        "activity_exported"
+        "company_sign_in_unlinked"
       ]
     },
     "public.api_key_scope": {

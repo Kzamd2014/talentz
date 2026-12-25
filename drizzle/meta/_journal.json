@@ -390,8 +390,15 @@
     {
       "idx": 66,
       "version": "7",
-      "when": 1798233103733,
-      "tag": "0066_owner_controls",
+      "when": 1798233622224,
+      "tag": "0066_training_program",
+      "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1798234428210,
+      "tag": "0067_owner_controls",
       "breakpoints": true
     }
   ]

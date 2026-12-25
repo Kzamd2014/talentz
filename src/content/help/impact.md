@@ -4,7 +4,7 @@ summary: Bring surveys, readiness, adoption, 360s, reviews and succession togeth
 section: impact
 order: 2
 keywords: impact dashboard trend roi value headline progress leaders share link print period filter prove
-related: share-a-report, close-and-rerun, track-adoption
+related: share-a-report, close-and-rerun, track-adoption, training-impact
 open: /dashboard/impact Open impact
 ---
 **Impact** shows what has moved across everything you run in Talentz. It fills up as you go: a change over time needs at least two rounds of the same thing.

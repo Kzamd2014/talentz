@@ -22,7 +22,7 @@ export const en = {
   computerTranslated:
     "Talentz's own words on this page, such as buttons and the privacy notice, were translated by a computer and have not been checked by a person. If something is unclear, ask the person who sent you this survey.",
   commentsByLanguage:
-    "This survey is offered in more than one language. Comments in a language are shown only when at least 5 people have written comments in it.",
+    "This survey is offered in more than one language. Comments in a language are shown only when at least 5 people have written comments in it. Talentz works out the language from the words, so now and then it can be wrong.",
 
   // Privacy notice
   noticeTitle: "Privacy notice: what is collected and who sees it",
@@ -38,7 +38,7 @@ export const en = {
   noticeAi:
     "{org} uses an AI service it chose to group comments into themes. Names, email addresses and phone numbers are taken out of comments before they are sent, and only once at least 5 people have answered.",
   noticeLanguage:
-    "The language you answer in is never shown with your answers. If you write a comment, the language it is in is stored with it, only so that comments in a language stay hidden until at least 5 people have written in it.",
+    "The language you choose isn't recorded. Comments in a language stay hidden until at least 5 people have written in it.",
   noticeEmailHeading: "Your email address",
   noticeEmail:
     "It is used only to send you this private link and reminders, and to note whether your link has been used so it can't be used twice. Once you send your answers, nothing links them to your email address.",
@@ -96,6 +96,24 @@ export const en = {
   badCode:
     "Check the code on your card and type it again. If it still doesn't work, ask the person who gave you the card for a new one.",
   typeCode: "Type your code",
+
+  // Codes from a printed card: the page to type one, and the card itself
+  codeTitle: "Enter your code",
+  codeIntro: "Type the code from the card you were given to start the survey.",
+  codeLabel: "Your code",
+  codeHint: "10 letters and numbers. Capitals, spaces and the dash don't matter.",
+  codeStart: "Start",
+  codeChecking: "Checking…",
+  codeEmpty: "Type the code from your card.",
+  codeFormat: "That doesn't look like a code. Codes have 10 letters and numbers, like K7MQ2-XR4TB.",
+  codeWrong: "That code doesn't work. Check each letter and number against your card and try again.",
+  codeUsed: "This code has already been used to send answers. Thank you.",
+  codeRandom: "Cards are handed out at random, so nobody can see which card you got. Your answers are combined with everyone else's, and results are only shown when at least 5 people have answered.",
+  codeOnce: "Each code works once. Answers aren't saved part way, so answer in one go and send them when you're done.",
+  codeLost: "Lost your card, or the code won't work? Ask the person who gave it to you for a new one.",
+  cardLabel: "Your private code",
+  cardHow: "Type it at {address}, or scan the square.",
+  cardPrivacy: "Nobody can see which card you got. The code works once.",
 
   // Invitation and reminder emails
   emailHello: "Hello,",

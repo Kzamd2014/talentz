@@ -1,2 +1,4 @@
-/** Messages shared by the code page and its action ("use server" files may only export functions). */
-export const TOO_MANY_TRIES = "Too many codes were tried from here. Please wait 15 minutes, then try again.";
+import type { RespondentWords } from "@/lib/i18n/respondent";
+
+/** What the action can answer: the name of a sentence, which the page shows in the reader's language. */
+export type CodeError = Extract<keyof RespondentWords, "codeEmpty" | "codeFormat" | "codeWrong" | "codeUsed" | "closed" | "tooMany">;

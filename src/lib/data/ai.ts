@@ -5,7 +5,7 @@
  * anonymity floor applies: nothing is sent to an AI provider for an
  * assessment under 5 responses, and group breakdowns are never sent.
  */
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import type { Db } from "@/db";
 import { type ActionPlanContent, aiThemes, assessment, invite, organization } from "@/db/schema";
 import { decryptSecret, encryptSecret } from "@/lib/ai/crypto";
@@ -16,6 +16,7 @@ import { passesFloor } from "@/lib/privacy/floor";
 import { type AiTheme, draftPlanWithAi, writeThemes } from "@/lib/ai/write";
 import { getPlan } from "./plan";
 import { getResults } from "./results";
+import { participantSurveys } from "./training";
 
 /** What the settings page may show. Never includes the key. */
 export type AiSettingsView = { provider: AiProvider | null; baseUrl: string | null; model: string | null; hasKey: boolean };
@@ -114,7 +115,13 @@ export async function generateAiThemes(db: Db, orgId: string, assessmentId: stri
     .from(assessment)
     .where(eq(assessment.id, assessmentId));
   if (kept?.invitesDeletedAt) return { ok: false, error: AI_AFTER_DELETE };
-  const emails = await db.select({ email: invite.email }).from(invite).where(eq(invite.assessmentId, assessmentId));
+  // A training program's managers write about the people who took part, so those names come out too.
+  const others = await participantSurveys(db, orgId, assessmentId);
+  if (others.some((o) => o.invitesDeletedAt)) return { ok: false, error: AI_AFTER_DELETE };
+  const emails = await db
+    .select({ email: invite.email })
+    .from(invite)
+    .where(inArray(invite.assessmentId, [assessmentId, ...others.map((o) => o.id)]));
   let themes: AiTheme[];
   try {
     themes = await writeThemes(ai, results.comments, namesFromEmails(emails.map((e) => e.email)));
