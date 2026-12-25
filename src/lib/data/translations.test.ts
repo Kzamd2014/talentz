@@ -2,13 +2,14 @@
 import { eq, inArray } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createDb } from "@/db";
-import { assessment, organization, surveyTranslation } from "@/db/schema";
+import { assessment, item, organization, surveyTranslation } from "@/db/schema";
 import type { Answers } from "@/lib/survey/answers";
 import { parsePeople } from "@/lib/invites/parse";
 import type { AiClient } from "@/lib/ai/provider";
 import { createAssessment, listTemplates } from "./builder";
 import { addInvites, issueFirstLinks } from "./invites";
 import { createRerun } from "./reruns";
+import { addPerson } from "./people";
 import { getResults } from "./results";
 import { getSurveySections, lookUpLink, submitResponse } from "./survey";
 import { addTranslation, draftTranslation, getSurveyLanguages, offeredVersions, removeTranslation, saveTranslation, setSurveyLanguage } from "./translations";
@@ -134,6 +135,27 @@ describe.skipIf(!hasDb)("survey languages (database)", () => {
     const broken: AiClient = { completeJson: async () => "sorry" };
     await saveTranslation(db, orgId, survey, "es", { [first]: "" }, false);
     expect(await draftTranslation(db, orgId, survey, "es", broken)).toEqual({ ok: false, reason: "failed" });
+  });
+
+  it("never sends the AI a line that names the person a 360 is about", async () => {
+    const { survey, typed } = await translated(true);
+    const [first, second, third] = Object.keys(typed).filter((k) => k.startsWith("i:"));
+    const p = await addPerson(db, orgId, { name: "José Ruiz", email: "jose.ruiz@language.test", jobTitle: "", teamId: null });
+    if (!p.ok) throw new Error("person");
+    await db.update(assessment).set({ kind: "feedback_360", subjectPersonId: p.id }).where(eq(assessment.id, survey));
+    for (const [key, text] of [[first, "Jose listens to the team."], [second, "Ruizs decisions are fair."], [third, "{name} plans ahead."]]) {
+      await db.update(item).set({ text }).where(eq(item.id, key.slice(2)));
+    }
+    let prompt = "";
+    const ai: AiClient = {
+      completeJson: async (request) => {
+        prompt = request.prompt;
+        return JSON.stringify({ lines: [{ id: 1, text: "{name} planifica." }] });
+      },
+    };
+    expect(await draftTranslation(db, orgId, survey, "es", ai)).toMatchObject({ ok: true, drafted: 1 });
+    expect(prompt).toContain("{name} plans ahead.");
+    expect(prompt).not.toMatch(/jose|ruiz/i);
   });
 
   it("drops a translation into the language the questions are now in", async () => {

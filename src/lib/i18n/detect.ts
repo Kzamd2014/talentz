@@ -59,13 +59,13 @@ const WORDS: Record<LatinLanguage | "x-latin", Set<string>[]> = {
   "x-latin": [
     list("de het een en van is zijn was niet geen wij we ons onze mijn met voor te veel meer minder maar dat die er op aan bij ook als ik je hebben heb heeft wordt worden tijd werk mensen beter goed altijd nooit alles niets om naar uit over wat hoe in orde prima manager super geweldig fijn leuk werkt collega's vergaderingen nog kan zou"),
     list("il lo la gli le i di che e è sono in un una uno non ci nostro nostra mio mia con per più meno ma si del della dei delle nel nella al alla molto molti troppo troppe troppi quando come io abbiamo ho manca tempo lavoro gente persone riunioni meglio bene male poco sempre mai anche senza tra fare può tutto tutti"),
-    list("og er det den de en et at i på til af av for med ikke vi vores våre vår jeg har var mere mer mindre men som om der når kan skal meget veldig mye tid arbejde arbeid møder møter bedre godt alt ingen alltid altid aldrig aldri også"),
-    list("och är det den de en ett att i på till av för med inte vi våra vår jag har var mer mindre men som om när kan ska mycket tid arbete möten bättre bra allt inga alltid aldrig också"),
+    list("mange få nok ledelse leder folk og er det den de en et at i på til af av for med ikke vi vores våre vår jeg har var mere mer mindre men som om der når kan skal meget veldig mye tid arbejde arbeid møder møter bedre godt alt ingen alltid altid aldrig aldri også"),
+    list("många få nog ledning chef folk och är det den de en ett att i på till av för med inte vi våra vår jag har var mer mindre men som om när kan ska mycket tid arbete möten bättre bra allt inga alltid aldrig också"),
     list("i w z na do nie się jest są to że co jak my nasz nasza nasze mam mamy za dużo mało więcej mniej ale czy tak przez dla od po przy oraz lub czas czasu pracy praca pracę ludzi ludzie spotkań lepiej zawsze nigdy wszystko żeby bardzo"),
     list("și şi este sunt nu ne noi nostru noastră cu pentru mai mult multe mulți puțin dar că să în pe la un o din de a fi avem am timp muncă oameni ședințe bine foarte prea când cum tot"),
     list("ve bir bu çok daha az için ile değil var yok biz bizim ben ama ne nasıl zaman iş insanlar toplantı iyi her şey de da mi gibi olarak olan ihtiyacımız"),
     list("và là của có không chúng tôi ta cho với nhiều ít hơn nhưng rất thời gian công việc người họp tốt được trong một các những cần khi để"),
-    list("dan yang di ke dari ini itu tidak ada kami kita saya untuk dengan lebih kurang tapi sangat terlalu banyak waktu kerja orang rapat baik selalu tidak bisa perlu pada juga"),
+    list("komunikasi manajer tim gaji kerjasama dan yang di ke dari ini itu tidak ada kami kita saya untuk dengan lebih kurang tapi sangat terlalu banyak waktu kerja orang rapat baik selalu tidak bisa perlu pada juga"),
     list("ang ng mga sa na at ay ko namin natin kami tayo hindi may wala para mas marami may sana siya ang manager mabait po namin yung lang ba wala more time very supportive kulang pero oras trabaho tao lang po din rin"),
     list("a az és nem van egy hogy mi több kevés de is meg ez nagyon idő munka emberek jobb sok"),
     list("a je v na se že to není jsou my náš více méně ale pro s z do o jak čas práce lidé schůzek velmi moc sa nie sú viac pre"),
@@ -117,8 +117,8 @@ export function commentLanguage(text: string): string {
   const [best, second] = scores;
   if (best.code === "x-latin" || best.hits < 2 || best.hits < words.length / 2 || best.hits === second.hits) return UNCLEAR;
   const rest = words.filter((w) => !best.lists.some((l) => l.has(w)));
-  // Two words that belong to another language and not to this one: perhaps two languages in one comment.
-  if (scores.some((s) => s.code !== best.code && s.lists.some((l) => rest.filter((w) => l.has(w)).length >= 2))) return UNCLEAR;
+  // Even one word that belongs to another language and not to this one: perhaps two languages in one comment.
+  if (scores.some((s) => s.code !== best.code && s.lists.some((l) => rest.some((w) => l.has(w))))) return UNCLEAR;
   // A letter the language doesn't have means other words are mixed in.
   const known = LETTERS[best.code as LatinLanguage];
   return words.every((w) => known.test(w.replaceAll("'", ""))) ? best.code : UNCLEAR;

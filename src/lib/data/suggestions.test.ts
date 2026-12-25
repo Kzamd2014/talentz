@@ -11,9 +11,23 @@ import type { AiClient } from "@/lib/ai/provider";
 import { SUGGESTED_ACTIONS } from "@/lib/dev-plans/suggested-actions";
 import { addGoal, addPractitionerNote, createPlan, getPlan, setPlanStatus } from "./dev-plans";
 import { addPerson } from "./people";
-import { suggestActions } from "./suggestions";
+import { mayName, suggestActions } from "./suggestions";
 
 const hasDb = Boolean(process.env.DATABASE_URL);
+
+describe("mayName", () => {
+  it.each([
+    ["李明", "李明会认真倾听", true],
+    ["王小明", "小明会认真倾听", true],
+    ["Kim Weber", "Kims Team weiß, was zählt", true],
+    ["José Ruiz", "Jose escucha", true],
+    ["Jose Ruiz", "Jose\u0301 escucha", true],
+    ["كريم حسن", "يستمع الفريق لكريم", true],
+    ["Al Moss", "Also shares what they know", true],
+    ["Al Moss", "Calls out good work", false],
+    ["Kim Weber", "{name} listens to the team", false],
+  ])("%s in %s: %s", (name, text, expected) => expect(mayName(name, "x@y.test")(text)).toBe(expected));
+});
 
 describe.skipIf(!hasDb)("suggested actions (database)", () => {
   const { db, client } = hasDb ? createDb() : ({} as ReturnType<typeof createDb>);

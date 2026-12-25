@@ -43,6 +43,28 @@ export async function suggestActions(db: Db, orgId: string, goalId: string, opts
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+/** Lower case without accents, so "José" and "jose" are the same. */
+const plain = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+
+/**
+ * Whether a text may name the person, erring on the side of yes: with or
+ * without accents, inside a longer word ("Kims", or Chinese, which has no
+ * spaces), or an email address. For holding text back, not for showing it.
+ */
+export function mayName(name: string, email: string) {
+  const parts = [...new Set([...plain(name).split(/[^\p{L}]+/u), ...namesFromEmails([email])])].filter((w) => w.length >= 2);
+  // A Chinese, Japanese or Korean name without its family name.
+  const given = parts.filter((w) => /^[\p{Script=Han}\p{Script=Hangul}]{3,4}$/u.test(w)).map((w) => w.slice(1));
+  // Short names are inside many everyday words, so in Latin letters those only count at the start of a word, with at most two letters after.
+  const short = parts.filter((w) => w.length <= 3 && /^\p{Script=Latin}+$/u.test(w));
+  const inside = [...parts.filter((w) => !short.includes(w)), ...given];
+  const word = short.length ? new RegExp(`(?<!\\p{L})(?:${short.join("|")})\\p{L}{0,2}(?!\\p{L})`, "u") : null;
+  return (text: string) => {
+    const t = plain(text);
+    return /\S@\S/.test(t) || inside.some((w) => t.includes(w)) || Boolean(word?.test(t));
+  };
+}
+
 /** Replaces the person's name (any part of it, or of their email address) and any email address with "[name]". */
 export function withoutName(name: string, email: string) {
   const parts = [...new Set([...name.split(/[^\p{L}'-]+/u).filter((w) => w.length >= 2), ...namesFromEmails([email])])];

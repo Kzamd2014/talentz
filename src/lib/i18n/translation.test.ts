@@ -136,7 +136,8 @@ describe("commentLanguage", () => {
     // Traditional Chinese, Cantonese, Japanese, Persian.
     ...["我們需要更多時間", "主管不聽意見", "多聽意見", "減少加班", "工作壓力大", "請加人", "冇时间", "残業多い", "人手不足", "もっと時間が必要です。"],
     ...["ما به زمان بیشتری نیاز داریم", "وقت كم است", "مدير خوب است"],
-    // Two languages in one comment.
+    // Two languages in one comment, even by a single word.
+    ...["For mange meetings", "Super supportive ang manager and the team", "Manager is good, komunikasi is bad"],
     "We need more tiempo para el equipo and the work",
     "The team works well together and my manager listens to every one of us when we have a problem. Gracias a todos por el trabajo.",
     "The team works well together and my manager listens to every one of us when we have a problem. Obrigado a todos.",

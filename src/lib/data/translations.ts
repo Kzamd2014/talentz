@@ -15,7 +15,7 @@ import { applyAiDraft, applyEdits, linesToDraft, type Source, type TranslationRo
 import type { AiClient } from "@/lib/ai/provider";
 import { translateWithAi } from "@/lib/ai/translate";
 import { aiClient } from "./ai";
-import { withoutName } from "./suggestions";
+import { mayName } from "./suggestions";
 import type { SurveySection } from "./survey";
 
 type AssessmentKind = "survey" | "feedback_360";
@@ -177,13 +177,13 @@ export async function saveTranslation(
   });
 }
 
-async function subjectNameHider(db: Db, assessmentId: string) {
+async function namesSubject(db: Db, assessmentId: string) {
   const [who] = await db
     .select({ name: person.name, email: person.email })
     .from(assessment)
     .innerJoin(person, eq(person.id, assessment.subjectPersonId))
     .where(eq(assessment.id, assessmentId));
-  return withoutName(who?.name ?? "", who?.email ?? "");
+  return mayName(who?.name ?? "", who?.email ?? "");
 }
 
 export type DraftResult = { ok: true; drafted: number; rows: TranslationRow[] } | { ok: false; reason: "not-found" | "locked" | "no-ai" | "nothing-to-do" | "failed" };
@@ -199,8 +199,8 @@ export async function draftTranslation(db: Db, orgId: string, id: string, langua
   if (before.locked) return { ok: false, reason: "locked" };
   const todo = linesToDraft(before.rows);
   // A 360 person's name typed into a statement, instead of {name}, never goes to the AI: that line stays empty.
-  const hide = survey.kind === "feedback_360" ? await subjectNameHider(db, id) : (text: string) => text;
-  const lines = todo.filter((r) => hide(r.text) === r.text);
+  const named = survey.kind === "feedback_360" ? await namesSubject(db, id) : () => false;
+  const lines = todo.filter((r) => !named(r.text));
   if (!lines.length) return { ok: false, reason: "nothing-to-do" };
   const ai = await aiClient(db, orgId, client);
   if (!ai) return { ok: false, reason: "no-ai" };
