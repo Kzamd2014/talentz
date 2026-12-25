@@ -8,6 +8,7 @@ Release 5 released as 5.0.0 (Dec 22, 2026; docs/release-5-plan.md, issues #175-#
 Release 3 complete as 3.0.0 (development plans, manager view, privacy groundwork; docs/v3-plan.md, issues #69-#81), released on GitHub. Release 2 (2.0.0) released on GitHub (Dec 13, 2026).
 
 ## Done
+- Lost connections and problem pages (Dec 25, 2026): survey answers and typed edits in the question builder, action plan and change plan stay on the page when the connection drops, and missing or failed pages show a Talentz page with a way back. Browser tests: `e2e/problem-pages.spec.ts` and a lost-connection test in `e2e/survey.spec.ts`.
 - Phone layout fixes for gap charts, report covers, assessment tabs and wide tables, plus the hidden note above results and readiness and the demo's "Demo visitor" label (Dec 25, 2026). A new browser test, `e2e/phone.spec.ts`, checks the stakeholder map, people list and assessment tabs at phone width.
 - Release 6 task 8 (#217): release check, version 6.0.0 (Dec 25, 2026). Release 6 is built. Both directory providers are labelled Preview in the app and README until each has been tried with a real organization.
 - Release 6 task 7 (#216): security review in docs/security-review.md; one high finding fixed (360 cohort roll-ups after a team move) (Dec 25, 2026).

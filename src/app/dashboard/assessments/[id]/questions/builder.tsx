@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import type { AssessmentDraft, DraftCompetency } from "@/lib/builder/draft";
+import { OFFLINE_KEPT, orOffline } from "@/lib/or-offline";
 import { saveDraftAction, type SaveState } from "../../actions";
 
 const TARGETS = [1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5];
@@ -48,12 +49,15 @@ export function Builder({
   const updateCompetency = (index: number, change: (c: DraftCompetency) => DraftCompetency) =>
     update((d) => ({ ...d, competencies: d.competencies.map((c, i) => (i === index ? change(c) : c)) }));
 
-  const save = () =>
+  const save = () => {
+    // Clear the last message, so the same one is announced again if this save fails too.
+    setResult({});
     startSaving(async () => {
-      const outcome = await saveDraftAction(assessmentId, JSON.stringify(draft));
+      const outcome = await orOffline(saveDraftAction(assessmentId, JSON.stringify(draft)), { errors: [OFFLINE_KEPT] });
       setResult(outcome);
       if (outcome.ok) setDirty(false);
     });
+  };
 
   return (
     <form

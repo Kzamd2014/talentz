@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { OFFLINE, OFFLINE_KEPT, orOffline } from "@/lib/or-offline";
 import { LIMITS, MAX_ITEMS, type PlanItem } from "@/lib/plan/draft";
 import { draftAiPlanAction, resetPlanAction, savePlanAction } from "./actions";
 
@@ -48,23 +49,29 @@ export function PlanEditor({
     requestAnimationFrame(() => document.getElementById(`title-${key}`)?.focus());
   };
 
-  const save = () =>
+  const save = () => {
+    // Replace the last message, so the same one is announced again if this save fails too.
+    setStatus({ kind: "idle", text: "Saving…" });
     start(async () => {
-      const result = await savePlanAction(
-        assessmentId,
-        { items: rows.map((r) => ({ title: r.title, detail: r.detail, owner: r.owner, due: r.due })) },
-        fromAi,
+      const result = await orOffline(
+        savePlanAction(
+          assessmentId,
+          { items: rows.map((r) => ({ title: r.title, detail: r.detail, owner: r.owner, due: r.due })) },
+          fromAi,
+        ),
+        { error: OFFLINE_KEPT },
       );
       if (result.ok) {
         setDirty(false);
         setStatus({ kind: "ok", text: "Plan saved. It now appears at the end of the report." });
       } else setStatus({ kind: "error", text: result.error ?? "The plan couldn't be saved." });
     });
+  };
 
   const draftWithAi = () =>
     start(async () => {
       setStatus({ kind: "idle", text: "" });
-      const result = await draftAiPlanAction(assessmentId);
+      const result = await orOffline(draftAiPlanAction(assessmentId), { error: OFFLINE });
       if (result.items) {
         change(result.items.map((item) => ({ ...item, key: nextKey.current++ })));
         setFromAi(true);
@@ -74,7 +81,7 @@ export function PlanEditor({
 
   const reset = () =>
     start(async () => {
-      const result = await resetPlanAction(assessmentId);
+      const result = await orOffline(resetPlanAction(assessmentId), { error: OFFLINE });
       if (result.ok) window.location.reload();
       else setStatus({ kind: "error", text: result.error ?? "Couldn't start over." });
     });

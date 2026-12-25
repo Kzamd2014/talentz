@@ -5,6 +5,12 @@ All notable changes to Talentz. Updated on every merge.
 ## Unreleased
 
 ### Fixed
+- A survey close date picked while the page was still loading is saved, instead of being dropped without a word.
+- The outlines of text boxes, menus and outlined buttons are darker, so they are easier to see (at least 3:1 contrast in the light and dark themes).
+- Losing the internet connection while answering a survey no longer wipes the page. Before, sending could replace it with an error and lose answers that weren't saved yet, or the page could stay stuck on "Saving…". Now the answers stay on the page, a message says what happened, and saving starts again when the connection is back. If sending failed, people press "Send my answers" again.
+- The question builder, action plan and change plan editors also keep typed changes when the connection drops. A message says nothing was saved; press Save again once you're back online.
+- Pages that don't exist or fail to load now show a Talentz page with a way back or a "Try again" button. In the dashboard and the manager view, the menu stays in place.
+- Screen readers now read out the thank-you message after a survey is sent.
 - Talentz is easier to use on a phone. Gap charts no longer print numbers over the target rings, and long names wrap onto a second line. Report covers put the score under the text, every assessment tab is visible, emails in the people list stay readable, and the readiness and stakeholder pages no longer scroll sideways.
 - Tables wider than the screen can be scrolled with the keyboard.
 - The note above the results and readiness covers is no longer hidden behind the cover.

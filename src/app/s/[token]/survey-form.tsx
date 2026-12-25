@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useEffectEvent, useRef, useState, useTransition } from "react";
 import { PrivacyNoticeLink } from "@/components/privacy-notice";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -27,6 +27,13 @@ const SCALE = [
 ] as const;
 
 const AUTOSAVE_MS = 1200;
+/** How long to wait before saving again after a save that never reached the server. */
+const RETRY_MS = 15_000;
+
+const NOT_SAVED_OFFLINE =
+  "Not saved: the connection was lost. Your answers are still on this page, and Talentz will keep trying.";
+const NOT_SENT_OFFLINE =
+  "We couldn't confirm that your answers were sent. They are still on this page. Check your internet connection, then send them again. If they did arrive the first time, we'll tell you.";
 
 type SaveStatus = { kind: "idle" | "saving" | "saved" | "error"; text: string };
 
@@ -59,6 +66,8 @@ export function SurveyForm({
   const [submitting, startSubmit] = useTransition();
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const latest = useRef(answers);
+  // True after a save that never reached the server.
+  const unsaved = useRef(false);
   const errorRef = useRef<HTMLDivElement>(null);
   // Bumped on every failed send, so the message gets focus once it is on screen.
   const [errorShown, setErrorShown] = useState(0);
@@ -74,6 +83,15 @@ export function SurveyForm({
     timer.current = null;
   };
 
+  const retryLater = () => {
+    // Answers given with an access code are never saved part way.
+    if (preview || noSaving) return;
+    unsaved.current = true;
+    setSaveStatus({ kind: "error", text: NOT_SAVED_OFFLINE });
+    cancelAutosave();
+    timer.current = setTimeout(() => void save(false), RETRY_MS);
+  };
+
   const save = async (manual: boolean) => {
     cancelAutosave();
     if (preview) {
@@ -81,7 +99,15 @@ export function SurveyForm({
       return;
     }
     setSaveStatus({ kind: "saving", text: "Saving…" });
-    const result = actions ? await actions.save(latest.current) : await saveProgressAction(token, latest.current);
+    let result: SaveState;
+    try {
+      result = actions ? await actions.save(latest.current) : await saveProgressAction(token, latest.current);
+      unsaved.current = false;
+    } catch {
+      // No connection: the link still works, so keep going and try again later.
+      retryLater();
+      return;
+    }
     if (result.ok) {
       setSaveStatus({
         kind: "saved",
@@ -94,6 +120,16 @@ export function SurveyForm({
   };
 
   useEffect(() => cancelAutosave, []);
+
+  // Back online after a save that failed: save again without being asked.
+  const retrySave = useEffectEvent(() => {
+    if (unsaved.current && !noSaving && !stopped && !sent && !submitting) void save(false);
+  });
+  useEffect(() => {
+    const online = () => retrySave();
+    window.addEventListener("online", online);
+    return () => window.removeEventListener("online", online);
+  }, []);
 
   const update = (itemId: string, change: Answer) => {
     const next = { ...latest.current, [itemId]: change };
@@ -113,7 +149,17 @@ export function SurveyForm({
         window.scrollTo({ top: 0 });
         return;
       }
-      const result = actions ? await actions.submit(latest.current) : await submitAction(token, latest.current);
+      let result: SubmitState;
+      try {
+        result = actions ? await actions.submit(latest.current) : await submitAction(token, latest.current);
+      } catch {
+        // Without this the error would replace the whole page, and the answers with it.
+        setError(NOT_SENT_OFFLINE);
+        setMissing([]);
+        setErrorShown((n) => n + 1);
+        retryLater();
+        return;
+      }
       if (result.ok) {
         setSent(true);
         window.scrollTo({ top: 0 });
@@ -125,9 +171,14 @@ export function SurveyForm({
       setErrorShown((n) => n + 1);
     });
 
+  const thanksRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (sent) thanksRef.current?.focus({ preventScroll: true });
+  }, [sent]);
+
   if (sent) {
     return (
-      <section aria-labelledby="thanks-heading" className="rounded-xl border bg-card p-6 shadow-sm" data-testid="survey-thanks">
+      <section ref={thanksRef} tabIndex={-1} aria-labelledby="thanks-heading" className="rounded-xl border bg-card p-6 shadow-sm outline-none" data-testid="survey-thanks">
         <h2 id="thanks-heading" className="text-xl font-semibold">
           {copy.thanksTitle}
         </h2>
@@ -211,7 +262,7 @@ export function SurveyForm({
         </section>
       ))}
 
-      <div className="sticky bottom-0 -mx-4 space-y-3 border-t bg-background/95 px-4 py-4 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:px-0">
+      <div className="bottom-0 -mx-4 space-y-3 border-t bg-background/95 px-4 py-4 backdrop-blur [@media(min-height:640px)]:sticky sm:[@media(min-height:640px)]:static sm:mx-0 sm:border-0 sm:bg-transparent sm:px-0">
         <div className="flex items-center gap-3">
           <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-border" aria-hidden="true">
             <div
