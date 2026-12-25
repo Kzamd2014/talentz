@@ -71,6 +71,17 @@ export async function createPlan(db: Db, orgId: string, personId: string, input:
   return row.id;
 }
 
+/** Start a plan that already has goals, all or nothing. Returns its id, or null if the person isn't on this organization's list. */
+export async function createPlanWithGoals(db: Db, orgId: string, personId: string, input: PlanInput, goals: GoalInput[]): Promise<string | null> {
+  return db.transaction(async (tx) => {
+    const [p] = await tx.select({ id: person.id }).from(person).where(and(eq(person.id, personId), eq(person.orgId, orgId)));
+    if (!p) return null;
+    const [row] = await tx.insert(devPlan).values({ orgId, personId, title: input.title, reviewOn: input.reviewOn }).returning({ id: devPlan.id });
+    if (goals.length) await tx.insert(devGoal).values(goals.map((g, position) => ({ planId: row.id, ...g, position })));
+    return row.id;
+  });
+}
+
 export type PlanView = NonNullable<Awaited<ReturnType<typeof getPlan>>>;
 
 /**

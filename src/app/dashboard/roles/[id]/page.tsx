@@ -57,6 +57,9 @@ async function RoleProfile({ params }: { params: Promise<{ id: string }> }) {
           <Button asChild variant="outline" className={outline}>
             <Link href={`/dashboard/roles/new?copy=${role.id}`}>Copy to a new role</Link>
           </Button>
+          <Button asChild variant="outline" className={outline}>
+            <Link href={`/dashboard/roles/${role.id}/plan`}>Start a development plan</Link>
+          </Button>
           <PrintPageButton />
         </div>
       </div>
@@ -100,7 +103,10 @@ async function RoleProfile({ params }: { params: Promise<{ id: string }> }) {
                 <Link href={`/dashboard/roles/${r.id}`} className={`text-sm font-medium ${linkClass}`}>
                   {r.title}
                 </Link>
-                <div className="print:hidden">
+                <div className="flex flex-wrap items-center gap-4 print:hidden">
+                  <Link href={`/dashboard/roles/compare?from=${role.id}&to=${r.id}`} className={`text-sm ${linkClass}`}>
+                    See what changes<span className="sr-only"> from {role.title} to {r.title}</span>
+                  </Link>
                   <RemoveStep fromId={role.id} toId={r.id} title={r.title} />
                 </div>
               </li>

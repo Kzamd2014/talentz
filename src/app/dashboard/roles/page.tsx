@@ -56,6 +56,11 @@ async function Roles() {
     <div className="space-y-8">
       <div className="flex flex-wrap items-center gap-3 print:hidden">
         {add}
+        {roles.length > 1 ? (
+          <Button asChild variant="outline" className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+            <Link href="/dashboard/roles/compare">Compare two roles</Link>
+          </Button>
+        ) : null}
         <PrintPageButton />
       </div>
       <h2 id="families-heading" tabIndex={-1} className="sr-only">

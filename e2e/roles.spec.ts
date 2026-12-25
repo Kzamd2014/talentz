@@ -70,7 +70,7 @@ test("a practitioner writes roles and joins them into a career path; managers ca
   await page.getByRole("button", { name: "Add this next role" }).click();
   await expect(page.getByTestId("next-roles")).toContainText("Team lead");
   await expectAccessible(page);
-  await page.getByTestId("next-roles").getByRole("link", { name: "Team lead" }).click();
+  await page.getByTestId("next-roles").getByRole("link", { name: "Team lead", exact: true }).click();
   await expect(page.getByTestId("from-roles")).toHaveText("People can come here from Team member.");
   await page.goto("/dashboard/roles");
   await expect(page.getByTestId("role-card").filter({ hasText: "Can lead to Team lead." })).toBeVisible();
@@ -116,4 +116,51 @@ test("two people editing one role can't overwrite each other, and the examples f
   await page.getByRole("button", { name: "Save the role" }).click();
   await expect(page.getByTestId("role-status")).toContainText("Someone else changed this role");
   await expect(page.locator("#role-summary")).toHaveValue("Saved second");
+});
+
+test("a practitioner compares two roles and starts a development plan from the gap", async ({ page }) => {
+  const owner = uniqueEmail("roles-compare");
+  await signUp(page, owner, "Compare Co");
+  const sql = db();
+  try {
+    const [{ organization_id: orgId }] = await sql`select organization_id from "user" where email = ${owner}`;
+    await sql`insert into person (org_id, name, email, code) values (${orgId}, 'Robin Vale', ${`robin-${Date.now()}@roles.test`}, 'P-1001')`;
+  } finally {
+    await sql.end();
+  }
+  await page.goto("/dashboard/roles/compare");
+  await expect(page.getByTestId("compare-too-few")).toBeVisible();
+  await page.goto("/dashboard/roles");
+  await page.getByRole("button", { name: "Add 7 example roles" }).click();
+  await page.getByRole("link", { name: "Compare two roles" }).click();
+  await page.locator("#compare-from").selectOption({ label: "Operations team lead (Operations)" });
+  await page.locator("#compare-to").selectOption({ label: "Operations team lead (Operations)" });
+  await page.getByRole("button", { name: "Compare", exact: true }).click();
+  await expect(page.getByTestId("compare-problem")).toHaveText("Choose two different roles.");
+  await page.locator("#compare-to").selectOption({ label: "Operations manager (Operations)" });
+  await page.getByRole("button", { name: "Compare", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "From Operations team lead to Operations manager" })).toBeVisible();
+  await expect(page.getByTestId("comparison-summary")).toContainText("Operations manager asks for a higher level in 7");
+  await expect(page.getByRole("row", { name: /Looking after money/ })).toContainText("2 levels higher");
+  await expectAccessible(page);
+
+  await page.getByRole("link", { name: "Start a development plan" }).click();
+  await expect(page.getByRole("heading", { name: "Development plan towards Operations manager", level: 1 })).toBeVisible();
+  await expect(page.locator("#plan-person")).toBeEnabled();
+  await page.getByRole("button", { name: "Start the plan" }).click();
+  await expect(page.locator("#plan-person")).toBeFocused();
+  await expect(page.locator("#goal-0-now-error")).toHaveText("Choose where they are now.");
+  await expectAccessible(page);
+  await page.locator("#plan-person").selectOption({ label: "Robin Vale" });
+  for (const box of await page.getByRole("checkbox").all()) await box.uncheck();
+  await page.getByLabel("Looking after money", { exact: true }).check();
+  await page.getByLabel("Where they are now in Looking after money").selectOption("3");
+  await page.getByRole("button", { name: "Start the plan" }).click();
+  await expect(page.getByText("That already meets 3, Confident.")).toBeVisible();
+  await page.getByLabel("Where they are now in Looking after money").selectOption("1");
+  await page.getByRole("button", { name: "Start the plan" }).click();
+  await expect(page.getByRole("heading", { name: "Towards Operations manager: Robin Vale" })).toBeVisible();
+  await expect(page.getByTestId("goal")).toHaveCount(1);
+  await expect(page.getByTestId("goal")).toContainText("Now 1 · Aim 3");
+  await expect(page.getByTestId("goal")).toContainText("Operations manager asks for level 3, Confident.");
 });
