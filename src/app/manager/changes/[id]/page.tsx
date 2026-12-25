@@ -11,7 +11,7 @@ import { STAGES } from "@/lib/changes/plan";
 import { getTeamChange, type ManagerMeasure, type TeamReadiness } from "@/lib/data/team-changes";
 import { isoDay } from "@/lib/dev-plans/check-ins";
 import { isUuid } from "@/lib/ids";
-import { dueWords } from "@/lib/plan/progress";
+import { ManagerActions } from "../../manager-actions";
 
 export const metadata: Metadata = { title: "Change · Talentz" };
 
@@ -79,28 +79,18 @@ async function Change({ params }: { params: Promise<{ id: string }> }) {
         <h2 id="actions-heading" className="text-2xl font-semibold">
           Your actions in the change plan
         </h2>
-        <p className="text-sm text-muted-foreground">Actions in the plan that name you as the owner, grouped by when they happen.</p>
+        <p className="text-sm text-muted-foreground">Actions in the plan that name you as the owner, grouped by when they happen. The people running the change see the status you set.</p>
         {view.actions.length === 0 ? (
           <p className="text-sm text-muted-foreground">No actions in the plan name you as the owner.</p>
         ) : (
-          STAGES.map((stage) => {
-            const items = view.actions.filter((a) => a.stage === stage);
-            if (!items.length) return null;
-            return (
-              <div key={stage} className="space-y-2" data-testid={`manager-stage-${stage}`}>
-                <h3 className="font-semibold">{STAGE_FOR_MANAGERS[stage]}</h3>
-                <ol className="list-decimal space-y-2 pl-6">
-                  {items.map((a, n) => (
-                    <li key={n}>
-                      <span className="font-medium">{a.title}</span>
-                      {a.detail ? <span className="block text-sm whitespace-pre-line">{a.detail}</span> : null}
-                      {a.due ? <span className="block text-sm text-muted-foreground">When: {dueWords(a.due)}</span> : null}
-                    </li>
-                  ))}
-                </ol>
-              </div>
-            );
-          })
+          <ManagerActions
+            today={isoDay(new Date())}
+            groups={STAGES.map((stage) => ({
+              key: stage,
+              title: STAGE_FOR_MANAGERS[stage],
+              actions: view.actions.filter((a) => a.stage === stage).map((a) => ({ ...a, change: { id, name: view.name } })),
+            }))}
+          />
         )}
       </section>
     </>
