@@ -7,7 +7,8 @@ import { PrintPageButton } from "@/components/print-page-button";
 import { ScrollTable } from "@/components/scroll-table";
 import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
-import { BUNCH_DAYS, type LoadView, type Overlap, SETTLING_DAYS } from "@/lib/changes/load";
+import { BUNCH_DAYS, type Load as LoadSize, loadLevel, type LoadView, type Overlap, SETTLING_DAYS } from "@/lib/changes/load";
+import { sizeWord } from "@/lib/affected/validate";
 import { getChangeLoad } from "@/lib/data/change-load";
 import { cn } from "@/lib/utils";
 
@@ -28,8 +29,8 @@ export default function ChangeLoadPage() {
         <h1 className="text-3xl font-semibold">Change load</h1>
         <p className="max-w-2xl text-sm text-muted-foreground">
           See which groups are going through several changes at once, and where go-live dates bunch up. A change counts from its start date
-          until {SETTLING_DAYS} days after go-live, while people get used to it. This counts changes, not how much work each one is, so use it
-          to start a conversation about timing.
+          until {SETTLING_DAYS} days after go-live, while people get used to it. Sizes come from
+          each change&apos;s &quot;Who is affected&quot; page. Use this to start a conversation about timing.
         </p>
         <PrintPageButton />
       </header>
@@ -40,16 +41,20 @@ export default function ChangeLoadPage() {
   );
 }
 
-function ChangeLinks({ changes }: { changes: { id: string; name: string }[] }) {
+/** With `size` (null when nobody recorded it), each change says how big it is for the group. */
+function ChangeLinks({ changes }: { changes: { id: string; name: string; size?: number | null }[] }) {
   return changes.map((c, n) => (
     <span key={c.id}>
       {n ? ", " : ""}
       <Link href={`/dashboard/changes/${c.id}`} className={linkClass}>
         {c.name}
       </Link>
+      {c.size === undefined ? "" : ` (${c.size === null ? "size not recorded" : sizeWord(c.size).toLowerCase()})`}
     </span>
   ));
 }
+
+const total = ({ size, partial }: LoadSize) => (size ? `${size}${partial ? "+" : ""}` : null);
 
 const when = ({ from, to }: Overlap) => (to ? `${day(from)} to ${day(to)}` : `From ${day(from)}, past the months shown`);
 
@@ -81,7 +86,10 @@ async function Load() {
                 <h3 className="font-semibold">
                   {o.name}: {o.changes.length} changes at once
                 </h3>
-                <p className="text-sm">{when(o)}</p>
+                <p className="text-sm">
+                  {when(o)}
+                  {total(o.load) ? `. Total size ${o.load.size}${o.load.partial ? " or more" : ""}` : ""}
+                </p>
                 <p className="text-sm text-muted-foreground">
                   <ChangeLinks changes={o.changes} />
                 </p>
@@ -132,7 +140,7 @@ async function Load() {
   );
 }
 
-const cellClass = (count: number) => (count >= 3 ? "bg-brass/40" : count === 2 ? "bg-brass/20" : "");
+const LEVEL_CLASS = ["", "bg-brass/20", "bg-brass/40"];
 
 function Months({ view }: { view: LoadView }) {
   return (
@@ -141,8 +149,9 @@ function Months({ view }: { view: LoadView }) {
         Month by month
       </h2>
       <p className="text-sm text-muted-foreground">
-        The most changes each group has at the same time in a month. &quot;Live&quot; marks a month with a go-live. Two or more are shaded, and
-        three or more are shaded darker.
+        The big number is the most changes a group has at the same time in a month. &quot;Size&quot; adds up how big those changes are for the
+        group: small is 1, medium is 2 and large is 3. A plus sign means some changes have no size recorded yet. &quot;Live&quot; marks a month
+        with a go-live. Months with two changes or a size of 3 are shaded, and three changes or a size of 6 are shaded darker.
       </p>
       <ScrollTable label="Table of changes by group and month" className="relative rounded-xl border bg-card shadow-sm print:overflow-visible">
         <table className="w-full text-sm print:text-xs" data-testid="load-months">
@@ -166,9 +175,21 @@ function Months({ view }: { view: LoadView }) {
                   {g.name}
                 </th>
                 {g.months.map((m) => (
-                  <td key={m.month} className={cn("px-2 py-2 text-center align-top tabular-nums", cellClass(m.count))}>
-                    {m.count}
-                    {m.goLives.length ? <span className="sr-only"> at once, </span> : null}
+                  <td key={m.month} className={cn("px-2 py-2 text-center align-top tabular-nums", LEVEL_CLASS[loadLevel(m)])}>
+                    <span className="font-medium">{m.count}</span>
+                    {total(m.load) || m.goLives.length ? <span className="sr-only"> at once, </span> : null}
+                    {total(m.load) ? (
+                      <span className="block text-xs whitespace-nowrap">
+                        Size {m.load.size}
+                        {m.load.partial ? (
+                          <>
+                            <span aria-hidden="true">+</span>
+                            <span className="sr-only"> or more</span>
+                          </>
+                        ) : null}
+                      </span>
+                    ) : null}
+                    {total(m.load) && m.goLives.length ? <span className="sr-only">, </span> : null}
                     {m.goLives.length ? <span className="block text-xs">{m.goLives.length > 1 ? `${m.goLives.length} live` : "Live"}</span> : null}
                   </td>
                 ))}
@@ -189,14 +210,29 @@ function Gaps({ view }: { view: LoadView }) {
         Where this comes from
       </h2>
       <p className="max-w-2xl text-sm text-muted-foreground">
-        Groups come from each change&apos;s stakeholder map and from the groups you gave people invited to its surveys by email. Groups on
+        Groups come from each change&apos;s &quot;Who is affected&quot; page and stakeholder map, and from the groups you gave people invited to its surveys by email. Groups on
         access codes, survey answers and stakeholder names aren&apos;t used.
       </p>
       {view.withoutGroups.length ? (
         <p className="text-sm" data-testid="without-groups">
-          Not in the table, because no groups are named yet: <ChangeLinks changes={view.withoutGroups} />. Add stakeholders with a group to
+          Not in the table, because no groups are named yet: <ChangeLinks changes={view.withoutGroups} />. Record who is affected to
           include {view.withoutGroups.length === 1 ? "it" : "them"}.
         </p>
+      ) : null}
+      {view.withoutSize.length ? (
+        <div className="space-y-2 text-sm" data-testid="without-size">
+          <p>Size not recorded yet:</p>
+          <ul className="list-disc space-y-1 pl-5">
+            {view.withoutSize.map((c) => (
+              <li key={c.id}>
+                <Link href={`/dashboard/changes/${c.id}/affected`} className={linkClass}>
+                  {c.name}
+                </Link>
+                : {list(c.groups)}
+              </li>
+            ))}
+          </ul>
+        </div>
       ) : null}
       {view.withoutGoLive.length ? (
         <p className="text-sm" data-testid="without-go-live">
