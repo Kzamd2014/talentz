@@ -309,6 +309,13 @@
       "when": 1797912673078,
       "tag": "0043_frozen_fairness",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1798167952543,
+      "tag": "0044_directory_connection",
+      "breakpoints": true
     }
   ]
 }

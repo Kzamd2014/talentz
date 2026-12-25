@@ -45,6 +45,11 @@ export default defineConfig({
       GOOGLE_CLIENT_SECRET: "e2e-google-secret",
       MICROSOFT_CLIENT_ID: "e2e-microsoft-id",
       MICROSOFT_CLIENT_SECRET: "e2e-microsoft-secret",
+      DIRECTORY_MICROSOFT_CLIENT_ID: "e2e-directory-id",
+      DIRECTORY_MICROSOFT_CLIENT_SECRET: "e2e-directory-secret",
+      DIRECTORY_MICROSOFT_TENANT_ID: "e2e.onmicrosoft.com",
+      DIRECTORY_GOOGLE_CLIENT_ID: "e2e-directory-google-id",
+      DIRECTORY_GOOGLE_CLIENT_SECRET: "e2e-directory-google-secret",
     },
   },
 });

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { listFairnessFields } from "@/lib/data/fairness-fields";
 import { FairnessFieldsForm } from "./fairness-fields-form";
+import Link from "next/link";
 import { Suspense } from "react";
 import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
@@ -45,6 +46,7 @@ export default function SettingsPage() {
         <Retention />
         <Talent />
         <Fairness />
+        <Connections />
         <Channels />
         <AiSettings />
         <ApiKeys />
@@ -209,6 +211,34 @@ async function Fairness() {
         <p className="text-sm" data-testid="fairness-fields-readonly">
           {fields.length ? `Fields: ${fields.map((f) => f.name).join(", ")}.` : "No fairness fields."} Only an owner can change them.
         </p>
+      )}
+    </section>
+  );
+}
+
+async function Connections() {
+  const practitioner = await requirePractitioner();
+  return (
+    <section aria-labelledby="connections-heading" className="max-w-2xl space-y-4 rounded-xl border bg-card p-6 shadow-sm">
+      <div className="space-y-2">
+        <h2 id="connections-heading" className="text-xl font-semibold">
+          Staff directory (optional)
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          Connect Microsoft 365 or Google Workspace, read-only, to keep your people list current.
+        </p>
+      </div>
+      {practitioner.role === "owner" ? (
+        <p className="text-sm">
+          <Link
+            href="/dashboard/settings/connections"
+            className="font-medium underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            Open connections
+          </Link>
+        </p>
+      ) : (
+        <p className="text-sm">Only an owner can connect it.</p>
       )}
     </section>
   );
