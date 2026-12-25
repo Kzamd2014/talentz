@@ -13,6 +13,7 @@ Talentz helps talent practitioners diagnose their teams and show the impact of t
 The last 10 pull requests merged into `main`, added automatically when each one merges. The full list is in [docs/changelog.md](docs/changelog.md).
 
 <!-- recent-changes:start -->
+- 2026-12-25: Bring in people from the staff directory: departments, preview and apply (#213) ([#221](https://github.com/Kzamd2014/talentz/pull/221))
 - 2026-12-25: Connections page and safe sign-in for a staff directory (#212) ([#220](https://github.com/Kzamd2014/talentz/pull/220))
 - 2026-12-25: Calendar buttons for practitioners and managers ([#219](https://github.com/Kzamd2014/talentz/pull/219))
 - 2026-12-25: Add to calendar: survey closing dates and plan check-ins ([#218](https://github.com/Kzamd2014/talentz/pull/218))
@@ -22,7 +23,6 @@ The last 10 pull requests merged into `main`, added automatically when each one 
 - 2026-12-23: Re-record the tour video for Release 5 ([#205](https://github.com/Kzamd2014/talentz/pull/205))
 - 2026-12-22: Release 5 check and version 5.0.0 (Release 5 task 15) ([#204](https://github.com/Kzamd2014/talentz/pull/204))
 - 2026-12-22: Release 5 security review and fixes (Release 5 task 14) ([#203](https://github.com/Kzamd2014/talentz/pull/203))
-- 2026-12-22: Add Release 5 sample data and walkthroughs (Release 5 task 13) ([#202](https://github.com/Kzamd2014/talentz/pull/202))
 <!-- recent-changes:end -->
 
 ## What it does
