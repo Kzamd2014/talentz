@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { BackLink } from "@/components/back-link";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { PrintPageButton } from "@/components/print-page-button";
 import { ScrollTable } from "@/components/scroll-table";
@@ -23,9 +24,7 @@ export default function ChangeLoadPage() {
   return (
     <div className="space-y-8">
       <header className="space-y-3">
-        <Link href="/dashboard/changes" className={`text-sm print:hidden ${linkClass}`}>
-          Back to change projects
-        </Link>
+        <BackLink href="/dashboard/changes">Change projects</BackLink>
         <h1 className="text-3xl font-semibold">Change load</h1>
         <p className="max-w-2xl text-sm text-muted-foreground">
           See which groups are going through several changes at once, and where go-live dates bunch up. A change counts from its start date
