@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { getDb } from "@/db";
-import { organization, user } from "@/db/schema";
+import { organization, session as sessionTable, user } from "@/db/schema";
 import { getAuth } from "./config";
 
 /** Who is signed in, and the one organization every query is limited to. */
@@ -29,6 +29,19 @@ export type Manager = {
 export const ONLY_OWNERS = "Only an owner of your organization can do this.";
 
 /**
+ * How long a company sign-in lasts. Short, so someone whose account is closed
+ * at their organization's sign-in service loses access here by the next day.
+ */
+export const COMPANY_SESSION_HOURS = 24;
+
+/** Counted from when it began, whatever Better Auth does to keep sessions alive. */
+export function companySessionEnded(session: { companyOrgId?: string | null; createdAt: Date | string }, now = Date.now()): boolean {
+  if (!session.companyOrgId) return false;
+  const began = new Date(session.createdAt).getTime();
+  return !(now - began < COMPANY_SESSION_HOURS * 3_600_000);
+}
+
+/**
  * The signed-in user, or null. Organization may not be set up yet. Looked up
  * once per page view: the layout, the title and the page all ask. React's
  * cache lasts for one render only, so signing out or a changed role takes
@@ -40,6 +53,12 @@ export const getSignedInUser = cache(async function getSignedInUser() {
   const requestHeaders = await headers();
   const session = await getAuth().api.getSession({ headers: requestHeaders });
   if (!session) return null;
+
+  if (companySessionEnded(session.session)) {
+    // Delete it too, so Better Auth's own addresses stop accepting it.
+    await getDb().delete(sessionTable).where(eq(sessionTable.id, session.session.id));
+    return null;
+  }
 
   const [row] = await getDb()
     .select({
@@ -53,7 +72,10 @@ export const getSignedInUser = cache(async function getSignedInUser() {
     .from(user)
     .leftJoin(organization, eq(organization.id, user.organizationId))
     .where(eq(user.id, session.user.id));
-  return row ?? null;
+  if (!row) return null;
+  // A company sign-in counts only for the organization whose service it was.
+  if (session.session.companyOrgId && session.session.companyOrgId !== row.orgId) return null;
+  return row;
 });
 
 /**

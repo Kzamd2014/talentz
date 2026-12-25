@@ -7,6 +7,7 @@ import { and, asc, eq, isNull, or, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import { assessment, competency, item, template, type TemplateContent } from "@/db/schema";
 import type { AssessmentDraft } from "@/lib/builder/draft";
+import { type LanguageCode, toLanguage } from "@/lib/i18n/languages";
 
 /** Templates a practitioner can start from: bundled ones plus their own. */
 export async function listTemplates(db: Db, orgId: string) {
@@ -120,6 +121,8 @@ export async function insertContent(tx: Tx, assessmentId: string, content: Templ
 export type AssessmentForBuilder = {
   id: string;
   status: "draft" | "open" | "closed";
+  kind: "survey" | "feedback_360";
+  language: LanguageCode;
   templateName: string | null;
   draft: AssessmentDraft;
 };
@@ -135,6 +138,8 @@ export async function getAssessmentForBuilder(
       id: assessment.id,
       name: assessment.name,
       status: assessment.status,
+      kind: assessment.kind,
+      language: assessment.language,
       templateName: template.name,
     })
     .from(assessment)
@@ -156,6 +161,8 @@ export async function getAssessmentForBuilder(
   return {
     id: a.id,
     status: a.status,
+    kind: a.kind,
+    language: toLanguage(a.language),
     templateName: a.templateName,
     draft: {
       name: a.name,

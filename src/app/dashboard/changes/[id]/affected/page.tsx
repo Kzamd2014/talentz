@@ -68,7 +68,11 @@ async function Affected({
           <Link href="/dashboard/changes/load" className={linkClass}>
             change load
           </Link>
-          . This is your own judgment; nothing here comes from survey answers.
+          . The{" "}
+          <Link href={`/dashboard/changes/${id}/report`} className={linkClass}>
+            change report
+          </Link>{" "}
+          for leaders lists these groups and sizes, without your notes. This is your own judgment; nothing here comes from survey answers.
         </p>
         <p role="status" className="text-sm font-medium" data-testid="affected-done">
           {doneMessage}

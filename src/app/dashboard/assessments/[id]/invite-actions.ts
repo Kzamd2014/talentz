@@ -131,6 +131,7 @@ async function emailLinks(
           closeAt: result.closeAt,
           reminder,
           timeZone,
+          language: result.language,
         }),
       );
       sent++;

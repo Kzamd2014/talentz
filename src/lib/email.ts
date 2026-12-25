@@ -1,4 +1,7 @@
 import nodemailer, { type Transporter } from "nodemailer";
+import { fill } from "@/lib/i18n/fill";
+import { type LanguageCode, LANGUAGES } from "@/lib/i18n/languages";
+import { RESPONDENT_WORDS } from "@/lib/i18n/respondent";
 
 let transporter: Transporter | undefined;
 
@@ -95,17 +98,21 @@ export function colleagueInviteEmail(opts: {
   return { to, subject: `Join ${orgName} on Talentz`, text, html };
 }
 
-/** "It closes on Friday, March 5." in the practitioner's time zone. */
-export function closeDateText(closeAt: Date | null, timeZone = "UTC") {
-  if (!closeAt) return "";
+/** "Friday, March 5" in the practitioner's time zone, in the reader's language. */
+function closeDay(closeAt: Date, timeZone: string, language: LanguageCode) {
   let zone = timeZone;
   try {
     new Intl.DateTimeFormat("en-US", { timeZone: zone });
   } catch {
     zone = "UTC";
   }
-  const day = closeAt.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: zone });
-  return `It closes on ${day}.`;
+  return closeAt.toLocaleDateString(language === "en" ? "en-US" : language, { weekday: "long", month: "long", day: "numeric", timeZone: zone });
+}
+
+/** "It closes on Friday, March 5." in the practitioner's time zone. */
+export function closeDateText(closeAt: Date | null, timeZone = "UTC", language: LanguageCode = "en") {
+  if (!closeAt) return "";
+  return fill(RESPONDENT_WORDS[language].emailCloses, { date: closeDay(closeAt, timeZone, language) });
 }
 
 /** The invitation or reminder a respondent receives. Plain language, no HR jargon. */
@@ -118,49 +125,33 @@ export function surveyEmail(opts: {
   reminder: boolean;
   /** The practitioner's time zone, for showing the close date. */
   timeZone?: string;
+  /** The survey's language. */
+  language?: LanguageCode;
 }): Email {
-  const { to, url, orgName, assessmentName, closeAt, reminder, timeZone } = opts;
-  const intro = reminder
-    ? `A reminder: ${orgName} would still like your views in "${assessmentName}".`
-    : `${orgName} would like your views in "${assessmentName}".`;
-  const privacy =
-    "Your answers are combined with everyone else's. Results are only shown when at least 5 people have answered, and nobody can see which answers are yours.";
-  const linkNote = reminder
-    ? "This link is just for you. It replaces any earlier link, and anything you already started is saved."
-    : "This link is just for you, so please don't forward it.";
-  const closing = closeDateText(closeAt, timeZone);
+  const { to, url, orgName, assessmentName, closeAt, reminder, timeZone, language = "en" } = opts;
+  const words = RESPONDENT_WORDS[language];
+  const names = { org: orgName, title: assessmentName };
+  const intro = fill(reminder ? words.emailReminder : words.emailInvite, names);
+  const linkNote = reminder ? words.emailReminderLinkNote : words.emailLinkNote;
+  const closing = closeDateText(closeAt, timeZone, language);
 
-  const text = [
-    "Hello,",
-    "",
-    intro,
-    "",
-    "Answer here (it takes a few minutes):",
-    url,
-    "",
-    privacy,
-    linkNote,
-    closing,
-  ]
+  const text = [words.emailHello, "", intro, "", words.emailAnswerHere, url, "", words.promise, linkNote, closing]
     .filter((line, i, all) => line !== "" || all[i - 1] !== "")
     .join("\n")
     .trim();
 
   const safeUrl = escapeHtml(url);
   const html = `<!doctype html>
-<html><body style="font-family: system-ui, sans-serif; color: #171717; line-height: 1.5;">
-  <p>Hello,</p>
+<html lang="${language}" dir="${LANGUAGES[language].dir}"><body style="font-family: system-ui, sans-serif; color: #171717; line-height: 1.5;">
+  <p>${escapeHtml(words.emailHello)}</p>
   <p>${escapeHtml(intro)}</p>
-  <p><a href="${safeUrl}" style="display: inline-block; background: #171717; color: #ffffff; padding: 10px 16px; border-radius: 6px; text-decoration: none;">Answer the questions</a></p>
-  <p>Or copy this link into your browser:<br><a href="${safeUrl}">${safeUrl}</a></p>
-  <p>${escapeHtml(privacy)}</p>
+  <p><a href="${safeUrl}" style="display: inline-block; background: #171717; color: #ffffff; padding: 10px 16px; border-radius: 6px; text-decoration: none;">${escapeHtml(words.emailButton)}</a></p>
+  <p>${escapeHtml(words.emailCopyLink)}<br><a href="${safeUrl}" dir="ltr">${safeUrl}</a></p>
+  <p>${escapeHtml(words.promise)}</p>
   <p>${escapeHtml(linkNote)} ${escapeHtml(closing)}</p>
 </body></html>`;
 
-  const subject = reminder
-    ? `Reminder: ${orgName} would like your views`
-    : `${orgName} would like your views`;
-  return { to, subject, text, html };
+  return { to, subject: fill(reminder ? words.emailReminderSubject : words.emailSubject, names), text, html };
 }
 
 /** The private link to a person's own development plan. */

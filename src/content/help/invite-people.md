@@ -1,10 +1,10 @@
 ---
 title: Invite people and send reminders
-summary: Add people, email each one a private link, and remind those who haven't answered.
+summary: Add people, email each one a private link, and send a reminder to those who haven't answered.
 section: surveys
 order: 2
 keywords: send email link reminder remind chase nudge add people upload csv group team paste open closing date deadline response rate calendar
-related: anonymity, close-and-rerun, read-results
+related: use-access-codes, anonymity, close-and-rerun, read-results
 open: /dashboard/assessments Open your assessments
 ---
 Everyone gets their own private link. They don't need an account.
@@ -17,6 +17,8 @@ Everyone gets their own private link. They don't need an account.
 4. Choose **Add people**. Nobody is emailed yet.
 
 A group's results show only when at least 5 people in it have answered, so use groups that are comfortably bigger than that.
+
+Some people have no work email? Print [access codes](use-access-codes.md) for them.
 
 ## Open the survey and send the links
 

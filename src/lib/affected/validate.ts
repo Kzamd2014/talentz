@@ -31,6 +31,12 @@ export type ImpactSizes = Partial<Record<Aspect, number>>;
 /** How big the change is for a group overall: its biggest part, 1 to 3. 0 when nothing is sized. */
 export const overallSize = (sizes: ImpactSizes) => Math.max(0, ...ASPECTS.map((a) => sizes[a.key] ?? 0));
 
+/** The parts that change the most for a group, in the order they're asked. */
+export function biggestParts(sizes: ImpactSizes): string[] {
+  const top = overallSize(sizes);
+  return top ? ASPECTS.filter((a) => sizes[a.key] === top).map((a) => a.label) : [];
+}
+
 export type ImpactInput = { group: string; people: number | null; sizes: ImpactSizes; before: string | null; after: string | null };
 
 export type ImpactField = "group" | "people" | "before" | "after" | "sizes" | Aspect;

@@ -65,6 +65,7 @@ describe("Help with this page", () => {
     expect(guideForPath("/dashboard/assessments/123/people")).toBe("invite-people");
     expect(guideForPath("/dashboard/assessments/123")).toBe("getting-started");
     expect(guideForPath("/dashboard/changes/123/edit")).toBe("change-projects");
+    expect(guideForPath("/dashboard/changes/123/adoption/456/edit")).toBe("track-adoption");
     expect(guideForPath("/s/some-token")).toBe("answer-a-survey");
     expect(guideForPath("/dashboard/something-new")).toBeNull();
     expect(guideForPath("/")).toBeNull();
@@ -82,6 +83,15 @@ describe("searching the guides", () => {
     ["baseline", "readiness"],
     ["reopen a survey", "close-and-rerun"],
     ["what can managers see", "manager-view"],
+    ["9-box", "nine-box"],
+    ["gdpr", "privacy-settings"],
+    ["people without email", "use-access-codes"],
+    ["import people from a csv", "people-and-teams"],
+    ["sign in link expired", "invite-colleagues"],
+    ["too many changes at once", "change-load"],
+    ["chatgpt", "ai-settings"],
+    ["who sees my development plan", "your-development-plan"],
+    ["slack", "slack-and-teams"],
     ["did the training work", "training-impact"],
   ])("finds the right guide for: %s", (q, slug) => {
     expect(first(q)).toBe(slug);

@@ -52,6 +52,7 @@ async function copyRound(db: Db, orgId: string, sourceId: string): Promise<Rerun
         orgId,
         templateId: source.templateId,
         name: source.name,
+        language: source.language,
         status: "draft",
         round: source.round + 1,
         parentAssessmentId: source.id,

@@ -2,7 +2,8 @@
  * The privacy notice every respondent sees, and the organization's own
  * additions to it (a contact and a link to its policy). Pure functions.
  */
-import { ANONYMITY_FLOOR } from "./floor";
+import { fill } from "@/lib/i18n/fill";
+import { en, type RespondentWords } from "@/lib/i18n/respondent/en";
 
 export const PRIVACY_LIMITS = { contact: 200, policyUrl: 500 } as const;
 
@@ -29,41 +30,19 @@ export function validatePrivacySettings(raw: { contact?: unknown; policyUrl?: un
 
 export type NoticeSection = { heading: string; paragraphs: string[] };
 
-/** The full survey notice, in plain words. */
-export function surveyNotice(orgName: string, settings: PrivacySettings, options: { ai?: boolean } = {}): NoticeSection[] {
+/** The full survey notice, in plain words, in the reader's language. */
+export function surveyNotice(orgName: string, settings: PrivacySettings, options: { ai?: boolean } = {}, words: RespondentWords = en): NoticeSection[] {
+  const org = { org: orgName };
   return [
+    { heading: words.noticeCollectHeading, paragraphs: [words.noticeCollect, words.noticeProgress] },
     {
-      heading: "What we collect",
-      paragraphs: [
-        "Your answers to the statements, any comments you write, the group you were added to (such as a team or location) if there is one, and the date you send your answers. The time is not recorded.",
-        "While you're still answering, your progress is saved with your private link so you can come back to it. When you send your answers, that saved copy is deleted and your answers are stored without your name or email address.",
-      ],
+      heading: words.noticeWhoHeading,
+      paragraphs: [fill(words.noticeWho, org), words.noticeComments, ...(options.ai ? [fill(words.noticeAi, org)] : [])],
     },
+    { heading: words.noticeEmailHeading, paragraphs: [words.noticeEmail] },
     {
-      heading: "Who sees what",
-      paragraphs: [
-        `${orgName} sees only combined results. Nothing is shown for a group until at least ${ANONYMITY_FLOOR} people in it have answered.`,
-        "Comments are shown word for word but without names. Please leave out anything that would show who you are or name other people.",
-        ...(options.ai
-          ? [
-              `${orgName} uses an AI service it chose to group comments into themes. Names, email addresses and phone numbers are taken out of comments before they are sent, and only once at least ${ANONYMITY_FLOOR} people have answered.`,
-            ]
-          : []),
-      ],
-    },
-    {
-      heading: "Your email address",
-      paragraphs: [
-        "It is used only to send you this private link and reminders, and to note whether your link has been used so it can't be used twice. Once you send your answers, nothing links them to your email address.",
-      ],
-    },
-    {
-      heading: "Questions",
-      paragraphs: [
-        settings.contact
-          ? `If you have questions about this survey or your data, contact ${settings.contact}.`
-          : "If you have questions about this survey or your data, ask the person who sent it to you.",
-      ],
+      heading: words.noticeQuestionsHeading,
+      paragraphs: [settings.contact ? fill(words.noticeContact, { contact: settings.contact }) : words.noticeNoContact],
     },
   ];
 }

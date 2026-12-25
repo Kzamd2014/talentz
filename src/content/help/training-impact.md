@@ -4,7 +4,7 @@ summary: Ask before a program, right after it and some weeks later, then see wha
 section: impact
 order: 5
 keywords: training program course workshop learning impact before and after follow up 60 days managers evaluation
-related: invite-people, read-results
+related: impact, invite-people, read-results
 open: /dashboard/training Open Training
 ---
 **Training** in the menu follows one program with short surveys, and puts the scores side by side.

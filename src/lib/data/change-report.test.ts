@@ -10,6 +10,7 @@ import { allText } from "@/test/unzip";
 import { answer, assessment, item, organization, response, template } from "@/db/schema";
 import { createMeasure, recordValues } from "./adoption";
 import { createAssessment } from "./builder";
+import { createImpact } from "./change-impacts";
 import { getChangePlan, saveChangePlan } from "./change-plan";
 import { getChangeReport, setReportShowsMap } from "./change-report";
 import { getChangeDeck } from "./slides";
@@ -74,6 +75,33 @@ describe.skipIf(!hasDb)("change report (database)", () => {
     expect(slides).toContain("5 people answered");
     for (const hidden of ["Sales", "Ops", "Worried about weekend cover"]) expect(slides).not.toContain(hidden);
     expect(await getChangeDeck(db, orgB, "Report B", changeId)).toBeNull();
+  });
+
+  it("shows who is affected and how much, without the notes on each group", async () => {
+    const changeId = await createChange(db, orgA, { name: "New till", description: null, startDate: "2027-01-10", goLiveDate: null });
+    await createImpact(db, orgA, changeId, { group: "Finance", people: null, sizes: { goals: 1 }, before: null, after: null });
+    await createImpact(db, orgA, changeId, { group: "Store staff", people: 40, sizes: { tools: 3, tasks: 3, skills: 2 }, before: "Paper float sheets.", after: "The till counts." });
+    const report = (await getChangeReport(db, orgA, changeId))!;
+    expect(report.affected).toEqual([
+      { group: "Store staff", people: 40, size: 3, most: ["Daily tasks", "Tools and systems"] },
+      { group: "Finance", people: null, size: 1, most: ["Goals"] },
+    ]);
+    const slides = allText((await getChangeDeck(db, orgA, "Report A", changeId))!.file);
+    expect(slides).toContain("Store staff");
+    for (const hidden of ["Paper float sheets", "The till counts"]) expect(JSON.stringify(report) + slides).not.toContain(hidden);
+    expect(await getChangeReport(db, orgB, changeId)).toBeNull();
+  });
+
+  it("leaves out a group that names someone on the map while the map is left out", async () => {
+    const changeId = await createChange(db, orgA, { name: "New roles", description: null, startDate: "2027-01-10", goLiveDate: null });
+    await createStakeholder(db, orgA, changeId, { name: "Morgan Hale", group: null, notes: null, influence: 5, support: 1, action: null, actionOwner: null });
+    await createImpact(db, orgA, changeId, { group: "morgan hale's team", people: 9, sizes: { team: 3 }, before: null, after: null });
+    await createImpact(db, orgA, changeId, { group: "Finance", people: null, sizes: { goals: 1 }, before: null, after: null });
+    const seen = async () => (await getChangeReport(db, orgA, changeId))!;
+    expect(await seen()).toMatchObject({ affected: [{ group: "Finance" }], affectedLeftOut: 1 });
+    expect(allText((await getChangeDeck(db, orgA, "Report A", changeId))!.file).toLowerCase()).not.toContain("morgan");
+    await setReportShowsMap(db, orgA, changeId, true);
+    expect(await seen()).toMatchObject({ affected: [{ group: "morgan hale's team" }, { group: "Finance" }], affectedLeftOut: 0 });
   });
 
   it("leaves the stakeholder map out unless turned on, and then only names and positions", async () => {

@@ -5,37 +5,39 @@ import { PrivacyNoticeLink } from "@/components/privacy-notice";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import type { SurveySection } from "@/lib/data/survey";
+import { fill } from "@/lib/i18n/fill";
+import { en, type RespondentWords } from "@/lib/i18n/respondent/en";
 import { type Answer, type Answers, COMMENT_MAX } from "@/lib/survey/answers";
 import { cn } from "@/lib/utils";
-import { saveProgressAction, type SaveState, submitAction, type SubmitState } from "./actions";
-
-/** Words that change for the person rating themselves in a 360. */
-export type SurveyCopy = { submit: string; thanksTitle: string; thanksText: string; savedManual: string };
-const RESPONDENT_COPY: SurveyCopy = {
-  submit: "Send my answers",
-  thanksTitle: "Thank you, your answers have been sent",
-  thanksText: "There's nothing more to do. You can close this page.",
-  savedManual: "Saved. Open the same link from your email any time to carry on.",
-};
+import { saveProgressAction, type SaveState, type StopReason, submitAction, type SubmitState } from "./actions";
 
 const SCALE = [
-  { value: 1, label: "Strongly disagree" },
-  { value: 2, label: "Disagree" },
-  { value: 3, label: "Neither agree nor disagree" },
-  { value: 4, label: "Agree" },
-  { value: 5, label: "Strongly agree" },
+  { value: 1, word: "scale1" },
+  { value: 2, word: "scale2" },
+  { value: 3, word: "scale3" },
+  { value: 4, word: "scale4" },
+  { value: 5, word: "scale5" },
 ] as const;
 
 const AUTOSAVE_MS = 1200;
 /** How long to wait before saving again after a save that never reached the server. */
 const RETRY_MS = 15_000;
 
-const NOT_SAVED_OFFLINE =
-  "Not saved: the connection was lost. Your answers are still on this page, and Talentz will keep trying.";
-const NOT_SENT_OFFLINE =
-  "We couldn't confirm that your answers were sent. They are still on this page. Check your internet connection, then send them again. If they did arrive the first time, we'll tell you.";
+/**
+ * A message on screen: one of Talentz's own sentences (so it follows the
+ * language picked), or text an action sent back.
+ */
+type Note = { word: keyof RespondentWords; n?: number } | { text: string };
+type SaveStatus = { kind: "idle" | "saving" | "saved" | "error"; note: Note };
 
-type SaveStatus = { kind: "idle" | "saving" | "saved" | "error"; text: string };
+const REASON_WORDS = {
+  invalid: "stoppedInvalid",
+  closed: "stoppedClosed",
+  used: "stoppedUsed",
+  code: "codeNoSaving",
+} as const satisfies Record<StopReason, keyof RespondentWords>;
+
+const noteText = (note: Note, words: RespondentWords) => ("text" in note ? note.text : fill(words[note.word], { n: note.n ?? 0 }));
 
 export function SurveyForm({
   token,
@@ -43,7 +45,7 @@ export function SurveyForm({
   initial,
   preview = false,
   actions,
-  copy = RESPONDENT_COPY,
+  words = en,
   noSaving = false,
 }: {
   token: string;
@@ -53,14 +55,15 @@ export function SurveyForm({
   preview?: boolean;
   /** Other server actions to save and send with (the person's own 360 ratings), already bound to their link. */
   actions?: { save: (answers: unknown) => Promise<SaveState>; submit: (answers: unknown) => Promise<SubmitState> };
-  copy?: SurveyCopy;
+  /** Talentz's own words in the reader's language, or with changes for the person rating themselves in a 360. */
+  words?: RespondentWords;
   /** An access code: nothing is saved part way, so there is no autosave or "finish later". */
   noSaving?: boolean;
 }) {
   const [answers, setAnswers] = useState<Answers>(initial);
-  const [saveStatus, setSaveStatus] = useState<SaveStatus>({ kind: "idle", text: "" });
+  const [saveStatus, setSaveStatus] = useState<SaveStatus>({ kind: "idle", note: { text: "" } });
   const [missing, setMissing] = useState<string[]>([]);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<Note | null>(null);
   const [stopped, setStopped] = useState(false);
   const [sent, setSent] = useState(false);
   const [submitting, startSubmit] = useTransition();
@@ -87,7 +90,7 @@ export function SurveyForm({
     // Answers given with an access code are never saved part way.
     if (preview || noSaving) return;
     unsaved.current = true;
-    setSaveStatus({ kind: "error", text: NOT_SAVED_OFFLINE });
+    setSaveStatus({ kind: "error", note: { word: "notSavedOffline" } });
     cancelAutosave();
     timer.current = setTimeout(() => void save(false), RETRY_MS);
   };
@@ -95,10 +98,10 @@ export function SurveyForm({
   const save = async (manual: boolean) => {
     cancelAutosave();
     if (preview) {
-      setSaveStatus({ kind: "saved", text: "Preview: nothing is saved." });
+      setSaveStatus({ kind: "saved", note: { word: "previewSaved" } });
       return;
     }
-    setSaveStatus({ kind: "saving", text: "Saving…" });
+    setSaveStatus({ kind: "saving", note: { word: "saving" } });
     let result: SaveState;
     try {
       result = actions ? await actions.save(latest.current) : await saveProgressAction(token, latest.current);
@@ -109,12 +112,12 @@ export function SurveyForm({
       return;
     }
     if (result.ok) {
-      setSaveStatus({
-        kind: "saved",
-        text: manual ? copy.savedManual : "Your answers are saved as you go.",
-      });
+      setSaveStatus({ kind: "saved", note: { word: manual ? "savedManual" : "savedAuto" } });
     } else {
-      setSaveStatus({ kind: "error", text: result.message ?? "Your answers couldn't be saved." });
+      setSaveStatus({
+        kind: "error",
+        note: result.reason ? { word: REASON_WORDS[result.reason] } : result.message ? { text: result.message } : { word: "notSaved" },
+      });
       setStopped(true);
     }
   };
@@ -154,7 +157,7 @@ export function SurveyForm({
         result = actions ? await actions.submit(latest.current) : await submitAction(token, latest.current);
       } catch {
         // Without this the error would replace the whole page, and the answers with it.
-        setError(NOT_SENT_OFFLINE);
+        setError({ word: "notSentOffline" });
         setMissing([]);
         setErrorShown((n) => n + 1);
         retryLater();
@@ -165,7 +168,9 @@ export function SurveyForm({
         window.scrollTo({ top: 0 });
         return;
       }
-      setError(result.message);
+      const n = result.missing?.length ?? 0;
+      if (result.reason === "missing") setError({ word: n === 1 ? "missingOne" : "missingMany", n });
+      else setError(result.reason ? { word: REASON_WORDS[result.reason] } : { text: result.message });
       setMissing(result.missing ?? []);
       if (result.done) setStopped(true);
       setErrorShown((n) => n + 1);
@@ -180,12 +185,12 @@ export function SurveyForm({
     return (
       <section ref={thanksRef} tabIndex={-1} aria-labelledby="thanks-heading" className="rounded-xl border bg-card p-6 shadow-sm outline-none" data-testid="survey-thanks">
         <h2 id="thanks-heading" className="text-xl font-semibold">
-          {copy.thanksTitle}
+          {words.thanksTitle}
         </h2>
         <p className="mt-2 text-sm text-muted-foreground">
           {preview
-            ? "This is the thank-you page people see. In this preview, nothing was sent or saved."
-            : copy.thanksText}
+            ? words.previewThanks
+            : words.thanksText}
         </p>
       </section>
     );
@@ -208,9 +213,9 @@ export function SurveyForm({
           id="survey-error"
           className="rounded-lg border border-destructive/50 bg-destructive/5 p-4 text-sm"
         >
-          <p className="font-medium">{error}</p>
+          <p className="font-medium">{noteText(error, words)}</p>
           {missing.length ? (
-            <ul className="mt-2 list-disc space-y-1 pl-5">
+            <ul className="mt-2 list-disc space-y-1 ps-5">
               {ratingItems
                 .filter((i) => missing.includes(i.id))
                 .map((i) => (
@@ -226,12 +231,12 @@ export function SurveyForm({
       ) : null}
 
       {sections.map((section, s) => (
-        <section key={section.name ?? "open"} aria-labelledby={`section-${s}`} className="space-y-4">
+        <section key={s} aria-labelledby={`section-${s}`} className="space-y-4">
           <h2 id={`section-${s}`} className="text-xl font-semibold">
-            {section.name ?? "In your own words"}
+            {section.name ?? words.openHeading}
           </h2>
           {section.name === null ? (
-            <p className="text-sm text-muted-foreground">These are optional. Please don&apos;t include names.</p>
+            <p className="text-sm text-muted-foreground">{words.openHint}</p>
           ) : null}
           {section.items.map((item) =>
             item.type === "rating" ? (
@@ -242,6 +247,7 @@ export function SurveyForm({
                 allowDontKnow={item.allowDontKnow}
                 value={answers[item.id]}
                 missing={missing.includes(item.id)}
+                words={words}
                 onChange={(a) => update(item.id, a)}
               />
             ) : (
@@ -271,23 +277,22 @@ export function SurveyForm({
             />
           </div>
           <p className="text-sm text-muted-foreground" data-testid="answered-count">
-            {answeredCount} of {ratingItems.length} statements answered
+            {fill(words.answeredCount, { n: answeredCount, total: ratingItems.length })}
           </p>
         </div>
         <div className="flex flex-col gap-3 sm:flex-row">
           <Button type="submit" disabled={submitting || stopped} className="sm:w-auto">
-            {submitting ? "Sending…" : copy.submit}
+            {submitting ? words.sending : words.submit}
           </Button>
           {noSaving ? null : (
             <Button type="button" variant="outline" disabled={submitting || stopped} onClick={() => void save(true)}>
-              Save and finish later
+              {words.saveLater}
             </Button>
           )}
         </div>
         {noSaving ? (
           <p className="text-sm text-muted-foreground" data-testid="code-no-saving">
-            Answers aren&apos;t saved part way when you use a code, so nobody else holding the card could see them. Send
-            them when you&apos;re done.
+            {words.codeNoSaving}
           </p>
         ) : null}
         <p
@@ -296,11 +301,11 @@ export function SurveyForm({
           data-testid="save-status"
           className={cn("min-h-5 text-sm", saveStatus.kind === "error" ? "text-destructive" : "text-muted-foreground")}
         >
-          {saveStatus.text}
+          {noteText(saveStatus.note, words)}
         </p>
       </div>
       <p className="text-sm text-muted-foreground">
-        <PrivacyNoticeLink />
+        <PrivacyNoticeLink words={words} />
       </p>
     </form>
   );
@@ -312,6 +317,7 @@ function RatingQuestion({
   allowDontKnow,
   value,
   missing,
+  words,
   onChange,
 }: {
   id: string;
@@ -319,12 +325,13 @@ function RatingQuestion({
   allowDontKnow: boolean;
   value: Answer | undefined;
   missing: boolean;
+  words: RespondentWords;
   onChange: (a: Answer) => void;
 }) {
   const selected = value?.dontKnow ? "dk" : value?.rating ? String(value.rating) : "";
   const options = [
-    ...SCALE.map((o) => ({ key: String(o.value), label: o.label, num: String(o.value) })),
-    ...(allowDontKnow ? [{ key: "dk", label: "Don't know", num: "" }] : []),
+    ...SCALE.map((o) => ({ key: String(o.value), label: words[o.word] })),
+    ...(allowDontKnow ? [{ key: "dk", label: words.dontKnow }] : []),
   ];
   return (
     <fieldset
@@ -343,7 +350,7 @@ function RatingQuestion({
       </p>
       {missing ? (
         <p id={`q-${id}-missing`} className="text-sm text-destructive">
-          Please choose an answer.
+          {words.chooseAnswer}
         </p>
       ) : null}
       <div className="grid gap-2 sm:grid-cols-5 sm:gap-2">

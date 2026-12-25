@@ -12,6 +12,7 @@ import { StakeholderGrid } from "@/components/report/stakeholder-grid";
 import { TrendChart } from "@/components/report/trend-chart";
 import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
+import { sizeWord } from "@/lib/affected/validate";
 import { STAGE_WORDS, STAGES } from "@/lib/changes/plan";
 import { type ChangeReport, getChangeReport, type ReportMeasure } from "@/lib/data/change-report";
 import { getChange } from "@/lib/data/changes";
@@ -120,6 +121,7 @@ async function Report({
       </section>
 
       <ReadinessSection report={report} />
+      <AffectedSection changeId={id} groups={report.affected} leftOut={report.affectedLeftOut} />
       <AdoptionSection measures={report.adoption} markers={report.markers} />
       <PlanSection changeId={id} plan={report.plan} />
       {report.stakeholders ? <MapSection list={report.stakeholders} /> : null}
@@ -189,6 +191,69 @@ function ReadinessSection({ report }: { report: ChangeReport }) {
           </div>
         </div>
       ) : null}
+    </section>
+  );
+}
+
+function AffectedSection({ changeId, groups, leftOut }: { changeId: string; groups: ChangeReport["affected"]; leftOut: number }) {
+  return (
+    <section aria-labelledby="report-affected-heading" className="space-y-4" data-testid="report-affected">
+      <h2 id="report-affected-heading" className="text-2xl font-semibold">
+        Who is affected
+      </h2>
+      {leftOut ? (
+        <p className="text-sm text-muted-foreground print:hidden" data-testid="affected-left-out">
+          {leftOut === 1 ? "1 group that names someone" : `${leftOut} groups that name people`} on the stakeholder map{" "}
+          {leftOut === 1 ? "is" : "are"} left out with the map.
+        </p>
+      ) : null}
+      {groups.length === 0 && leftOut ? null : groups.length === 0 ? (
+        <p className="text-sm text-muted-foreground">
+          No groups recorded yet.{" "}
+          <Link href={`/dashboard/changes/${changeId}/affected`} className={`${linkClass} print:hidden`}>
+            Record who is affected
+          </Link>
+        </p>
+      ) : (
+        <>
+          <p className="text-sm text-muted-foreground">
+            How much changes for each group, most affected first. This is the project team&apos;s own judgment, not survey answers.
+          </p>
+          <div role="region" tabIndex={0} aria-label="Table of affected groups" className={scrollClass}>
+            <table className="w-full text-sm">
+              <caption className="sr-only">Groups this change affects, how much and what changes most</caption>
+              <thead>
+                <tr className="border-b bg-secondary/60 text-left">
+                  <th scope="col" className="px-4 py-2 font-medium">
+                    Group
+                  </th>
+                  <th scope="col" className="px-4 py-2 text-right font-medium">
+                    About how many people
+                  </th>
+                  <th scope="col" className="px-4 py-2 font-medium">
+                    Size of the change
+                  </th>
+                  <th scope="col" className="px-4 py-2 font-medium">
+                    What changes most
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {groups.map((g) => (
+                  <tr key={g.group} className="border-b last:border-0">
+                    <th scope="row" className="px-4 py-2 min-w-40 text-left font-medium wrap-anywhere">
+                      {g.group}
+                    </th>
+                    <td className="px-4 py-2 text-right tabular-nums">{g.people === null ? "Not recorded" : num(g.people)}</td>
+                    <td className="px-4 py-2">{sizeWord(g.size)}</td>
+                    <td className="px-4 py-2">{g.most.join(", ")}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
     </section>
   );
 }

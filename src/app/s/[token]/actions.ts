@@ -8,6 +8,8 @@ import { headers } from "next/headers";
 import { getDb } from "@/db";
 import { codeEntryBlocked, recordCodeTry } from "@/lib/data/code-attempts";
 import { saveProgress, submitResponse } from "@/lib/data/survey";
+import { fill } from "@/lib/i18n/fill";
+import { en } from "@/lib/i18n/respondent/en";
 import { looksLikeCode } from "@/lib/invites/code";
 import { clientIp } from "@/lib/turnstile";
 
@@ -25,23 +27,24 @@ async function withCodeLimit<T>(token: string, run: () => Promise<T>, wrong: (re
   return result;
 }
 
-export type SaveState = { ok: boolean; message?: string };
+/** Why answers can't be saved or sent. The page has the words for each in the reader's language. */
+export type StopReason = "invalid" | "closed" | "used" | "code";
+export type SaveState = { ok: boolean; reason?: StopReason; message?: string };
 export type SubmitState =
   | { ok: true }
-  | { ok: false; message: string; missing?: string[]; done?: boolean };
+  | { ok: false; reason?: Exclude<StopReason, "code"> | "missing"; message: string; missing?: string[]; done?: boolean };
 
-const NOT_SAVED_FOR_CODES = "Answers from a code aren't saved part way. Send them when you're done.";
-
-const STOPPED: Record<"invalid" | "closed" | "used", string> = {
-  invalid: "This link no longer works, so your answers couldn't be saved.",
-  closed: "This survey has closed, so your answers couldn't be saved.",
-  used: "Answers from this link have already been sent.",
+// English, for a page loaded before an update that doesn't know the reasons.
+const STOPPED: Record<StopReason, string> = {
+  invalid: en.stoppedInvalid,
+  closed: en.stoppedClosed,
+  used: en.stoppedUsed,
+  code: en.codeNoSaving,
 };
 
 export async function saveProgressAction(token: string, answers: unknown): Promise<SaveState> {
   const result = await withCodeLimit(String(token), () => saveProgress(getDb(), String(token), answers), (r) => r === "invalid", "invalid" as const);
-  if (result === "code") return { ok: false, message: NOT_SAVED_FOR_CODES };
-  return result === "saved" ? { ok: true } : { ok: false, message: STOPPED[result] };
+  return result === "saved" ? { ok: true } : { ok: false, reason: result, message: STOPPED[result] };
 }
 
 export async function submitAction(token: string, answers: unknown): Promise<SubmitState> {
@@ -56,9 +59,10 @@ export async function submitAction(token: string, answers: unknown): Promise<Sub
     const n = result.missing.length;
     return {
       ok: false,
+      reason: "missing",
       missing: result.missing,
-      message: `Please answer ${n === 1 ? "1 more statement" : `${n} more statements`} before sending. They're marked below.`,
+      message: n === 1 ? en.missingOne : fill(en.missingMany, { n }),
     };
   }
-  return { ok: false, done: true, message: STOPPED[result.reason] };
+  return { ok: false, done: true, reason: result.reason, message: STOPPED[result.reason] };
 }

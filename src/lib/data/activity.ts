@@ -117,4 +117,9 @@ export const ACTIVITY_WORDS: Record<ActivityAction, string> = {
   domain_verified: "proved the email domain",
   domain_removed: "removed the email domain",
   domain_lapsed: "stopped counting this email domain as proved, because its DNS record was gone for a week:",
+  company_sign_in_saved: "saved the company sign-in settings",
+  company_sign_in_on: "turned on company sign-in",
+  company_sign_in_off: "turned off company sign-in",
+  company_sign_in_removed: "removed company sign-in",
+  company_sign_in_unlinked: "reset who is linked to company sign-in",
 };

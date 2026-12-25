@@ -18,6 +18,8 @@ const report: ChangeReport = {
   steps: [{ from: "a", to: "b", state: "ready", overall: row("Overall", 2.9, 3.4), rows: [row("Capacity", 2.5, 3)] }],
   latest: { id: "b", round: "Mid-point", responses: 11, overall: 3.4, dimensions: [{ name: "Capacity", score: 3, target: 3.5, gap: 0.5 }, { name: "Clarity", score: 3.8, target: null, gap: null }] },
   markers: [{ date: "2026-09-15", label: "Baseline" }],
+  affected: [{ group: "Ward staff", people: 1200, size: 3, most: ["Daily tasks", "Place and hours"] }, { group: "Payroll", people: null, size: 1, most: ["Tools and systems", "Skills needed", "Goals"] }],
+  affectedLeftOut: 0,
   adoption: [
     { name: "Teams using it", unit: "%", target: 80, values: [{ date: "2026-10-01", value: 20 }, { date: "2026-11-01", value: 41 }] },
     { name: "Not started", unit: null, target: null, values: [] },
@@ -34,6 +36,7 @@ describe("a change report as slides", () => {
       "Readiness round by round",
       "Overall readiness is up 0.50 since Baseline",
       "Capacity has the lowest score, at 3.00",
+      "Who is affected, and how much",
       "Adoption: Teams using it",
       "The plan: launch",
       "How to read these results",
@@ -60,6 +63,14 @@ describe("a change report as slides", () => {
     expect(titles(hidden).join()).not.toContain("since Baseline");
   });
 
+  it("lists affected groups with their size, over as many slides as they need", () => {
+    const text = allText(pptx(changeDeck(report, "Org A")));
+    for (const shown of ["Ward staff", "1,200", "Large", "Daily tasks, Place and hours", "not survey answers", "Not recorded", "Tools and systems, Skills needed and 1 more", "What changes most for Payroll: Tools and systems, Skills needed, Goals."]) expect(text).toContain(shown);
+    const many = Array.from({ length: 9 }, (_, n) => ({ group: `Team ${n}`, people: null, size: 2, most: ["Goals"] }));
+    expect(titles({ ...report, affected: many }).filter((t) => t.startsWith("Who is affected"))).toEqual(["Who is affected, and how much (1 of 2)", "Who is affected, and how much (2 of 2)"]);
+    expect(titles({ ...report, affected: [] }).join()).not.toContain("Who is affected");
+  });
+
   it("names stakeholders only when the report includes the map", () => {
     expect(titles(report)).not.toContain("Where stakeholders stand");
     const withMap = { ...report, showsMap: true, stakeholders: [{ name: "Ward manager", influence: 5, support: 1, focus: true }] };
@@ -68,6 +79,6 @@ describe("a change report as slides", () => {
   });
 
   it("still makes a cover and the plan before any round can be shown", () => {
-    expect(titles({ ...report, rounds: [], steps: [], latest: null, adoption: [] })).toEqual(["New rota", "The plan: launch", "How to read these results"]);
+    expect(titles({ ...report, rounds: [], steps: [], latest: null, affected: [], adoption: [] })).toEqual(["New rota", "The plan: launch", "How to read these results"]);
   });
 });

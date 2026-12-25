@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
+import { CLIENT, type FakeService, fakeService } from "../src/test/fake-service";
 import { fakeDns } from "./fake-dns";
 import { db, signUp, uniqueEmail } from "./helpers";
 
@@ -13,10 +14,15 @@ async function expectAccessible(page: Page) {
 
 const records = new Map<string, string[]>();
 let dns: Awaited<ReturnType<typeof fakeDns>>;
+let service: FakeService;
 test.beforeAll(async () => {
   dns = await fakeDns(records);
+  service = await fakeService();
 });
-test.afterAll(() => dns.close());
+test.afterAll(async () => {
+  await dns.close();
+  await service.close();
+});
 
 const PAGE = "/dashboard/settings/sign-in";
 
@@ -64,4 +70,87 @@ test("an owner proves an email domain with a DNS record", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Your email domains" })).toBeFocused();
   await page.goto("/dashboard/settings");
   await expect(page.getByTestId("activity-table")).toContainText(`proved the email domain ${domain}`);
+});
+
+test("an owner sets up company sign-in, and only invited colleagues can use it", async ({ page, browser }) => {
+  const domain = `sso-${Date.now()}.example`;
+  const owner = `ana@${domain}`;
+  await signUp(page, owner, "Service Co");
+  await page.goto("/dashboard/settings");
+  await page.getByRole("link", { name: "Open company sign-in" }).click();
+  await expect(page.getByRole("heading", { name: "Company sign-in", level: 1 })).toBeVisible();
+  await expect(page.getByTestId("company-sign-in-preview")).toContainText("Preview");
+  await expectAccessible(page);
+
+  // Nothing is offered on the sign-in page for this domain yet.
+  const visitor = await (await browser.newContext()).newPage();
+  await visitor.goto("/sign-in/company");
+  await visitor.locator("#company-email").fill(`pat@${domain}`);
+  await visitor.getByRole("button", { name: "Continue" }).click();
+  await expect(visitor.getByText("Company sign-in isn't set up for that address.")).toBeVisible();
+  await expectAccessible(visitor);
+
+  const sql = db();
+  try {
+    await sql`insert into organization_domain (org_id, domain, proof, verified_at) select organization_id, ${domain}, 'x', now() from "user" where email = ${owner}`;
+  } finally {
+    await sql.end();
+  }
+  await page.goto(PAGE);
+  await page.getByLabel("Service address (issuer)").fill("https://login.microsoftonline.com/common/v2.0");
+  await page.getByLabel("Client ID").fill(CLIENT.id);
+  await page.getByLabel("Client secret").fill(CLIENT.secret);
+  await page.getByRole("button", { name: "Save settings" }).click();
+  await expect(page.getByTestId("service-status")).toContainText("shared by every organization");
+  await expect(page.getByLabel("Service address (issuer)")).toHaveAttribute("aria-invalid", "true");
+  await page.getByLabel("Service address (issuer)").fill(service.url);
+  await page.getByLabel("Client secret").fill(CLIENT.secret);
+  await page.getByRole("button", { name: "Save settings" }).click();
+  await expect(page.getByTestId("service-status")).toHaveText("Saved. Now try it.");
+  await expect(page.getByRole("button", { name: "Save settings" })).toBeFocused();
+  await expect(page.getByLabel("Service address (issuer)")).toHaveValue(service.url);
+  await expect(page.getByRole("button", { name: "Try signing in" })).toBeVisible();
+  await expect(page.locator("body")).not.toContainText(CLIENT.secret);
+  await expect(page.getByRole("button", { name: "Turn on company sign-in" })).toHaveCount(0);
+
+  // A trial that comes back with someone from elsewhere explains itself.
+  service.says = { sub: "guest", email: "guest@elsewhere.example" };
+  await page.getByRole("button", { name: "Try signing in" }).click();
+  await expect(page.getByTestId("trial-result")).toContainText("isn't at one of your proved domains");
+  await expectAccessible(page);
+  service.says = { sub: "ana", email: owner };
+  await page.getByRole("button", { name: "Try signing in" }).click();
+  await expect(page.getByTestId("trial-result")).toContainText("It works.");
+  await page.getByRole("button", { name: "Turn on company sign-in" }).click();
+  await expect(page.getByTestId("company-sign-in-state")).toContainText("Company sign-in is on.");
+  await page.setViewportSize({ width: 320, height: 740 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await expectAccessible(page);
+
+  const signInAs = async (sub: string) => {
+    service.says = { sub, email: `${sub}@${domain}` };
+    await visitor.goto("/sign-in");
+    await visitor.getByRole("link", { name: "Use company sign-in" }).click();
+    await visitor.locator("#company-email").fill(`${sub}@${domain}`);
+    await visitor.getByRole("button", { name: "Continue" }).click();
+  };
+  await signInAs("pat");
+  await expect(visitor.getByText("Ask an owner of its Talentz to invite you")).toBeVisible();
+  await expectAccessible(visitor);
+
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/dashboard/settings");
+  await page.getByLabel("Colleague's work email").fill(`pat@${domain}`);
+  await page.getByRole("button", { name: "Send invite" }).click();
+  await expect(page.getByTestId("colleague-invites")).toContainText(`pat@${domain}`);
+  await signInAs("pat");
+  await expect(visitor).toHaveURL(/\/dashboard$/);
+  await expect(visitor.getByRole("heading", { level: 1 })).toBeVisible();
+
+  await page.goto(PAGE);
+  await expect(page.getByText("1 person is linked")).toBeVisible();
+  await page.getByRole("button", { name: "Turn off company sign-in" }).click();
+  await expect(page.getByTestId("company-sign-in-state")).toContainText("Company sign-in is off.");
+  await page.goto("/dashboard/settings");
+  await expect(page.getByTestId("activity-table")).toContainText("turned on company sign-in");
 });
