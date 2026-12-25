@@ -20,9 +20,9 @@ import { LevelGuide } from "../role-forms";
 export const metadata: Metadata = { title: "Compare two roles · Talentz" };
 
 const linkClass = "underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
-const outline = "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+// Written out: one from a browser file isn't a plain string on the server.
 const selectClass =
-  "h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50";
+  "h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs focus-visible:outline-hidden focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring aria-invalid:border-destructive";
 type Search = Promise<Record<string, string | string[] | undefined>>;
 
 export default function ComparePage({ searchParams }: PageProps<"/dashboard/roles/compare">) {
@@ -95,7 +95,7 @@ async function Compare({ searchParams }: { searchParams: Search }) {
       <Form action="/dashboard/roles/compare" className="grid max-w-3xl gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end print:hidden">
         {picker("from", "From", from)}
         {picker("to", "To", to)}
-        <Button type="submit" className={outline}>
+        <Button type="submit">
           Compare
         </Button>
       </Form>
@@ -155,10 +155,10 @@ function Comparison({ from, to }: { from: RoleProfileDetail; to: RoleProfileDeta
         </table>
       </ScrollTable>
       <div className="flex flex-wrap items-center gap-3 print:hidden">
-        <Button asChild className={outline}>
+        <Button asChild>
           <Link href={`/dashboard/roles/${to.id}/plan?from=${from.id}`}>Start a development plan</Link>
         </Button>
-        <Button asChild variant="outline" className={outline}>
+        <Button asChild variant="outline">
           <Link href={`/dashboard/roles/compare?from=${to.id}&to=${from.id}`}>Swap the roles</Link>
         </Button>
         <PrintPageButton />

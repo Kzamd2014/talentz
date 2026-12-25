@@ -13,7 +13,7 @@ import { ConfirmButton } from "../plans/plan-forms";
 import { addExampleRolesAction, addPathStepAction, deleteRoleProfileAction, removePathStepAction, saveRoleAction, type StepState } from "./actions";
 
 type Row = { key: number; name: string; level: string; looksLike: string };
-const outline = "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+const outline = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 /** The first field to fix, by id. */
 function firstError(errors: ProfileErrors, rows: Row[]): string | null {
@@ -152,7 +152,7 @@ export function RoleEditor({
             {errors.list}
           </p>
         ) : null}
-        <Button id="add-competency" type="button" variant="outline" className={outline} disabled={rows.length >= ROLE_LIMITS.competencies} aria-describedby={errors.list ? "role-list-error" : undefined} onClick={add}>
+        <Button id="add-competency" type="button" variant="outline" disabled={rows.length >= ROLE_LIMITS.competencies} aria-describedby={errors.list ? "role-list-error" : undefined} onClick={add}>
           Add a competency
         </Button>
         {rows.length >= ROLE_LIMITS.competencies ? <p className="text-sm text-muted-foreground">That is the most a role can have.</p> : null}
@@ -170,7 +170,7 @@ export function RoleEditor({
       </datalist>
 
       <div className="space-y-2">
-        <Button type="submit" className={outline} aria-disabled={pending || undefined}>
+        <Button type="submit" aria-disabled={pending || undefined}>
           {pending ? "Saving…" : profileId ? "Save the role" : "Add the role"}
         </Button>
         <Status id="role-status" error={pending ? undefined : status.error} message={pending ? undefined : status.message} />
@@ -227,7 +227,7 @@ function CompetencyRow({
         </p>
         <FieldError {...looks} />
       </div>
-      <Button type="button" size="sm" variant="outline" className={outline} onClick={onRemove}>
+      <Button type="button" size="sm" variant="outline" onClick={onRemove}>
         Take out<span className="sr-only"> competency {n + 1}{row.name.trim() ? `, ${row.name.trim()}` : ""}</span>
       </Button>
     </li>
@@ -284,7 +284,7 @@ export function AddStepForm({ fromId, roles }: { fromId: string; roles: { id: st
                 </option>
               ))}
             </select>
-            <Button type="submit" variant="outline" className={outline} aria-disabled={pending || undefined}>
+            <Button type="submit" variant="outline" aria-disabled={pending || undefined}>
               {pending ? "Adding…" : "Add"}
               <span className="sr-only"> this next role</span>
             </Button>
@@ -333,7 +333,7 @@ export function AddExamples({ count }: { count: number }) {
       <Button
         type="button"
         variant="outline"
-        className={outline}
+       
         aria-disabled={pending || undefined}
         onClick={() => {
           if (pending) return;

@@ -23,7 +23,6 @@ export async function generateMetadata({ params }: PageProps<"/dashboard/roles/[
 }
 
 const linkClass = "underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
-const outline = "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 export default function RoleProfilePage({ params }: PageProps<"/dashboard/roles/[id]">) {
   return (
@@ -51,13 +50,13 @@ async function RoleProfile({ params }: { params: Promise<{ id: string }> }) {
         {role.family ? <p className="text-sm text-muted-foreground">{role.family}</p> : null}
         {role.summary ? <p className="max-w-2xl whitespace-pre-line">{role.summary}</p> : null}
         <div className="flex flex-wrap items-center gap-3 print:hidden">
-          <Button asChild className={outline}>
+          <Button asChild>
             <Link href={`/dashboard/roles/${role.id}/edit`}>Edit the role</Link>
           </Button>
-          <Button asChild variant="outline" className={outline}>
+          <Button asChild variant="outline">
             <Link href={`/dashboard/roles/new?copy=${role.id}`}>Copy to a new role</Link>
           </Button>
-          <Button asChild variant="outline" className={outline}>
+          <Button asChild variant="outline">
             <Link href={`/dashboard/roles/${role.id}/plan`}>Start a development plan</Link>
           </Button>
           <PrintPageButton />

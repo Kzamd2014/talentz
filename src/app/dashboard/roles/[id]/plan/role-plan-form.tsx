@@ -183,7 +183,7 @@ export function RolePlanForm({
       </fieldset>
 
       <div className="space-y-2">
-        <Button type="submit" className="focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring" aria-disabled={pending || undefined}>
+        <Button type="submit" aria-disabled={pending || undefined}>
           {pending ? "Starting…" : "Start the plan"}
         </Button>
         <Status id="role-plan-status" error={pending ? undefined : error} />
