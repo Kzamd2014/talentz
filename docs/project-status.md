@@ -10,7 +10,7 @@ Release 3 complete as 3.0.0 (development plans, manager view, privacy groundwork
 ## Done
 - Security review of the December 25 additions in docs/security-review.md (Dec 25, 2026). Fixed: names that could reach the AI in change rehearsal, and names in change plans in pseudonymous mode.
 - Talent pools (`/dashboard/succession/pools`, `src/lib/data/talent-pools.ts`, migration 0047), with two sample pools in the demo (Dec 25, 2026). Not yet looked at by a practitioner.
-- Change load across change projects (`/dashboard/changes/load`, `src/lib/changes/load.ts`, `src/lib/data/change-load.ts`; no schema change), with two overlapping sample changes in the demo (Dec 25, 2026). Not yet looked at by a practitioner. It counts changes, not the size of each one.
+- Change load across change projects (`/dashboard/changes/load`, `src/lib/changes/load.ts`, `src/lib/data/change-load.ts`; no schema change), with two overlapping sample changes in the demo (Dec 25, 2026). Not yet looked at by a practitioner. It shows how many changes run at once and their total size, from "Who is affected".
 - Who is affected (`/dashboard/changes/[id]/affected`, `src/lib/data/change-impacts.ts`, migration 0053): what changes for each group and how much, with sample groups in the demo (Dec 25, 2026). Not yet looked at by a practitioner.
 - A test (`src/db/migrations.test.ts`) fails when a migration is dated before the one ahead of it, which a hosted database would skip without an error (Dec 25, 2026).
 - Change rehearsal at `/dashboard/changes/[id]/rehearsal` (Dec 25, 2026; no schema change). Not tried with a real AI provider yet, only a stand-in. Not built: comparing the guesses with the next pulse survey, which would need rehearsals to be saved.
