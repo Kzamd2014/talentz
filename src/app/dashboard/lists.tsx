@@ -11,7 +11,23 @@ const STATUS_LABEL = { draft: "Draft", open: "Collecting responses", closed: "Cl
 
 const day = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en", { dateStyle: "medium", timeZone: "UTC" });
 
-export async function ChangeList() {
+/** Under a list that shows only the newest: how many there are in all, and where. */
+function SeeAll({ href, total, limit, what }: { href: string; total: number; limit?: number; what: string }) {
+  if (!limit || total <= limit) return null;
+  return (
+    <p className="mt-2 text-sm">
+      <Link
+        href={href}
+        className="inline-block py-1 font-medium underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      >
+        See all {total} {what}
+      </Link>
+    </p>
+  );
+}
+
+/** `limit` shows only the newest that many, with a link to the full list. */
+export async function ChangeList({ limit }: { limit?: number }) {
   const practitioner = await requirePractitioner();
   const changes = await listChanges(getDb(), practitioner.orgId);
   if (changes.length === 0) {
@@ -23,23 +39,27 @@ export async function ChangeList() {
     );
   }
   return (
-    <ul className="divide-y rounded-xl border bg-card shadow-sm" data-testid="change-list">
-      {changes.map((c) => (
-        <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
-          <Link href={`/dashboard/changes/${c.id}`} className="font-medium underline-offset-4 hover:underline">
-            {c.name}
-          </Link>
-          <span className="text-sm text-muted-foreground">
-            {c.assessments} {c.assessments === 1 ? "assessment" : "assessments"} · Starts {day(c.startDate)}
-            {c.goLiveDate ? ` · Goes live ${day(c.goLiveDate)}` : ""}
-          </span>
-        </li>
-      ))}
-    </ul>
+    <>
+      <ul className="divide-y rounded-xl border bg-card shadow-sm" data-testid="change-list">
+        {changes.slice(0, limit).map((c) => (
+          <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+            <Link href={`/dashboard/changes/${c.id}`} className="font-medium underline-offset-4 hover:underline">
+              {c.name}
+            </Link>
+            <span className="text-sm text-muted-foreground">
+              {c.assessments} {c.assessments === 1 ? "assessment" : "assessments"} · Starts {day(c.startDate)}
+              {c.goLiveDate ? ` · Goes live ${day(c.goLiveDate)}` : ""}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <SeeAll href="/dashboard/changes" total={changes.length} limit={limit} what="change projects" />
+    </>
   );
 }
 
-export async function AssessmentList() {
+/** `limit` shows only the newest that many, with a link to the full list. */
+export async function AssessmentList({ limit }: { limit?: number }) {
   const practitioner = await requirePractitioner();
   const assessments = await listAssessments(getDb(), practitioner.orgId);
 
@@ -71,7 +91,7 @@ export async function AssessmentList() {
     <>
       {pulse ? <StartHere pulseId={pulse.id} readinessId={readinessRound?.id} /> : null}
       <ul className="divide-y rounded-xl border bg-card shadow-sm">
-        {assessments.map((a) => (
+        {assessments.slice(0, limit).map((a) => (
           <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
             <Link href={`/dashboard/assessments/${a.id}`} className="font-medium underline-offset-4 hover:underline">
               {a.name}
@@ -83,6 +103,7 @@ export async function AssessmentList() {
           </li>
         ))}
       </ul>
+      <SeeAll href="/dashboard/assessments" total={assessments.length} limit={limit} what="assessments" />
     </>
   );
 }
