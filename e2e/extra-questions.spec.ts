@@ -21,15 +21,20 @@ test("ask for a recommend score and a choice, answer them, and read only what is
   const id = base.split("/").at(-1)!;
 
   await page.getByRole("button", { name: "Add recommend score" }).click();
-  await expect(page.locator(":focus")).toHaveValue(/^How likely/);
+  const recommend = page.getByRole("group", { name: /^Recommend question 1/ }).getByLabel("Question", { exact: true });
+  await expect(recommend).toBeFocused();
+  await expect(recommend).toHaveValue(/^How likely/);
   await page.getByRole("button", { name: "Add choice question" }).click();
-  await page.locator(":focus").fill("What would help you most?");
+  const pickOne = page.getByRole("group", { name: /^Choice question 2/ }).getByLabel("Question", { exact: true });
+  await expect(pickOne).toBeFocused();
+  await pickOne.fill("What would help you most?");
   await page.getByRole("textbox", { name: "Choice 1" }).fill("More time");
   await page.getByRole("button", { name: "Save draft" }).click();
   await expect(page.getByText("Choice question 2: one of the choices is empty.")).toBeVisible();
   await page.getByRole("textbox", { name: "Choice 2" }).fill("Better tools");
   await page.getByRole("button", { name: "Add choice", exact: true }).click();
-  await page.locator(":focus").fill("Clearer plans");
+  await expect(page.getByRole("textbox", { name: "Choice 3" })).toBeFocused();
+  await page.getByRole("textbox", { name: "Choice 3" }).fill("Clearer plans");
   await expectAccessible(page);
   // Moving and removing keeps keyboard focus on the same question or choice, and says what happened.
   await page.getByRole("button", { name: "Move question 2 up" }).press("Enter");
@@ -40,9 +45,13 @@ test("ask for a recommend score and a choice, answer them, and read only what is
   await page.getByRole("button", { name: "Move choice 3 up" }).press("Enter");
   await expect(page.locator(":focus")).toHaveAccessibleName("Move choice 2 up");
   await page.getByRole("button", { name: "Remove choice 1" }).press("Enter");
-  await expect(page.locator(":focus")).toHaveValue("Clearer plans");
+  const first = page.getByRole("textbox", { name: "Choice 1" });
+  await expect(first).toBeFocused();
+  await expect(first).toHaveValue("Clearer plans");
   await page.getByRole("button", { name: "Add choice", exact: true }).click();
-  await page.locator(":focus").fill("More time");
+  const third = page.getByRole("textbox", { name: "Choice 3" });
+  await expect(third).toBeFocused();
+  await third.fill("More time");
   await page.getByRole("button", { name: "Save draft" }).click();
   await expect(page.getByText("Draft saved")).toBeVisible();
 
