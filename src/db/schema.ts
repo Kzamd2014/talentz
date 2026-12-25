@@ -273,6 +273,9 @@ export const activityAction = pgEnum("activity_action", [
   // Impact share links (Release 5). The subject is the link's label.
   "impact_shared",
   "impact_share_turned_off",
+  // The staff directory connection (Release 6). The subject is Microsoft 365 or Google Workspace; never a person.
+  "directory_connected",
+  "directory_disconnected",
 ]);
 
 export const activity = pgTable("activity", {
@@ -1302,3 +1305,27 @@ export const benchSnapshot = pgTable(
   },
   (t) => [index("bench_snapshot_org_taken").on(t.orgId, t.takenAt)],
 );
+
+export const directoryProvider = pgEnum("directory_provider", ["microsoft", "google"]);
+export const directoryStatus = pgEnum("directory_status", ["connected", "needs_reconnect"]);
+
+/**
+ * An organization's connection to its Microsoft 365 or Google Workspace staff
+ * directory (Release 6). Optional, one per organization, and deleted on
+ * disconnect. Nothing here refers to survey invites, responses or answers.
+ */
+export const directoryConnection = pgTable("directory_connection", {
+  orgId: uuid("org_id")
+    .primaryKey()
+    .references(() => organization.id, { onDelete: "cascade" }),
+  provider: directoryProvider("provider").notNull(),
+  /** Which organization's directory it is at the provider, so reconnecting can't switch to another. */
+  directoryOrgId: text("directory_org_id").notNull(),
+  /** The provider's lasting key, encrypted like the AI key. Never shown, logged or sent anywhere but the provider. */
+  refreshTokenEncrypted: text("refresh_token_encrypted").notNull(),
+  /** The departments to bring in. Null until an owner chooses. */
+  departments: jsonb("departments").$type<string[]>(),
+  connectedBy: text("connected_by").references(() => user.id, { onDelete: "set null" }),
+  connectedAt: timestamp("connected_at", { withTimezone: true }).notNull().defaultNow(),
+  status: directoryStatus("status").notNull().default("connected"),
+});

@@ -109,4 +109,6 @@ export const ACTIVITY_WORDS: Record<ActivityAction, string> = {
   fairness_360_viewed: "looked at the 360 fairness check for",
   impact_shared: "made an impact link for",
   impact_share_turned_off: "turned off the impact link for",
+  directory_connected: "connected the staff directory from",
+  directory_disconnected: "disconnected the staff directory from",
 };
