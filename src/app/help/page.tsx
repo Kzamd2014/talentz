@@ -19,9 +19,9 @@ export default function HelpPage() {
         <p className="max-w-2xl text-lg text-muted-foreground">Short guides to each part of Talentz. No account needed to read them.</p>
       </div>
       <HelpSearch entries={searchEntries()}>
-        <div className="grid gap-x-10 gap-y-10 md:grid-cols-2">
+        <div className="gap-x-10 md:columns-2">
           {sections.map((s) => (
-            <section key={s.id} aria-labelledby={`${s.id}-heading`} className="border-t-2 border-brass pt-4">
+            <section key={s.id} aria-labelledby={`${s.id}-heading`} className="mb-10 break-inside-avoid border-t-2 border-brass pt-4">
               <h2 id={`${s.id}-heading`} className="scroll-mt-6 text-2xl font-semibold">
                 {s.title}
               </h2>

@@ -6,6 +6,8 @@ Talentz helps talent practitioners diagnose their teams and show the impact of t
 
 **Try it:** a live demo is at <https://talentz-orcin.vercel.app>. Click **Try it as a talent practitioner** to get your own sample organization, no email needed.
 
+**Learn it:** short how-to guides are in the app under [Help](https://talentz-orcin.vercel.app/help), and in this repository in [src/content/help](src/content/help).
+
 > **Status:** Release 2 adds a lean change management toolkit. Release 3 (development plans, manager accounts and privacy tools) is being built and its finished parts are already in `main` (see below). See [docs/project-status.md](docs/project-status.md).
 
 ## Recent changes
