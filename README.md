@@ -13,6 +13,7 @@ Talentz helps talent practitioners diagnose their teams and show the impact of t
 The last 10 pull requests merged into `main`, added automatically when each one merges. The full list is in [docs/changelog.md](docs/changelog.md).
 
 <!-- recent-changes:start -->
+- 2026-12-25: Template packs: share surveys and 360 sets as files ([#229](https://github.com/Kzamd2014/talentz/pull/229))
 - 2026-12-25: Change rehearsal: see how a draft announcement may land ([#228](https://github.com/Kzamd2014/talentz/pull/228))
 - 2026-12-25: Succession what-ifs: see which key roles lose cover if someone leaves or moves ([#226](https://github.com/Kzamd2014/talentz/pull/226))
 - 2026-12-25: Release 6 check and version 6.0.0 (#217) ([#225](https://github.com/Kzamd2014/talentz/pull/225))
@@ -22,7 +23,6 @@ The last 10 pull requests merged into `main`, added automatically when each one 
 - 2026-12-25: Bring in people from the staff directory: departments, preview and apply (#213) ([#221](https://github.com/Kzamd2014/talentz/pull/221))
 - 2026-12-25: Connections page and safe sign-in for a staff directory (#212) ([#220](https://github.com/Kzamd2014/talentz/pull/220))
 - 2026-12-25: Calendar buttons for practitioners and managers ([#219](https://github.com/Kzamd2014/talentz/pull/219))
-- 2026-12-25: Add to calendar: survey closing dates and plan check-ins ([#218](https://github.com/Kzamd2014/talentz/pull/218))
 <!-- recent-changes:end -->
 
 ## What it does
