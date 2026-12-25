@@ -34,6 +34,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import type { ImpactSizes } from "../lib/affected/validate";
+import type { CheckAnswers, CheckKind } from "../lib/checks/questions";
 import type { CommKind } from "../lib/comms/validate";
 
 const id = () => uuid("id").primaryKey().defaultRandom();
@@ -510,6 +511,30 @@ export const changeImpact = pgTable(
 );
 
 /**
+ * A short check the practitioner fills in about a change: its sponsor's
+ * support, or its risk. One row per change and kind, holding answers only: no
+ * names, notes or survey data. `previous` is the last time it was filled in on
+ * an earlier day, to show what moved.
+ */
+export const changeCheck = pgTable(
+  "change_check",
+  {
+    id: id(),
+    orgId: uuid("org_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    changeId: uuid("change_id")
+      .notNull()
+      .references(() => change.id, { onDelete: "cascade" }),
+    kind: text("kind").$type<CheckKind>().notNull(),
+    answers: jsonb("answers").$type<CheckAnswers>().notNull(),
+    checkedOn: date("checked_on").notNull(),
+    previous: jsonb("previous").$type<{ on: string; answers: CheckAnswers }>(),
+  },
+  (t) => [unique("change_check_change_kind").on(t.changeId, t.kind)],
+);
+
+/**
  * A message or training session planned for a change: who it's for, what it
  * says, who gives it, how and when. Typed or accepted by the practitioner.
  */
@@ -879,7 +904,7 @@ export const actionPlan = pgTable("action_plan", {
 export type ChangePlanStage = "prepare" | "launch" | "sustain";
 
 export type ChangePlanContent = {
-  /** stakeholder marks an action about someone on the private stakeholder map; the change report leaves it out unless the map is included. */
+  /** stakeholder marks an action about the sponsor or someone on the private stakeholder map; the change report leaves it out unless the map is included. */
   items: { id?: string; stage: ChangePlanStage; title: string; detail?: string; owner?: string; due?: string; stakeholder?: boolean }[];
   /** Saved in pseudonymous mode, so any name in it was typed there and is never matched to a code. */
   savedWithCodes?: boolean;

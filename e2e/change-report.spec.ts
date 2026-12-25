@@ -90,7 +90,7 @@ test("a change report keeps the floor, leaves the map out by default and prints"
   await expect(page.getByTestId("step-withheld")).toBeVisible();
   await expect(page.getByTestId("report-areas")).toBeVisible();
   await expect(page.getByTestId("report-stage-launch")).toContainText("Brief managers before their teams");
-  await expect(page.getByTestId("plan-left-out")).toHaveText(/1 action about someone on the stakeholder map is left out/);
+  await expect(page.getByTestId("plan-left-out")).toHaveText(/1 action about the sponsor or someone on the stakeholder map is left out/);
   await expect(page.getByTestId("report-measure")).toContainText("45% below the target of 80%");
   await expect(page.getByTestId("report-round-dates")).toContainText("Baseline");
   // Private by default: no map, no names, no group names.

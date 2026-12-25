@@ -11,7 +11,7 @@ Open a change project and choose **Change plan**. It has three stages: **Prepare
 
 ## Start from the draft
 
-Talentz drafts actions from the lowest readiness areas and comment themes, stakeholders with high influence and low support, and adoption measures behind target. Nothing is saved until you choose **Save plan**.
+Talentz drafts actions from the lowest readiness areas and comment themes, stakeholders with high influence and low support, clear gaps in your [sponsor and risk checks](sponsor-and-risk.md), and adoption measures behind target. Nothing is saved until you choose **Save plan**.
 
 If your organization has added its own AI key, **Draft with AI** writes a draft for you to check. It is sent overall scores, theme names, measures and stakeholder positions, never names, groups or notes.
 
@@ -23,7 +23,7 @@ If your organization has added its own AI key, **Draft with AI** writes a draft 
 
 To let a manager see and update their own actions, type the email address they sign in with as the owner. They see them on their own page once a finished readiness survey for the change shows results for one of their teams.
 
-An action about someone on the stakeholder map is marked. It stays out of the change report unless you include the map.
+An action about the sponsor or someone on the stakeholder map is marked. It stays out of the change report unless you include the map.
 
 ## Keep it moving
 

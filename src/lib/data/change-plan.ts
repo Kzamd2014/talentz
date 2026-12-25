@@ -10,11 +10,13 @@ import type { Db } from "@/db";
 import { assessment, type ChangePlanContent, change, changePlan, organization, stakeholder, template } from "@/db/schema";
 import type { AiClient } from "@/lib/ai/provider";
 import { draftChangePlanWithAi } from "@/lib/ai/write";
-import { type ChangePlanInputs, draftChangePlan, validateChangePlan } from "@/lib/changes/plan";
+import { byStage, type ChangePlanInputs, draftChangePlan, MAX_CHANGE_ITEMS, validateChangePlan } from "@/lib/changes/plan";
+import { checkGaps } from "@/lib/checks/result";
 import { type PlanProgress, statusChanges, withIds } from "@/lib/plan/progress";
 import { readinessView } from "@/lib/readiness/view";
 import { listMeasures } from "./adoption";
 import { aiClient } from "./ai";
+import { readChecks } from "./change-checks";
 import { getChange } from "./changes";
 import { readProgress, syncProgress } from "./plan-progress";
 import { getResults } from "./results";
@@ -52,7 +54,11 @@ async function hideStakeholderNames(db: Db, orgId: string, changeId: string, sto
 export async function changePlanInputs(db: Db, orgId: string, changeId: string): Promise<{ name: string; inputs: ChangePlanInputs } | null> {
   const found = await getChange(db, orgId, changeId);
   if (!found) return null;
-  const [stakeholders, measures] = await Promise.all([listStakeholders(db, orgId, changeId), listMeasures(db, orgId, changeId)]);
+  const [stakeholders, measures, checks] = await Promise.all([
+    listStakeholders(db, orgId, changeId),
+    listMeasures(db, orgId, changeId),
+    readChecks(db, orgId, changeId),
+  ]);
 
   // The latest round with results to show. getResults applies the floor.
   let readiness: ChangePlanInputs["readiness"] = null;
@@ -83,6 +89,7 @@ export async function changePlanInputs(db: Db, orgId: string, changeId: string):
       suggestions,
       stakeholders: stakeholders ?? [],
       adoption: (measures ?? []).map((m) => ({ name: m.name, unit: m.unit, target: m.target, latest: m.values.at(-1)?.value ?? null })),
+      checks: checkGaps({ sponsor: checks.sponsor?.answers, risk: checks.risk?.answers }),
     },
   };
 }
@@ -147,6 +154,8 @@ export async function saveChangePlan(
     ...((await isPseudonymous(db, orgId)) ? { savedWithCodes: true } : {}),
   };
   await db.transaction(async (tx) => {
+    // The same lock addGapsToPlan takes, so the two never write a first plan at once.
+    await tx.select({ id: change.id }).from(change).where(eq(change.id, changeId)).for("update");
     const [plan] = await tx
       .insert(changePlan)
       .values({ changeId, content, generatedBy: source })
@@ -155,6 +164,43 @@ export async function saveChangePlan(
     await syncProgress(tx, "change-plan", plan.id, content.items.map((i) => i.id!), statusChanges(input));
   });
   return { ok: true };
+}
+
+export type AddGapsResult = { result: "saved" | "full" | "missing"; added: number; /** There was no saved plan, so the draft was saved with them. */ drafted: boolean };
+
+/**
+ * Add the actions for some gaps in the sponsor and risk checks to the change
+ * plan. Only ids of gaps the checks show now are used, and one already in the
+ * plan is skipped. Everything else in a saved plan stays exactly as it is,
+ * statuses included. With no saved plan, the draft is saved with them in it.
+ */
+export async function addGapsToPlan(db: Db, orgId: string, changeId: string, gapIds: string[]): Promise<AddGapsResult> {
+  const checks = await readChecks(db, orgId, changeId);
+  const gaps = checkGaps({ sponsor: checks.sponsor?.answers, risk: checks.risk?.answers });
+  // Read before the draft, so a draft holding names is never marked as holding only codes.
+  const codes = await isPseudonymous(db, orgId);
+  const draft = (await getSavedChangePlan(db, orgId, changeId)) ? null : await getChangePlan(db, orgId, changeId, { draft: true });
+  return db.transaction(async (tx): Promise<AddGapsResult> => {
+    // Locks the change, so two adds at once can't both write the plan.
+    const [owned] = await tx
+      .select({ id: change.id })
+      .from(change)
+      .where(and(eq(change.orgId, orgId), eq(change.id, changeId)))
+      .for("update");
+    if (!owned) return { result: "missing", added: 0, drafted: false };
+    const [saved] = await tx.select().from(changePlan).where(eq(changePlan.changeId, changeId)).for("update");
+    // The draft suggests some gaps by itself; only the chosen ones go in.
+    const suggested = new Set(gaps.map((g) => g.id));
+    const current = saved ? withIds(saved.content.items) : (draft?.plan.items ?? []).filter((i) => !suggested.has(i.id ?? ""));
+    const there = new Set(current.map((i) => i.id));
+    const fresh = gaps.filter((g) => gapIds.includes(g.id) && !there.has(g.id)).map((g) => g.action);
+    if (!fresh.length) return { result: "saved", added: 0, drafted: false };
+    if (current.length + fresh.length > MAX_CHANGE_ITEMS) return { result: "full", added: 0, drafted: false };
+    const items = byStage([...current, ...fresh]);
+    if (saved) await tx.update(changePlan).set({ content: { ...saved.content, items }, updatedAt: new Date() }).where(eq(changePlan.id, saved.id));
+    else await tx.insert(changePlan).values({ changeId, content: { items, ...(codes && draft?.pseudonymous ? { savedWithCodes: true } : {}) }, generatedBy: "template" });
+    return { result: "saved", added: fresh.length, drafted: !saved };
+  });
 }
 
 /** Throw away the saved plan, so a fresh draft is shown. */

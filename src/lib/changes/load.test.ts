@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type LoadChange, loadLevel, loadView } from "./load";
+import { type LoadChange, loadLevel, loadView, overlapping } from "./load";
 
 const today = "2027-01-10";
 const c = (name: string, startDate: string, goLiveDate: string | null, groups: string[] = ["Sales"]): LoadChange => ({ id: name, name, startDate, goLiveDate, groups });
@@ -95,5 +95,29 @@ describe("loadView", () => {
 
   it("has nothing to say without changes", () => {
     expect(loadView([], today)).toMatchObject({ groups: [], bunches: [], changes: 0 });
+  });
+});
+
+describe("overlapping", () => {
+  const mine = c("Mine", "2027-02-01", "2027-04-01", ["Sales", "IT"]);
+
+  it("names other changes that run at the same time for a shared group, and only the groups in common", () => {
+    const others = [
+      c("Shared", "2026-12-01", "2027-03-01", ["  sales", "Finance"]),
+      c("Other groups", "2027-02-01", "2027-04-01", ["Finance"]),
+      // Settled by Jan 31, the day before this one starts.
+      c("Before", "2026-10-01", "2027-01-01", ["Sales"]),
+      c("After", "2027-05-02", null, ["Sales"]),
+      c("Open ended", "2027-05-01", null, ["IT"]),
+    ];
+    expect(overlapping("Mine", [mine, ...others], today)).toEqual([
+      { id: "Shared", name: "Shared", groups: ["  sales"] },
+      { id: "Open ended", name: "Open ended", groups: ["IT"] },
+    ]);
+  });
+
+  it("leaves out an overlap that is already over, and a change it doesn't know", () => {
+    expect(overlapping("Mine", [mine, c("Shared", "2026-12-01", "2027-02-10")], "2027-03-20")).toEqual([]);
+    expect(overlapping("Gone", [mine], today)).toEqual([]);
   });
 });

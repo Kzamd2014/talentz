@@ -84,6 +84,21 @@ function busiestTime(group: string, changes: LoadChange[], today: string, end: s
   return { changes: best.running.map((c) => ({ ...ref(c), size: sizeFor(c, group) })), load: addUp(best.running, group), from: best.day, to: ends.length && ends[0] <= end ? ends[0] : null };
 }
 
+/** Other changes that run at the same time as this one, from today on, for at least one of the same groups. Only groups in common are named. */
+export function overlapping(id: string, all: LoadChange[], today: string): { id: string; name: string; groups: string[] }[] {
+  const mine = all.find((c) => c.id === id);
+  if (!mine) return [];
+  const last = lastDay(mine);
+  const groups = new Set(mine.groups.map(groupKey));
+  return all.flatMap((c) => {
+    const theirs = lastDay(c);
+    const from = [mine.startDate, c.startDate, today].sort().at(-1)!;
+    if (c.id === id || (last !== null && last < from) || (theirs !== null && theirs < from)) return [];
+    const shared = c.groups.filter((g) => groups.has(groupKey(g)));
+    return shared.length ? [{ ...ref(c), groups: shared }] : [];
+  });
+}
+
 /** Every widest run of two or more go-lives within BUNCH_DAYS of each other. */
 function findBunches(changes: LoadChange[], today: string): Bunch[] {
   const dated = changes

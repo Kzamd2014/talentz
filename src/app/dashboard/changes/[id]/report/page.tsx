@@ -105,7 +105,7 @@ async function Report({
         </h2>
         <p className="text-sm" data-testid="report-map-setting">
           {report.showsMap
-            ? "This report includes the stakeholder map: names and where each person stands. Notes, groups and planned actions stay out."
+            ? "This report includes the stakeholder map: names and where each person stands. It also shows the titles and due dates of plan actions about them and about the sponsor. Notes, groups and other details stay out."
             : "This report leaves out the stakeholder map, which is private to practitioners. Include it only if everyone who will see the report should see it."}
         </p>
         <p id="slides-note" className="text-sm">
@@ -344,7 +344,7 @@ function PlanSection({ changeId, plan }: { changeId: string; plan: ChangeReport[
             {plan.leftOut ? (
               <span className="print:hidden" data-testid="plan-left-out">
                 {" "}
-                {plan.leftOut === 1 ? "1 action about someone" : `${plan.leftOut} actions about people`} on the stakeholder map{" "}
+                {plan.leftOut === 1 ? "1 action" : `${plan.leftOut} actions`} about the sponsor or someone on the stakeholder map{" "}
                 {plan.leftOut === 1 ? "is" : "are"} left out with the map.
               </span>
             ) : null}

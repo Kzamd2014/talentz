@@ -93,7 +93,7 @@ export function ActionList({ actions, today, show }: { actions: PlanAction[]; to
                           <span className="sr-only">{a.comm ? " messages and training" : " plan"}</span>
                         </Link>
                       </p>
-                      {a.aboutStakeholder ? <p className="text-xs text-muted-foreground">About someone on the stakeholder map. Managers don&rsquo;t see it, and it&rsquo;s left out when you print.</p> : null}
+                      {a.aboutStakeholder ? <p className="text-xs text-muted-foreground">About the sponsor or someone on the stakeholder map. Managers don&rsquo;t see it, and it&rsquo;s left out when you print.</p> : null}
                     </div>
                     <ActionStatusSelect label={`Status of ${nameOf(a)}, ${a.source.name}`} options={a.comm ? COMM_STATUSES : undefined} value={status} onChange={(next) => setStatus(a, next)} />
                   </li>

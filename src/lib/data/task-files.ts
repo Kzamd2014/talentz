@@ -1,6 +1,7 @@
 /**
- * What a plan may put in another tool. Only a saved plan goes, so someone has
- * read it first, and an action plan stays behind the anonymity floor (getPlan).
+ * What a plan may put in another tool. Only a saved plan goes, and an action
+ * plan stays behind the anonymity floor (getPlan). A drafted detail loses any
+ * comment count under the floor, as it does in reports.
  *
  * A task tool is often open to the whole team, so an action is left out when it
  * is marked as about someone on the private stakeholder map, or uses any of
@@ -11,6 +12,7 @@ import { and, eq } from "drizzle-orm";
 import type { Db } from "@/db";
 import { stakeholder } from "@/db/schema";
 import { STAGE_WORDS } from "@/lib/changes/plan";
+import { detailForLeaders } from "@/lib/plan/leaders";
 import type { Task, TaskPlan } from "@/lib/tasks/file";
 import { getSavedChangePlan } from "./change-plan";
 import { getPlan } from "./plan";
@@ -20,7 +22,7 @@ import { mentionsStakeholder } from "./team-changes";
 export type PlanTasks = { tasks: Task[]; leftOut: string[] };
 
 /** Only what someone typed: an action's id stays here. */
-const taskText = ({ title, detail, owner, due }: Task): Task => ({ title, ...(detail ? { detail } : {}), ...(owner ? { owner } : {}), ...(due ? { due } : {}) });
+const taskText = ({ title, detail, owner, due }: Task): Task => ({ title, ...(detail ? { detail: detailForLeaders(detail) } : {}), ...(owner ? { owner } : {}), ...(due ? { due } : {}) });
 
 /** Null when there is no saved plan, or it isn't the organization's. */
 export async function planTasks(db: Db, orgId: string, kind: TaskPlan, id: string): Promise<PlanTasks | null> {
