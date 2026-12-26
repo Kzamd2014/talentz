@@ -41,7 +41,8 @@ export default function PeoplePage({ searchParams }: PageProps<"/dashboard/peopl
         </h1>
         <p className="max-w-2xl text-sm text-muted-foreground" data-testid="people-privacy">
           This list is for development plans and for managers&apos; view of their teams. It is separate from surveys:
-          adding someone here doesn&apos;t invite them to anything, and survey answers are never linked to anyone on it.
+          adding someone here doesn&apos;t invite them to anything, and survey answers are never linked to anyone on it. When you
+          run a survey, you can add a team to it from here instead of typing addresses again.
         </p>
       </header>
       <Suspense fallback={null}>

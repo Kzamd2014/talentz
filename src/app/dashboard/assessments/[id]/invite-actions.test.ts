@@ -7,6 +7,7 @@ import * as sending from "@/lib/data/send-links";
 import * as demo from "@/lib/demo";
 import { cacheMock, DB, expectRedirect, form, ID, mockedFns, OTHER_ID, signIn, signOut } from "@/test/actions";
 import {
+  addFromPeopleListAction,
   addPeopleAction,
   changeStatusAction,
   copyLinksAction,
@@ -22,6 +23,7 @@ vi.mock("@/db", async () => (await import("@/test/actions")).dbMock);
 vi.mock("@/lib/auth/session", async () => (await import("@/test/actions")).sessionMock);
 vi.mock("@/lib/data/activity", () => ({ recordActivity: vi.fn(), recordActivityOnce: vi.fn() }));
 vi.mock("@/lib/data/assessments", () => ({ changeAssessmentStatus: vi.fn(), setCloseDate: vi.fn(), getAssessment: vi.fn(async () => ({ kind: "survey" })) }));
+vi.mock("@/lib/data/invite-people", () => ({ peopleToInvite: vi.fn(async () => [{ email: "kim@acme.test", group: "Ops", line: 1 }]) }));
 vi.mock("@/lib/data/feedback", () => ({ addRaters: vi.fn() }));
 vi.mock("@/lib/data/channels", () => ({ postTeamMessage: vi.fn(), postClosedNotice: vi.fn(), resetChannelNotices: vi.fn() }));
 vi.mock("@/lib/data/invites", () => ({
@@ -65,6 +67,7 @@ beforeEach(() => {
 
 const allCalls = () => [
   addPeopleAction(ID, {}, form({ pasted: "a@acme.test" })),
+  addFromPeopleListAction(ID, {}, form({ team: "all" })),
   removePersonAction(ID, OTHER_ID),
   sendInvitationsAction(ID, "UTC"),
   copyLinksAction(ID),
@@ -231,5 +234,30 @@ describe("invite and status actions", () => {
     expect((await setCloseDateAction(ID, future)).error).toMatch(/can't be reopened/);
     m.setCloseDate.mockResolvedValue("not-found");
     expect((await setCloseDateAction(ID, future)).error).toMatch(/no longer exists/);
+  });
+});
+
+describe("adding from the People list", () => {
+  it("reads and adds in the practitioner's own organization, for one team or everyone", async () => {
+    const { peopleToInvite } = await import("@/lib/data/invite-people");
+    m.addInvites.mockResolvedValue({ ok: true, added: 1, alreadyInvited: [] });
+    expect(await addFromPeopleListAction(ID, {}, form({ team: OTHER_ID, groups: "on" }))).toMatchObject({ ok: true, added: 1 });
+    expect(peopleToInvite).toHaveBeenLastCalledWith(DB, "org-a", OTHER_ID, true);
+    expect(m.addInvites).toHaveBeenCalledWith(DB, "org-a", ID, [{ email: "kim@acme.test", group: "Ops", line: 1 }]);
+    await addFromPeopleListAction(ID, {}, form({ team: "all" }));
+    expect(peopleToInvite).toHaveBeenLastCalledWith(DB, "org-a", null, false);
+  });
+
+  it("refuses made-up ids, 360s, ongoing surveys and an empty list", async () => {
+    expect((await addFromPeopleListAction("x", {}, form({ team: "all" }))).error).toBeTruthy();
+    expect((await addFromPeopleListAction(ID, {}, form({ team: "x" }))).error).toContain("Choose a team");
+    vi.mocked(assessments.getAssessment).mockResolvedValueOnce({ kind: "feedback_360" } as never);
+    expect((await addFromPeopleListAction(ID, {}, form({ team: "all" }))).error).toBeTruthy();
+    vi.mocked(assessments.getAssessment).mockResolvedValueOnce({ kind: "survey", ongoing: true } as never);
+    expect((await addFromPeopleListAction(ID, {}, form({ team: "all" }))).error).toBeTruthy();
+    const { peopleToInvite } = await import("@/lib/data/invite-people");
+    vi.mocked(peopleToInvite).mockResolvedValueOnce([]);
+    expect((await addFromPeopleListAction(ID, {}, form({ team: "all" }))).error).toContain("nobody to add");
+    expect(m.addInvites).not.toHaveBeenCalled();
   });
 });

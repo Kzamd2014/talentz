@@ -17,7 +17,9 @@ import { SubjectLinkButtons, SuggestionList } from "./feedback-panel";
 import { isDemo } from "@/lib/demo";
 import { isUuid } from "@/lib/ids";
 import { pageOf, type Query } from "@/lib/paging";
+import { inviteChoices } from "@/lib/data/invite-people";
 import { AddPeopleForm } from "./add-people-form";
+import { FromListForm } from "./from-list-form";
 import { RemoveButton } from "./remove-button";
 import { ONGOING_LINK_DAYS } from "@/lib/survey/ongoing";
 import { SendPanel } from "./send-panel";
@@ -47,12 +49,14 @@ async function People({ params, searchParams }: { params: Promise<{ id: string }
   const invites = (await listInvites(db, practitioner.orgId, id))!;
   const counts = (await getInviteCounts(db, practitioner.orgId, id))!;
   const unsent = invites.filter((i) => !i.sent).length;
+  const next = a.status === "draft" ? "Next: open it for answers, then send the links" : unsent > 0 ? "Next: send their links" : undefined;
   const list = pageOf(invites, await searchParams, PAGE, (i) => [i.email, i.group && a.kind === "feedback_360" ? raterGroupLabel(i.group) : i.group, i.sent ? "Sent" : "Not sent yet"]);
   const at = { list, path: `/dashboard/assessments/${id}/people` };
   const feedback = a.kind === "feedback_360" ? await get360(db, practitioner.orgId, id) : null;
   // In a draft only (see groupsTooSmall), while there is still time to merge them. A 360's small groups are combined, and an ongoing survey has none.
   const tooSmall = feedback || a.ongoing || a.status !== "draft" ? [] : await groupsTooSmall(db, practitioner.orgId, id);
   const suggestions = feedback && a.status !== "closed" ? await listPendingSuggestions(db, practitioner.orgId, id) : [];
+  const choices = feedback || a.ongoing || a.status === "closed" ? null : await inviteChoices(db, practitioner.orgId);
   // Access codes are for team surveys only: a 360's raters are chosen by name.
   const codeCounts = feedback || a.ongoing ? null : await getCodeCounts(db, practitioner.orgId, id);
   // Team channel reminders: team surveys only, once an owner has set up a team channel, never in the demo.
@@ -127,7 +131,9 @@ async function People({ params, searchParams }: { params: Promise<{ id: string }
           <h2 id="add-heading" className="text-xl font-semibold">
             {feedback ? "Add raters" : "Add people"}
           </h2>
-          <AddPeopleForm assessmentId={id} raters={Boolean(feedback)} groups={!a.ongoing} next={a.status === "draft" ? "Next: open it for answers, then send the links" : unsent > 0 ? "Next: send their links" : undefined} />
+          {choices ? <FromListForm assessmentId={id} total={choices.total} teams={choices.teams} next={next} /> : null}
+          {choices ? <h3 className="pt-2 font-medium">Paste or upload addresses</h3> : null}
+          <AddPeopleForm assessmentId={id} raters={Boolean(feedback)} groups={!a.ongoing} next={next} />
         </section>
       ) : null}
 

@@ -7,7 +7,7 @@ keywords: people list team manager import csv upload hr export add remove delete
 related: staff-directory, development-plans, invite-colleagues
 open: /dashboard/people Open people
 ---
-The People list is for development plans, talent reviews, 360s and managers' teams. It is separate from surveys: adding someone doesn't invite them to anything, and survey answers are never linked to anyone on it.
+The People list is for development plans, talent reviews, 360s and managers' teams. It is separate from surveys: adding someone doesn't invite them to anything, and survey answers are never linked to anyone on it. When you run a survey, you can [add a team to it](invite-people.md) from this list.
 
 ## Import a file
 

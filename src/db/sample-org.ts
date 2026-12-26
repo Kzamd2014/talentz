@@ -84,6 +84,8 @@ export async function loadSampleAssessment(
   db: Db,
   orgId: string,
   random = seededRandom(42),
+  /** Without it, the report shows the drafted plan and nothing lands on the Actions page. */
+  withPlan = true,
 ): Promise<string> {
   const [pulse] = await db
     .select()
@@ -123,6 +125,7 @@ export async function loadSampleAssessment(
     random,
   );
 
+  if (!withPlan) return assessmentId;
   // Save the drafted action plan so it shows in the report.
   const plan = await getPlan(db, orgId, assessmentId);
   if (plan.state === "ready")

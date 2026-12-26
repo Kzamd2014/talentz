@@ -8,6 +8,8 @@ import { listChanges } from "@/lib/data/changes";
 import { inviteTotals } from "@/lib/data/invites";
 import { nextStep } from "@/lib/guide/next-step";
 import { ANONYMITY_FLOOR, passesFloor } from "@/lib/privacy/floor";
+import { isDemo } from "@/lib/demo";
+import { AddSampleButton, RemoveSampleButton } from "./sample-buttons";
 import { longDay } from "@/lib/survey/schedule";
 import { sampleAssessmentName, sampleReadinessRounds } from "@/db/sample-data";
 
@@ -80,9 +82,15 @@ export async function AssessmentList({ limit }: { limit?: number }) {
             <li>Add the people you want to ask and send each one a private link.</li>
             <li>Once 5 people answer, read the results and agree an action plan.</li>
           </ol>
-          <Button asChild>
-            <Link href="/dashboard/assessments/new">Start your first assessment</Link>
-          </Button>
+          <div className="flex flex-wrap items-center gap-3">
+            <Button asChild>
+              <Link href="/dashboard/assessments/new">Start your first assessment</Link>
+            </Button>
+            <AddSampleButton />
+          </div>
+          <p id="sample-note" className="text-muted-foreground">
+            The example is a sample survey with made-up answers. It joins your list, marked (sample), until you remove it.
+          </p>
         </CardContent>
       </Card>
     );
@@ -151,7 +159,7 @@ function StartHere({ pulseId, readinessId }: { pulseId: string; readinessId?: st
     {
       href: `/dashboard/assessments/${pulseId}/results`,
       label: "See a finished report",
-      text: "Team pulse (sample) already has answers: scores, gaps, comment themes and an action plan.",
+      text: "Team pulse (sample) already has answers: scores, gaps and comment themes.",
     },
     ...(readinessId
       ? [
@@ -197,6 +205,7 @@ function StartHere({ pulseId, readinessId }: { pulseId: string; readinessId?: st
           </li>
         ))}
       </ol>
+      {isDemo() ? null : <RemoveSampleButton />}
     </section>
   );
 }

@@ -15,9 +15,10 @@ import {
   removeUnsentInvite,
   type IssueResult,
 } from "@/lib/data/invites";
+import { peopleToInvite } from "@/lib/data/invite-people";
 import { sendFirstLinks, sendReminders } from "@/lib/data/send-links";
 import { isDemo } from "@/lib/demo";
-import { parsePeople, type RowProblem } from "@/lib/invites/parse";
+import { MAX_PEOPLE_PER_IMPORT, parsePeople, type RowProblem } from "@/lib/invites/parse";
 import { ONGOING_MAX_MONTHS } from "@/lib/survey/ongoing";
 import { surveyUrl } from "@/lib/invites/token";
 
@@ -81,6 +82,24 @@ export async function addPeopleAction(
     tooMany: parsed.tooMany,
     ...(result.refused?.length ? { refused: result.refused.map((r) => ({ email: r.email, reason: REFUSED[r.reason] })) } : {}),
   };
+}
+
+/** Add one team, or everyone, from the organization's people list. Team surveys only: a 360's raters need a rater group. */
+export async function addFromPeopleListAction(assessmentId: string, _previous: AddPeopleState, formData: FormData): Promise<AddPeopleState> {
+  const practitioner = await requirePractitioner();
+  const chosen = String(formData.get("team") ?? "");
+  if (!isUuid(String(assessmentId))) return { error: "This assessment no longer exists." };
+  if (chosen !== "all" && !isUuid(chosen)) return { error: "Choose a team, or everyone." };
+  const a = await getAssessment(getDb(), practitioner.orgId, assessmentId);
+  if (!a || a.kind !== "survey" || a.ongoing) return { error: "People can't be added to this from the People list." };
+  const people = await peopleToInvite(getDb(), practitioner.orgId, chosen === "all" ? null : chosen, formData.get("groups") === "on");
+  if (!people.length) return { error: "There is nobody to add. The People list may have changed: reload the page and try again." };
+  const result = await addInvites(getDb(), practitioner.orgId, assessmentId, people.slice(0, MAX_PEOPLE_PER_IMPORT));
+  if (!result.ok) {
+    return { error: result.reason === "closed" ? "This assessment is closed. Reopen it to add people." : "This assessment no longer exists." };
+  }
+  paths(assessmentId);
+  return { ok: true, added: result.added, alreadyInvited: result.alreadyInvited, tooMany: people.length > MAX_PEOPLE_PER_IMPORT };
 }
 
 export async function removePersonAction(assessmentId: string, inviteId: string) {

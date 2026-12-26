@@ -7,6 +7,7 @@ vi.mock("@/db", () => ({ getDb: () => null }));
 vi.mock("@/lib/auth/session", () => ({ requirePractitioner: async () => ({ orgId: "org" }) }));
 vi.mock("@/lib/data/assessments", () => ({ listAssessments: async () => rows.assessments, isAcceptingAnswers: (a: { status: string }) => a.status === "open" }));
 vi.mock("@/lib/data/invites", () => ({ inviteTotals: async () => new Map([["0", { invited: 6, sent: 0 }]]) }));
+vi.mock("./sample-buttons", () => ({ AddSampleButton: () => null, RemoveSampleButton: () => null }));
 vi.mock("@/lib/data/changes", () => ({ listChanges: async () => rows.changes }));
 
 const many = (n: number) =>
