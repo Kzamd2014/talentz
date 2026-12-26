@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { copyText } from "@/lib/copy-text";
 import {
   ACTION_KIND_LABELS,
   ACTION_KINDS,
@@ -410,16 +411,18 @@ export function PlanLinkPanel({ planId, sent }: { planId: string; sent: boolean 
     if (pending) return;
     setBusy(how);
     start(async () => {
-      const result = await sendPlanLinkAction(planId, how);
-      let copied = false;
-      if (result.url) {
-        try {
-          await navigator.clipboard.writeText(result.url);
-          copied = true;
-        } catch {
-          // Not allowed here: the link is shown to copy by hand.
-        }
-      }
+      const sending = sendPlanLinkAction(planId, how);
+      // If copying isn't allowed here, the link is shown to copy by hand.
+      const copying =
+        how === "copy" &&
+        copyText(
+          sending.then(({ url }) => {
+            if (!url) throw new Error("No link to copy");
+            return url;
+          }),
+        );
+      const result = await sending;
+      const copied = await copying;
       setState(copied ? { ...result, message: `Link copied. ${result.message ?? ""}`.trim() } : result);
       setBusy(null);
       if (result.url) setTimeout(() => urlRef.current?.select(), 50);
@@ -442,7 +445,7 @@ export function PlanLinkPanel({ planId, sent }: { planId: string; sent: boolean 
       {state.url ? (
         <div className="space-y-2">
           <Label htmlFor="plan-link-url">Link to send them yourself</Label>
-          <Input id="plan-link-url" ref={urlRef} readOnly value={state.url} className="font-mono text-xs" data-testid="plan-link-url" />
+          <Input id="plan-link-url" ref={urlRef} readOnly value={state.url} className="font-mono md:text-xs" data-testid="plan-link-url" />
         </div>
       ) : null}
       <p role="status" className="text-sm" data-testid="plan-link-status">

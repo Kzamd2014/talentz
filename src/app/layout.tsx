@@ -3,6 +3,8 @@ import type { Metadata } from "next";
 import "@fontsource-variable/atkinson-hyperlegible-next";
 import "@fontsource-variable/source-serif-4";
 import "./globals.css";
+import { Suspense } from "react";
+import { FocusAfterNavigation } from "@/components/focus-after-navigation";
 import { SiteFooter } from "@/components/site-footer";
 
 export const metadata: Metadata = {
@@ -15,6 +17,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className="h-full antialiased">
       <body className="flex min-h-full flex-col font-sans">
+        <Suspense fallback={null}>
+          <FocusAfterNavigation />
+        </Suspense>
         {children}
         <SiteFooter />
       </body>

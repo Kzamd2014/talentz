@@ -62,7 +62,9 @@ test("the builder works with the keyboard alone", async ({ page }) => {
 
   // Choose "Start blank" with arrow keys, name it and submit with Enter.
   await page.getByRole("radio").first().focus();
-  await page.keyboard.press("ArrowUp"); // wraps round to the last option
+  // Down to the last option. (Up from the first doesn't wrap round in Safari.)
+  const options = await page.getByRole("radio").count();
+  for (let i = 1; i < options; i++) await page.keyboard.press("ArrowDown");
   await expect(page.getByRole("radio", { name: /Start blank/ })).toBeChecked();
   await page.keyboard.press("Tab");
   await page.keyboard.type("Keyboard only");
@@ -86,6 +88,7 @@ test("the builder works with the keyboard alone", async ({ page }) => {
     throw new Error(`Could not reach "${name}" with Tab. Reached: ${seen.join(" | ")}`);
   };
   await expect(page.locator("#assessment-name")).toHaveValue("Keyboard only");
+  await expect(page.locator("main")).toBeFocused();
   await tabTo("Add competency or theme");
   await page.keyboard.press("Enter");
 
