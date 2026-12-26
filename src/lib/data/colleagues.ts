@@ -21,7 +21,7 @@ type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export const cleanEmail = (raw: unknown) => {
   const email = typeof raw === "string" ? raw.trim().toLowerCase() : "";
-  return EMAIL_PATTERN.test(email) && email.length <= 254 ? email : null;
+  return email.length <= 254 && EMAIL_PATTERN.test(email) ? email : null;
 };
 
 export type Role = "owner" | "practitioner" | "manager";

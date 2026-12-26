@@ -57,16 +57,21 @@ export async function recordActivity(db: Db, actor: Actor, action: ActivityActio
 
 /** Record something done over several calls once: skipped when the same person did the same within the hour. */
 export async function recordActivityOnce(db: Db, actor: Actor, action: ActivityAction, subject: ActivitySubject) {
-  const lately = await db.$count(
-    activity,
-    and(
-      eq(activity.organizationId, actor.orgId),
-      eq(activity.userId, actor.userId),
-      eq(activity.action, action),
-      sql`${activity.subject} is not distinct from ${await subjectText(db, actor.orgId, subject)}`,
-      sql`${activity.createdAt} > now() - interval '1 hour'`,
-    ),
-  );
+  let lately = 0;
+  try {
+    lately = await db.$count(
+      activity,
+      and(
+        eq(activity.organizationId, actor.orgId),
+        eq(activity.userId, actor.userId),
+        eq(activity.action, action),
+        sql`${activity.subject} is not distinct from ${await subjectText(db, actor.orgId, subject)}`,
+        sql`${activity.createdAt} > now() - interval '1 hour'`,
+      ),
+    );
+  } catch {
+    // Recording it twice is better than not at all.
+  }
   if (!lately) await recordActivity(db, actor, action, subject);
 }
 

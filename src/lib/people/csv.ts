@@ -79,7 +79,7 @@ export function guessColumns(header: string[]): ColumnMap {
   const used = new Set<number>();
   // Manager's email first, so "Manager email" isn't taken as the person's email.
   for (const field of ["managerEmail", "email", "name", "team", "jobTitle", "level", "location"] as const) {
-    const index = header.findIndex((h, i) => !used.has(i) && HEADER_HINTS[field].test(h.trim()));
+    const index = header.findIndex((h, i) => !used.has(i) && h.length <= 200 && HEADER_HINTS[field].test(h.trim()));
     if (index >= 0) {
       map[field] = index;
       used.add(index);

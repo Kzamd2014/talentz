@@ -143,6 +143,8 @@ describe("invite and status actions", () => {
     await sendInvitationsAction(ID, "America/Chicago", true);
     expect(cacheMock.revalidatePath).toHaveBeenCalledWith(`/dashboard/assessments/${ID}/people`);
     expect(vi.mocked(activity.recordActivity).mock.calls).toEqual([[DB, expect.objectContaining({ orgId: "org-a" }), "invitations_sent", { assessmentId: ID }]]);
+    // The browser says it is carrying on, so that is checked.
+    expect(vi.mocked(activity.recordActivityOnce).mock.calls).toEqual([[DB, expect.objectContaining({ orgId: "org-a" }), "invitations_sent", { assessmentId: ID }]]);
   });
 
   it("send reminders through the organization's assessment, and carry on from the sealed place", async () => {
