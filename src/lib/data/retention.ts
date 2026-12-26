@@ -20,7 +20,7 @@
  * Closed development plans are deleted after `retentionPlanMonths`, and
  * closed talent reviews with their placements after `retentionReviewMonths`.
  */
-import { and, eq, inArray, isNotNull, like, lte, ne, notLike, or, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, like, lte, ne, notLike, or, type SQL, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import { pruneCodeTries } from "./code-attempts";
 import { saveMonthlyBenchSnapshot } from "./impact";
@@ -97,6 +97,15 @@ function withoutComments(frozen: FrozenResults): FrozenResults {
 
 export type CleanupSummary = { drafts: number; invites: number; comments: number; plans: number; reviews: number };
 
+/**
+ * Sending answers and releasing results take rows out and put them back
+ * (rewrite.ts) under this same lock. Without it, a cleanup at that moment
+ * would pass over those rows and leave them as they were.
+ */
+async function lockAssessments(tx: Pick<Db, "select">, which: SQL | undefined) {
+  await tx.select({ id: assessment.id }).from(assessment).where(which).orderBy(assessment.id).for("no key update");
+}
+
 /** Apply one organization's retention settings. Safe to run any number of times. */
 export async function cleanUpOrganization(db: Db, orgId: string, now = new Date()): Promise<CleanupSummary> {
   const settings = await getRetentionSettings(db, orgId);
@@ -108,6 +117,7 @@ export async function cleanUpOrganization(db: Db, orgId: string, now = new Date(
 
   const ongoing = db.select({ id: assessment.id }).from(assessment).where(and(eq(assessment.orgId, orgId), eq(assessment.ongoing, true)));
   const ranOut = await db.transaction(async (tx) => {
+    await lockAssessments(tx, and(eq(assessment.orgId, orgId), eq(assessment.ongoing, true)));
     const gone = await tx
       .delete(invite)
       .where(and(inArray(invite.assessmentId, ongoing), ne(invite.email, ""), lte(invite.sentAt, linkCutoff(now))))
@@ -154,6 +164,7 @@ export async function cleanUpOrganization(db: Db, orgId: string, now = new Date(
       // Empty the rows rather than delete them, so response rates still add up.
       // The new token hash is not a hash of any token, so no link can match it.
       const emptied = await db.transaction(async (tx) => {
+        await lockAssessments(tx, eq(assessment.id, a.id));
         const rows = await tx
           .update(invite)
           .set({ email: "", tokenHash: sql`'deleted-' || ${invite.id}::text` })
@@ -173,6 +184,7 @@ export async function cleanUpOrganization(db: Db, orgId: string, now = new Date(
       if ((await getResults(db, orgId, a.id)).state === "not-found") await get360Results(db, orgId, a.id);
       // One transaction, so a failed run can't mark comments deleted while AI quotes remain.
       const cleared = await db.transaction(async (tx) => {
+        await lockAssessments(tx, eq(assessment.id, a.id));
         const [row] = await tx.select({ frozen: assessment.frozenResults }).from(assessment).where(eq(assessment.id, a.id));
         const responsesHere = tx.select({ id: response.id }).from(response).where(eq(response.assessmentId, a.id));
         const rows = await tx
