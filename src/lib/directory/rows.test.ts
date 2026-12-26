@@ -59,8 +59,8 @@ describe("choosing rows", () => {
   });
 
   it("asks for fewer departments past the import's limit", () => {
-    const many = Array.from({ length: 5001 }, (_, i) => entry(`p${i}`));
-    expect(chooseRows(many, ["Wards"])).toEqual({ ok: false, people: 5001 });
+    const many = Array.from({ length: 20_001 }, (_, i) => entry(`p${i}`));
+    expect(chooseRows(many, ["Wards"])).toEqual({ ok: false, people: 20_001 });
     expect(chooseRows(many.slice(1), ["Wards"]).ok).toBe(true);
   });
 });

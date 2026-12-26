@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
+import { useMounted } from "@/components/report/use-mounted";
 import { Label } from "@/components/ui/label";
 import type { FairnessMatch } from "./actions";
 import { type ColumnMap, IMPORT_FIELD_LABELS, IMPORT_FIELDS, type ImportField, MAX_IMPORT_BYTES } from "@/lib/people/csv";
@@ -26,6 +27,7 @@ export function ImportFlow({ owner }: { owner: boolean }) {
   const [removeLeavers, setRemoveLeavers] = useState(false);
   const [fairness, setFairness] = useState<FairnessMatch[]>([]);
   const [done, setDone] = useState<ImportState | null>(null);
+  const mounted = useMounted();
   const [pending, start] = useTransition();
   const focusTarget = useRef<string | null>(null);
 
@@ -55,24 +57,24 @@ export function ImportFlow({ owner }: { owner: boolean }) {
     if (!file) return setCsv(null);
     if (file.size > MAX_IMPORT_BYTES) {
       setCsv(null);
-      setFileError("That file is too big. Import up to 5,000 people at a time.");
+      setFileError("That file is too big. Import up to 20,000 people at a time.");
       return;
     }
     const text = await file.text();
     setCsv(text);
-    start(async () => show(await previewImportAction(text, null)));
+    start(async () => show(await previewImportAction({ csv: text }, null)));
   }
 
   function updatePreview() {
     if (!csv || pending) return;
     setDone(null);
-    start(async () => show(await previewImportAction(csv, map)));
+    start(async () => show(await previewImportAction({ csv }, map)));
   }
 
   function apply() {
     if (!csv || pending) return;
     start(async () => {
-      const result = await applyImportAction(csv, map, removeLeavers);
+      const result = await applyImportAction({ csv }, map, removeLeavers);
       focusTarget.current = "import-done";
       setDone(result);
       if (result.ok) setPreview(null);
@@ -116,13 +118,15 @@ export function ImportFlow({ owner }: { owner: boolean }) {
           <input
             id="import-file"
             type="file"
+            // A file chosen before the page is ready would be ignored without a word.
+            disabled={!mounted}
             accept=".csv,.tsv,.txt,text/csv"
             className="block w-full min-w-0 text-sm file:mr-3 file:rounded-md file:border file:border-input file:bg-background file:px-3 file:py-1.5 file:text-sm"
             aria-describedby="import-file-hint"
             onChange={(e) => chooseFile(e.target.files?.[0])}
           />
           <p id="import-file-hint" className="text-sm text-muted-foreground">
-            Comma, semicolon or tab separated, with a header row. Up to 5,000 people.
+            Comma, semicolon or tab separated, with a header row. Up to 20,000 people.
           </p>
         </div>
       </section>

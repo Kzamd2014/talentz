@@ -14,12 +14,12 @@ import { activity, assessment, invite, item, organization, user } from "@/db/sch
 import { appUrl } from "@/lib/app-url";
 import { isDemo } from "@/lib/demo";
 import { addDays, isoDay } from "@/lib/dev-plans/check-ins";
-import { type Email, scheduledRoundEmail, sendEmail, surveyEmail } from "@/lib/email";
-import { hashToken, newToken, surveyUrl } from "@/lib/invites/token";
+import { type Email, scheduledRoundEmail, sendEmail } from "@/lib/email";
+import { hashToken, newToken } from "@/lib/invites/token";
 import { closesAt, nextOpening, NOTICE_DAYS, RETRY_DAYS, type ScheduleInput } from "@/lib/survey/schedule";
 import { postTeamMessage } from "./channels";
-import { issueFirstLinks } from "./invites";
 import { copyRound } from "./reruns";
+import { sendFirstLinks } from "./send-links";
 
 const asDb = (tx: unknown) => tx as Db;
 const columns = (s: ScheduleInput) => ({
@@ -121,8 +121,6 @@ export async function nextRound(db: Db, orgId: string, id: string) {
 export type ScheduleTotals = { opened: number; emails: number; failed: number; notices: number };
 type RunOptions = { now?: Date; send?: (email: Email) => Promise<void>; demo?: boolean; /** Stop starting new work after this many ms. */ budget?: number; /** Only this organization, for tests. */ orgId?: string };
 
-const BATCH = 5;
-
 /** The daily job. Safe to run any number of times a day. Off in the demo, which sends no email. */
 export async function runScheduledSurveys(db: Db, opts: RunOptions = {}): Promise<ScheduleTotals> {
   const totals: ScheduleTotals = { opened: 0, emails: 0, failed: 0, notices: 0 };
@@ -216,53 +214,16 @@ async function openRound(db: Db, id: string, today: string): Promise<boolean> {
   });
 }
 
-/** Email a round's unsent links, a few at a time, so a run cut short leaves the rest unsent rather than lost. */
+/** Email a round's unsent links. Any that fail wait for tomorrow's run, or for sending by hand. */
 async function sendLinks(db: Db, round: { id: string; orgId: string; orgName: string }, send: (email: Email) => Promise<void>, stopAt: number) {
-  let sent = 0;
-  const failed: string[] = [];
-  while (Date.now() < stopAt) {
-    const issued = await issueFirstLinks(db, round.orgId, round.id, { limit: BATCH, except: failed });
-    if (!issued.ok || !issued.links.length) break;
-    const again: { id: string; token: string }[] = [];
-    await Promise.all(
-      issued.links.map(async (link) => {
-        try {
-          await send(
-            surveyEmail({
-              to: link.email,
-              url: surveyUrl(link.token),
-              orgName: round.orgName,
-              assessmentName: issued.assessmentName,
-              closeAt: issued.closeAt,
-              language: issued.language,
-              also: issued.also,
-              reminder: false,
-            }),
-          );
-          sent++;
-        } catch {
-          // Not logged in detail: a mail error can repeat the address.
-          console.error("Could not send a scheduled survey email");
-          failed.push(link.id);
-          again.push(link);
-        }
-      }),
-    );
-    // Back to "not sent yet", for tomorrow's run or for sending by hand, straight away in case this run is cut short.
-    // Not if the email arrived after all and was answered ("not sent" would then give that person away),
-    // or if a reminder has replaced the link meanwhile.
-    for (const l of again) {
-      await db
-        .update(invite)
-        .set({ sentAt: null })
-        .where(and(eq(invite.id, l.id), eq(invite.used, false), eq(invite.tokenHash, hashToken(l.token))));
-    }
-  }
-  if (sent) {
+  if (Date.now() >= stopAt) return { sent: 0, failed: 0 };
+  const outcome = await sendFirstLinks(db, round.orgId, round.id, { orgName: round.orgName, send, stopAt });
+  if (!outcome.ok) return { sent: 0, failed: 0 };
+  if (outcome.sent) {
     const [a] = await db.select({ name: assessment.name }).from(assessment).where(eq(assessment.id, round.id));
     await db.insert(activity).values({ organizationId: round.orgId, userId: null, actorEmail: "Talentz", action: "invitations_sent", subject: a?.name ?? null });
   }
-  return { sent, failed: failed.length };
+  return outcome;
 }
 
 /** A week before a round opens, tell the practitioners, so they can take people off the list or add them. Once per opening day. */

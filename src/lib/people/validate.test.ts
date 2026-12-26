@@ -64,3 +64,9 @@ describe("parsePeopleList", () => {
     ]);
   });
 });
+
+it("refuses a huge made-up address at once", () => {
+  const from = performance.now();
+  expect(validatePerson({ name: "Kim", email: `x@${".".repeat(60_000)}@` }).ok).toBe(false);
+  expect(performance.now() - from).toBeLessThan(1000);
+});

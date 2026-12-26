@@ -14,7 +14,7 @@ Everyone gets their own private link. They don't need an account.
 1. Open the assessment and choose **People and links**.
 2. Paste email addresses, one person per line. Or upload a CSV file with an email column.
 3. To see results by team or site, add a comma and a group name after each address, such as `sam@example.com, Operations`.
-4. Choose **Add people**. Nobody is emailed yet.
+4. Choose **Add people**. Nobody is emailed yet. You can add up to 20,000 at a time.
 
 A group's results show only when at least 5 people in it have answered, so use groups that are comfortably bigger than that.
 
@@ -25,11 +25,15 @@ Some people have no work email? Print [access codes](use-access-codes.md) for th
 1. Choose **Open for answers**. The questions can't change after this.
 2. Choose **Email links**. Each person gets their own link.
 
-Prefer to send the links yourself? Choose **Get links to send yourself**, then copy or download them. They are shown only once, and each one belongs to one person.
+With hundreds or thousands of people this takes a few minutes. Keep the page open: it shows how many have gone so far. If you stop it, close the page or lose your connection, everyone who still needs a link shows as **Not sent yet**, and **Email links** carries on from there. If the site itself goes down while sending, a few people can show as sent when nothing reached them.
+
+Many email accounts limit how many emails they send in a day (a Gmail account sends about 500). If emails start failing, Talentz stops and tells you. Send the rest the next day, or ask whoever runs your Talentz to use an email service made for larger lists.
+
+Only the demo offers **Get links to send yourself**, so you can try the survey. Everywhere else links are always emailed, so nobody but the person has theirs.
 
 ## Remind people
 
-Choose **Remind people who haven't answered**. Only they get the email, with a fresh link. Talentz doesn't tell you who they are, or who has answered.
+Choose **Remind people who haven't answered**. Only they get the email, with a fresh link. Talentz doesn't tell you who they are, or who has answered. With a long list, keep the page open until it finishes: starting again reminds everyone who hasn't answered from the beginning.
 
 ## Set a closing date
 

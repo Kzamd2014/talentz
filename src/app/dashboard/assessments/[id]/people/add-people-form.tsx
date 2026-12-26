@@ -6,6 +6,9 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { addPeopleAction, type AddPeopleState } from "../invite-actions";
 
+/** The most lines listed after adding people. */
+const SHOW = 50;
+
 export function AddPeopleForm({
   assessmentId,
   raters = false,
@@ -74,35 +77,43 @@ export function AddPeopleForm({
         ) : null}
         {state.ok ? (
           <p data-testid="add-summary">
-            Added {state.added} {state.added === 1 ? "person" : "people"}.
-            {state.refused?.length ? ` ${state.refused.length} not added; see below.` : ""}
-            {state.alreadyInvited?.length ? ` ${state.alreadyInvited.length} already invited, skipped.` : ""}
-            {problems.length ? ` ${problems.length} ${problems.length === 1 ? "row" : "rows"} skipped:` : ""}
+            Added {state.added?.toLocaleString("en")} {state.added === 1 ? "person" : "people"}.
+            {state.refused?.length ? ` ${state.refused.length.toLocaleString("en")} not added; see below.` : ""}
+            {state.alreadyInvited?.length ? ` ${state.alreadyInvited.length.toLocaleString("en")} already invited, skipped.` : ""}
+            {problems.length ? ` ${problems.length.toLocaleString("en")} ${problems.length === 1 ? "row" : "rows"} skipped; see below.` : ""}
           </p>
         ) : null}
+        {state.tooMany ? (
+          <p className="text-destructive">Only the first 20,000 people were added. Add the rest in another batch.</p>
+        ) : null}
+      </div>
+      {/* Outside the announced part, so long lists aren't read out in one go. */}
+      <div className="space-y-2 text-sm">
         {state.ok && problems.length ? (
           <ul className="list-disc space-y-1 pl-5" data-testid="add-problems">
-            {problems.map((p) => (
+            {problems.slice(0, SHOW).map((p) => (
               <li key={`${p.line}-${p.text}`}>
                 Line {p.line} ({p.text}): {p.reason}
               </li>
             ))}
+            {problems.length > SHOW ? <li>and {(problems.length - SHOW).toLocaleString("en")} more</li> : null}
           </ul>
         ) : null}
         {state.ok && state.refused?.length ? (
           <ul className="list-disc space-y-1 pl-5" data-testid="add-refused">
-            {state.refused.map((r) => (
+            {state.refused.slice(0, SHOW).map((r) => (
               <li key={r.email}>
                 Not added: {r.email}: {r.reason}
               </li>
             ))}
+            {state.refused.length > SHOW ? <li>and {(state.refused.length - SHOW).toLocaleString("en")} more</li> : null}
           </ul>
         ) : null}
         {state.ok && state.alreadyInvited?.length ? (
-          <p className="text-muted-foreground">Already invited: {state.alreadyInvited.join(", ")}</p>
-        ) : null}
-        {state.tooMany ? (
-          <p className="text-destructive">Only the first 2,000 people were added. Add the rest in another batch.</p>
+          <p className="text-muted-foreground">
+            Already invited: {state.alreadyInvited.slice(0, SHOW).join(", ")}
+            {state.alreadyInvited.length > SHOW ? ` and ${(state.alreadyInvited.length - SHOW).toLocaleString("en")} more` : ""}
+          </p>
         ) : null}
       </div>
     </form>

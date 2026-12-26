@@ -29,7 +29,7 @@ const preview: DirectoryPreview = {
 const read = (over: Partial<DirectoryPreview> | null = {}) => ({
   ok: true as const,
   departments: [
-    { name: "Finance", people: 4900 },
+    { name: "Finance", people: 19900 },
     { name: "Wards", people: 200 },
     { name: "", people: 2 },
   ],
@@ -54,7 +54,7 @@ it("asks for departments first, and stops a choice over the limit", async () => 
   expect(box(/No department/).checked).toBe(false);
   fireEvent.click(box(/^Wards/));
   fireEvent.click(box(/Finance/));
-  expect(screen.getByTestId("department-total").textContent).toMatch(/5,100 people.*fewer/);
+  expect(screen.getByTestId("department-total").textContent).toMatch(/20,100 people.*fewer/);
   fireEvent.click(screen.getByRole("button", { name: /preview/i }));
   expect(review).toHaveBeenCalledTimes(1);
   fireEvent.click(box(/Finance/));

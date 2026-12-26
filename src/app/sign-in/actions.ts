@@ -17,8 +17,9 @@ export async function requestSignInLink(
   formData: FormData,
 ): Promise<SignInState> {
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
-  if (!EMAIL_PATTERN.test(email)) {
-    return { error: "Enter a valid email address.", email };
+  // Length first: the pattern takes very long on a huge value, and anyone can send one.
+  if (email.length > 254 || !EMAIL_PATTERN.test(email)) {
+    return { error: "Enter a valid email address.", email: email.slice(0, 254) };
   }
 
   const requestHeaders = await headers();
