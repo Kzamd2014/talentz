@@ -104,3 +104,53 @@ test("the builder works with the keyboard alone", async ({ page }) => {
   await expect(page.locator('input[id^="c-"][id$="-name"]')).toHaveValue("Teamwork");
   await expect(page.getByRole("textbox", { name: "Statement 1" })).toHaveValue("We help each other.");
 });
+
+test("moving and removing keeps the keyboard's place, and the Save bar never covers it", async ({ page }) => {
+  await signUp(page, uniqueEmail("builder-focus"), "Focus Co");
+  await page.goto("/dashboard/assessments/new");
+  await page.getByRole("radio", { name: /Leadership competencies/ }).check();
+  await page.getByLabel("Assessment name").fill("Keeping place");
+  await page.getByRole("button", { name: "Create draft" }).click();
+  await expect(page).toHaveURL(/\/questions$/);
+
+  const press = async (name: string) => {
+    // Focus is put back in a timer; let it run first, or on a slow machine it lands after the next key.
+    await page.evaluate(() => new Promise((done) => setTimeout(done)));
+    await page.getByRole("button", { name, exact: true }).focus();
+    await page.keyboard.press("Enter");
+  };
+  const focused = (name: string, role: "button" | "textbox" = "button") =>
+    expect(page.getByRole(role, { name, exact: true }).and(page.locator(":focus"))).toHaveCount(1);
+
+  // At the top of its list "up" is switched off, so the place kept is the button beside it.
+  await press("Move statement 2 in Setting direction up");
+  await focused("Move statement 1 in Setting direction down");
+  await expect(page.getByText("Statement 2 moved to 1 of 4.")).toBeAttached();
+  await press("Move statement 1 in Setting direction down");
+  await focused("Move statement 2 in Setting direction down");
+  await press("Remove statement 4 in Setting direction");
+  await focused("Statement 3", "textbox");
+  await press("Move Building trust up");
+  await focused("Move Building trust down");
+  await press("Remove Building trust");
+  await expect(page.locator(":focus")).toHaveValue("Setting direction");
+  await press("Remove open question 1");
+  await focused("Open question 1", "textbox");
+  await press("Remove open question 1");
+  await focused("Add open question");
+
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.locator("#assessment-name").focus();
+  const covered: string[] = [];
+  for (let i = 0; i < 60; i++) {
+    await page.keyboard.press("Tab");
+    const hit = await page.evaluate(() => {
+      const el = document.activeElement as HTMLElement;
+      const bar = [...document.querySelectorAll<HTMLElement>("form button[type=submit]")].find((b) => b.offsetParent)!.parentElement!;
+      if (bar.contains(el)) return null;
+      return el.getBoundingClientRect().bottom > bar.getBoundingClientRect().top + 1 ? el.getAttribute("aria-label") || el.id : null;
+    });
+    if (hit) covered.push(hit);
+  }
+  expect(covered).toEqual([]);
+});

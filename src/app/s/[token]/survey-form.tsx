@@ -9,6 +9,7 @@ import { fill } from "@/lib/i18n/fill";
 import { en, type RespondentWords } from "@/lib/i18n/respondent/en";
 import { RECOMMEND_MAX } from "@/lib/privacy/extras";
 import { type Answer, type Answers, COMMENT_MAX } from "@/lib/survey/answers";
+import { showWholeField } from "@/lib/show-whole-field";
 import { cn } from "@/lib/utils";
 import { saveProgressAction, type SaveState, type StopReason, submitAction, type SubmitState } from "./actions";
 
@@ -207,6 +208,7 @@ export function SurveyForm({
     <form
       className="space-y-8"
       noValidate
+      onKeyUp={showWholeField}
       onSubmit={(e) => {
         e.preventDefault();
         submit();

@@ -10,7 +10,7 @@ export function RemoveButton({ assessmentId, inviteId, email }: { assessmentId: 
     <Button
       variant="ghost"
       size="sm"
-      disabled={pending}
+      busy={pending}
       aria-label={`Remove ${email}`}
       onClick={() => start(() => removePersonAction(assessmentId, inviteId))}
     >

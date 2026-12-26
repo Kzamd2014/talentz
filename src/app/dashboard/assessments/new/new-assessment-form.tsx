@@ -101,7 +101,7 @@ export function NewAssessmentForm({
         </p>
       ) : null}
 
-      <Button type="submit" disabled={pending}>
+      <Button type="submit" busy={pending}>
         {pending ? "Creating…" : "Create draft"}
       </Button>
     </form>

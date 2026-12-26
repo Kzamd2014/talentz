@@ -228,7 +228,7 @@ function ScheduleForm({
         </label>
       </fieldset>
       <div className="flex flex-wrap gap-3">
-        <Button type="submit" disabled={pending}>
+        <Button type="submit" busy={pending}>
           {pending ? "Saving…" : "Save"}
         </Button>
         <Button type="button" variant="outline" onClick={() => !pending && onDone("")}>

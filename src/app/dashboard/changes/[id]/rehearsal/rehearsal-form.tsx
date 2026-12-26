@@ -138,12 +138,12 @@ export function RehearsalForm({
             </Button>
           ) : null}
           {!draft.trim() ? (
-            <Button type="button" variant="outline" disabled={pending} onClick={() => replaceDraft(SAMPLE_DRAFT, "A made-up sample was added.", null)}>
+            <Button type="button" variant="outline" busy={pending} onClick={() => replaceDraft(SAMPLE_DRAFT, "A made-up sample was added.", null)}>
               Try a made-up sample
             </Button>
           ) : null}
           {replaced !== null ? (
-            <Button type="button" variant="outline" disabled={pending} onClick={() => replaceDraft(replaced, "Your other version is back.", draft)}>
+            <Button type="button" variant="outline" busy={pending} onClick={() => replaceDraft(replaced, "Your other version is back.", draft)}>
               Swap back to my other version
             </Button>
           ) : null}
@@ -269,7 +269,7 @@ export function RehearsalForm({
             <Button
               type="button"
               variant="outline"
-              disabled={pending || draft === run.rehearsal.rewrite}
+              busy={pending} disabled={draft === run.rehearsal.rewrite}
               onClick={() => replaceDraft(run.rehearsal.rewrite, "The rewrite is now your draft. Edit it, then rehearse again.", draft)}
             >
               Use this rewrite as my draft

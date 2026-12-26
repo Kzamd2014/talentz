@@ -42,10 +42,16 @@ function Button({
   variant = "default",
   size = "default",
   asChild = false,
+  busy,
   ...props
 }: React.ComponentProps<"button"> &
   VariantProps<typeof buttonVariants> & {
     asChild?: boolean
+    /**
+     * The button's work is running. Use this instead of `disabled`: a button that is switched off
+     * loses keyboard focus, and the person's place on the page with it.
+     */
+    busy?: boolean
   }) {
   const Comp = asChild ? Slot.Root : "button"
 
@@ -54,8 +60,9 @@ function Button({
       data-slot="button"
       data-variant={variant}
       data-size={size}
-      className={cn(buttonVariants({ variant, size, className }))}
+      className={cn(buttonVariants({ variant, size, className }), busy && "opacity-50")}
       {...props}
+      {...(busy ? { "aria-disabled": true, onClick: (event: React.MouseEvent) => event.preventDefault() } : {})}
     />
   )
 }
