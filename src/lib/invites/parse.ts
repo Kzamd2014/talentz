@@ -16,6 +16,7 @@ export type ParseResult = {
   tooMany: boolean;
 };
 
+const MAX_EMAIL = 254;
 const EMAIL = /^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]+$/;
 
 /** Split one CSV line into fields, handling quotes ("Smith, Jo"). */
@@ -67,7 +68,8 @@ export function parsePeople(input: string): ParseResult {
       if (/^e-?mail( address)?$/i.test(emailField)) continue; // header row
     }
 
-    if (!EMAIL.test(emailField)) {
+    // Length first: the pattern takes very long on a huge value.
+    if (emailField.length > MAX_EMAIL || !EMAIL.test(emailField)) {
       invalid.push({ line, text, reason: "not a valid email address" });
       continue;
     }

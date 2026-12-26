@@ -78,11 +78,17 @@ export function AddPeopleForm({
         {state.ok ? (
           <p data-testid="add-summary">
             Added {state.added?.toLocaleString("en")} {state.added === 1 ? "person" : "people"}.
-            {state.refused?.length ? ` ${state.refused.length} not added; see below.` : ""}
-            {state.alreadyInvited?.length ? ` ${state.alreadyInvited.length} already invited, skipped.` : ""}
-            {problems.length ? ` ${problems.length} ${problems.length === 1 ? "row" : "rows"} skipped:` : ""}
+            {state.refused?.length ? ` ${state.refused.length.toLocaleString("en")} not added; see below.` : ""}
+            {state.alreadyInvited?.length ? ` ${state.alreadyInvited.length.toLocaleString("en")} already invited, skipped.` : ""}
+            {problems.length ? ` ${problems.length.toLocaleString("en")} ${problems.length === 1 ? "row" : "rows"} skipped; see below.` : ""}
           </p>
         ) : null}
+        {state.tooMany ? (
+          <p className="text-destructive">Only the first 20,000 people were added. Add the rest in another batch.</p>
+        ) : null}
+      </div>
+      {/* Outside the announced part, so long lists aren't read out in one go. */}
+      <div className="space-y-2 text-sm">
         {state.ok && problems.length ? (
           <ul className="list-disc space-y-1 pl-5" data-testid="add-problems">
             {problems.slice(0, SHOW).map((p) => (
@@ -95,11 +101,12 @@ export function AddPeopleForm({
         ) : null}
         {state.ok && state.refused?.length ? (
           <ul className="list-disc space-y-1 pl-5" data-testid="add-refused">
-            {state.refused.map((r) => (
+            {state.refused.slice(0, SHOW).map((r) => (
               <li key={r.email}>
                 Not added: {r.email}: {r.reason}
               </li>
             ))}
+            {state.refused.length > SHOW ? <li>and {(state.refused.length - SHOW).toLocaleString("en")} more</li> : null}
           </ul>
         ) : null}
         {state.ok && state.alreadyInvited?.length ? (
@@ -107,9 +114,6 @@ export function AddPeopleForm({
             Already invited: {state.alreadyInvited.slice(0, SHOW).join(", ")}
             {state.alreadyInvited.length > SHOW ? ` and ${(state.alreadyInvited.length - SHOW).toLocaleString("en")} more` : ""}
           </p>
-        ) : null}
-        {state.tooMany ? (
-          <p className="text-destructive">Only the first 20,000 people were added. Add the rest in another batch.</p>
         ) : null}
       </div>
     </form>

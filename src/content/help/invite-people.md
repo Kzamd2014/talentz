@@ -25,7 +25,7 @@ Some people have no work email? Print [access codes](use-access-codes.md) for th
 1. Choose **Open for answers**. The questions can't change after this.
 2. Choose **Email links**. Each person gets their own link.
 
-With hundreds or thousands of people this takes a few minutes. Keep the page open: it shows how many have gone so far. If you stop it, close the page or lose your connection, everyone who still needs a link shows as **Not sent yet**, and **Email links** carries on from there.
+With hundreds or thousands of people this takes a few minutes. Keep the page open: it shows how many have gone so far. If you stop it, close the page or lose your connection, everyone who still needs a link shows as **Not sent yet**, and **Email links** carries on from there. If the site itself goes down while sending, a few people can show as sent without getting their email: ask anyone who says they had nothing.
 
 Many email accounts limit how many emails they send in a day (a Gmail account sends about 500). If emails start failing, Talentz stops and tells you. Send the rest the next day, or ask whoever runs your Talentz to use an email service made for larger lists.
 

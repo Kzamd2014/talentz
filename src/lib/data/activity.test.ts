@@ -6,7 +6,7 @@ import { eq, inArray } from "drizzle-orm";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import { createDb, type Db } from "@/db";
 import { activity, answer, invite, item, organization, response, user } from "@/db/schema";
-import { ACTIVITY_LIMIT, activityCsv, activityLog, clearOldSignIns, listActivity, logDay, recordActivity, recordSignIn } from "./activity";
+import { ACTIVITY_LIMIT, activityCsv, activityLog, clearOldSignIns, listActivity, logDay, recordActivity, recordActivityOnce, recordSignIn } from "./activity";
 import { createAssessment, listTemplates } from "./builder";
 
 const hasDb = Boolean(process.env.DATABASE_URL);
@@ -53,6 +53,14 @@ describe.skipIf(!hasDb)("activity record (database)", () => {
       [a.email, "assessment_created", "Spring pulse"],
     ]);
     expect(await listActivity(db, b.orgId)).toEqual([expect.objectContaining({ action: "assessment_closed", subject: null })]);
+  });
+
+  it("records something done over several calls once, but never skips the first", async () => {
+    const a = await newOrg("Activity once");
+    await recordActivityOnce(db, a, "colleague_invited", { colleagueEmail: "sam@org-a.test" });
+    await recordActivityOnce(db, a, "colleague_invited", { colleagueEmail: "sam@org-a.test" });
+    await recordActivityOnce(db, a, "colleague_invited", { colleagueEmail: "kim@org-a.test" });
+    expect((await listActivity(db, a.orgId)).map((e) => e.subject)).toEqual(["kim@org-a.test", "sam@org-a.test"]);
   });
 
   it("gives owners every page of a period, and only their organization's", async () => {

@@ -7,7 +7,7 @@
  * Callers may report counts, never who.
  */
 import { randomBytes } from "node:crypto";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import { invite } from "@/db/schema";
 import { decryptSecret, encryptSecret } from "@/lib/ai/crypto";
@@ -98,25 +98,38 @@ export async function sendFirstLinks(db: Db, orgId: string, assessmentId: string
   return { ok: true, sent, failed: failed.length, left: Math.max(0, unsent - failed.length), stopped: lost >= GIVE_UP_AFTER };
 }
 
-const seal = (assessmentId: string, place: ReminderPlace) => encryptSecret(JSON.stringify([assessmentId, place.seed, place.after]));
+/** How long the page has to carry on. A run calls again every few seconds, so an older place is someone trying it again. */
+const CARRY_ON_FOR = 10 * 60_000;
+const PLACE = "reminder-place";
+const seal = (assessmentId: string, place: ReminderPlace) =>
+  encryptSecret(JSON.stringify([PLACE, assessmentId, place.seed, place.after, place.startedAt, Date.now()]));
 function unseal(assessmentId: string, sealed: string): ReminderPlace | null {
-  const text = decryptSecret(sealed);
-  if (!text) return null;
-  const [id, seed, after] = JSON.parse(text) as [string, string, string];
-  return id === assessmentId && typeof seed === "string" && typeof after === "string" ? { seed, after } : null;
+  const text = sealed.length < 1000 ? decryptSecret(sealed) : null;
+  // The label comes first, so another sealed value is never read as a place.
+  if (!text?.startsWith(`["${PLACE}",`)) return null;
+  const [, id, seed, after, startedAt, sealedAt] = JSON.parse(text) as [string, string, string, string, string, number];
+  return id === assessmentId && Date.now() - sealedAt < CARRY_ON_FOR ? { seed, after, startedAt } : null;
 }
 
 /**
  * Remind everyone who was sent a link and hasn't answered, in an order made
  * up afresh each time and known only here. `from` is `next` from the last
  * run. Anyone whose email fails keeps their earlier link.
+ *
+ * A saved `next` must not become a way to watch a few people: it stops
+ * working after some minutes, and people sent their link after the run began
+ * are never part of it.
  */
 export async function sendReminders(db: Db, orgId: string, assessmentId: string, options: Options & { from?: string }): Promise<SendTotals | Refused> {
-  let place: ReminderPlace = { seed: randomBytes(16).toString("hex"), after: "" };
+  let place: ReminderPlace;
   if (options.from) {
     const earlier = unseal(assessmentId, options.from);
-    if (!earlier) return { ok: false, reason: "not-found" };
+    if (!earlier) return { ok: false, reason: "too-late" };
     place = earlier;
+  } else {
+    // The database's clock, which also stamps when links are sent.
+    const [{ now }] = await db.execute<{ now: string }>(sql`select now()::text as now`);
+    place = { seed: randomBytes(16).toString("hex"), after: "", startedAt: now };
   }
   let sent = 0;
   let failed = 0;
@@ -135,5 +148,6 @@ export async function sendReminders(db: Db, orgId: string, assessmentId: string,
     lost = again.length === issued.links.length ? lost + 1 : 0;
     for (const link of again) await db.update(invite).set({ tokenHash: link.previousHash }).where(stillUnanswered(link));
   } while (lost < GIVE_UP_AFTER && Date.now() < options.stopAt);
-  return { ok: true, sent, failed, left: await countRemindersLeft(db, orgId, assessmentId, place), stopped: lost >= GIVE_UP_AFTER, next: seal(assessmentId, place) };
+  const left = await countRemindersLeft(db, orgId, assessmentId, place);
+  return { ok: true, sent, failed, left, stopped: lost >= GIVE_UP_AFTER, ...(left ? { next: seal(assessmentId, place) } : {}) };
 }

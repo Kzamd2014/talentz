@@ -418,12 +418,12 @@ export async function applyPlan(tx: Tx, orgId: string, internal: Internal, remov
   });
   for (const some of batches(links)) await tx.insert(managerTeam).values(some).onConflictDoNothing();
   let removed = 0;
-  if (removeIds.length) {
+  for (const some of batches(removeIds)) {
     const deleted = await tx
       .delete(person)
-      .where(and(eq(person.orgId, orgId), inArray(person.id, removeIds)))
+      .where(and(eq(person.orgId, orgId), inArray(person.id, some)))
       .returning({ id: person.id });
-    removed = deleted.length;
+    removed += deleted.length;
   }
   return {
     added: internal.inserts.length,

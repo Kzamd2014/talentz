@@ -20,7 +20,7 @@ vi.mock("next/cache", async () => (await import("@/test/actions")).cacheMock);
 vi.mock("next/navigation", async () => (await import("@/test/actions")).navigationMock);
 vi.mock("@/db", async () => (await import("@/test/actions")).dbMock);
 vi.mock("@/lib/auth/session", async () => (await import("@/test/actions")).sessionMock);
-vi.mock("@/lib/data/activity", () => ({ recordActivity: vi.fn() }));
+vi.mock("@/lib/data/activity", () => ({ recordActivity: vi.fn(), recordActivityOnce: vi.fn() }));
 vi.mock("@/lib/data/assessments", () => ({ changeAssessmentStatus: vi.fn(), setCloseDate: vi.fn(), getAssessment: vi.fn(async () => ({ kind: "survey" })) }));
 vi.mock("@/lib/data/feedback", () => ({ addRaters: vi.fn() }));
 vi.mock("@/lib/data/channels", () => ({ postTeamMessage: vi.fn(), postClosedNotice: vi.fn(), resetChannelNotices: vi.fn() }));

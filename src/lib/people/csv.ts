@@ -155,7 +155,7 @@ export function readImportRows(rows: string[][], map: ColumnMap, fairness: Fairn
       continue;
     }
     const managerEmail = cell(row, map.managerEmail).trim().toLowerCase();
-    if (managerEmail && !EMAIL.test(managerEmail)) {
+    if (managerEmail && (managerEmail.length > PEOPLE_LIMITS.email || !EMAIL.test(managerEmail))) {
       problems.push({ line, reason: "The manager's email isn't a valid email address." });
       continue;
     }

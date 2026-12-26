@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
 import { isUuid } from "@/lib/ids";
-import { recordActivity } from "@/lib/data/activity";
+import { recordActivity, recordActivityOnce } from "@/lib/data/activity";
 import { changeAssessmentStatus, getAssessment, setCloseDate, type StatusChange } from "@/lib/data/assessments";
 import { postClosedNotice, postTeamMessage, resetChannelNotices } from "@/lib/data/channels";
 import { addRaters } from "@/lib/data/feedback";
@@ -116,6 +116,8 @@ function issueError(result: Extract<IssueResult, { ok: false }>): SendState {
         ? "Open the assessment first. Links can only be sent while it is open."
         : result.reason === "ongoing"
         ? "Ongoing surveys don't send reminders this way: with a few people on the list, it would show who has answered."
+        : result.reason === "too-late"
+        ? "Sending stopped for too long to carry on. Some people may not have had a reminder."
         : "This assessment no longer exists.",
   };
 }
@@ -131,8 +133,8 @@ export async function sendInvitationsAction(assessmentId: string, timeZone: stri
   const result = await sendFirstLinks(getDb(), practitioner.orgId, assessmentId, { orgName: practitioner.orgName, timeZone, stopAt: Date.now() + SEND_FOR });
   if (!result.ok) return issueError(result);
   const { sent, failed, left, stopped } = result;
-  // Once for the whole send, however many calls it takes.
-  if (sent > 0 && again !== true) await recordActivity(getDb(), practitioner, "invitations_sent", { assessmentId });
+  // Once for the whole send, however many calls it takes. The browser says it is carrying on, so that is checked.
+  if (sent > 0) await (again === true ? recordActivityOnce : recordActivity)(getDb(), practitioner, "invitations_sent", { assessmentId });
   // While more are to go, leave the page as it is: the list can be thousands long.
   if (!left || stopped) paths(assessmentId);
   return { sent, failed, left, stopped };
@@ -168,8 +170,8 @@ export async function sendRemindersAction(assessmentId: string, timeZone: string
   });
   if (!result.ok) return issueError(result);
   const { sent, failed, left, stopped, next } = result;
+  if (sent > 0) await (first ? recordActivity : recordActivityOnce)(getDb(), practitioner, "reminders_sent", { assessmentId });
   if (first) {
-    if (sent > 0) await recordActivity(getDb(), practitioner, "reminders_sent", { assessmentId });
     // The team channel too, if this survey's channel reminders are on. Never blocks the emails.
     await postTeamMessage(getDb(), practitioner.orgId, assessmentId, "reminder", timeZone);
   }

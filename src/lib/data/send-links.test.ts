@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createDb } from "@/db";
 import { assessment, invite, organization } from "@/db/schema";
+import { encryptSecret } from "@/lib/ai/crypto";
 import type { Email } from "@/lib/email";
 import { hashToken } from "@/lib/invites/token";
 import { createAssessment, listTemplates } from "./builder";
@@ -83,9 +84,9 @@ describe.skipIf(!hasDb)("sending links (database)", () => {
       totals.failed += r.failed;
       totals.runs++;
       from = r.next;
+      if (!r.left) break;
       expect(r.next).not.toMatch(/[0-9a-f]{64}/);
       for (const i of before) expect(r.next).not.toContain(i.id);
-      if (!r.left) break;
     }
     expect(totals).toEqual({ sent: 11, failed: 1, runs: 3 });
     expect(got).toHaveLength(11);
@@ -105,8 +106,33 @@ describe.skipIf(!hasDb)("sending links (database)", () => {
     const r = await sendReminders(db, org, one, { orgName: "Acme", stopAt: 0, send });
     if (!r.ok) throw new Error(r.reason);
     send.mockClear();
-    expect(await sendReminders(db, org, two, { orgName: "Acme", stopAt: later(), send, from: r.next })).toEqual({ ok: false, reason: "not-found" });
-    expect(await sendReminders(db, org, one, { orgName: "Acme", stopAt: later(), send, from: "x" })).toEqual({ ok: false, reason: "not-found" });
+    expect(await sendReminders(db, org, two, { orgName: "Acme", stopAt: later(), send, from: r.next })).toEqual({ ok: false, reason: "too-late" });
+    expect(await sendReminders(db, org, one, { orgName: "Acme", stopAt: later(), send, from: "x" })).toEqual({ ok: false, reason: "too-late" });
+    // Another value sealed with the same key is not a place.
+    expect(await sendReminders(db, org, one, { orgName: "Acme", stopAt: later(), send, from: encryptSecret("a-secret-key") })).toEqual({ ok: false, reason: "too-late" });
     expect(send).not.toHaveBeenCalled();
+  });
+
+  it("can't be used to watch someone: a saved place leaves out anyone added later, and stops working", async () => {
+    const id = await survey(8);
+    const silent = { orgName: "Acme", send: async () => {} };
+    await sendFirstLinks(db, org, id, { ...silent, stopAt: later() });
+    const first = await sendReminders(db, org, id, { ...silent, stopAt: 0 });
+    if (!first.ok) throw new Error(first.reason);
+    expect(first.left).toBe(3);
+    // Enough new people that some would fall after the saved place.
+    await addInvites(db, org, id, Array.from({ length: 40 }, (_, n) => ({ email: `new${n}@acme.test`, group: null, line: n + 1 })));
+    await sendFirstLinks(db, org, id, { ...silent, stopAt: later() });
+    const got: string[] = [];
+    const again = () => sendReminders(db, org, id, { orgName: "Acme", stopAt: 0, send: async (e) => void got.push(e.to), from: first.next });
+    expect(await again()).toEqual({ ok: true, sent: 3, failed: 0, left: 0, stopped: false });
+    expect(got.filter((to) => to.startsWith("new"))).toEqual([]);
+
+    vi.spyOn(Date, "now").mockReturnValue(Date.now() + 11 * 60_000);
+    try {
+      expect(await again()).toEqual({ ok: false, reason: "too-late" });
+    } finally {
+      vi.mocked(Date.now).mockRestore();
+    }
   });
 });

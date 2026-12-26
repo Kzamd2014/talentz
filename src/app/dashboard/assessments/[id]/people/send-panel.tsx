@@ -16,8 +16,8 @@ import { useKeepPlace } from "@/lib/use-keep-place";
 import { orOffline } from "@/lib/or-offline";
 
 const SEND_CUT_SHORT = "The connection was lost, so sending stopped part way. Reload the page to see who still needs a link.";
+const REMIND_CUT_SHORT = "The connection was lost, so sending stopped part way. Some people may not have had a reminder.";
 const timeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
-
 
 export function SendPanel({
   assessmentId,
@@ -45,31 +45,32 @@ export function SendPanel({
   const [result, setResult] = useState<SendState>({});
   // Opening the survey or sending the last links removes the button that was pressed: go to what is true now.
   useKeepPlace(pending, "send-status");
-  const [progress, setProgress] = useState<{ sent: number; of: number } | null>(null);
+  const [progress, setProgress] = useState<{ sent: number; of?: number } | null>(null);
   const stop = useRef(false);
   const [stopping, setStopping] = useState(false);
   const run = (fn: () => Promise<SendState>) => start(async () => setResult(await fn()));
 
   // Each call sends for a few seconds and says how many are left, so a list of
   // thousands never runs into a time limit.
-  const sendAll = (send: (last?: SendState) => Promise<SendState>) => {
+  const sendAll = (reminder: boolean, send: (last?: SendState) => Promise<SendState>) => {
     stop.current = false;
     setStopping(false);
     setResult({});
+    setProgress({ sent: 0 });
     start(async () => {
       let sent = 0;
       let failed = 0;
       let last: SendState | undefined;
       do {
-        const now = await orOffline(send(last), { error: SEND_CUT_SHORT });
+        const now = await orOffline(send(last), { error: reminder ? REMIND_CUT_SHORT : SEND_CUT_SHORT });
         sent += now.sent ?? 0;
         // People whose link failed are tried again in the next call, so count only the latest. A reminder is tried once.
-        failed = now.reminder ? failed + (now.failed ?? 0) : (now.failed ?? failed);
+        failed = reminder ? failed + (now.failed ?? 0) : (now.failed ?? failed);
         last = now;
         setProgress({ sent, of: sent + failed + (now.left ?? 0) });
       } while (!last.error && last.left && !last.stopped && last.sent && !stop.current);
       setProgress(null);
-      setResult({ ...last, sent: last.error && !sent ? undefined : sent, failed });
+      setResult({ ...last, reminder, sent: last.error && !sent ? undefined : sent, failed });
       if (last.left && !last.stopped) router.refresh();
     });
   };
@@ -130,7 +131,7 @@ export function SendPanel({
           : `${unsent.toLocaleString("en")} ${unsent === 1 ? "person hasn't" : "people haven't"} been sent a link yet.`}
       </p>
       <div className="flex flex-wrap gap-3">
-        <Button busy={pending} disabled={unsent === 0} onClick={() => sendAll((last) => sendInvitationsAction(assessmentId, timeZone(), Boolean(last)))}>
+        <Button busy={pending} disabled={unsent === 0} onClick={() => sendAll(false, (last) => sendInvitationsAction(assessmentId, timeZone(), Boolean(last)))}>
           Email links to {unsent === 1 ? "1 person" : `${unsent.toLocaleString("en")} people`}
         </Button>
         {demo ? (
@@ -143,7 +144,7 @@ export function SendPanel({
           variant="outline"
           busy={pending}
           disabled={sent === 0 || sent <= responses}
-          onClick={() => sendAll((last) => sendRemindersAction(assessmentId, timeZone(), last?.next))}
+          onClick={() => sendAll(true, (last) => sendRemindersAction(assessmentId, timeZone(), last?.next))}
         >
           Remind people who haven&apos;t answered
         </Button>
@@ -155,10 +156,15 @@ export function SendPanel({
           : "Reminders go only to people who haven't answered, with a fresh link. Talentz never tells you who they are."}
       </p>
 
+      <p role="status" className="text-sm">
+        {progress ? "Sending. Keep this page open until it finishes. You can stop at any time." : ""}
+      </p>
       {progress ? (
         <div className="flex flex-wrap items-center gap-3 text-sm">
           <p data-testid="send-progress">
-            Sent {progress.sent.toLocaleString("en")} of {progress.of.toLocaleString("en")} so far. Keep this page open until it finishes.
+            {progress.of === undefined
+              ? "Sending the first few…"
+              : `Sent ${progress.sent.toLocaleString("en")} of ${progress.of.toLocaleString("en")} so far.`}
           </p>
           <Button
             type="button"

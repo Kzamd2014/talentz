@@ -166,13 +166,13 @@ export async function removeUnsentInvite(db: Db, orgId: string, assessmentId: st
 /** `previousHash` puts the earlier link back when a reminder can't be sent. */
 export type IssuedLink = { id: string; email: string; token: string; previousHash: string };
 
-/** Where a run of reminders has got to: an order made from `seed`, and the last place done. */
-export type ReminderPlace = { seed: string; after: string };
+/** Where a run of reminders has got to: an order made from `seed`, the last place done, and when the run began (the database's clock). */
+export type ReminderPlace = { seed: string; after: string; startedAt: string };
 const placeOf = (seed: string) => sql<string>`encode(sha256((${seed} || ${invite.id}::text)::bytea), 'hex')`;
 
 /** `also` is every other language people can choose, with the survey's name in it. */
 export type IssueResult =
-  | { ok: false; reason: "not-found" | "not-open" | "ongoing" }
+  | { ok: false; reason: "not-found" | "not-open" | "ongoing" | "too-late" }
   | { ok: true; assessmentName: string; language: LanguageCode; also: { language: LanguageCode; title: string }[]; ongoing: boolean; closeAt: Date | null; links: IssuedLink[]; /** Reminders sent a few at a time: the last place done. */ after?: string };
 
 /**
@@ -206,7 +206,13 @@ export async function issueReminderLinks(
   return issueLinks(db, orgId, assessmentId, toRemind(some?.place), some?.limit, some && placeOf(some.place.seed));
 }
 
-const toRemind = (place?: ReminderPlace) => and(isNotNull(invite.sentAt), eq(invite.used, false), place && gt(placeOf(place.seed), place.after))!;
+const toRemind = (place?: ReminderPlace) =>
+  and(
+    isNotNull(invite.sentAt),
+    eq(invite.used, false),
+    // Nobody can be added to a run once it has begun: someone new could be picked out by the count.
+    place && and(gt(placeOf(place.seed), place.after), sql`${invite.sentAt} <= ${place.startedAt}::timestamptz`),
+  )!;
 const emailInvite = (assessmentId: string) => and(eq(invite.assessmentId, assessmentId), eq(invite.kind, "email"), ne(invite.email, ""));
 
 /** How many people a run of reminders still has to reach. */

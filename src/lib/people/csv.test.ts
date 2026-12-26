@@ -94,3 +94,10 @@ describe("level, location and fairness columns", () => {
     expect("location" in kim).toBe(false);
   });
 });
+
+it("refuses a manager's huge made-up address at once", () => {
+  const from = performance.now();
+  const map = { ...guessColumns(["name", "email", "manager"]), name: 0, email: 1, managerEmail: 2 };
+  expect(readImportRows([["name", "email", "manager"], ["Kim", "kim@acme.test", `x@${".".repeat(60_000)}@`]], map).problems).toHaveLength(1);
+  expect(performance.now() - from).toBeLessThan(1000);
+});
