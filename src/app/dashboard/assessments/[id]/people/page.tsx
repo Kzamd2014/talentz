@@ -137,8 +137,8 @@ async function People({ params }: { params: Promise<{ id: string }> }) {
         </section>
       ) : null}
 
-      <section aria-labelledby="list-heading" className="space-y-3">
-        <h2 id="list-heading" className="text-xl font-semibold">
+      <section aria-labelledby="invited-heading" className="space-y-3">
+        <h2 id="invited-heading" tabIndex={-1} className="text-xl font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
           Invited ({a.invitesDeletedAt ? counts.invited : invites.length})
         </h2>
         <p className="text-sm text-muted-foreground">

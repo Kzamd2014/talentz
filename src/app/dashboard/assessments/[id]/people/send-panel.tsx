@@ -11,6 +11,7 @@ import {
 } from "../invite-actions";
 import { ONGOING_LINK_DAYS } from "@/lib/survey/ongoing";
 import { csvCell } from "@/lib/export/csv";
+import { useKeepPlace } from "@/lib/use-keep-place";
 
 const timeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
@@ -38,6 +39,8 @@ export function SendPanel({
 }) {
   const [pending, start] = useTransition();
   const [result, setResult] = useState<SendState>({});
+  // Opening the survey or sending the last links removes the button that was pressed: go to what is true now.
+  useKeepPlace(pending, "send-status");
   const run = (fn: () => Promise<SendState>) => start(async () => setResult(await fn()));
 
   const downloadLinks = () => {
@@ -88,7 +91,7 @@ export function SendPanel({
 
   return (
     <div className="space-y-4 rounded-xl border bg-card p-5 shadow-sm">
-      <p className="text-sm">
+      <p id="send-status" tabIndex={-1} className="text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
         {invited === 0
           ? "Nobody is on the list yet. Add people below, then send their links here."
           : unsent === 0
@@ -107,7 +110,8 @@ export function SendPanel({
         {ongoing ? null : (
         <Button
           variant="outline"
-          busy={pending} disabled={sent === 0 || sent <= responses}
+          busy={pending}
+          disabled={sent === 0 || sent <= responses}
           onClick={() => run(() => sendRemindersAction(assessmentId, timeZone()))}
         >
           Remind people who haven&apos;t answered
