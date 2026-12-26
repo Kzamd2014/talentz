@@ -17,7 +17,7 @@ import { countFor } from "@/lib/privacy/floor";
 import type { SummaryInput } from "@/lib/feedback/summary";
 import type { CompetencyScore } from "@/lib/scoring/score";
 import { type AiClient, AiError, AI_TIMEOUT_MS, parseJson } from "./provider";
-import { redact, redact as redactText } from "./redact";
+import { redact, redactor } from "./redact";
 
 export type AiTheme = AiThemesContent["themes"][number];
 
@@ -74,11 +74,12 @@ Names were replaced with [name] before you received the comments. Never try to w
 export async function writeThemes(
   client: AiClient,
   comments: { question: string; text: string }[],
-  knownNames: string[] = [],
+  /** Takes names out of a comment: a redactor() with the names to look for. */
+  hide: (text: string) => string = redact,
   timeoutMs = AI_TIMEOUT_MS,
 ): Promise<AiTheme[]> {
   if (comments.length === 0) throw new AiError("There are no comments.");
-  const prompt = comments.map((c, n) => `[${n + 1}] (${c.question}) ${redact(c.text, knownNames)}`).join("\n");
+  const prompt = comments.map((c, n) => `[${n + 1}] (${c.question}) ${hide(c.text)}`).join("\n");
   const answer = await ask(client, THEMES_SYSTEM, `Comments:\n${prompt}`, THEMES_SCHEMA, timeoutMs);
   const raw = isRecord(answer) && Array.isArray(answer.themes) ? answer.themes : [];
 
@@ -199,7 +200,7 @@ export function changePlanPrompt(name: string, inputs: ChangePlanInputs): string
         .filter((w) => w.length >= 3 && !ROLE_WORDS.has(w)),
     ),
   ];
-  const redact = (text: string) => redactText(text, names);
+  const redact = redactor(names);
   const lines = [
     `Change: ${redact(name)}`,
     inputs.goLiveDate ? `Go-live date: ${inputs.goLiveDate}` : "No go-live date set yet.",

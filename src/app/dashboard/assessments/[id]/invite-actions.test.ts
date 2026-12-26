@@ -145,6 +145,17 @@ describe("invite and status actions", () => {
     expect(m.sendEmail).toHaveBeenCalledWith(expect.objectContaining({ to: "a@acme.test", url: "https://talentz.test/s/tok-a", orgName: "Org A", timeZone: "America/Chicago" }));
   });
 
+  it("never write an address to the server log when a reminder fails: it would show who hasn't answered", async () => {
+    m.issueReminderLinks.mockResolvedValue({ ...issued, links: [issued.links[0]] });
+    const refused = Object.assign(new Error("550 no mailbox a@acme.test"), { rejected: ["a@acme.test"] });
+    m.sendEmail.mockRejectedValueOnce(refused);
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await sendRemindersAction(ID, "UTC")).toMatchObject({ sent: 0, failed: 1 });
+    expect(log).toHaveBeenCalled();
+    const { inspect } = await import("node:util");
+    expect(inspect(log.mock.calls, { depth: 9 })).not.toContain("acme.test");
+  });
+
   it("send reminders through the organization's assessment", async () => {
     m.issueReminderLinks.mockResolvedValue({ ...issued, links: [issued.links[0]] });
     m.sendEmail.mockResolvedValue(undefined);

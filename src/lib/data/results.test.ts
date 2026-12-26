@@ -5,7 +5,7 @@
 import { eq, inArray } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createDb } from "@/db";
-import { answer, assessment, item, organization, response } from "@/db/schema";
+import { answer, assessment, invite, item, organization, response } from "@/db/schema";
 import { createAssessment, listTemplates } from "./builder";
 import { changeAssessmentStatus, setCloseDate } from "./assessments";
 import { getResults } from "./results";
@@ -90,6 +90,25 @@ describe.skipIf(!hasDb)("results and the anonymity floor (database)", () => {
     expect(results.themes.reduce((n, t) => n + t.count, 0)).toBe(results.comments.length);
     expect(JSON.stringify(results.themes)).not.toMatch(/groupTag/);
     expect(JSON.stringify(results.groups)).not.toContain("Secret");
+  });
+
+  it("names every invited group as hidden, so the list doesn't show whether anyone in a small group answered", async () => {
+    const { id, items } = await newAssessment();
+    await db.insert(invite).values(
+      ["Ops", "Legal", "Board", null].map((groupTag, n) => ({ assessmentId: id, email: `g${n}@acme.test`, groupTag, tokenHash: `${id}-${n}`, sentAt: new Date() })),
+    );
+    for (let n = 0; n < 5; n++) await addResponse(id, items, 4, "Ops");
+    for (let n = 0; n < 5; n++) await addResponse(id, items, 3, null);
+    // Before and after Legal's one person answers, the list reads the same.
+    const names = async () => {
+      const results = await getResults(db, orgA, id);
+      return results.state === "ready" ? results.groups.map((g) => [g.name, g.shown]) : null;
+    };
+    const expected = [["Board", false], ["Legal", false], ["Ops", true]];
+    expect(await names()).toEqual(expected);
+    await addResponse(id, items, 1, "Legal");
+    for (let n = 0; n < 4; n++) await addResponse(id, items, 3, null);
+    expect(await names()).toEqual(expected);
   });
 
   it("hides a statement with fewer than 5 ratings even when 5 people responded", async () => {

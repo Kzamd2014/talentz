@@ -140,8 +140,9 @@ async function emailLinks(
         }),
       );
       sent++;
-    } catch (error) {
-      console.error("Could not send survey email", error);
+    } catch {
+      // Not logged in detail: a mail error can repeat the address, and a reminder's would show who hasn't answered.
+      console.error("Could not send a survey email");
       failed++;
     }
   }

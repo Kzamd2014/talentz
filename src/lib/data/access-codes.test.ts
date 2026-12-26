@@ -14,6 +14,7 @@ import { createAssessment, listTemplates } from "./builder";
 import { codeEntryBlocked, MAX_CODE_LOOKUPS, MAX_WRONG_CODES, recordCodeTry, recordWrongCode, WRONG_CODE_WINDOW_MS } from "./code-attempts";
 import { getInviteCounts, listInvites } from "./invites";
 import { createRerun } from "./reruns";
+import { getResults } from "./results";
 import { cleanUpOrganization } from "./retention";
 import { getSurveySections, lookUpLink, saveProgress, submitResponse } from "./survey";
 
@@ -49,6 +50,24 @@ describe.skipIf(!hasDb)("access codes (database)", () => {
     for (const i of (await getSurveySections(db, id)).flatMap((s) => s.items)) all[i.id] = i.type === "rating" ? { rating: 4 } : { comment: "Fine" };
     return all;
   }
+
+  it("withdrawing codes leaves the group named in results, whether or not anyone in it answered", async () => {
+    const id = await survey();
+    await addCodes(db, orgA, id, 2, "Legal");
+    const made = await addCodes(db, orgA, id, 10, "Ops");
+    if (!made.ok) throw new Error("expected codes");
+    const all = await fullAnswers(id);
+    for (const code of made.codes) expect(await submitResponse(db, code, all)).toEqual({ ok: true });
+    expect(await withdrawUnusedCodes(db, orgA, id)).toBe(2);
+    const results = await getResults(db, orgA, id);
+    expect(results.state === "ready" && results.groups.map((g) => [g.name, g.shown])).toEqual([["Legal", false], ["Ops", true]]);
+    // The group's name is all that is kept: it isn't a code, and a second withdrawal finds nothing.
+    expect(await getCodeCounts(db, orgA, id)).toEqual({ codes: 10, used: 10 });
+    expect(await withdrawUnusedCodes(db, orgA, id)).toBe(0);
+    await db.update(assessment).set({ status: "closed", resultsFrozenAt: new Date(Date.now() - 400 * DAY) }).where(eq(assessment.id, id));
+    await cleanUpOrganization(db, orgA);
+    expect(await getCodeCounts(db, orgA, id)).toEqual({ codes: 10, used: 10 });
+  });
 
   it("makes codes that work once each, like private links, with only their hashes stored", async () => {
     const id = await survey();
