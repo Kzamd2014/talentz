@@ -24,7 +24,7 @@ Choose **Email the link**, or make one to copy. No account is needed. They can g
 
 ## Check in
 
-Choose **How often to check in**. A week before each one, Talentz emails you and your colleagues, and the person too once they have their link. Add it to your calendar with the button on the page.
+Choose **How often to check in**. A week before each one, Talentz emails you and your colleagues, and the person too once they have their link. When more than 10 are due, you get one summary email instead of one for each plan. Add it to your calendar with the button on the page.
 
 When you meet, use **Record a check-in** to note the level you agreed for each goal. **Progress** shows how far each goal has moved.
 

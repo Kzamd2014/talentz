@@ -1,8 +1,9 @@
 /**
  * listPlanActions gives every action in the organization's saved plans, across surveys and change
  * projects, and every message and training session planned for a change, for
- * the practitioners' Actions page. Survey plans go through
- * getPlan, so one under the anonymity floor is left out, and change plans
+ * the practitioners' Actions page. Survey plans come from
+ * listSavedPlans, which leaves out one under the anonymity floor and never
+ * works out results, because Home calls this on every visit. Change plans go
  * through getSavedChangePlan, which hides names in pseudonymous mode. Messages
  * and training show as typed, as on their own page.
  *
@@ -14,7 +15,7 @@
  */
 import { and, asc, eq } from "drizzle-orm";
 import type { Db } from "@/db";
-import { actionPlan, assessment, change, changeComm, changePlan } from "@/db/schema";
+import { change, changeComm, changePlan } from "@/db/schema";
 import type { CommKind } from "@/lib/comms/validate";
 import type { ActionStatus } from "@/lib/dev-plans/validate";
 import { isUuid } from "@/lib/ids";
@@ -22,7 +23,7 @@ import { type PlanProgress } from "@/lib/plan/progress";
 import { plainDay, TASK_PLANS } from "@/lib/tasks/file";
 import { setCommDone } from "./change-comms";
 import { getSavedChangePlan } from "./change-plan";
-import { getPlan } from "./plan";
+import { listSavedPlans } from "./plan";
 import { writeProgress } from "./plan-progress";
 import { listTeamActions, setTeamActionStatusAsPractitioner } from "./team-actions";
 
@@ -70,12 +71,7 @@ const byDue = (a: PlanAction, b: PlanAction) => (a.dueOn ?? "9999").localeCompar
 /** Soonest due first; actions with no date last, in plan order. */
 export async function listPlanActions(db: Db, orgId: string): Promise<PlanAction[]> {
   const [surveys, changes, comms, agreed] = await Promise.all([
-    db
-      .select({ id: assessment.id })
-      .from(actionPlan)
-      .innerJoin(assessment, eq(assessment.id, actionPlan.assessmentId))
-      .where(eq(assessment.orgId, orgId))
-      .orderBy(asc(assessment.createdAt)),
+    listSavedPlans(db, orgId),
     db
       .select({ id: change.id, name: change.name })
       .from(changePlan)
@@ -101,11 +97,7 @@ export async function listPlanActions(db: Db, orgId: string): Promise<PlanAction
     listTeamActions(db, orgId),
   ]);
   const lists = await Promise.all([
-    ...surveys.map(async ({ id }) => {
-      const view = await getPlan(db, orgId, id);
-      if (view.state !== "ready" || !view.saved) return [];
-      return view.plan.items.map((i) => toAction(i, view.progress, { kind: "action-plan", id, name: view.name }));
-    }),
+    ...surveys.map((s) => s.items.map((i) => toAction(i, s.progress, { kind: "action-plan", id: s.assessmentId, name: s.name }))),
     ...changes.map(async ({ id, name }) => {
       const saved = await getSavedChangePlan(db, orgId, id);
       return (saved?.content.items ?? []).map((i) => toAction(i, saved!.progress, { kind: "change-plan", id, name }));
@@ -148,10 +140,10 @@ export async function setActionStatus(db: Db, orgId: string, kind: ActionSource,
   let items: Item[] = [];
   let planId: string | undefined;
   if (kind === "action-plan") {
-    const view = await getPlan(db, orgId, sourceId);
-    if (view.state !== "ready" || !view.saved) return false;
-    items = view.plan.items;
-    [{ id: planId } = { id: undefined }] = await db.select({ id: actionPlan.id }).from(actionPlan).where(eq(actionPlan.assessmentId, sourceId));
+    const [saved] = isUuid(sourceId) ? await listSavedPlans(db, orgId, sourceId) : [];
+    if (!saved) return false;
+    items = saved.items;
+    planId = saved.id;
   } else {
     items = (await getSavedChangePlan(db, orgId, sourceId))?.content.items ?? [];
     [{ id: planId } = { id: undefined }] = await db

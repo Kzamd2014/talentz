@@ -5,7 +5,7 @@
 import { eq, inArray } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createDb } from "@/db";
-import { actionPlan, answer, item, organization, response } from "@/db/schema";
+import { actionPlan, answer, assessment, item, organization, response } from "@/db/schema";
 import { isoDay } from "@/lib/dev-plans/check-ins";
 import { createAssessment, listTemplates } from "./builder";
 import { createComm } from "./change-comms";
@@ -62,6 +62,16 @@ describe.skipIf(!hasDb)("plan actions (database)", () => {
     expect(actions[1]).toMatchObject({ owner: "Kim", dueOn: "2027-03-05", duePhrase: null, status: "not_started", source: { kind: "action-plan", name: "Pulse" } });
     expect(actions[3]).toMatchObject({ dueOn: null, duePhrase: "end of March" });
     expect(await listPlanActions(db, orgB)).toEqual([]);
+  });
+
+  it("doesn't open a survey's results, which would count as someone looking at them", async () => {
+    const id = await pulseWith(6, "Still open");
+    await db.insert(actionPlan).values({ assessmentId: id, generatedBy: "template", content: { items: [{ id: "o1", title: "From an open survey" }] } });
+    const stored = () => db.select({ results: assessment.frozenResults, at: assessment.resultsFrozenAt }).from(assessment).where(eq(assessment.id, id));
+    const before = await stored();
+    expect((await listPlanActions(db, orgA)).map((a) => a.title)).toContain("From an open survey");
+    expect(await stored()).toEqual(before);
+    await db.delete(assessment).where(eq(assessment.id, id));
   });
 
   it("sets a status only for an action in the organization's own plan", async () => {

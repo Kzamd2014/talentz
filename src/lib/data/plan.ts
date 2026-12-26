@@ -4,12 +4,14 @@
  * practitioner saves one, they see a fresh draft built from the results.
  */
 import { randomUUID } from "node:crypto";
-import { and, eq } from "drizzle-orm";
+import { and, asc, eq, inArray, ne } from "drizzle-orm";
 import type { Db } from "@/db";
-import { type ActionPlanContent, actionPlan, assessment, template } from "@/db/schema";
+import { type ActionPlanContent, actionPlan, assessment, planActionProgress, template } from "@/db/schema";
+import { passesFloor } from "@/lib/privacy/floor";
 import { draftPlan, validatePlan } from "@/lib/plan/draft";
 import { type PlanProgress, statusChanges, withIds } from "@/lib/plan/progress";
 import { readProgress, syncProgress } from "./plan-progress";
+import { visibleResponses } from "./response-data";
 import { getResults } from "./results";
 
 export type PlanView =
@@ -48,6 +50,29 @@ export async function getPlan(db: Db, orgId: string, assessmentId: string, optio
     saved: false,
     updatedAt: null,
   };
+}
+
+export type SavedPlan = { id: string; assessmentId: string; name: string; items: ActionPlanContent["items"]; progress: PlanProgress };
+
+/**
+ * Every saved survey plan in the organization (or one survey's) that has passed the anonymity
+ * floor, oldest survey first. Reads the plans only: working out each survey's
+ * results takes seconds in a large organization, and counts as someone looking
+ * at them, which can keep small groups hidden later (src/lib/privacy/history.ts).
+ */
+export async function listSavedPlans(db: Db, orgId: string, assessmentId?: string): Promise<SavedPlan[]> {
+  const rows = await db
+    .select({ id: actionPlan.id, assessmentId: assessment.id, name: assessment.name, content: actionPlan.content, responses: visibleResponses })
+    .from(actionPlan)
+    .innerJoin(assessment, eq(assessment.id, actionPlan.assessmentId))
+    .where(and(eq(assessment.orgId, orgId), ne(assessment.kind, "feedback_360"), assessmentId ? eq(assessment.id, assessmentId) : undefined))
+    .orderBy(asc(assessment.createdAt), asc(assessment.id));
+  const plans = rows.filter((r) => passesFloor(r.responses));
+  if (!plans.length) return [];
+  const done = await db.select().from(planActionProgress).where(inArray(planActionProgress.actionPlanId, plans.map((p) => p.id)));
+  const progress = new Map<string, PlanProgress>();
+  for (const d of done) progress.set(d.actionPlanId!, { ...progress.get(d.actionPlanId!), [d.actionId]: { status: d.status, doneOn: d.doneOn } });
+  return plans.map((p) => ({ id: p.id, assessmentId: p.assessmentId, name: p.name, items: withIds(p.content.items), progress: progress.get(p.id) ?? {} }));
 }
 
 export type SavePlanResult = { ok: true } | { ok: false; error: string };
