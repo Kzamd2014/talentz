@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { AddToCalendar } from "@/components/calendar/add-to-calendar";
 import { useMounted } from "@/components/report/use-mounted";
 import { Button } from "@/components/ui/button";
+import { useKeepPlace } from "@/lib/use-keep-place";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { changeStatusAction, setCloseDateAction } from "./invite-actions";
@@ -58,6 +59,8 @@ export function StatusControls({
       const result = await fn();
       setError(result.error);
     });
+  // Removing the date removes its button.
+  useKeepPlace(pending, "close-date");
   const saveDate = (iso: string) => start(async () => setDateError((await setCloseDateAction(assessmentId, iso)).error));
   const closeNow = () => run(() => changeStatusAction(assessmentId, "close", Intl.DateTimeFormat().resolvedOptions().timeZone));
 
