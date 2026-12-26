@@ -1,3 +1,4 @@
+import { OnThisPage } from "@/components/on-this-page";
 import { BackLink } from "@/components/back-link";
 import { FocusOnMount } from "@/components/focus-on-mount";
 import type { Metadata } from "next";
@@ -59,7 +60,7 @@ const AUTHOR = { person: "They wrote", practitioner: "A practitioner wrote", man
 
 export default function PlanPage({ params, searchParams }: PageProps<"/dashboard/plans/[planId]">) {
   return (
-    <div className="max-w-4xl space-y-8">
+    <div className="max-w-4xl space-y-8 [&_h2]:scroll-mt-8">
       <BackLink href="/dashboard/plans">Development plans</BackLink>
       <Suspense fallback={<PageSkeleton />}>
         <Plan params={params} searchParams={searchParams} />
@@ -124,6 +125,18 @@ async function Plan({
           This plan is closed, so it can&apos;t be changed. Reopen it to make changes.
         </p>
       )}
+
+      <OnThisPage
+        sections={[
+          { id: "goals-heading", label: "Goals" },
+          ...(plan.goals.length ? [{ id: "progress-heading", label: "Progress" }] : []),
+          { id: "check-ins-heading", label: "Check-ins" },
+          ...(open ? [{ id: "add-goal-heading", label: "Add a goal" }] : []),
+          { id: "notes-heading", label: "Notes" },
+          { id: "link-heading", label: `${plan.person.name}'s own page` },
+          { id: "details-heading", label: "Plan details" },
+        ]}
+      />
 
       <section aria-labelledby="goals-heading" className="space-y-4">
         <h2 id="goals-heading" tabIndex={-1} className="text-2xl font-semibold outline-none">

@@ -68,3 +68,14 @@ export function db() {
   if (!url) throw new Error("DATABASE_URL must be set for browser tests.");
   return postgres(url, { max: 1 });
 }
+
+/** Every link in the page's "On this page" list goes to a heading or section that is on show. */
+export async function expectListedSections(page: Page, count: number) {
+  const links = page.getByRole("navigation", { name: "On this page" }).getByRole("link");
+  await expect(links).toHaveCount(count);
+  for (const link of await links.all()) {
+    await link.click();
+    const id = (await link.getAttribute("href"))!.slice(1);
+    await expect(page.locator(`[id="${id}"]:visible`), id).toBeInViewport();
+  }
+}
