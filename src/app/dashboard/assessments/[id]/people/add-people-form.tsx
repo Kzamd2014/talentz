@@ -31,6 +31,8 @@ export function AddPeopleForm({
           id="pasted"
           name="pasted"
           rows={5}
+          // Safari sizes the box by its text alone, which would cut off the example.
+          className="min-h-32"
           aria-describedby="pasted-help"
           placeholder={
             raters

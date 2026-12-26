@@ -9,7 +9,7 @@ import { type ColumnMap, IMPORT_FIELD_LABELS, IMPORT_FIELDS, type ImportField, M
 import { applyImportAction, type ImportState, previewImportAction, type PreviewState } from "./actions";
 
 const selectClass =
-  "h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs focus-visible:outline-hidden focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring";
+  "h-9 w-full rounded-md border border-input bg-transparent px-3 text-base md:text-sm shadow-xs focus-visible:outline-hidden focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring";
 const linkClass = "underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 const SHOW = 50;
 

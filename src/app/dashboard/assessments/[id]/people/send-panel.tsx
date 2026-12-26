@@ -50,7 +50,8 @@ export function SendPanel({
     a.href = url;
     a.download = "talentz-links.csv";
     a.click();
-    URL.revokeObjectURL(url);
+    // Safari starts the download a moment later, and needs the address until then.
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
   };
 
   if (status === "draft") {

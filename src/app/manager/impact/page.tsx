@@ -13,7 +13,7 @@ import { hasChange, HIDDEN_NOTE } from "@/lib/impact/wording";
 
 export const metadata: Metadata = { title: "Your teams over time · Talentz" };
 
-const selectClass = "h-9 rounded-md border border-input bg-background px-3 text-sm shadow-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+const selectClass = "h-9 rounded-md border border-input bg-background px-3 text-base md:text-sm shadow-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : "");
 const today = () => new Date().toLocaleDateString("en", { dateStyle: "long", timeZone: "UTC" });
 

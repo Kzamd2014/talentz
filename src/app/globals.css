@@ -134,6 +134,10 @@
   .overflow-x-auto {
     position: relative;
   }
+  /* Holds focus for a moment after a page change, and does nothing itself (FocusAfterNavigation). */
+  main {
+    outline: none;
+  }
   ::selection {
     background: #e8dbff;
   }

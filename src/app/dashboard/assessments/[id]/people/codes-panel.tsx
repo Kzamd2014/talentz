@@ -4,6 +4,7 @@ import { useActionState, useEffect, useRef, useState, useTransition } from "reac
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { copyText } from "@/lib/copy-text";
 import { focusFirst } from "@/lib/list-focus";
 import { addCodesAction, type CodesState, replaceCodesAction, withdrawCodesAction } from "../code-actions";
 import { CodeSheetPrint, printCodeSheet } from "./code-sheet";
@@ -38,6 +39,7 @@ export function CodesPanel({
   const sheet = replaced?.sheet ?? state.sheet;
   const newCodes = sheet?.cards.map((c) => c.code);
   const [copiedFor, setCopiedFor] = useState<unknown>(null);
+  const [copyFailed, setCopyFailed] = useState(false);
   const copied = copiedFor !== null && copiedFor === sheet;
   const shown = useRef<HTMLDivElement>(null);
   const unused = codes - used;
@@ -92,13 +94,15 @@ export function CodesPanel({
               variant="outline"
               size="sm"
               onClick={async () => {
-                await navigator.clipboard.writeText(newCodes.join("\n"));
-                setCopiedFor(sheet);
+                const ok = await copyText(newCodes.join("\n"));
+                setCopiedFor(ok ? sheet : null);
+                setCopyFailed(!ok);
               }}
             >
               {copied ? "Copied" : "Copy all codes"}
             </Button>
           </div>
+          {copyFailed ? <p className="text-sm">Couldn&apos;t copy by itself. Select the codes above and copy them, or print the cards.</p> : null}
           <p className="text-xs text-muted-foreground">
             Ten cards to a page, A4 or Letter, each with a QR code that opens the survey. Cut along the dashed lines.
           </p>
