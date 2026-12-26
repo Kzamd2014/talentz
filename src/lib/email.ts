@@ -135,7 +135,7 @@ function closeDay(closeAt: Date, timeZone: string, language: LanguageCode) {
   } catch {
     zone = "UTC";
   }
-  return closeAt.toLocaleDateString(language === "en" ? "en-US" : language, { weekday: "long", month: "long", day: "numeric", timeZone: zone });
+  return closeAt.toLocaleDateString(language === "en" ? "en-US" : language, { numberingSystem: "latn", weekday: "long", month: "long", day: "numeric", timeZone: zone });
 }
 
 /** "It closes on Friday, March 5." in the practitioner's time zone. */

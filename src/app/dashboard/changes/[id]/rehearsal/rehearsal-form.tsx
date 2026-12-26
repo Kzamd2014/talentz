@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { type FormEvent, useEffect, useRef, useState, useTransition } from "react";
+import { useMounted } from "@/components/report/use-mounted";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -36,6 +37,8 @@ export function RehearsalForm({
   const [status, setStatus] = useState("");
   // The draft as it was before "Use this rewrite", so it can be put back.
   const [replaced, setReplaced] = useState<string | null>(null);
+  // Until the page is ready, typed words would be lost.
+  const ready = useMounted();
   const [pending, start] = useTransition();
   const [saving, setSaving] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -111,6 +114,7 @@ export function RehearsalForm({
           id="rehearsal-draft"
           ref={box}
           rows={12}
+          disabled={!ready}
           value={draft}
           className="max-h-[60vh] min-h-72"
           aria-invalid={badDraft || undefined}
@@ -129,7 +133,7 @@ export function RehearsalForm({
           </p>
         ) : null}
         <div className="flex flex-wrap items-center gap-3">
-          <Button type="submit" aria-disabled={pending || undefined} className="aria-disabled:opacity-60">
+          <Button type="submit" disabled={!ready} aria-disabled={pending || undefined} className="aria-disabled:opacity-60">
             {pending && !saving ? "Rehearsing…" : run ? "Rehearse again" : "Rehearse"}
           </Button>
           {planned ? (

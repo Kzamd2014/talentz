@@ -67,6 +67,13 @@ test("make access codes, answer with one on a phone, and see counts only", async
   await expect(p.getByTestId("survey-thanks")).toBeVisible();
   await p.goto(`/s/${codes[0]}`);
   await expect(p.getByText("You've already answered")).toBeVisible();
+  // On a shared tablet, Back can bring a page back from memory. The last person's answers must not come with it.
+  await p.goto(`/s/${codes[1]}`);
+  await expect(p.getByRole("button", { name: "Send my answers" })).toBeEnabled();
+  await statements.first().getByText("Agree", { exact: true }).click();
+  await expect(p.getByTestId("answered-count")).toHaveText(/^1 of/);
+  await p.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })));
+  await expect(p.getByTestId("answered-count")).toHaveText(/^0 of/);
   await phone.close();
 
   // The practitioner sees how many codes were used, never which.

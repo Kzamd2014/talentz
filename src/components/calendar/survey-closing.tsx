@@ -32,7 +32,8 @@ export function SurveyClosing({
       <p>
         {before}
         <time dateTime={closeAt} className="font-medium">
-          {d.toLocaleString(language, { dateStyle: "full", timeStyle: "short", hourCycle: "h23" })}
+          {/* Some browsers would write Arabic dates with other digits than the rest of the page. */}
+          {d.toLocaleString(language, { numberingSystem: "latn", dateStyle: "full", timeStyle: "short", hourCycle: "h23" })}
         </time>
         {after}
       </p>

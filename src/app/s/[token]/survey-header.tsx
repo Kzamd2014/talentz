@@ -34,7 +34,7 @@ export function SurveyHeader({
       <p className="text-sm text-muted-foreground">
         {fill(feedbackFor ? words.feedbackWouldLike : words.wouldLikeViews, names)}
       </p>
-      <h1 className="text-3xl font-semibold sm:text-4xl">{feedbackFor ? fill(words.feedbackTitle, names) : assessmentName}</h1>
+      <h1 className="text-3xl font-semibold sm:text-4xl">{feedbackFor ? fill(words.feedbackTitle, names) : <bdi>{assessmentName}</bdi>}</h1>
       <p>{feedbackFor ? fill(words.feedbackInstructions, names) : words.instructions}</p>
       <p className="flex gap-3 rounded-xl bg-secondary px-4 py-3.5 text-sm leading-relaxed" data-testid="anonymity-promise">
         <LockKeyhole aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-primary" />

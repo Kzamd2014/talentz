@@ -32,6 +32,8 @@ async function openSurvey(page: Page, people: string[]) {
 async function expectNoAxeViolations(page: Page) {
   // The title streams in with the page, so it can be missing for a moment after a save.
   await expect(page).toHaveTitle(/\S/);
+  // A button fading back after a save has too little contrast for a moment.
+  await expect.poll(() => page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running").length)).toBe(0);
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
 }
@@ -255,4 +257,39 @@ test("the closing date can be added to a calendar without saying whose link it w
   expect(file).not.toContain("Survey Co");
   // Adding the date is not answering: the link still works as before.
   await expect(statements(page).first()).toBeVisible();
+});
+
+test("answers given while the page is still loading count, and nothing can be sent before then", async ({ page, browser }) => {
+  const { links } = await openSurvey(page, [uniqueEmail("early")]);
+  const context = await browser.newContext();
+  const person = await context.newPage();
+  // Hold the page's scripts back, as a slow connection does.
+  let release = () => {};
+  const held = new Promise<void>((done) => (release = done));
+  await person.route(/\.js(\?|$)/, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await person.goto(links[0]!, { waitUntil: "commit" });
+  await expect(statements(person).first()).toBeVisible();
+  await expect(person.getByRole("button", { name: "Send my answers" })).toBeDisabled();
+  // A browser must not refill the form: refilled answers would count as this person's.
+  await expect(person.locator("form")).toHaveAttribute("autocomplete", "off");
+  await statements(person).nth(0).getByText("Agree", { exact: true }).click();
+  await statements(person).nth(1).getByText("Strongly agree", { exact: true }).click();
+  await person.locator("form textarea").first().fill("Written early");
+  await expect(person.getByTestId("answered-count")).toHaveText(/^0 of/);
+  release();
+  await expect(person.getByTestId("answered-count")).toHaveText(/^2 of/);
+  await expect(person.getByTestId("save-status")).toContainText("saved", { ignoreCase: true });
+  await statements(person).nth(2).getByText("Agree", { exact: true }).click();
+  await expect(person.getByTestId("answered-count")).toHaveText(/^3 of/);
+  await expect(person.locator("form textarea").first()).toHaveValue("Written early");
+  await person.getByRole("button", { name: "Save and finish later" }).click();
+  await expect(person.getByTestId("save-status")).toContainText("Open the same link");
+  await person.unroute(/\.js(\?|$)/);
+  await person.reload();
+  await expect(person.getByTestId("answered-count")).toHaveText(/^3 of/);
+  await expect(person.locator("form textarea").first()).toHaveValue("Written early");
+  await context.close();
 });
