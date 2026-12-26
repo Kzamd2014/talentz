@@ -16,23 +16,28 @@ import { RATER_GROUP_LABELS, RATER_GROUPS, raterGroupLabel } from "@/lib/feedbac
 import { SubjectLinkButtons, SuggestionList } from "./feedback-panel";
 import { isDemo } from "@/lib/demo";
 import { isUuid } from "@/lib/ids";
+import { pageOf, type Query } from "@/lib/paging";
 import { AddPeopleForm } from "./add-people-form";
 import { RemoveButton } from "./remove-button";
 import { ONGOING_LINK_DAYS } from "@/lib/survey/ongoing";
 import { SendPanel } from "./send-panel";
+import { ListFinder, ListPages, ListRange } from "@/components/list-finder";
 import { PageSkeleton } from "@/components/page-skeleton";
+
+/** Invited people on a page. */
+const PAGE = 100;
 
 export const metadata: Metadata = { title: "People and links · Talentz" };
 
-export default function PeoplePage({ params }: PageProps<"/dashboard/assessments/[id]/people">) {
+export default function PeoplePage({ params, searchParams }: PageProps<"/dashboard/assessments/[id]/people">) {
   return (
     <Suspense fallback={<PageSkeleton />}>
-      <People params={params} />
+      <People params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function People({ params }: { params: Promise<{ id: string }> }) {
+async function People({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Query> }) {
   const { id } = await params;
   const practitioner = await requirePractitioner();
   if (!isUuid(id)) notFound();
@@ -42,6 +47,8 @@ async function People({ params }: { params: Promise<{ id: string }> }) {
   const invites = (await listInvites(db, practitioner.orgId, id))!;
   const counts = (await getInviteCounts(db, practitioner.orgId, id))!;
   const unsent = invites.filter((i) => !i.sent).length;
+  const list = pageOf(invites, await searchParams, PAGE, (i) => [i.email, i.group && a.kind === "feedback_360" ? raterGroupLabel(i.group) : i.group, i.sent ? "Sent" : "Not sent yet"]);
+  const at = { list, path: `/dashboard/assessments/${id}/people` };
   const feedback = a.kind === "feedback_360" ? await get360(db, practitioner.orgId, id) : null;
   const suggestions = feedback && a.status !== "closed" ? await listPendingSuggestions(db, practitioner.orgId, id) : [];
   // Access codes are for team surveys only: a 360's raters are chosen by name.
@@ -139,7 +146,7 @@ async function People({ params }: { params: Promise<{ id: string }> }) {
 
       <section aria-labelledby="invited-heading" className="space-y-3">
         <h2 id="invited-heading" tabIndex={-1} className="text-xl font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
-          Invited ({a.invitesDeletedAt ? counts.invited : invites.length})
+          Invited ({(a.invitesDeletedAt ? counts.invited : invites.length).toLocaleString("en")})
         </h2>
         <p className="text-sm text-muted-foreground">
           {a.ongoing
@@ -155,6 +162,9 @@ async function People({ params }: { params: Promise<{ id: string }> }) {
         ) : invites.length === 0 ? (
           <p className="text-sm text-muted-foreground">Nobody yet.{a.name.endsWith("(sample)") && counts.responses > 0 ? " The sample answers were added without links." : ""}</p>
         ) : (
+          <>
+          <ListFinder {...at} label="Find people" hint={a.ongoing ? "Search by email, or “not sent” for people without a link." : "Search by email or group, or “not sent” for people without a link."} />
+          <ListRange list={list} />
           <ScrollTable label="Table of people invited" className="rounded-lg border">
             <table className="w-full text-sm">
               <caption className="sr-only">People invited to this assessment</caption>
@@ -167,7 +177,7 @@ async function People({ params }: { params: Promise<{ id: string }> }) {
                 </tr>
               </thead>
               <tbody className="divide-y">
-                {invites.map((i) => (
+                {list.rows.map((i) => (
                   <tr key={i.id}>
                     <td className="px-4 py-2">{i.email}</td>
                     {a.ongoing ? null : <td className="px-4 py-2">
@@ -182,6 +192,8 @@ async function People({ params }: { params: Promise<{ id: string }> }) {
               </tbody>
             </table>
           </ScrollTable>
+          <ListPages {...at} label="Pages of invited people" />
+          </>
         )}
       </section>
     </div>

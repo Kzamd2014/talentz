@@ -20,6 +20,10 @@ People on your list who aren't in the file stay, unless you tick the box to remo
 
 You can also paste a few people from a spreadsheet, or add one at a time.
 
+## Find someone
+
+With more than 100 people, the list is split into pages and has a search box. Search by name, work email, team or job title. When people show as codes, search by code: a name finds nobody.
+
 ## Set up teams
 
 - **Survey groups in this team**: type the group names you use when you invite people to surveys. This is what gives a manager their team's results.

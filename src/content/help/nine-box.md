@@ -27,11 +27,13 @@ A placement describes where someone is at this review, not who they are.
 
 The table lists everyone with a button to start a development plan, or to add a next step to one they have. The suggested step is a starting point: agree the goal with the person, in your own words, before it goes on their plan.
 
+With hundreds of people, choose a team, or use the search box above the table.
+
 If the review started from an earlier one, you also see who moved.
 
 ## Print it
 
-**Print or save as PDF** leaves notes out. Choose **Include notes** first if you need them, and think about who will hold the paper.
+**Print or save as PDF** leaves notes out. Choose **Include notes** first if you need them, and think about who will hold the paper. In a very large review the table prints 500 people at a time, so choose a team first.
 
 ## What people see about themselves
 

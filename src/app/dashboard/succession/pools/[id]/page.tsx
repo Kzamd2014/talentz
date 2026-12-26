@@ -3,12 +3,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { BackLink } from "@/components/back-link";
+import { ListFinder, ListPages, ListRange } from "@/components/list-finder";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { PrintPageButton } from "@/components/print-page-button";
 import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
 import { getPool, poolCandidates, type PoolMember } from "@/lib/data/talent-pools";
 import { isUuid } from "@/lib/ids";
+import { pageOf, type Query } from "@/lib/paging";
 import { coverSentence, isThin } from "@/lib/succession/pools";
 import { READINESS_LABELS } from "@/lib/succession/readiness";
 import { PlanLive } from "../../../plans/plan-forms";
@@ -22,24 +24,28 @@ export async function generateMetadata({ params }: PageProps<"/dashboard/success
 }
 
 const linkClass = "underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+/** Each person has a form, so a page holds few of them. */
+const PAGE = 50;
 const NEXT_SHOWN = 3;
 const day = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", { dateStyle: "medium", timeZone: "UTC" });
 
-export default function PoolPage({ params }: PageProps<"/dashboard/succession/pools/[id]">) {
+export default function PoolPage({ params, searchParams }: PageProps<"/dashboard/succession/pools/[id]">) {
   return (
     <Suspense fallback={<PageSkeleton />}>
-      <Pool params={params} />
+      <Pool params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function Pool({ params }: { params: Promise<{ id: string }> }) {
+async function Pool({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Query> }) {
   const { id } = await params;
   const practitioner = await requirePractitioner();
   if (!isUuid(id)) notFound();
   const db = getDb();
   const [pool, open] = await Promise.all([getPool(db, practitioner.orgId, id), poolCandidates(db, practitioner.orgId, id)]);
   if (!pool) notFound();
+  const list = pageOf(pool.members, await searchParams, PAGE, (m) => [m.person, m.team, m.jobTitle, READINESS_LABELS[m.readiness]]);
+  const at = { list, path: `/dashboard/succession/pools/${pool.id}` };
   return (
     <div className="space-y-8">
       <PlanLive />
@@ -57,9 +63,11 @@ async function Pool({ params }: { params: Promise<{ id: string }> }) {
         <h2 id="people-heading" tabIndex={-1} className="text-xl font-semibold focus-visible:outline-2 focus-visible:outline-ring">
           People in this pool
         </h2>
+        <ListFinder {...at} label="Find people" hint="Search by person, team, job title or readiness." />
+        <ListRange list={list} />
         {pool.members.length ? (
           <ul className="space-y-4" data-testid="pool-members">
-            {pool.members.map((m) => (
+            {list.rows.map((m) => (
               <li key={m.id} className="space-y-3 rounded-xl border bg-card p-5 shadow-sm">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <h3 className="font-semibold">{m.person}</h3>
@@ -108,6 +116,7 @@ async function Pool({ params }: { params: Promise<{ id: string }> }) {
         ) : (
           <p className="text-sm">No one yet.</p>
         )}
+        <ListPages {...at} label="Pages of people" />
       </section>
 
       <section aria-labelledby="add-member-heading" className="space-y-4 print:hidden">

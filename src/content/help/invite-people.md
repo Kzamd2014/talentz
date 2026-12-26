@@ -31,6 +31,8 @@ Many email accounts limit how many emails they send in a day (a Gmail account se
 
 Only the demo offers **Get links to send yourself**, so you can try the survey. Everywhere else links are always emailed, so nobody but the person has theirs.
 
+To find someone in a long list, use the search box under **Invited**. Search for `not sent` to see who still needs a link.
+
 ## Remind people
 
 Choose **Remind people who haven't answered**. Only they get the email, with a fresh link. Talentz doesn't tell you who they are, or who has answered. With a long list, keep the page open until it finishes: starting again reminds everyone who hasn't answered from the beginning.

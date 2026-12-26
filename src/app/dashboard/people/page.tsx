@@ -4,12 +4,15 @@ import { Suspense } from "react";
 import { ScrollTable } from "@/components/scroll-table";
 import { DirectoryNotice } from "@/components/directory/directory-notice";
 import { FocusOnMount } from "@/components/focus-on-mount";
+import { ListFinder, ListPages, ListRange } from "@/components/list-finder";
+import { OnThisPage } from "@/components/on-this-page";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
 import { listFairnessFields } from "@/lib/data/fairness-fields";
 import { listManagers, listPeople, listTeams } from "@/lib/data/people";
 import { RevealName } from "@/components/reveal-name";
+import { pageOf, type Query } from "@/lib/paging";
 import { isPseudonymous } from "@/lib/data/pseudonyms";
 import { revealNameAction } from "../reveal-actions";
 import { addPersonAction, createTeamAction } from "./actions";
@@ -17,6 +20,10 @@ import { PastePeopleForm, PersonForm, TeamForm } from "./people-forms";
 
 export const metadata: Metadata = { title: "People and teams · Talentz" };
 
+/** People on a page. */
+const PAGE = 100;
+/** With more teams than this, the people are a long way down. */
+const MANY_TEAMS = 10;
 const linkClass = "underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 const DONE = {
   "team-saved": "Team saved.",
@@ -47,8 +54,9 @@ export default function PeoplePage({ searchParams }: PageProps<"/dashboard/peopl
   );
 }
 
-async function People({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const { done } = await searchParams;
+async function People({ searchParams }: { searchParams: Promise<Query> }) {
+  const query = await searchParams;
+  const { done } = query;
   const doneMessage = typeof done === "string" && done in DONE ? DONE[done as keyof typeof DONE] : "";
   const practitioner = await requirePractitioner();
   const db = getDb();
@@ -59,6 +67,9 @@ async function People({ searchParams }: { searchParams: Promise<Record<string, s
     isPseudonymous(db, practitioner.orgId),
     listFairnessFields(db, practitioner.orgId),
   ]);
+  // Only what the table shows: with codes on, a search never finds someone by name or email.
+  const list = pageOf(people, query, PAGE, (p) => [p.name, hidden ? null : p.email, p.teamName, p.jobTitle]);
+  const at = { list, path: "/dashboard/people" };
   const owner = practitioner.role === "owner";
   const managerEmail = new Map(managers.map((m) => [m.id, m.email]));
 
@@ -71,6 +82,15 @@ async function People({ searchParams }: { searchParams: Promise<Record<string, s
           </p>
           <FocusOnMount id="people-done" />
         </>
+      ) : null}
+
+      {teams.length > MANY_TEAMS ? (
+        <OnThisPage
+          sections={[
+            { id: "teams-heading", label: `Teams (${teams.length.toLocaleString("en")})` },
+            { id: "list-heading", label: `People (${people.length.toLocaleString("en")})` },
+          ]}
+        />
       ) : null}
 
       <section aria-labelledby="teams-heading" className="space-y-4">
@@ -132,10 +152,12 @@ async function People({ searchParams }: { searchParams: Promise<Record<string, s
             {owner ? " As an owner, you can reveal one name at a time." : " Only an owner can reveal a name."}
           </p>
         ) : null}
+        <ListFinder {...at} label="Find people" hint={hidden ? "Search by code, team or job title." : "Search by name, work email, team or job title."} />
+        <ListRange list={list} />
         {people.length ? (
           <ScrollTable label="Table of people">
             <table className="w-full text-left text-sm" data-testid="people-table">
-              <caption className="sr-only">People ({people.length})</caption>
+              <caption className="sr-only">People ({people.length.toLocaleString("en")})</caption>
               <thead>
                 <tr className="border-b">
                   <th scope="col" className="py-2 pr-4 font-medium">{hidden ? "Code" : "Name"}</th>
@@ -150,7 +172,7 @@ async function People({ searchParams }: { searchParams: Promise<Record<string, s
                 </tr>
               </thead>
               <tbody>
-                {people.map((p) => (
+                {list.rows.map((p) => (
                   <tr key={p.id} className="border-b align-top">
                     <th scope="row" className="py-2 pr-4 font-medium">{p.name}</th>
                     {hidden ? (
@@ -177,6 +199,7 @@ async function People({ searchParams }: { searchParams: Promise<Record<string, s
         ) : (
           <p className="text-sm" data-testid="no-people">No one on the list yet.</p>
         )}
+        <ListPages {...at} label="Pages of people" />
         <div className="space-y-3 rounded-xl border bg-card p-5 shadow-sm">
           <h3 className="text-lg font-semibold">Add a person</h3>
           <PersonForm action={addPersonAction} teams={teams} fairness={fairness} submitLabel="Add person" idPrefix="person" />

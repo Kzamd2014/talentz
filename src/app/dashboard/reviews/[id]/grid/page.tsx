@@ -5,12 +5,14 @@ import { PLACEMENT_LIMITS } from "@/lib/report/limits";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { ListFinder, ListPages, ListRange, TeamFilter } from "@/components/list-finder";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { PrintPageButton } from "@/components/print-page-button";
 import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
 import { getGrid, type Grid, type GridPerson } from "@/lib/data/talent-grid";
 import { isUuid } from "@/lib/ids";
+import { type Paged, pageAddress, pageOf, type Query } from "@/lib/paging";
 import { type Box, boxByNumber, GRID_ROWS, MOVEMENT_TEXT, POTENTIAL_MEANING } from "@/lib/reviews/boxes";
 import { NextStepButton } from "./next-step-button";
 
@@ -19,7 +21,9 @@ export const metadata: Metadata = { title: "9-box grid · Talentz" };
 const linkClass = "underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 const cap = (l: string) => l[0].toUpperCase() + l.slice(1);
 const levelsText = (b: Box) => `${cap(b.performance)} performance, ${b.potential} potential`;
-const current = "aria-[current=page]:font-semibold aria-[current=page]:no-underline";
+/** People per page of the table, and names listed in one box. */
+const PAGE = 500;
+const IN_BOX = 200;
 const when = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en", { dateStyle: "medium", timeZone: "UTC" });
 
 export default function GridPage({ params, searchParams }: PageProps<"/dashboard/reviews/[id]/grid">) {
@@ -35,7 +39,7 @@ async function GridView({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
+  searchParams: Promise<Query>;
 }) {
   const { id } = await params;
   const query = await searchParams;
@@ -45,14 +49,9 @@ async function GridView({
   const teamId = typeof query.team === "string" && isUuid(query.team) ? query.team : null;
   const grid = await getGrid(getDb(), practitioner.orgId, id, { teamId, notes });
   if (!grid) notFound();
-  const href = (change: { team?: string | null; notes?: boolean }) => {
-    const p = new URLSearchParams();
-    const t = change.team === undefined ? grid.team?.id : change.team;
-    if (t) p.set("team", t);
-    if (change.notes ?? notes) p.set("notes", "1");
-    const q = p.toString();
-    return `/dashboard/reviews/${grid.id}/grid${q ? `?${q}` : ""}`;
-  };
+  const path = `/dashboard/reviews/${grid.id}/grid`;
+  const list = pageOf(grid.boxes.flatMap((b) => b.people), query, PAGE, (p) => [p.person, p.team]);
+  const at = { list, path, keep: { team: grid.team?.id, notes: notes ? "1" : null } };
 
   return (
     <div className="space-y-8">
@@ -62,8 +61,8 @@ async function GridView({
           {grid.name}: 9-box grid{grid.team ? `, ${grid.team.name}` : ""}
         </h1>
         <p className="text-muted-foreground" data-testid="grid-summary">
-          {when(grid.reviewOn)} · {grid.status === "open" ? "Open, placements may still change" : "Closed"} · {grid.placed} placed
-          {grid.notPlaced.length ? `, ${grid.notPlaced.length} not placed` : ""}
+          {when(grid.reviewOn)} · {grid.status === "open" ? "Open, placements may still change" : "Closed"} · {grid.placed.toLocaleString("en")} placed
+          {grid.notPlaced.length ? `, ${grid.notPlaced.length.toLocaleString("en")} not placed` : ""}
         </p>
         <p className="max-w-3xl text-sm text-muted-foreground">
           Performance runs across, potential runs up. Potential means: {POTENTIAL_MEANING.toLowerCase()} A placement describes where someone is at
@@ -71,19 +70,8 @@ async function GridView({
         </p>
         <p className="max-w-3xl text-sm text-muted-foreground" data-testid="placement-limits">{PLACEMENT_LIMITS}</p>
         <div className="flex flex-wrap items-center gap-4 print:hidden">
-          {grid.teams.length > 1 ? (
-            <nav aria-label="Teams" className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-              <Link href={href({ team: null })} className={`inline-block py-1 ${linkClass} ${current}`} aria-current={grid.team ? undefined : "page"}>
-                All teams
-              </Link>
-              {grid.teams.map((t) => (
-                <Link key={t.id} href={href({ team: t.id })} className={`inline-block py-1 ${linkClass} ${current}`} aria-current={grid.team?.id === t.id ? "page" : undefined}>
-                  {t.name}
-                </Link>
-              ))}
-            </nav>
-          ) : null}
-          <Link href={href({ notes: !notes })} className={`inline-block py-1 text-sm ${linkClass}`} data-testid="notes-toggle">
+          <TeamFilter teams={grid.teams} chosen={grid.team?.id ?? null} path={path} keep={{ notes: notes ? "1" : null }} />
+          <Link href={pageAddress(path, { team: grid.team?.id, notes: notes ? null : "1" })} className={`inline-block py-1 text-sm ${linkClass}`} data-testid="notes-toggle">
             {notes ? "Leave notes out" : "Include notes"}
           </Link>
           <PrintPageButton />
@@ -108,19 +96,20 @@ async function GridView({
                     <h3 className="text-sm font-semibold">
                       Box {n}, {cell.box.name}{" "}
                       <span className="font-normal text-muted-foreground">
-                        ({cell.people.length} {cell.people.length === 1 ? "person" : "people"})
+                        ({cell.people.length.toLocaleString("en")} {cell.people.length === 1 ? "person" : "people"})
                       </span>
                     </h3>
                     <p className="text-xs font-medium">{levelsText(cell.box)}</p>
                     <p className="text-xs text-muted-foreground">{cell.box.meaning}</p>
                     {cell.people.length ? (
                       <ul className="space-y-1 text-sm">
-                        {cell.people.map((p) => (
+                        {cell.people.slice(0, IN_BOX).map((p) => (
                           <li key={p.personId}>
                             {p.person}
                             {p.movement && p.movement !== "same" ? <span className="text-muted-foreground"> · {MOVEMENT_TEXT[p.movement]}</span> : null}
                           </li>
                         ))}
+                        {cell.people.length > IN_BOX ? <li className="text-muted-foreground">and {(cell.people.length - IN_BOX).toLocaleString("en")} more. Choose a team, or search the table below</li> : null}
                       </ul>
                     ) : null}
                   </li>
@@ -159,10 +148,15 @@ async function GridView({
         <h2 id="table-heading" className="text-xl font-semibold">
           Everyone, as a table
         </h2>
-        <PeopleTable grid={grid} notes={notes} />
+        <ListFinder {...at} label="Find a person or team" />
+        <ListRange list={list} />
+        <PeopleTable grid={grid} rows={list.rows} notes={notes} />
+        <ListPages {...at} label="Pages of the table" />
         {grid.notPlaced.length ? (
           <p className="text-sm" data-testid="not-placed">
-            Not placed yet: {grid.notPlaced.map((p) => p.person).join(", ")}
+            Not placed yet: {grid.notPlaced.slice(0, IN_BOX).map((p) => p.person).join(", ")}
+            {grid.notPlaced.length > IN_BOX ? ` and ${(grid.notPlaced.length - IN_BOX).toLocaleString("en")} more, on ` : null}
+            {grid.notPlaced.length > IN_BOX ? <Link href={`/dashboard/reviews/${grid.id}`} className={linkClass}>the review page</Link> : null}
           </p>
         ) : null}
       </section>
@@ -187,9 +181,9 @@ async function GridView({
   );
 }
 
-function PeopleTable({ grid, notes }: { grid: Grid; notes: boolean }) {
-  const rows: GridPerson[] = grid.boxes.flatMap((b) => b.people);
-  if (!rows.length) return <p className="text-sm">No one is placed yet.</p>;
+function PeopleTable({ grid, rows, notes }: { grid: Grid; rows: Paged<GridPerson>["rows"]; notes: boolean }) {
+  if (!grid.placed) return <p className="text-sm">No one is placed yet.</p>;
+  if (!rows.length) return null;
   return (
     <ScrollTable label="Table of placements">
       <table className="w-full text-sm" data-testid="grid-table">
