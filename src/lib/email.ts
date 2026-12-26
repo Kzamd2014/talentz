@@ -287,6 +287,24 @@ export function practitionerCheckInEmail(opts: { to: string; personName: string;
   return { to, subject: `Check-in due: ${personName}, ${longDay(dueOn)}`, text, html };
 }
 
+/** To a practitioner, instead of one email per plan when many check-ins are due. */
+export function checkInsSummaryEmail(opts: { to: string; count: number; first: { person: string; title: string; dueOn: string }[]; url: string }): Email {
+  const { to, count, first, url } = opts;
+  const intro = `${count.toLocaleString("en")} check-ins on development plans are due in the next week. The first are:`;
+  const lines = first.map((p) => `${p.person}, "${p.title}", ${longDay(p.dueOn)}`);
+  const more = count > first.length ? `And ${(count - first.length).toLocaleString("en")} more.` : "";
+  const how = "Search for a person on the plans page to open their plan. After you meet, record the check-in there.";
+  const text = [intro, "", ...lines.map((l) => `- ${l}`), more, "", how, "", url].join("\n");
+  const html = `<!doctype html>
+<html><body style="font-family: system-ui, sans-serif; color: #171717; line-height: 1.5;">
+  <p>${escapeHtml(intro)}</p>
+  <ul>${lines.map((l) => `<li>${escapeHtml(l)}</li>`).join("")}</ul>
+  <p>${more} ${escapeHtml(how)}</p>
+  <p><a href="${escapeHtml(url)}">Open development plans</a></p>
+</body></html>`;
+  return { to, subject: `${count.toLocaleString("en")} plan check-ins due in the next week`, text, html };
+}
+
 /** To practitioners, a week before a repeating survey opens by itself. */
 export function scheduledRoundEmail(opts: { to: string; name: string; opensOn: string; late: boolean; people: number; url: string }): Email {
   const { to, name, opensOn, late, people, url } = opts;

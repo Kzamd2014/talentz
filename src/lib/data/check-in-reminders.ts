@@ -2,19 +2,27 @@
  * Check-in reminders, sent by the daily job a week before each plan's next
  * check-in: one to the person in the plan, one to each practitioner in the
  * organization and, only while the person shares the plan, one to each
- * manager of the person's team. Never for a closed plan: each plan is locked and checked
+ * manager of the person's team. When many are due at once, practitioners get
+ * one summary instead. Never for a closed plan: each plan is locked and checked
  * again just before its emails go out. Turned off in the demo.
  */
-import { and, eq, gte, inArray, isNotNull, isNull, lte, ne, or, sql } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNotNull, isNull, lte, ne, or, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import { devPlan, managerTeam, organization, person, team, user } from "@/db/schema";
 import { isDemo } from "@/lib/demo";
 import { addDays, isoDay, REMINDER_DAYS_BEFORE } from "@/lib/dev-plans/check-ins";
-import { managerCheckInEmail, personCheckInEmail, practitionerCheckInEmail, sendEmail, type Email } from "@/lib/email";
+import { checkInsSummaryEmail, managerCheckInEmail, personCheckInEmail, practitionerCheckInEmail, sendEmail, type Email } from "@/lib/email";
 import { appUrl } from "@/lib/app-url";
 import { hashToken, newToken, planUrl } from "@/lib/invites/token";
 import { postCheckInsNotice } from "./channels";
 import { personLabel } from "./pseudonyms";
+
+/** With more than this due in an organization, practitioners get one summary rather than an email for each. */
+export const SUMMARIZE_OVER = 10;
+/** Plans reminded side by side. */
+const AT_ONCE = 5;
+/** Sets of plans in a row with nothing sent: the mail service is down or has had enough. The rest go tomorrow. */
+const GIVE_UP_AFTER = 3;
 
 export type ReminderTotals = { plans: number; emails: number; failed: number };
 
@@ -31,20 +39,73 @@ function dueNow(today: string) {
   );
 }
 
+/** Owners and practitioners, not the demo's visitors. */
+const practitionersOf = (db: Pick<Db, "select">, orgId: string) =>
+  db
+    .select({ email: user.email })
+    .from(user)
+    .where(
+      and(
+        eq(user.organizationId, orgId),
+        inArray(user.organizationRole, ["owner", "practitioner"]),
+        or(isNull(user.isAnonymous), eq(user.isAnonymous, false)),
+      ),
+    );
+
+/** One email per practitioner for many plans. False when one didn't go: then the whole organization waits for tomorrow, and is counted again. */
+async function sendSummaries(db: Db, orgId: string, today: string, due: number, send: (email: Email) => Promise<void>): Promise<number | false> {
+  const first = await db
+    .select({ person: personLabel, title: devPlan.title, dueOn: devPlan.nextCheckInOn })
+    .from(devPlan)
+    .innerJoin(person, eq(person.id, devPlan.personId))
+    .innerJoin(organization, eq(organization.id, person.orgId))
+    .where(and(eq(devPlan.orgId, orgId), dueNow(today)))
+    .orderBy(asc(devPlan.nextCheckInOn), asc(personLabel))
+    .limit(SUMMARIZE_OVER);
+  const to = await practitionersOf(db, orgId);
+  try {
+    for (const { email } of to) {
+      await send(checkInsSummaryEmail({ to: email, count: due, first: first.map((p) => ({ ...p, dueOn: p.dueOn! })), url: `${appUrl()}/dashboard/plans` }));
+    }
+    return to.length;
+  } catch {
+    // Not logged in detail: a mail error can repeat the address.
+    console.error("Check-in summary failed");
+    return false;
+  }
+}
+
 export async function runCheckInReminders(
   db: Db,
-  opts: { now?: Date; send?: (email: Email) => Promise<void>; demo?: boolean } = {},
+  opts: { now?: Date; send?: (email: Email) => Promise<void>; demo?: boolean; /** Stop starting new plans after this many milliseconds. They are still due tomorrow. */ budget?: number } = {},
 ): Promise<ReminderTotals> {
   const now = opts.now ?? new Date();
   const send = opts.send ?? sendEmail;
+  const stopAt = opts.budget ? Date.now() + opts.budget : Infinity;
   const totals: ReminderTotals = { plans: 0, emails: 0, failed: 0 };
   if (opts.demo ?? isDemo()) return totals;
   const today = isoDay(now);
-  const due = await db.select({ id: devPlan.id, orgId: devPlan.orgId }).from(devPlan).where(dueNow(today));
+  const due = await db.select({ id: devPlan.id, orgId: devPlan.orgId }).from(devPlan).where(dueNow(today)).orderBy(asc(devPlan.nextCheckInOn));
   /** Plans reminded per organization, for a count in the practitioners' channel. */
   const perOrg = new Map<string, number>();
 
-  for (const { id, orgId } of due) {
+  const dueIn = new Map<string, number>();
+  for (const { orgId } of due) dueIn.set(orgId, (dueIn.get(orgId) ?? 0) + 1);
+  const summarized = new Set<string>();
+  const waiting = new Set<string>();
+  for (const [orgId, n] of dueIn) {
+    if (n <= SUMMARIZE_OVER) continue;
+    const sent = await sendSummaries(db, orgId, today, n, send);
+    if (sent === false) {
+      waiting.add(orgId);
+      totals.failed += 1;
+    } else {
+      summarized.add(orgId);
+      totals.emails += sent;
+    }
+  }
+
+  const remind = async ({ id, orgId }: { id: string; orgId: string }) => {
     try {
       const sent = await db.transaction(async (tx) => {
         const [plan] = await tx
@@ -63,23 +124,14 @@ export async function runCheckInReminders(
           .where(and(eq(devPlan.id, id), dueNow(today)))
           .for("update");
         // Closed, rescheduled or already reminded since the list was read.
-        if (!plan?.dueOn) return 0;
+        if (!plan?.dueOn) return null;
         const [who] = await tx
           .select({ name: person.name, email: person.email, label: personLabel, teamId: person.teamId, orgName: organization.name })
           .from(person)
           .innerJoin(organization, eq(organization.id, person.orgId))
           .where(and(eq(person.id, plan.personId), eq(person.orgId, plan.orgId)));
-        if (!who) return 0;
-        const practitioners = await tx
-          .select({ email: user.email })
-          .from(user)
-          .where(
-            and(
-              eq(user.organizationId, plan.orgId),
-              inArray(user.organizationRole, ["owner", "practitioner"]),
-              or(isNull(user.isAnonymous), eq(user.isAnonymous, false)),
-            ),
-          );
+        if (!who) return null;
+        const practitioners = summarized.has(orgId) ? [] : await practitionersOf(tx, plan.orgId);
 
         const managers =
           plan.shared && who.teamId && who.teamId === plan.sharedTeamId
@@ -119,15 +171,24 @@ export async function runCheckInReminders(
         for (const email of emails) await send(email);
         return emails.length;
       });
-      if (sent) {
+      if (sent !== null) {
         perOrg.set(orgId, (perOrg.get(orgId) ?? 0) + 1);
         totals.plans += 1;
         totals.emails += sent;
       }
+      return true;
     } catch (error) {
       totals.failed += 1;
-      console.error("Check-in reminder failed", error instanceof Error ? error.message : error);
+      // The name only: a mail error's message can repeat the address.
+      console.error("Check-in reminder failed", error instanceof Error ? error.name : "");
+      return false;
     }
+  };
+  const plans = due.filter((d) => !waiting.has(d.orgId));
+  let lost = 0;
+  for (let i = 0; i < plans.length && lost < GIVE_UP_AFTER && Date.now() < stopAt; i += AT_ONCE) {
+    const went = await Promise.all(plans.slice(i, i + AT_ONCE).map(remind));
+    lost = went.some(Boolean) ? 0 : lost + 1;
   }
   // Slack or Teams, when set up: that some are due, never how many or whose. A failed post is noted, never thrown.
   for (const [orgId, n] of perOrg) {

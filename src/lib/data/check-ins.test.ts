@@ -5,7 +5,7 @@
  * reminders go out once, on time, and never for a closed plan.
  */
 import { eq, inArray } from "drizzle-orm";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createDb } from "@/db";
 import { devCheckIn, devPlan, organization, user } from "@/db/schema";
 import type { Email } from "@/lib/email";
@@ -204,6 +204,40 @@ describe.skipIf(!hasDb)("check-ins (database)", () => {
       await runCheckInReminders(db, { now: new Date("2032-01-30T08:00:00Z"), send: async (e) => void demoSent.push(e), demo: true });
       expect(demoSent).toEqual([]);
       expect((await run("2032-01-30")).sent.map((e) => e.to).sort()).toEqual(["owner@checks-a.test", "prac@checks-a.test"]);
+    });
+
+    it("sends practitioners one summary when many are due, and still reminds each person", async () => {
+      const ids: string[] = [];
+      for (let n = 0; n < 12; n++) {
+        const { id } = await plan();
+        ids.push(id);
+        await setCheckInRhythm(db, orgA, id, "monthly", "2035-01-01");
+      }
+      const link = await issuePlanLink(db, orgA, ids[0], new Date(), "email");
+      if (!link.ok) throw new Error("link");
+
+      // Nothing is marked as reminded while a summary can't be sent.
+      const down = await runCheckInReminders(db, { now: new Date("2035-01-30T08:00:00Z"), send: async () => Promise.reject(new Error("SMTP down")), demo: false });
+      expect(down.failed).toBeGreaterThanOrEqual(1);
+
+      const { sent } = await run("2035-01-30");
+      expect(sent.map((e) => e.to).sort()).toEqual(["kim@checks-a.test", "owner@checks-a.test", "prac@checks-a.test"]);
+      const summary = sent.find((e) => e.to === "prac@checks-a.test")!;
+      expect(summary.subject).toBe("12 plan check-ins due in the next week");
+      expect(summary.text.match(/^- Kim Lee/gm)).toHaveLength(10);
+      expect(summary.text).toContain("And 2 more.");
+      expect((await run("2035-01-31")).sent).toEqual([]);
+    });
+
+    it("leaves the rest for tomorrow when the time given runs out", async () => {
+      for (let n = 0; n < 7; n++) await setCheckInRhythm(db, orgA, (await plan()).id, "monthly", "2036-01-01");
+      const sent: Email[] = [];
+      const now = new Date("2036-01-30T08:00:00Z");
+      const clock = vi.spyOn(Date, "now").mockReturnValueOnce(0).mockReturnValueOnce(0).mockReturnValue(10);
+      await runCheckInReminders(db, { now, send: async (e) => void sent.push(e), demo: false, budget: 5 });
+      clock.mockRestore();
+      expect(new Set(sent.map((e) => e.text)).size).toBe(5);
+      expect((await run("2036-01-31")).sent).toHaveLength(4);
     });
 
     it("tries again the next day when an email fails, keeping the old link", async () => {
