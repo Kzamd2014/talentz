@@ -3,8 +3,7 @@
  * or checks a practitioner session: the token itself is the permission.
  */
 import type { PrivacySettings } from "@/lib/privacy/notice";
-import { randomInt } from "node:crypto";
-import { asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, isNull, ne, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import { answer, assessment, competency, draftAnswer, invite, item, organization, response } from "@/db/schema";
 import { type Answers, cleanAnswers, missingAnswers, type SurveyItem } from "@/lib/survey/answers";
@@ -12,6 +11,7 @@ import { type LanguageCode, toLanguage } from "@/lib/i18n/languages";
 import { answerBy, linkExpired, quarterOf } from "@/lib/survey/ongoing";
 import { linkHash } from "@/lib/invites/code";
 import { isAcceptingAnswers } from "./assessments";
+import { idList, rewriteResponses, rewriteShuffled } from "./rewrite";
 
 export type LinkState =
   | { state: "invalid" }
@@ -139,42 +139,72 @@ export async function saveProgress(db: Db, token: string, input: unknown): Promi
   // Never for an access code (see viaCode).
   if (link.viaCode) return "code";
   const answers = cleanAnswers(allItems(await getSurveySections(db, link.assessmentId)), input);
-  await db.transaction(async (tx) => {
+  return db.transaction(async (tx) => {
+    // Sent a moment ago, from another tab or by a late autosave: nothing may be kept beside a used invite.
+    const [current] = await tx.select({ used: invite.used }).from(invite).where(eq(invite.id, link.inviteId)).for("key share");
+    if (!current || current.used) return "used" as const;
     await tx.delete(draftAnswer).where(eq(draftAnswer.inviteId, link.inviteId));
     if (answers.length) {
       await tx.insert(draftAnswer).values(answers.map((a) => ({ inviteId: link.inviteId, ...a })));
     }
+    return "saved" as const;
   });
-  return "saved";
-}
-
-/** Rows per insert, to stay under Postgres's limit on query parameters. */
-const BATCH = 1000;
-
-function shuffled<T>(rows: T[]): T[] {
-  for (let i = rows.length - 1; i > 0; i--) {
-    const j = randomInt(i + 1);
-    [rows[i], rows[j]] = [rows[j], rows[i]];
-  }
-  return rows;
 }
 
 /**
+ * How many earlier responses (and used invites) a new one is hidden among. In
+ * a survey with groups that is nearly always everyone it could be mistaken
+ * for; only a group with more people than this on one day is sampled. Far
+ * above the floor, and small enough that a survey for thousands stays quick.
+ */
+export const HIDE_AMONG = 100;
+
+/**
+ * Mark the invite used and hide which response came with it.
+ *
  * Postgres tags each row with the transaction that wrote it (xmin) and keeps
  * rows roughly in the order written, so a new response could be matched to the
- * invite marked used with it. Rewrite every invite, response and answer of the
- * assessment in this same transaction, responses and answers in random order,
- * so they all carry the same tag and no order. Database history and backups
- * are not covered (docs/architecture.md). The caller holds the assessment
- * lock, so two submissions can't rewrite at once.
+ * invite marked used with it. So this same transaction also rewrites the rows
+ * the new ones could be mistaken for: used invites in the same group, and
+ * responses with the same group and date, with their answers. All are taken out
+ * and put back in random order (an update would keep the order they were first
+ * changed in), so they carry the same tag and no order. Responses in another
+ * group or from another day are already told apart by those columns; where an
+ * ongoing survey later drops the date, results.ts rewrites them all.
+ *
+ * With more than HIDE_AMONG to choose from, that many are picked at random
+ * each time. The new one is then equally likely to be any of those written
+ * together. Rewriting every row each time took seconds per person in a survey
+ * for thousands, one person at a time.
+ *
+ * Database history and backups are not covered (docs/architecture.md). The
+ * caller holds the assessment lock, so two submissions can't rewrite at once.
  */
-async function hideSubmissionOrder(tx: Db, assessmentId: string) {
-  await tx.update(invite).set({ used: sql`${invite.used}` }).where(eq(invite.assessmentId, assessmentId));
-  const ofAssessment = tx.select({ id: response.id }).from(response).where(eq(response.assessmentId, assessmentId));
-  const answers = shuffled(await tx.delete(answer).where(inArray(answer.responseId, ofAssessment)).returning());
-  const responses = shuffled(await tx.delete(response).where(eq(response.assessmentId, assessmentId)).returning());
-  for (let i = 0; i < responses.length; i += BATCH) await tx.insert(response).values(responses.slice(i, i + BATCH));
-  for (let i = 0; i < answers.length; i += BATCH) await tx.insert(answer).values(answers.slice(i, i + BATCH));
+async function hideSubmission(tx: Db, inviteId: string, created: { id: string; assessmentId: string; groupTag: string | null; submittedOn: string }, inviteGroup: string | null) {
+  const sameGroup = (column: typeof invite.groupTag | typeof response.groupTag, group: string | null) => (group === null ? isNull(column) : eq(column, group));
+  const invites = await tx
+    .select({ id: invite.id })
+    .from(invite)
+    .where(and(eq(invite.assessmentId, created.assessmentId), eq(invite.used, true), sameGroup(invite.groupTag, inviteGroup)))
+    .orderBy(sql`gen_random_uuid()`)
+    .limit(HIDE_AMONG);
+  // Used invites have no saved answers left, so nothing is lost when they are taken out.
+  await rewriteShuffled(tx, invite, sql`${invite.id} in ${idList([inviteId, ...invites.map((i) => i.id)])}`, { used: true });
+
+  const others = await tx
+    .select({ id: response.id })
+    .from(response)
+    .where(
+      and(
+        eq(response.assessmentId, created.assessmentId),
+        eq(response.submittedOn, created.submittedOn),
+        sameGroup(response.groupTag, created.groupTag),
+        ne(response.id, created.id),
+      ),
+    )
+    .orderBy(sql`gen_random_uuid()`)
+    .limit(HIDE_AMONG);
+  await rewriteResponses(tx, [created.id, ...others.map((o) => o.id)]);
 }
 
 export type SubmitResult =
@@ -186,8 +216,8 @@ export type SubmitResult =
  * Submit a response. In one transaction: check the link can still be used,
  * copy the answers into a new response that has no link to the invite or
  * email (only the group, and the date without a time), delete the saved
- * progress, mark the invite used, and hide which response was the new one
- * (hideSubmissionOrder). A link can submit only once.
+ * progress, mark the invite used and hide which response was the new one
+ * (hideSubmission). A link can submit only once.
  */
 export async function submitResponse(db: Db, token: string, input: unknown, now = new Date()): Promise<SubmitResult> {
   const hash = linkHash(token);
@@ -233,13 +263,12 @@ export async function submitResponse(db: Db, token: string, input: unknown, now 
         groupTag: row.ongoing ? null : row.groupTag,
         submittedOn: row.ongoing ? quarterOf(now) : now.toISOString().slice(0, 10),
       })
-      .returning({ id: response.id });
+      .returning();
     if (answers.length) {
       await tx.insert(answer).values(answers.map((a) => ({ responseId: created.id, ...a })));
     }
     await tx.delete(draftAnswer).where(eq(draftAnswer.inviteId, row.inviteId));
-    await tx.update(invite).set({ used: true }).where(eq(invite.id, row.inviteId));
-    await hideSubmissionOrder(tx as unknown as Db, row.assessmentId);
+    await hideSubmission(tx as unknown as Db, row.inviteId, created, row.groupTag);
     return { ok: true } as const;
   });
 }
