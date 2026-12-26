@@ -2,10 +2,10 @@
  * AI settings, themes and plan drafts against a real Postgres (skipped
  * without DATABASE_URL; always runs in CI). The AI is always a stand-in.
  */
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, isNotNull } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createDb } from "@/db";
-import { aiThemes, answer, assessment, invite, item, organization, response, trainingProgram } from "@/db/schema";
+import { aiThemes, answer, assessment, invite, item, organization, person, response, trainingProgram } from "@/db/schema";
 import type { AiClient } from "@/lib/ai/provider";
 import {
   AI_AFTER_DELETE,
@@ -126,6 +126,17 @@ describe.skipIf(!hasDb)("AI features (database)", () => {
     expect(await getAiThemes(db, orgB, id, 5)).toBeNull();
     expect(await clearAiThemes(db, orgA, id)).toBe(true);
     expect(await db.select().from(aiThemes).where(eq(aiThemes.assessmentId, id))).toEqual([]);
+  });
+
+  it("takes out the names on the people list, however they are written", async () => {
+    const id = await pulseWith(5);
+    await db.insert(person).values({ orgId: orgA, name: "王伟", email: "wang.wei@acme.test", code: "P-WW01" });
+    await db.update(answer).set({ comment: "我觉得王伟不听" }).where(and(isNotNull(answer.comment), inArray(answer.responseId, db.select({ id: response.id }).from(response).where(eq(response.assessmentId, id)))));
+    const ai = stub({ themes: [{ name: "Listening", summary: "People want to be heard.", commentIds: [1], quoteIds: [1] }] });
+    expect(await generateAiThemes(db, orgA, id, ai.client)).toEqual({ ok: true });
+    const { prompt } = ai.completeJson.mock.calls[0][0];
+    expect(prompt).toContain("我觉得[name]不听");
+    expect(prompt).not.toContain("王伟");
   });
 
   it("for a training program's managers, takes out the names of the people who took part too", async () => {

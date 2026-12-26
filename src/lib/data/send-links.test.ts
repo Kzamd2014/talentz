@@ -1,4 +1,5 @@
 /** Sending links a few at a time, against a real Postgres (skipped without DATABASE_URL; always runs in CI). */
+import { inspect } from "node:util";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createDb } from "@/db";
@@ -97,6 +98,18 @@ describe.skipIf(!hasDb)("sending links (database)", () => {
     const after = await list(id);
     expect(hash(after, "s2@acme.test")).toBe(hash(before, "s2@acme.test"));
     expect(hash(after, "s5@acme.test")).not.toBe(hash(before, "s5@acme.test"));
+  });
+
+  it("never writes an address to the server log when an email fails: it would show who hasn't answered", async () => {
+    const id = await survey(5);
+    await sendFirstLinks(db, org, id, { orgName: "Acme", stopAt: later(), send: async () => {} });
+    vi.mocked(console.error).mockClear();
+    const send = async (e: Email) => {
+      throw Object.assign(new Error(`550 no mailbox ${e.to}`), { rejected: [e.to] });
+    };
+    expect(await sendReminders(db, org, id, { orgName: "Acme", stopAt: 0, send })).toMatchObject({ sent: 0, failed: 5 });
+    expect(console.error).toHaveBeenCalled();
+    expect(inspect(vi.mocked(console.error).mock.calls, { depth: 9 })).not.toContain("acme.test");
   });
 
   it("refuses a place from another survey, or one that was made up", async () => {

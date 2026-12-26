@@ -12,7 +12,7 @@
  *   always get an email link.
  * - The codes themselves are returned once, when made, for printing.
  */
-import { and, count, eq, sql } from "drizzle-orm";
+import { and, count, eq, notLike, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import { assessment, invite } from "@/db/schema";
 import { hashCode, newCode } from "@/lib/invites/code";
@@ -49,7 +49,7 @@ export async function addCodes(db: Db, orgId: string, assessmentId: string, n: n
     const [{ have }] = await tx
       .select({ have: count() })
       .from(invite)
-      .where(and(eq(invite.assessmentId, assessmentId), eq(invite.kind, "code")));
+      .where(and(eq(invite.assessmentId, assessmentId), isCode));
     if (have + n > MAX_CODES) return { ok: false, reason: "too-many" } as const;
 
     const codes: string[] = [];
@@ -68,6 +68,24 @@ export async function addCodes(db: Db, orgId: string, assessmentId: string, n: n
   });
 }
 
+/**
+ * Starts the token hash of a row that only remembers that a group had codes, so
+ * that withdrawing them doesn't leave the results naming just the groups with
+ * answers. No code's hash can start this way, and the retention clean-up leaves
+ * "deleted-" rows as they are. Not needed for a draft, which nobody has answered.
+ */
+const PAST_GROUP = "deleted-group-";
+const isCode = and(eq(invite.kind, "code"), notLike(invite.tokenHash, `${PAST_GROUP}%`));
+
+async function rememberGroups(tx: Pick<Db, "insert">, assessmentId: string, groups: (string | null)[]) {
+  const names = [...new Set(groups)].filter((g) => g !== null);
+  if (!names.length) return;
+  await tx
+    .insert(invite)
+    .values(names.map((groupTag) => ({ assessmentId, kind: "code" as const, email: "", groupTag, tokenHash: `${PAST_GROUP}${assessmentId}-${groupTag}`, used: true, createdAt: new Date(0) })))
+    .onConflictDoNothing({ target: invite.tokenHash });
+}
+
 export type CodeCounts = { codes: number; used: number };
 
 /** How many codes a survey has and how many were used. Never which. Null if not the organization's. */
@@ -80,7 +98,7 @@ export async function getCodeCounts(db: Db, orgId: string, assessmentId: string)
   const [row] = await db
     .select({ codes: count(), used: sql<number>`count(*) filter (where ${invite.used})`.mapWith(Number) })
     .from(invite)
-    .where(and(eq(invite.assessmentId, assessmentId), eq(invite.kind, "code")));
+    .where(and(eq(invite.assessmentId, assessmentId), isCode));
   return { codes: row.codes, used: row.used };
 }
 
@@ -92,7 +110,7 @@ export async function getCodeCounts(db: Db, orgId: string, assessmentId: string)
 export async function withdrawUnusedCodes(db: Db, orgId: string, assessmentId: string): Promise<number | null> {
   return db.transaction(async (tx) => {
     const [a] = await tx
-      .select({ id: assessment.id })
+      .select({ status: assessment.status })
       .from(assessment)
       .where(and(eq(assessment.orgId, orgId), eq(assessment.id, assessmentId)))
       .for("update");
@@ -100,7 +118,8 @@ export async function withdrawUnusedCodes(db: Db, orgId: string, assessmentId: s
     const gone = await tx
       .delete(invite)
       .where(and(eq(invite.assessmentId, assessmentId), eq(invite.kind, "code"), eq(invite.used, false)))
-      .returning({ id: invite.id });
+      .returning({ groupTag: invite.groupTag });
+    if (a.status !== "draft") await rememberGroups(tx, assessmentId, gone.map((g) => g.groupTag));
     return gone.length;
   });
 }
@@ -127,6 +146,7 @@ export async function replaceUnusedCodes(db: Db, orgId: string, assessmentId: st
       .delete(invite)
       .where(and(eq(invite.assessmentId, assessmentId), eq(invite.kind, "code"), eq(invite.used, false)))
       .returning({ groupTag: invite.groupTag });
+    if (a.status !== "draft") await rememberGroups(tx, assessmentId, gone.map((g) => g.groupTag));
     const counts = new Map<string | null, number>();
     for (const g of gone) counts.set(g.groupTag, (counts.get(g.groupTag) ?? 0) + 1);
     return counts;

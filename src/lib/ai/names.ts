@@ -43,14 +43,15 @@ export const plainText = (text: string) =>
  * Every word of these names as key() compares it, whole and in pieces, except
  * role words, and neighbouring words run together ("maryann", "vanderberg").
  * For spotting a name typed in any case, with or without accents, apostrophes
- * and hyphens. Check words with isNameWord or nameAt.
+ * and hyphens. Check words with isNameWord or nameAt. `keepRoles` counts role
+ * words too, for names that are surely a person's ("sarah.head@").
  */
-export function nameWords(names: string[]): Set<string> {
+export function nameWords(names: string[], keepRoles = false): Set<string> {
   const out = new Set<string>();
   const add = (w: string) => {
     if (w.length >= 2) for (const k of keys(w)) out.add(k);
   };
-  const isRole = (w: string) => ROLE_WORDS.has(w.toLowerCase());
+  const isRole = (w: string) => !keepRoles && ROLE_WORDS.has(w.toLowerCase());
   for (const name of new Set(names)) {
     const words = plainText(name).match(/[\p{L}\p{M}]+(?:[-‐‑‒–'’‘ʼ´`][\p{L}\p{M}]+)*/gu) ?? [];
     for (const word of words) {
@@ -85,10 +86,11 @@ export function nameAt(words: string[], from: number, names: Set<string>): numbe
   return 0;
 }
 
-type Known = { full: Set<string>; longest: number; words: Set<string>; anywhere: string[] };
+/** Names made ready for hideNames, to use on many texts. */
+export type Known = { full: Set<string>; longest: number; words: Set<string>; anywhere: string[] };
 
 /** Looked up word by word, never as one big pattern: that takes many seconds with thousands of names. */
-function readNames(knownNames: string[]): Known {
+export function readNames(knownNames: string[]): Known {
   const known: Known = { full: new Set(), longest: 0, words: new Set(), anywhere: [] };
   const isRole = (w: string) => ROLE_WORDS.has(w.toLowerCase());
   for (const raw of new Set(knownNames)) {
@@ -115,9 +117,9 @@ function readNames(knownNames: string[]): Known {
 
 export type Hidden = { text: string; restore: (answer: string) => string };
 
-export function hideNames(input: string, knownNames: string[]): Hidden {
+export function hideNames(input: string, names: string[] | Known): Hidden {
   const text = input.normalize("NFC");
-  const known = readNames(knownNames);
+  const known = Array.isArray(names) ? readNames(names) : names;
 
   // Which stretches to hide. Links first, since one can hold an email address.
   const taken = new Uint8Array(text.length);
