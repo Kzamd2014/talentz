@@ -220,6 +220,24 @@ describe.skipIf(!hasDb)("check-ins (database)", () => {
       const down = await runCheckInReminders(db, { now: new Date("2035-01-30T08:00:00Z"), send: async () => Promise.reject(new Error("SMTP down")), demo: false });
       expect(down.failed).toBeGreaterThanOrEqual(1);
 
+      // Codes, not names, while pseudonymous mode is on; and one bad mailbox doesn't hold up the rest.
+      await db.update(organization).set({ pseudonymous: true }).where(eq(organization.id, orgA));
+      const coded: Email[] = [];
+      await runCheckInReminders(db, {
+        now: new Date("2035-01-30T08:00:00Z"),
+        send: async (e) => {
+          if (e.to === "owner@checks-a.test") throw new Error("no mailbox");
+          coded.push(e);
+        },
+        demo: false,
+      });
+      await db.update(organization).set({ pseudonymous: false }).where(eq(organization.id, orgA));
+      const toPrac = coded.find((e) => e.to === "prac@checks-a.test")!;
+      expect(toPrac.text).toMatch(/^- P-\d{4}/m);
+      expect(toPrac.text).not.toContain("Kim");
+      expect(coded.some((e) => e.to === "kim@checks-a.test")).toBe(true);
+      await db.update(devPlan).set({ reminderSentFor: null }).where(inArray(devPlan.id, ids));
+
       const { sent } = await run("2035-01-30");
       expect(sent.map((e) => e.to).sort()).toEqual(["kim@checks-a.test", "owner@checks-a.test", "prac@checks-a.test"]);
       const summary = sent.find((e) => e.to === "prac@checks-a.test")!;

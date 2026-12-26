@@ -52,27 +52,28 @@ const practitionersOf = (db: Pick<Db, "select">, orgId: string) =>
       ),
     );
 
-/** One email per practitioner for many plans. False when one didn't go: then the whole organization waits for tomorrow, and is counted again. */
+/** One email per practitioner for many plans. False when none went: then the whole organization waits for tomorrow. Plans left over today are counted again in tomorrow's. */
 async function sendSummaries(db: Db, orgId: string, today: string, due: number, send: (email: Email) => Promise<void>): Promise<number | false> {
   const first = await db
     .select({ person: personLabel, title: devPlan.title, dueOn: devPlan.nextCheckInOn })
     .from(devPlan)
-    .innerJoin(person, eq(person.id, devPlan.personId))
+    .innerJoin(person, and(eq(person.id, devPlan.personId), eq(person.orgId, devPlan.orgId)))
     .innerJoin(organization, eq(organization.id, person.orgId))
     .where(and(eq(devPlan.orgId, orgId), dueNow(today)))
     .orderBy(asc(devPlan.nextCheckInOn), asc(personLabel))
     .limit(SUMMARIZE_OVER);
   const to = await practitionersOf(db, orgId);
-  try {
-    for (const { email } of to) {
+  let sent = 0;
+  for (const { email } of to) {
+    try {
       await send(checkInsSummaryEmail({ to: email, count: due, first: first.map((p) => ({ ...p, dueOn: p.dueOn! })), url: `${appUrl()}/dashboard/plans` }));
+      sent += 1;
+    } catch {
+      // Not logged in detail: a mail error can repeat the address.
+      console.error("Check-in summary failed");
     }
-    return to.length;
-  } catch {
-    // Not logged in detail: a mail error can repeat the address.
-    console.error("Check-in summary failed");
-    return false;
   }
+  return sent || !to.length ? sent : false;
 }
 
 export async function runCheckInReminders(
