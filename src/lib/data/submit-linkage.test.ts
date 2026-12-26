@@ -9,7 +9,7 @@ import { createDb } from "@/db";
 import { answer, assessment, invite, item, organization, response } from "@/db/schema";
 import { hashToken, newToken } from "@/lib/invites/token";
 import { createAssessment, listTemplates } from "./builder";
-import { HIDE_AMONG, submitResponse } from "./survey";
+import { HIDE_AMONG, saveProgress, submitResponse } from "./survey";
 
 const hasDb = Boolean(process.env.DATABASE_URL);
 
@@ -112,5 +112,47 @@ describe.skipIf(!hasDb)("submitted answers can't be matched to invites (database
     for (const r of after) expect(r.answer_tags.includes(newest.tag)).toBe(r.tag === newest.tag);
     expect(newest.answer_tags).toEqual([newest.tag]);
     expect([...(await s.invites())].filter((i) => i.tag === newest.tag)).toHaveLength(HIDE_AMONG + 1);
+  });
+
+  it("stores used invites in an order that says nothing about who answered when", async () => {
+    const pulse = (await listTemplates(db, orgId)).find((t) => t.name.includes("Engagement"))!;
+    const id = (await createAssessment(db, orgId, pulse.id, "Linkage order"))!;
+    await db.update(assessment).set({ status: "open" }).where(eq(assessment.id, id));
+    const items = (await db.select().from(item).where(eq(item.assessmentId, id))).filter((i) => i.type === "rating");
+    const people = Array.from({ length: 12 }, (_, n) => ({ email: `o${n}@acme.test`, token: newToken() }));
+    await db.insert(invite).values(people.map((p) => ({ assessmentId: id, email: p.email, tokenHash: hashToken(p.token), sentAt: new Date() })));
+    const order = [7, 2, 10, 0, 5, 11, 3, 8, 1, 6];
+    for (const n of order) expect(await submitResponse(db, people[n].token, Object.fromEntries(items.map((i) => [i.id, { rating: 3 }])))).toEqual({ ok: true });
+    const stored = [...(await db.execute<{ email: string }>(sql`select email from invite where assessment_id = ${id} and used order by ctid`))].map((r) => r.email);
+    const sent = order.map((n) => people[n].email);
+    expect([...stored].sort()).toEqual([...sent].sort());
+    // By chance these would match about once in two million runs.
+    expect(stored).not.toEqual(sent);
+    expect(stored).not.toEqual([...sent].reverse());
+  });
+
+  it("keeps every answer exactly as it was given", async () => {
+    const pulse = (await listTemplates(db, orgId)).find((t) => t.name.includes("Engagement"))!;
+    const id = (await createAssessment(db, orgId, pulse.id, "Linkage content"))!;
+    await db.update(assessment).set({ status: "open" }).where(eq(assessment.id, id));
+    const items = await db.select().from(item).where(eq(item.assessmentId, id));
+    await db.insert(item).values([{ assessmentId: id, type: "recommend", text: "Recommend?" }]);
+    const [recommend] = (await db.select().from(item).where(eq(item.assessmentId, id))).filter((i) => i.type === "recommend");
+    const people = Array.from({ length: 3 }, (_, n) => ({ email: `c${n}@acme.test`, token: newToken() }));
+    await db.insert(invite).values(people.map((p) => ({ assessmentId: id, email: p.email, tokenHash: hashToken(p.token), sentAt: new Date() })));
+    const comment = 'She said "no", then:\nline two \\ back\\slash, {braces}, null, 日本語 🎉';
+    const given = Object.fromEntries(
+      items.map((i, n) => [i.id, i.type === "comment" ? { comment } : n === 0 ? { dontKnow: true } : { rating: 4 }]),
+    );
+    const read = () => db.select({ itemId: answer.itemId, rating: answer.rating, dontKnow: answer.dontKnow, comment: answer.comment, choice: answer.choice, responseId: answer.responseId }).from(answer).innerJoin(response, eq(response.id, answer.responseId)).where(eq(response.assessmentId, id));
+    expect(await submitResponse(db, people[0].token, { ...given, [recommend.id]: { choice: 9 } })).toEqual({ ok: true });
+    const first = await read();
+    expect(first.filter((a) => a.comment === comment)).toHaveLength(items.filter((i) => i.type === "comment").length);
+    expect(first.some((a) => a.choice === 9)).toBe(true);
+    for (const p of people.slice(1)) expect(await submitResponse(db, p.token, { ...given, [recommend.id]: { choice: 2 } })).toEqual({ ok: true });
+    const sort = (rows: typeof first) => rows.map((r) => JSON.stringify(r)).sort();
+    expect(sort((await read()).filter((a) => a.responseId === first[0].responseId))).toEqual(sort(first));
+    // A late autosave from another tab leaves nothing beside a used invite.
+    expect(await saveProgress(db, people[0].token, given)).toBe("used");
   });
 });

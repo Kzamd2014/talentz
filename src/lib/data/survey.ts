@@ -3,7 +3,7 @@
  * or checks a practitioner session: the token itself is the permission.
  */
 import type { PrivacySettings } from "@/lib/privacy/notice";
-import { and, asc, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
+import { and, asc, eq, isNull, ne, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import { answer, assessment, competency, draftAnswer, invite, item, organization, response } from "@/db/schema";
 import { type Answers, cleanAnswers, missingAnswers, type SurveyItem } from "@/lib/survey/answers";
@@ -11,6 +11,7 @@ import { type LanguageCode, toLanguage } from "@/lib/i18n/languages";
 import { answerBy, linkExpired, quarterOf } from "@/lib/survey/ongoing";
 import { linkHash } from "@/lib/invites/code";
 import { isAcceptingAnswers } from "./assessments";
+import { idList, rewriteResponses, rewriteShuffled } from "./rewrite";
 
 export type LinkState =
   | { state: "invalid" }
@@ -138,13 +139,16 @@ export async function saveProgress(db: Db, token: string, input: unknown): Promi
   // Never for an access code (see viaCode).
   if (link.viaCode) return "code";
   const answers = cleanAnswers(allItems(await getSurveySections(db, link.assessmentId)), input);
-  await db.transaction(async (tx) => {
+  return db.transaction(async (tx) => {
+    // Sent a moment ago, from another tab or by a late autosave: nothing may be kept beside a used invite.
+    const [current] = await tx.select({ used: invite.used }).from(invite).where(eq(invite.id, link.inviteId)).for("key share");
+    if (!current || current.used) return "used" as const;
     await tx.delete(draftAnswer).where(eq(draftAnswer.inviteId, link.inviteId));
     if (answers.length) {
       await tx.insert(draftAnswer).values(answers.map((a) => ({ inviteId: link.inviteId, ...a })));
     }
+    return "saved" as const;
   });
-  return "saved";
 }
 
 /**
@@ -162,9 +166,11 @@ export const HIDE_AMONG = 100;
  * rows roughly in the order written, so a new response could be matched to the
  * invite marked used with it. So this same transaction also rewrites the rows
  * the new ones could be mistaken for: used invites in the same group, and
- * responses with the same group and date, with their answers, in random order.
- * They then all carry the same tag and no order. Responses in another group or
- * from another day never needed hiding: those columns already tell them apart.
+ * responses with the same group and date, with their answers. All are taken out
+ * and put back in random order (an update would keep the order they were first
+ * changed in), so they carry the same tag and no order. Responses in another
+ * group or from another day are already told apart by those columns; where an
+ * ongoing survey later drops the date, results.ts rewrites them all.
  *
  * With more than HIDE_AMONG to choose from, that many are picked at random
  * each time. The new one is then equally likely to be any of those written
@@ -176,14 +182,14 @@ export const HIDE_AMONG = 100;
  */
 async function hideSubmission(tx: Db, inviteId: string, created: { id: string; assessmentId: string; groupTag: string | null; submittedOn: string }, inviteGroup: string | null) {
   const sameGroup = (column: typeof invite.groupTag | typeof response.groupTag, group: string | null) => (group === null ? isNull(column) : eq(column, group));
-  // One statement for the new invite and the others, so nothing marks which was new.
-  const usedInvites = tx
+  const invites = await tx
     .select({ id: invite.id })
     .from(invite)
     .where(and(eq(invite.assessmentId, created.assessmentId), eq(invite.used, true), sameGroup(invite.groupTag, inviteGroup)))
     .orderBy(sql`gen_random_uuid()`)
     .limit(HIDE_AMONG);
-  await tx.update(invite).set({ used: true }).where(or(eq(invite.id, inviteId), inArray(invite.id, usedInvites)));
+  // Used invites have no saved answers left, so nothing is lost when they are taken out.
+  await rewriteShuffled(tx, invite, sql`${invite.id} in ${idList([inviteId, ...invites.map((i) => i.id)])}`, { used: true });
 
   const others = await tx
     .select({ id: response.id })
@@ -198,17 +204,7 @@ async function hideSubmission(tx: Db, inviteId: string, created: { id: string; a
     )
     .orderBy(sql`gen_random_uuid()`)
     .limit(HIDE_AMONG);
-  const ids = [created.id, ...others.map((o) => o.id)];
-  // Taken out, then put back in random order. They pass through as one value
-  // each: thousands of separate ones took ten times as long.
-  const [{ rows: answers }] = await tx.execute<{ rows: string }>(
-    sql`with gone as (delete from ${answer} where ${inArray(answer.responseId, ids)} returning *) select coalesce(json_agg(gone), '[]')::text as rows from gone`,
-  );
-  const [{ rows: responses }] = await tx.execute<{ rows: string }>(
-    sql`with gone as (delete from ${response} where ${inArray(response.id, ids)} returning *) select coalesce(json_agg(gone), '[]')::text as rows from gone`,
-  );
-  await tx.execute(sql`insert into ${response} select * from json_populate_recordset(null::${response}, ${responses}::text::json) order by gen_random_uuid()`);
-  await tx.execute(sql`insert into ${answer} select * from json_populate_recordset(null::${answer}, ${answers}::text::json) order by gen_random_uuid()`);
+  await rewriteResponses(tx, [created.id, ...others.map((o) => o.id)]);
 }
 
 export type SubmitResult =
