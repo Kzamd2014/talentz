@@ -154,7 +154,7 @@ export function PasteValuesForm({ changeId, measureId, name }: { changeId: strin
           rows={4}
           defaultValue={state.typed?.csv ?? ""}
           placeholder={"2027-01-15, 20\n2027-02-15, 45"}
-          className="font-mono text-sm"
+          className="font-mono md:text-sm"
           aria-describedby={failed ? `${p}-hint ${p}-status` : `${p}-hint`}
           aria-invalid={failed || undefined}
         />

@@ -24,6 +24,13 @@ test("make access codes, answer with one on a phone, and see counts only", async
   for (const c of codes) expect(c).toMatch(/^[2-9A-HJ-NP-Z]{5}-[2-9A-HJ-NP-Z]{5}$/);
   await expect(page.getByTestId("code-counts")).toHaveText("3 codes, 0 used.");
 
+  // Where the browser won't copy, the codes are selected to copy by hand.
+  await page.evaluate(() => Object.defineProperty(navigator, "clipboard", { value: undefined, configurable: true }));
+  await shown.getByRole("button", { name: "Copy all codes" }).click();
+  await expect(shown.getByRole("status")).toContainText("Couldn't copy by itself");
+  await expect(shown.getByLabel("Codes to copy")).toBeFocused();
+  await expect(shown.getByLabel("Codes to copy")).toHaveValue(codes.join("\n"));
+
   // A person without email answers on a phone, typing the code loosely.
   const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const p = await phone.newPage();

@@ -27,7 +27,7 @@ function move<T>(list: T[], index: number, by: -1 | 1): T[] {
 }
 
 const selectClass =
-  "h-9 rounded-md border border-input bg-transparent px-3 text-sm shadow-xs focus-visible:outline-hidden focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring";
+  "h-9 rounded-md border border-input bg-transparent px-3 text-base md:text-sm shadow-xs focus-visible:outline-hidden focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring";
 
 export function Builder({
   assessmentId,
