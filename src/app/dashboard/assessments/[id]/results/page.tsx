@@ -17,6 +17,7 @@ import { FeedbackResultsView } from "./feedback-results-view";
 import { getExploreData } from "@/lib/data/explore";
 import { usesPublishedQuestions } from "@/lib/data/question-source";
 import { hasReadinessView } from "@/lib/data/readiness";
+import { linksView } from "@/lib/report/links";
 import { resultsLimits } from "@/lib/report/limits";
 import { type Comparison, get360Comparison, getComparison } from "@/lib/data/reruns";
 import { planFor360 } from "@/lib/data/feedback-report";
@@ -149,6 +150,7 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
     change: comparison.state === "ready" ? { by: comparison.overall.change, round: comparison.round } : null,
   });
 
+  const linked = results.links?.length ? linksView(results.links, comps) : null;
   // The sections below, in order, without those this survey doesn't have.
   const sections = [
     explore.state === "ready" && { id: "explore-results", label: "Explore results" },
@@ -156,7 +158,7 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
     !!results.extras?.length && { id: "extras-heading", label: "Recommend and choice questions" },
     comparison.state !== "none" && { id: "change-heading", label: `Change since round ${comparison.round}` },
     { id: "gaps-heading", label: "Gap analysis" },
-    !!results.links?.length && { id: "links-heading", label: "What moves together" },
+    !!linked && { id: "links-heading", label: `What moves with ${linked.outcome.name}` },
     { id: "themes-heading", label: "Comment themes" },
     { id: "statements-heading", label: "Scores by statement" },
     { id: "groups-heading", label: "Groups" },
