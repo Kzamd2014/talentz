@@ -5,10 +5,12 @@
  */
 import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createDb } from "@/db";
+import { createDb, type Db } from "@/db";
 import { answer, assessment, invite, item, organization, response } from "@/db/schema";
 import { hashToken, newToken } from "@/lib/invites/token";
 import { createAssessment, listTemplates } from "./builder";
+import { cleanUpOrganization } from "./retention";
+import { rewriteShuffled } from "./rewrite";
 import { HIDE_AMONG, saveProgress, submitResponse } from "./survey";
 
 const hasDb = Boolean(process.env.DATABASE_URL);
@@ -144,6 +146,8 @@ describe.skipIf(!hasDb)("submitted answers can't be matched to invites (database
     const given = Object.fromEntries(
       items.map((i, n) => [i.id, i.type === "comment" ? { comment } : n === 0 ? { dontKnow: true } : { rating: 4 }]),
     );
+    const links = async () => (await db.select().from(invite).where(eq(invite.assessmentId, id))).map((i) => JSON.stringify({ ...i, used: true })).sort();
+    const linksBefore = await links();
     const read = () => db.select({ itemId: answer.itemId, rating: answer.rating, dontKnow: answer.dontKnow, comment: answer.comment, choice: answer.choice, responseId: answer.responseId }).from(answer).innerJoin(response, eq(response.id, answer.responseId)).where(eq(response.assessmentId, id));
     expect(await submitResponse(db, people[0].token, { ...given, [recommend.id]: { choice: 9 } })).toEqual({ ok: true });
     const first = await read();
@@ -152,7 +156,25 @@ describe.skipIf(!hasDb)("submitted answers can't be matched to invites (database
     for (const p of people.slice(1)) expect(await submitResponse(db, p.token, { ...given, [recommend.id]: { choice: 2 } })).toEqual({ ok: true });
     const sort = (rows: typeof first) => rows.map((r) => JSON.stringify(r)).sort();
     expect(sort((await read()).filter((a) => a.responseId === first[0].responseId))).toEqual(sort(first));
+    expect(await links()).toEqual(linksBefore);
     // A late autosave from another tab leaves nothing beside a used invite.
     expect(await saveProgress(db, people[0].token, given)).toBe("used");
+  });
+
+  it("makes the cleanup wait for answers being sent, so it passes over nobody", async () => {
+    const leaver = (await listTemplates(db, orgId)).find((t) => t.name === "Leaver survey")!;
+    const id = (await createAssessment(db, orgId, leaver.id, "Linkage cleanup"))!;
+    await db.update(assessment).set({ status: "open" }).where(eq(assessment.id, id));
+    const [old] = await db.insert(invite).values({ assessmentId: id, email: "old@acme.test", tokenHash: hashToken(newToken()), used: true, sentAt: new Date("2026-01-01") }).returning();
+    let cleaned: Promise<unknown> = Promise.resolve();
+    // Holds the lock and rewrites the row, as submitResponse does.
+    await db.transaction(async (tx) => {
+      await tx.select().from(assessment).where(eq(assessment.id, id)).for("no key update");
+      await rewriteShuffled(tx as unknown as Db, invite, sql`${invite.id} = ${old.id}`);
+      cleaned = cleanUpOrganization(db, orgId);
+      await new Promise((r) => setTimeout(r, 200));
+    });
+    await cleaned;
+    expect((await db.select().from(invite).where(eq(invite.assessmentId, id))).map((i) => i.email)).toEqual([""]);
   });
 });
