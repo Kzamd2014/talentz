@@ -11,7 +11,7 @@ Managers have their own page, **Your teams**. An owner in your organization invi
 
 ## What is on your page
 
-- **Survey results** for your teams, once a survey has finished: scores, targets, and the change since last time.
+- **Survey results** for your teams, once a survey has finished: scores, targets, and the change since last time. The five newest show first; open **older surveys** for the rest.
 - **Development plans** that people have chosen to share with you.
 - **Talent reviews** for your own people, where you may be asked to propose a placement.
 - **Succession** for key roles on your teams, to read only.
