@@ -15,6 +15,7 @@ Talentz helps talent practitioners diagnose their teams and show the impact of t
 The last 10 pull requests merged into `main`, added automatically when each one merges. The full list is in [docs/changelog.md](docs/changelog.md).
 
 <!-- recent-changes:start -->
+- 2026-12-26: Open lists of thousands a page at a time, with a search ([#289](https://github.com/Kzamd2014/talentz/pull/289))
 - 2026-12-26: Fix keyboard, menu and copy problems in Firefox and Safari ([#286](https://github.com/Kzamd2014/talentz/pull/286))
 - 2026-12-26: Email links and import people for organizations of thousands ([#288](https://github.com/Kzamd2014/talentz/pull/288))
 - 2026-12-26: Ask before leaving a page with unsaved edits ([#287](https://github.com/Kzamd2014/talentz/pull/287))
@@ -24,7 +25,6 @@ The last 10 pull requests merged into `main`, added automatically when each one 
 - 2026-12-26: Hand keyboard focus on when a button goes away ([#283](https://github.com/Kzamd2014/talentz/pull/283))
 - 2026-12-26: Settings list, and keeping your place with a keyboard ([#281](https://github.com/Kzamd2014/talentz/pull/281))
 - 2026-12-25: Check survey figures against everything shown before ([#280](https://github.com/Kzamd2014/talentz/pull/280))
-- 2026-12-25: Show the whole product on the home page ([#279](https://github.com/Kzamd2014/talentz/pull/279))
 <!-- recent-changes:end -->
 
 ## What it does
