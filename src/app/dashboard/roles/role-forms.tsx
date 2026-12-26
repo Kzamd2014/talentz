@@ -1,5 +1,6 @@
 "use client";
 
+import { useWarnUnsaved } from "@/lib/use-warn-unsaved";
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { described, FieldError, selectClass, Status, useFormFocus } from "@/components/form-field";
 import { useMounted } from "@/components/report/use-mounted";
@@ -51,6 +52,9 @@ export function RoleEditor({
   const start = values?.competencies.length ? values.competencies : [{ name: "", level: 0, looksLike: "" }];
   const [rows, setRows] = useState<Row[]>(start.map((c, key) => ({ key, name: c.name, level: c.level ? String(c.level) : "", looksLike: c.looksLike })));
   const nextKey = useRef(start.length);
+  const written = JSON.stringify([title, family, summary, rows.map((r) => [r.name, r.level, r.looksLike])]);
+  const [opened] = useState(written);
+  useWarnUnsaved(written !== opened);
   const [errors, setErrors] = useState<ProfileErrors>({});
   const [status, setStatus] = useState<{ error?: string; message?: string }>({});
   const [pending, startSaving] = useTransition();

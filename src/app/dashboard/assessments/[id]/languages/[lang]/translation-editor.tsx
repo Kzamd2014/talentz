@@ -1,5 +1,6 @@
 "use client";
 
+import { useWarnUnsaved } from "@/lib/use-warn-unsaved";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { FieldError, Status } from "@/components/form-field";
 import { useMounted } from "@/components/report/use-mounted";
@@ -45,6 +46,8 @@ export function TranslationEditor({
   opened: boolean;
 }) {
   const [texts, setTexts] = useState<Record<string, string>>(() => Object.fromEntries(rows.map((r) => [r.key, r.translation])));
+  // Saving refreshes the rows, so they always hold what is saved.
+  useWarnUnsaved(!locked && rows.some((r) => (texts[r.key] ?? "").trim() !== r.translation.trim()));
   const [state, setState] = useState<TranslationSaveState>({});
   const [confirming, setConfirming] = useState(false);
   const [fluent, setFluent] = useState(false);

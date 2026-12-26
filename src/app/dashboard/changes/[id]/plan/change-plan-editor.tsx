@@ -1,5 +1,6 @@
 "use client";
 
+import { useWarnUnsaved } from "@/lib/use-warn-unsaved";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { newActionId, PlanTrackingFields, selectClass } from "@/components/plan-fields";
 import { Button } from "@/components/ui/button";
@@ -29,6 +30,7 @@ export function ChangePlanEditor({ changeId, initial, progress = {}, saved, aiEn
   const [rows, setRows] = useState<Row[]>(withIds(initial).map((item, key) => ({ ...item, key, status: progress[item.id]?.status ?? "not_started" })));
   const [status, setStatus] = useState<{ kind: "idle" | "ok" | "error"; text: string }>({ kind: "idle", text: "" });
   const [dirty, setDirty] = useState(false);
+  const agreeToLeave = useWarnUnsaved(dirty);
   const [pending, start] = useTransition();
   const [drafting, setDrafting] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -161,8 +163,10 @@ export function ChangePlanEditor({ changeId, initial, progress = {}, saved, aiEn
   const reset = () =>
     start(async () => {
       const result = await orOffline(resetChangePlanAction(changeId), { error: OFFLINE });
-      if (result.ok) window.location.reload();
-      else setStatus({ kind: "error", text: result.error ?? "Couldn't start over." });
+      if (result.ok) {
+        agreeToLeave();
+        window.location.reload();
+      } else setStatus({ kind: "error", text: result.error ?? "Couldn't start over." });
     });
 
   const full = rows.length >= MAX_CHANGE_ITEMS;

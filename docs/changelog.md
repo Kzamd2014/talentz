@@ -47,6 +47,7 @@ All notable changes to Talentz. Updated on every merge.
 - Save buttons across the dashboard keep keyboard focus while they work, so pressing one no longer sends you back to the top of the page. Buttons that go away once they have worked, such as "Open for answers" or "Remove", hand focus to what comes next.
 - A manager's page shows their five newest surveys, with older ones folded away underneath, so plans and reviews are easier to reach.
 - Sending answers stays quick in very large surveys. With 7,000 answers in, each person used to wait about 12 seconds, one at a time; it now takes a fraction of a second. Someone who can read the raw database still can't tell which response is newest; where more than 100 people share a group and a day, 100 of them are picked at random each time to hide it among. No figure or page changes. `scripts/load/` has the made-up organizations and timings.
+- Talentz asks before you leave a page with unsaved edits, by a link or by closing the tab: the question builder, action plans, change plans, translations and roles. The browser's Back button doesn't ask, but going forward again brings the edits back.
 - Settings, survey results and development plans have an "On this page" list that goes to each section. Related settings sit next to each other.
 - A change project's pages are grouped under Understand it, Plan it and Follow it, with a line on what each is for, in place of a row of ten buttons.
 

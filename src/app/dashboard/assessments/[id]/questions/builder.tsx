@@ -1,5 +1,6 @@
 "use client";
 
+import { useWarnUnsaved } from "@/lib/use-warn-unsaved";
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
@@ -44,6 +45,7 @@ export function Builder({
 }) {
   const [draft, setDraft] = useState(initialDraft);
   const [dirty, setDirty] = useState(false);
+  useWarnUnsaved(dirty);
   const [result, setResult] = useState<SaveState>({});
   const [saving, startSaving] = useTransition();
   const [focusId, setFocusId] = useState<string | null>(null);
