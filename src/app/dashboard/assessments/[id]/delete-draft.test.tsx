@@ -24,6 +24,8 @@ it("says when it couldn't be deleted, and clears that on Keep it", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Delete draft" }));
   fireEvent.click(screen.getByRole("button", { name: "Yes, delete the draft" }));
   await waitFor(() => expect(screen.getByRole("alert").textContent).toBe("No longer a draft."));
+  // The buttons do nothing until the attempt is over, a moment after the message shows.
+  await waitFor(() => expect(screen.getByRole("button", { name: "Keep it" }).getAttribute("aria-disabled")).toBeNull());
   fireEvent.click(screen.getByRole("button", { name: "Keep it" }));
   await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
 });
