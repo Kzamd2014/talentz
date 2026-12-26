@@ -26,7 +26,7 @@ export async function GET(request: Request) {
   }
   const surveys = await scheduledSurveys();
   try {
-    const totals = await runCheckInReminders(getDb());
+    const totals = await runCheckInReminders(getDb(), { budget: 45_000 });
     // Slack or Teams "closing soon" and "closed" messages ride on the same daily call.
     const channel = await runChannelNotices(getDb());
     return Response.json({ ok: true, ...totals, channel, surveys, domains: await domains(), directories: await directories() });
