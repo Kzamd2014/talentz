@@ -39,6 +39,6 @@ export const CHECK_PROBLEMS: Record<CheckProblem, string> = {
   "not-admin": "The last check didn't work: the account that connected can no longer read the whole staff list. Reconnect with an administrator's account.",
   wider: "The last check didn't work: the connection now gives more access than Talentz asks for, so it wasn't used. Ask whoever set up Talentz to allow only the read-only staff list permission.",
   failed: "The last check couldn't read the whole directory. Talentz tries again every day.",
-  "too-many": "The last check didn't work: the chosen departments now have more than 5,000 people. Choose fewer departments.",
+  "too-many": "The last check didn't work: the chosen departments now have more than 20,000 people. Choose fewer departments.",
   "none-chosen": "No departments are chosen yet.",
 };

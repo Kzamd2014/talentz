@@ -37,7 +37,8 @@ export function validatePersonEdit(raw: PersonRaw, keepBlank: boolean) {
   if (!name && !keepBlank) errors.name = "Enter their name.";
   else if (name.length > PEOPLE_LIMITS.name) errors.name = `Keep the name to ${PEOPLE_LIMITS.name} characters.`;
   if (email || !keepBlank) {
-    if (!EMAIL.test(email) || email.length > PEOPLE_LIMITS.email) errors.email = "Enter a valid work email address.";
+    // Length first: the pattern takes very long on a huge value.
+    if (email.length > PEOPLE_LIMITS.email || !EMAIL.test(email)) errors.email = "Enter a valid work email address.";
   }
   if (jobTitle.length > PEOPLE_LIMITS.jobTitle) errors.jobTitle = `Keep the job title to ${PEOPLE_LIMITS.jobTitle} characters.`;
   const level = raw.level === undefined ? undefined : squash(str(raw.level));

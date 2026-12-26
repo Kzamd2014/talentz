@@ -7,7 +7,7 @@
  *
  * Recording is best effort: a failure is logged and never stops the action.
  */
-import { and, desc, eq, gte, lt, ne, type SQL } from "drizzle-orm";
+import { and, desc, eq, gte, lt, ne, sql, type SQL } from "drizzle-orm";
 import type { Db } from "@/db";
 import { activity, activityAction, assessment, user } from "@/db/schema";
 import { csvCell } from "@/lib/export/csv";
@@ -53,6 +53,26 @@ export async function recordActivity(db: Db, actor: Actor, action: ActivityActio
     // The name only: a database error's message repeats what was being saved, addresses included.
     console.error("Could not record activity", error instanceof Error ? error.name : "");
   }
+}
+
+/** Record something done over several calls once: skipped when the same person did the same within the hour. */
+export async function recordActivityOnce(db: Db, actor: Actor, action: ActivityAction, subject: ActivitySubject) {
+  let lately = 0;
+  try {
+    lately = await db.$count(
+      activity,
+      and(
+        eq(activity.organizationId, actor.orgId),
+        eq(activity.userId, actor.userId),
+        eq(activity.action, action),
+        sql`${activity.subject} is not distinct from ${await subjectText(db, actor.orgId, subject)}`,
+        sql`${activity.createdAt} > now() - interval '1 hour'`,
+      ),
+    );
+  } catch {
+    // Recording it twice is better than not at all.
+  }
+  if (!lately) await recordActivity(db, actor, action, subject);
 }
 
 export type ActivityEntry = { id: string; who: string; action: ActivityAction; subject: string | null; at: Date };

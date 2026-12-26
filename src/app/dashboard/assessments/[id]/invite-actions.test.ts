@@ -3,8 +3,8 @@ import * as activity from "@/lib/data/activity";
 import * as assessments from "@/lib/data/assessments";
 import * as channels from "@/lib/data/channels";
 import * as invites from "@/lib/data/invites";
+import * as sending from "@/lib/data/send-links";
 import * as demo from "@/lib/demo";
-import * as email from "@/lib/email";
 import { cacheMock, DB, expectRedirect, form, ID, mockedFns, OTHER_ID, signIn, signOut } from "@/test/actions";
 import {
   addPeopleAction,
@@ -20,28 +20,27 @@ vi.mock("next/cache", async () => (await import("@/test/actions")).cacheMock);
 vi.mock("next/navigation", async () => (await import("@/test/actions")).navigationMock);
 vi.mock("@/db", async () => (await import("@/test/actions")).dbMock);
 vi.mock("@/lib/auth/session", async () => (await import("@/test/actions")).sessionMock);
-vi.mock("@/lib/data/activity", () => ({ recordActivity: vi.fn() }));
+vi.mock("@/lib/data/activity", () => ({ recordActivity: vi.fn(), recordActivityOnce: vi.fn() }));
 vi.mock("@/lib/data/assessments", () => ({ changeAssessmentStatus: vi.fn(), setCloseDate: vi.fn(), getAssessment: vi.fn(async () => ({ kind: "survey" })) }));
 vi.mock("@/lib/data/feedback", () => ({ addRaters: vi.fn() }));
 vi.mock("@/lib/data/channels", () => ({ postTeamMessage: vi.fn(), postClosedNotice: vi.fn(), resetChannelNotices: vi.fn() }));
 vi.mock("@/lib/data/invites", () => ({
   addInvites: vi.fn(),
   issueFirstLinks: vi.fn(),
-  issueReminderLinks: vi.fn(),
   removeUnsentInvite: vi.fn(),
 }));
 vi.mock("@/lib/demo", () => ({ isDemo: vi.fn(() => false) }));
-vi.mock("@/lib/email", () => ({ sendEmail: vi.fn(), surveyEmail: vi.fn((m: object) => m) }));
+vi.mock("@/lib/data/send-links", () => ({ sendFirstLinks: vi.fn(), sendReminders: vi.fn() }));
 vi.mock("@/lib/invites/token", () => ({ surveyUrl: (t: string) => `https://talentz.test/s/${t}` }));
 
 const m = {
   addInvites: vi.mocked(invites.addInvites),
   issueFirstLinks: vi.mocked(invites.issueFirstLinks),
-  issueReminderLinks: vi.mocked(invites.issueReminderLinks),
   removeUnsentInvite: vi.mocked(invites.removeUnsentInvite),
   changeStatus: vi.mocked(assessments.changeAssessmentStatus),
   setCloseDate: vi.mocked(assessments.setCloseDate),
-  sendEmail: vi.mocked(email.sendEmail),
+  sendFirstLinks: vi.mocked(sending.sendFirstLinks),
+  sendReminders: vi.mocked(sending.sendReminders),
   isDemo: vi.mocked(demo.isDemo),
 };
 
@@ -53,8 +52,8 @@ const issued = {
   ongoing: false,
   closeAt: null,
   links: [
-    { id: "a", email: "a@acme.test", token: "tok-a" },
-    { id: "b", email: "b@acme.test", token: "tok-b" },
+    { id: "a", email: "a@acme.test", token: "tok-a", previousHash: "old-a" },
+    { id: "b", email: "b@acme.test", token: "tok-b", previousHash: "old-b" },
   ],
 };
 
@@ -98,7 +97,7 @@ describe("invite and status actions", () => {
   it("need a signed-in practitioner and touch nothing otherwise", async () => {
     signOut();
     for (const call of allCalls()) await expectRedirect(call, "/sign-in");
-    for (const fn of [...mockedFns(invites), ...mockedFns(assessments), m.sendEmail]) expect(fn).not.toHaveBeenCalled();
+    for (const fn of [...mockedFns(invites), ...mockedFns(assessments), ...mockedFns(sending)]) expect(fn).not.toHaveBeenCalled();
   });
 
   it("refuse ids that aren't uuids before reading anything", async () => {
@@ -109,7 +108,7 @@ describe("invite and status actions", () => {
     expect(await sendRemindersAction("x", "UTC")).toMatchObject({ error: expect.any(String) });
     expect(await changeStatusAction("x", "open")).toMatchObject({ error: expect.any(String) });
     expect(await setCloseDateAction("x", "")).toMatchObject({ error: expect.any(String) });
-    for (const fn of [...mockedFns(invites), ...mockedFns(assessments)]) expect(fn).not.toHaveBeenCalled();
+    for (const fn of [...mockedFns(invites), ...mockedFns(assessments), ...mockedFns(sending)]) expect(fn).not.toHaveBeenCalled();
   });
 
   it("add people to the practitioner's own organization's assessment", async () => {
@@ -132,44 +131,38 @@ describe("invite and status actions", () => {
     expect(m.removeUnsentInvite).toHaveBeenCalledWith(DB, "org-a", ID, OTHER_ID);
   });
 
-  it("email first links and report counts, never who failed", async () => {
-    m.issueFirstLinks.mockResolvedValue(issued);
-    m.sendEmail.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error("smtp down"));
-    vi.spyOn(console, "error").mockImplementation(() => {});
-    const result = await sendInvitationsAction(ID, "America/Chicago");
-    expect(m.issueFirstLinks).toHaveBeenCalledWith(DB, "org-a", ID);
-    expect(result).toEqual({ sent: 1, failed: 1 });
-    // The record says links were sent for the assessment, never to whom.
-    expect(activity.recordActivity).toHaveBeenCalledWith(DB, expect.objectContaining({ orgId: "org-a" }), "invitations_sent", { assessmentId: ID });
-    expect(JSON.stringify(vi.mocked(activity.recordActivity).mock.calls)).not.toContain("acme.test");
-    expect(m.sendEmail).toHaveBeenCalledWith(expect.objectContaining({ to: "a@acme.test", url: "https://talentz.test/s/tok-a", orgName: "Org A", timeZone: "America/Chicago" }));
+  it("email first links a few seconds at a time, recording the send once and never to whom", async () => {
+    m.sendFirstLinks.mockResolvedValue({ ok: true, sent: 40, failed: 1, left: 9, stopped: false });
+    const before = Date.now();
+    expect(await sendInvitationsAction(ID, "America/Chicago")).toEqual({ sent: 40, failed: 1, left: 9, stopped: false });
+    expect(m.sendFirstLinks).toHaveBeenCalledWith(DB, "org-a", ID, { orgName: "Org A", timeZone: "America/Chicago", stopAt: expect.any(Number) });
+    expect(m.sendFirstLinks.mock.calls[0][3].stopAt - before).toBeLessThanOrEqual(20_000);
+    // The list is redrawn only at the end.
+    expect(cacheMock.revalidatePath).not.toHaveBeenCalled();
+    m.sendFirstLinks.mockResolvedValue({ ok: true, sent: 9, failed: 0, left: 0, stopped: false });
+    await sendInvitationsAction(ID, "America/Chicago", true);
+    expect(cacheMock.revalidatePath).toHaveBeenCalledWith(`/dashboard/assessments/${ID}/people`);
+    expect(vi.mocked(activity.recordActivity).mock.calls).toEqual([[DB, expect.objectContaining({ orgId: "org-a" }), "invitations_sent", { assessmentId: ID }]]);
+    // The browser says it is carrying on, so that is checked.
+    expect(vi.mocked(activity.recordActivityOnce).mock.calls).toEqual([[DB, expect.objectContaining({ orgId: "org-a" }), "invitations_sent", { assessmentId: ID }]]);
   });
 
-  it("never write an address to the server log when a reminder fails: it would show who hasn't answered", async () => {
-    m.issueReminderLinks.mockResolvedValue({ ...issued, links: [issued.links[0]] });
-    const refused = Object.assign(new Error("550 no mailbox a@acme.test"), { rejected: ["a@acme.test"] });
-    m.sendEmail.mockRejectedValueOnce(refused);
-    const log = vi.spyOn(console, "error").mockImplementation(() => {});
-    expect(await sendRemindersAction(ID, "UTC")).toMatchObject({ sent: 0, failed: 1 });
-    expect(log).toHaveBeenCalled();
-    const { inspect } = await import("node:util");
-    expect(inspect(log.mock.calls, { depth: 9 })).not.toContain("acme.test");
-  });
-
-  it("send reminders through the organization's assessment", async () => {
-    m.issueReminderLinks.mockResolvedValue({ ...issued, links: [issued.links[0]] });
-    m.sendEmail.mockResolvedValue(undefined);
-    expect(await sendRemindersAction(ID, "UTC")).toEqual({ sent: 1, failed: 0, reminder: true });
-    expect(m.issueReminderLinks).toHaveBeenCalledWith(DB, "org-a", ID);
-    expect(m.sendEmail).toHaveBeenCalledWith(expect.objectContaining({ reminder: true }));
+  it("send reminders through the organization's assessment, and carry on from the sealed place", async () => {
+    m.sendReminders.mockResolvedValue({ ok: true, sent: 5, failed: 0, left: 3, stopped: false, next: "sealed" });
+    expect(await sendRemindersAction(ID, "UTC")).toEqual({ sent: 5, failed: 0, left: 3, stopped: false, reminder: true, next: "sealed" });
+    m.sendReminders.mockResolvedValue({ ok: true, sent: 3, failed: 0, left: 0, stopped: false, next: "sealed2" });
+    expect(await sendRemindersAction(ID, "UTC", "sealed")).toEqual({ sent: 3, failed: 0, left: 0, stopped: false, reminder: true });
+    expect(m.sendReminders).toHaveBeenLastCalledWith(DB, "org-a", ID, { orgName: "Org A", timeZone: "UTC", stopAt: expect.any(Number), from: "sealed" });
+    expect(channels.postTeamMessage).toHaveBeenCalledTimes(1);
     expect(channels.postTeamMessage).toHaveBeenCalledWith(DB, "org-a", ID, "reminder", "UTC");
+    expect(activity.recordActivity).toHaveBeenCalledTimes(1);
   });
 
   it("send no email in the demo, but still let people copy links", async () => {
     m.isDemo.mockReturnValue(true);
     expect((await sendInvitationsAction(ID, "UTC")).error).toMatch(/turned off in the demo/);
     expect((await sendRemindersAction(ID, "UTC")).error).toMatch(/turned off in the demo/);
-    expect(m.issueFirstLinks).not.toHaveBeenCalled();
+    for (const fn of mockedFns(sending)) expect(fn).not.toHaveBeenCalled();
     m.issueFirstLinks.mockResolvedValue(issued);
     expect(await copyLinksAction(ID)).toEqual({
       links: [
@@ -178,7 +171,6 @@ describe("invite and status actions", () => {
       ],
     });
     expect(m.issueFirstLinks).toHaveBeenCalledWith(DB, "org-a", ID);
-    expect(m.sendEmail).not.toHaveBeenCalled();
   });
 
   it("never hand a practitioner people's links outside the demo", async () => {
@@ -193,7 +185,7 @@ describe("invite and status actions", () => {
     m.isDemo.mockReturnValue(true);
     m.issueFirstLinks.mockResolvedValue({ ok: false, reason: "not-open" });
     expect((await copyLinksAction(ID)).error).toMatch(/Open the assessment first/);
-    m.issueFirstLinks.mockResolvedValue({ ok: false, reason: "not-found" });
+    m.sendFirstLinks.mockResolvedValue({ ok: false, reason: "not-found" });
     m.isDemo.mockReturnValue(false);
     expect((await sendInvitationsAction(ID, "UTC")).error).toBe("This assessment no longer exists.");
   });

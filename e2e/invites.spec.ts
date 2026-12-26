@@ -19,7 +19,7 @@ test("invite people, send private links, remind and close", async ({ page }) => 
   await page.getByRole("link", { name: "People and links" }).click();
   await page.getByLabel("Paste email addresses").fill(`${person("ana")}, Sales\nnot-an-email\n${person("ana").toUpperCase()}`);
   await page.getByRole("button", { name: "Add people" }).click();
-  await expect(page.getByTestId("add-summary")).toHaveText("Added 1 person. 2 rows skipped:");
+  await expect(page.getByTestId("add-summary")).toHaveText("Added 1 person. 2 rows skipped; see below.");
   await expect(page.getByTestId("add-problems")).toContainText("Line 2 (not-an-email): not a valid email address");
   await expect(page.getByTestId("add-problems")).toContainText("Line 3");
   await expect(page.getByTestId("add-problems")).toContainText("appears earlier in the list");

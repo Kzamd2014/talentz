@@ -30,7 +30,7 @@ type RawMap = Partial<Record<ImportField | `fairness:${string}`, unknown>>;
 
 async function read(orgId: string, csv: unknown, rawMap: RawMap | null) {
   if (typeof csv !== "string" || !csv.trim()) return { error: "Choose a CSV file with a header row and one person on each line." } as const;
-  if (csv.length > MAX_IMPORT_BYTES) return { error: "That file is too big. Import up to 5,000 people at a time." } as const;
+  if (csv.length > MAX_IMPORT_BYTES) return { error: "That file is too big. Import up to 20,000 people at a time." } as const;
   const rows = parseCsv(csv);
   if (rows.length < 2) return { error: "That file has no one in it. It needs a header row, then one person on each line." } as const;
   if (rows.length - 1 > MAX_IMPORT_ROWS) return { error: `Import up to ${MAX_IMPORT_ROWS.toLocaleString("en")} people at a time.` } as const;
@@ -60,10 +60,16 @@ async function read(orgId: string, csv: unknown, rawMap: RawMap | null) {
   return { header, map, fairness: fairness.map(({ id, name, column }) => ({ id, name, column })), people, problems, rows: rows.length - 1 } as const;
 }
 
+/**
+ * The file's text, inside an object on purpose: React refuses a call whose plain
+ * text values add up to more than a million characters, about 9,000 people.
+ */
+export type ImportText = { csv: string };
+
 /** What importing the file would change, with the columns matched as given (or guessed). Changes nothing. */
-export async function previewImportAction(csv: string, rawMap: RawMap | null): Promise<PreviewState & { header?: string[]; map?: ColumnMap }> {
+export async function previewImportAction(file: ImportText, rawMap: RawMap | null): Promise<PreviewState & { header?: string[]; map?: ColumnMap }> {
   const practitioner = await requirePractitioner();
-  const checked = await read(practitioner.orgId, csv, rawMap);
+  const checked = await read(practitioner.orgId, file?.csv, rawMap);
   if ("error" in checked) return { ok: false, error: checked.error!, header: "header" in checked ? checked.header : undefined, map: "map" in checked ? checked.map : undefined };
   const plan = await planImport(getDb(), practitioner.orgId, checked.people, { owner: practitioner.role === "owner" });
   if (!plan) return { ok: false, error: "Your organization could not be found. Reload the page." };
@@ -73,9 +79,9 @@ export async function previewImportAction(csv: string, rawMap: RawMap | null): P
 export type ImportState = { ok: true; summary: ImportSummary } | { ok: false; error: string };
 
 /** Apply the file. Works out the changes again at this moment, in one transaction. */
-export async function applyImportAction(csv: string, rawMap: RawMap, removeLeavers: boolean): Promise<ImportState> {
+export async function applyImportAction(file: ImportText, rawMap: RawMap, removeLeavers: boolean): Promise<ImportState> {
   const practitioner = await requirePractitioner();
-  const checked = await read(practitioner.orgId, csv, rawMap);
+  const checked = await read(practitioner.orgId, file?.csv, rawMap);
   if ("error" in checked) return { ok: false, error: checked.error! };
   const summary = await applyImport(getDb(), practitioner.orgId, checked.people, {
     owner: practitioner.role === "owner",

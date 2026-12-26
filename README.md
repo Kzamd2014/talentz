@@ -363,7 +363,7 @@ On Vercel, add the settings under **Settings > Environment Variables** and redep
 
 **Good to know**
 - Guests, and accounts that are suspended or turned off, are left out. Shared mailboxes and rooms are usually turned off; ones that look unclear are listed for the owner to decide.
-- Up to 5,000 people at a time. Choose fewer departments if you have more.
+- Up to 20,000 people at a time. Choose fewer departments if you have more.
 - If the administrator who connected leaves or changes their password, access may end. Owners then see how to reconnect; the chosen departments are kept.
 - To end access, press **Disconnect** in Talentz. Then delete the app in Microsoft Entra, or check the person's connections in their Google Account.
 

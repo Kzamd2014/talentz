@@ -43,3 +43,9 @@ describe("parsePeople", () => {
     expect(result.people).toHaveLength(MAX_PEOPLE_PER_IMPORT);
   });
 });
+
+it("refuses a huge made-up address at once", () => {
+  const from = performance.now();
+  expect(parsePeople(`x@${".".repeat(60_000)}@`).invalid).toHaveLength(1);
+  expect(performance.now() - from).toBeLessThan(1000);
+});

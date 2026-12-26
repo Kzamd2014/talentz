@@ -21,8 +21,9 @@ export const IMPORT_FIELD_LABELS: Record<ImportField, string> = {
   managerEmail: "Manager's email",
 };
 
-export const MAX_IMPORT_ROWS = 5000;
-export const MAX_IMPORT_BYTES = 2_000_000;
+export const MAX_IMPORT_ROWS = 20_000;
+/** Under the size limit for requests in next.config.ts. */
+export const MAX_IMPORT_BYTES = 3_500_000;
 
 /** Split CSV text into rows of fields. Handles quotes, doubled quotes and line breaks inside quotes. */
 export function parseCsv(input: string): string[][] {
@@ -78,7 +79,7 @@ export function guessColumns(header: string[]): ColumnMap {
   const used = new Set<number>();
   // Manager's email first, so "Manager email" isn't taken as the person's email.
   for (const field of ["managerEmail", "email", "name", "team", "jobTitle", "level", "location"] as const) {
-    const index = header.findIndex((h, i) => !used.has(i) && HEADER_HINTS[field].test(h.trim()));
+    const index = header.findIndex((h, i) => !used.has(i) && h.length <= 200 && HEADER_HINTS[field].test(h.trim()));
     if (index >= 0) {
       map[field] = index;
       used.add(index);
@@ -154,7 +155,7 @@ export function readImportRows(rows: string[][], map: ColumnMap, fairness: Fairn
       continue;
     }
     const managerEmail = cell(row, map.managerEmail).trim().toLowerCase();
-    if (managerEmail && !EMAIL.test(managerEmail)) {
+    if (managerEmail && (managerEmail.length > PEOPLE_LIMITS.email || !EMAIL.test(managerEmail))) {
       problems.push({ line, reason: "The manager's email isn't a valid email address." });
       continue;
     }
