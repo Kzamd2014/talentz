@@ -3,15 +3,18 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as activity from "@/lib/data/activity";
 import * as assessments from "@/lib/data/assessments";
 import * as builder from "@/lib/data/builder";
+import * as sample from "@/lib/data/sample-survey";
 import * as changes from "@/lib/data/changes";
 import { DB, expectRedirect, form, ID, mockedFns, signIn, signOut } from "@/test/actions";
-import { createAssessmentAction, deleteDraftAction, saveDraftAction } from "./actions";
+import { addSampleAction, createAssessmentAction, deleteDraftAction, removeSampleAction, saveDraftAction } from "./actions";
 
 vi.mock("next/navigation", async () => (await import("@/test/actions")).navigationMock);
 vi.mock("@/db", async () => (await import("@/test/actions")).dbMock);
 vi.mock("@/lib/auth/session", async () => (await import("@/test/actions")).sessionMock);
 vi.mock("@/lib/data/activity", () => ({ recordActivity: vi.fn() }));
 vi.mock("@/lib/data/assessments", () => ({ deleteDraftAssessment: vi.fn() }));
+vi.mock("next/cache", async () => (await import("@/test/actions")).cacheMock);
+vi.mock("@/lib/data/sample-survey", () => ({ addSampleSurvey: vi.fn(), removeSampleSurvey: vi.fn() }));
 vi.mock("@/lib/data/changes", () => ({ attachAssessment: vi.fn() }));
 vi.mock("@/lib/data/builder", () => ({ createAssessment: vi.fn(), saveDraft: vi.fn() }));
 
@@ -108,5 +111,34 @@ describe("deleting a draft", () => {
     await expectRedirect(deleteDraftAction(ID), "/dashboard/feedback");
     remove.mockResolvedValueOnce(null);
     expect((await deleteDraftAction(ID)).error).toContain("can't be deleted");
+  });
+});
+
+describe("the sample survey", () => {
+  const add = vi.mocked(sample.addSampleSurvey);
+  const remove = vi.mocked(sample.removeSampleSurvey);
+
+  it("needs a signed-in practitioner", async () => {
+    signOut();
+    await expectRedirect(addSampleAction(), "/sign-in");
+    await expectRedirect(removeSampleAction(), "/sign-in");
+    expect(add).not.toHaveBeenCalled();
+    expect(remove).not.toHaveBeenCalled();
+  });
+
+  it("is added to and removed from the practitioner's own organization", async () => {
+    add.mockResolvedValueOnce(ID);
+    await expectRedirect(addSampleAction(), `/dashboard/assessments/${ID}/results`);
+    expect(add).toHaveBeenCalledWith(DB, "org-a");
+    remove.mockResolvedValueOnce(true);
+    expect(await removeSampleAction()).toEqual({});
+    expect(remove).toHaveBeenCalledWith(DB, "org-a");
+  });
+
+  it("says so when there is nothing to add or remove", async () => {
+    add.mockResolvedValueOnce(null);
+    expect((await addSampleAction()).error).toContain("already has surveys");
+    remove.mockResolvedValueOnce(false);
+    expect((await removeSampleAction()).error).toContain("couldn't be removed");
   });
 });

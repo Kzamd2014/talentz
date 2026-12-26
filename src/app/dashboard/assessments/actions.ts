@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
@@ -7,6 +8,7 @@ import { isUuid } from "@/lib/ids";
 import { LIMITS, validateDraft } from "@/lib/builder/draft";
 import { recordActivity } from "@/lib/data/activity";
 import { deleteDraftAssessment } from "@/lib/data/assessments";
+import { addSampleSurvey, removeSampleSurvey } from "@/lib/data/sample-survey";
 import { createAssessment, saveDraft } from "@/lib/data/builder";
 import { attachAssessment } from "@/lib/data/changes";
 import { cleanRoundLabel } from "@/lib/changes/validate";
@@ -70,4 +72,20 @@ export async function deleteDraftAction(id: string): Promise<{ error: string }> 
   if (!deleted) return { error: "This is no longer a draft, so it can't be deleted. Reload the page to see where it is." };
   await recordActivity(getDb(), practitioner, "assessment_deleted", { text: deleted.name });
   redirect(deleted.kind === "feedback_360" ? "/dashboard/feedback" : "/dashboard/assessments");
+}
+
+/** Add the sample survey to a new organization and open its report. */
+export async function addSampleAction(): Promise<{ error: string }> {
+  const practitioner = await requirePractitioner();
+  const id = await addSampleSurvey(getDb(), practitioner.orgId);
+  if (!id) return { error: "Your organization already has surveys, so the sample wasn't added." };
+  redirect(`/dashboard/assessments/${id}/results`);
+}
+
+/** Take the sample survey and its made-up answers away again. */
+export async function removeSampleAction(): Promise<{ error?: string }> {
+  const practitioner = await requirePractitioner();
+  if (!(await removeSampleSurvey(getDb(), practitioner.orgId))) return { error: "The sample couldn't be removed. Reload the page to see if it is still there." };
+  revalidatePath("/dashboard", "layout");
+  return {};
 }

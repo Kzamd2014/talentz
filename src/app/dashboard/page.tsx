@@ -33,7 +33,7 @@ export default function DashboardPage() {
       </Suspense>
       <section aria-labelledby="assessments-heading" className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <h2 id="assessments-heading" className="text-2xl font-semibold">
+          <h2 id="assessments-heading" tabIndex={-1} className="text-2xl font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
             Assessments
           </h2>
           <NewAssessmentButton />
