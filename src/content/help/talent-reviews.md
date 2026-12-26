@@ -19,6 +19,8 @@ Choose low, medium or high for **Performance** and for **Potential**, with a sho
 
 Managers of those teams can propose placements for their own people. **Use this proposal** accepts one. An owner can turn proposals off in **Settings**.
 
+In a review of more than 25 people, use the search box to find a person or team, or **Next page** at the end of the list.
+
 ## Hold a calibration meeting
 
 1. Choose **Run a calibration meeting**.

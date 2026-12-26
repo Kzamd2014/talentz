@@ -5,6 +5,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { AddToCalendar } from "@/components/calendar/add-to-calendar";
+import { ListFinder, ListPages, ListRange } from "@/components/list-finder";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { CalibrationLog } from "@/components/reviews/calibration-log";
 import { placementText } from "@/components/reviews/levels";
@@ -14,24 +15,30 @@ import { listMoves } from "@/lib/data/calibration";
 import { getReview } from "@/lib/data/talent-reviews";
 import { isoDay } from "@/lib/dev-plans/check-ins";
 import { isUuid } from "@/lib/ids";
+import { pageOf, type Query } from "@/lib/paging";
 import { AcceptProposal, AddJoiners, CloseReview } from "../review-controls";
 import { PractitionerPlacementForm } from "./placement-row";
 
 export const metadata: Metadata = { title: "Talent review · Talentz" };
 
+/** Each person has a form, so a page holds few of them. */
+const PAGE = 25;
+/** Name the teams up to this many, then count them. */
+const NAMED_TEAMS = 10;
 const linkClass = "underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 const when = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en", { dateStyle: "medium", timeZone: "UTC" });
 
-export default function ReviewPage({ params }: PageProps<"/dashboard/reviews/[id]">) {
+export default function ReviewPage({ params, searchParams }: PageProps<"/dashboard/reviews/[id]">) {
   return (
     <Suspense fallback={<PageSkeleton />}>
-      <Review params={params} />
+      <Review params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function Review({ params }: { params: Promise<{ id: string }> }) {
+async function Review({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Query> }) {
   const { id } = await params;
+  const query = await searchParams;
   const practitioner = await requirePractitioner();
   if (!isUuid(id)) notFound();
   const review = await getReview(getDb(), practitioner.orgId, id);
@@ -39,13 +46,16 @@ async function Review({ params }: { params: Promise<{ id: string }> }) {
   const moves = await listMoves(getDb(), practitioner.orgId, id);
   const open = review.status === "open";
   const placed = review.placements.filter((p) => p.performance && p.potential).length;
+  const list = pageOf(review.placements, query, PAGE, (p) => [p.person, p.team]);
+  const at = { list, path: `/dashboard/reviews/${review.id}` };
   return (
     <div className="space-y-8">
       <div className="space-y-3">
         <BackLink href="/dashboard/reviews">Talent reviews</BackLink>
         <h1 className="text-3xl font-semibold">{review.name}</h1>
         <p className="text-muted-foreground" data-testid="review-summary">
-          {when(review.reviewOn)} · {review.teams.map((t) => t.name).join(", ") || "No teams"} · {placed} of {review.placements.length} placed
+          {when(review.reviewOn)} · {review.teams.length > NAMED_TEAMS ? `${review.teams.length} teams` : review.teams.map((t) => t.name).join(", ") || "No teams"} ·{" "}
+          {placed.toLocaleString("en")} of {review.placements.length.toLocaleString("en")} placed
           {review.previous ? (
             <>
               {" "}
@@ -81,11 +91,17 @@ async function Review({ params }: { params: Promise<{ id: string }> }) {
       </div>
 
       {review.placements.length ? (
+        <section aria-labelledby="placements-heading" className="space-y-4">
+        <h2 id="placements-heading" className="text-xl font-semibold">
+          Placements
+        </h2>
+        <ListFinder {...at} label="Find a person or team" />
+        <ListRange list={list} />
         <ul className="space-y-4" data-testid="placements">
-          {review.placements.map((p) => (
+          {list.rows.map((p) => (
             <li key={p.personId} className="space-y-3 rounded-xl border bg-card p-5 shadow-sm">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h2 className="font-semibold">{p.person}</h2>
+                <h3 className="font-semibold">{p.person}</h3>
                 <span className="text-sm text-muted-foreground">{p.team ?? "No team"}</span>
               </div>
               {p.previous ? (
@@ -116,6 +132,8 @@ async function Review({ params }: { params: Promise<{ id: string }> }) {
             </li>
           ))}
         </ul>
+        <ListPages {...at} label="Pages of placements" />
+        </section>
       ) : (
         <p className="text-sm">No one is on these teams yet.</p>
       )}

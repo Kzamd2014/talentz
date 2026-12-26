@@ -470,3 +470,11 @@ People can answer in English, Spanish, French, German, Brazilian Portuguese, Sim
 - `organization.managers_can_propose` (default on) is checked inside `proposePlacement`'s transaction ("off"); `organization.share_placement_with_person` (default off) is checked in `placementForPerson` (`src/lib/data/talent-settings.ts`), which `getPersonPlan` calls. Owners change both in Settings (migration 0035).
 - With sharing on, the plan page shows only the box name, levels and meaning from the person's latest closed review (nothing if they were unplaced there), and the plan notice gains a "Talent reviews" section. Never open reviews, proposals, notes, next steps or succession.
 - Succession has no history: entries are kept until changed or the person is removed, so there is no separate retention setting.
+
+## Large organizations
+
+Tried with 1,000, 5,000 and 10,000 made-up people (`scripts/load/`, local only).
+
+- Lists that can hold everyone are cut into pages with a search (`pageOf` in `src/lib/paging.ts`, `src/components/list-finder.tsx`). The rows are read in one query and cut on the server: what froze browsers was the size of the page, not the query. Give `pageOf` only the text the page shows, so in pseudonymous mode a search never confirms a name. A search is in the page's address, so what is typed can stay in the browser's history and the host's request log.
+- Lists with a form for each person hold 25 or 50 a page, plain tables 100, the 9-box table 500.
+- With more than 30 teams, the row of team links becomes a menu.

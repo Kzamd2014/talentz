@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { BackLink } from "@/components/back-link";
+import { ListFinder, ListPages, ListRange, TeamFilter } from "@/components/list-finder";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { placementText } from "@/components/reviews/levels";
 import { getDb } from "@/db";
@@ -10,12 +10,14 @@ import { requirePractitioner } from "@/lib/auth/session";
 import { getSpreadGuide, listMoves, type SpreadRow, spreadOf } from "@/lib/data/calibration";
 import { getReview } from "@/lib/data/talent-reviews";
 import { isUuid } from "@/lib/ids";
+import { pageOf, type Query } from "@/lib/paging";
 import { GuideForm, MoveForm, SharedViewToggle } from "./calibrate-forms";
 import { CalibrationLog } from "@/components/reviews/calibration-log";
 
 export const metadata: Metadata = { title: "Calibration meeting · Talentz" };
 
-const linkClass = "underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+/** Each person has a form, so a page holds few of them. */
+const PAGE = 25;
 const WORD = { low: "Low", medium: "Medium", high: "High" } as const;
 
 export default function CalibratePage({ params, searchParams }: PageProps<"/dashboard/reviews/[id]/calibrate">) {
@@ -31,7 +33,7 @@ async function Calibrate({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
+  searchParams: Promise<Query>;
 }) {
   const { id } = await params;
   const query = await searchParams;
@@ -47,6 +49,8 @@ async function Calibrate({
   const spread = spreadOf(people, guide);
   const open = review.status === "open";
   const base = `/dashboard/reviews/${review.id}/calibrate`;
+  const list = pageOf(people, query, PAGE, (p) => [p.person, p.team]);
+  const at = { list, path: base, keep: { team: chosen?.id } };
 
   return (
     <div className="space-y-8">
@@ -64,18 +68,7 @@ async function Calibrate({
         {!open ? <p className="text-sm font-medium">This review is closed, so placements can&apos;t change.</p> : null}
       </div>
 
-      {review.teams.length > 1 ? (
-        <nav aria-label="Teams" className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-          <Link href={base} className={`inline-block py-1 ${linkClass} aria-[current=page]:font-semibold aria-[current=page]:no-underline`} aria-current={chosen ? undefined : "page"}>
-            All teams
-          </Link>
-          {review.teams.map((t) => (
-            <Link key={t.id} href={`${base}?team=${t.id}`} className={`inline-block py-1 ${linkClass} aria-[current=page]:font-semibold aria-[current=page]:no-underline`} aria-current={chosen?.id === t.id ? "page" : undefined}>
-              {t.name}
-            </Link>
-          ))}
-        </nav>
-      ) : null}
+      <TeamFilter teams={review.teams} chosen={chosen?.id ?? null} path={base} />
 
       {open ? (
         <section aria-labelledby="shared-heading" className="space-y-3 rounded-xl border bg-card p-5 shadow-sm">
@@ -90,9 +83,11 @@ async function Calibrate({
         <h2 id="people-heading" className="text-xl font-semibold">
           People{chosen ? ` in ${chosen.name}` : ""}
         </h2>
+        <ListFinder {...at} label="Find a person or team" />
+        <ListRange list={list} />
         {people.length ? (
           <ul className="space-y-4" data-testid="calibration-people">
-            {people.map((p) => (
+            {list.rows.map((p) => (
               <li key={p.personId} className="space-y-3 rounded-xl border bg-card p-5 shadow-sm">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <h3 className="font-semibold">{p.person}</h3>
@@ -124,6 +119,7 @@ async function Calibrate({
         ) : (
           <p className="text-sm">No one to show.</p>
         )}
+        <ListPages {...at} label="Pages of people" />
       </section>
 
       <section aria-labelledby="spread-heading" className="space-y-4 rounded-xl border bg-card p-5 shadow-sm">

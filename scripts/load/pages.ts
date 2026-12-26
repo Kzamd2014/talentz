@@ -18,7 +18,7 @@ async function main() {
   const a = `/dashboard/assessments/${org.open}`;
   const c = `/dashboard/assessments/${org.closed}`;
   const paths = [
-    "/dashboard", "/dashboard/actions", "/dashboard/assessments", a, `${a}/people`, `${a}/results`, `${c}/results`, `${c}/results`, `${c}/plan`, `/dashboard/slides/survey/${org.closed}`,
+    "/dashboard", "/dashboard/actions", "/dashboard/assessments", a, `${a}/people`, `${a}/results`, `${c}/results`, `${c}/results`, `${c}/plan`, `/dashboard/slides/results/${org.closed}`,
     "/dashboard/people", `/dashboard/people/${person}/edit`, `/dashboard/people/teams/${team}/edit`, "/dashboard/people/import", "/dashboard/plans", `/dashboard/plans/${plan}`,
     "/dashboard/feedback", "/dashboard/feedback/new", "/dashboard/feedback/cohorts", "/dashboard/feedback/fairness", "/dashboard/reviews", `/dashboard/reviews/${review}`, `/dashboard/reviews/${review}/grid`,
     `/dashboard/reviews/${review}/calibrate`, `/dashboard/reviews/${review}/fairness`, "/dashboard/succession", `/dashboard/succession/${role}`, "/dashboard/succession/what-if", "/dashboard/succession/pools",

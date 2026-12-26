@@ -3,10 +3,15 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { ScrollTable } from "@/components/scroll-table";
 import { FocusOnMount } from "@/components/focus-on-mount";
+import { ListFinder, ListPages, ListRange } from "@/components/list-finder";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
+import { pageOf, type Query } from "@/lib/paging";
 import { listPlans } from "@/lib/data/dev-plans";
+
+/** Plans on a page. */
+const PAGE = 100;
 
 export const metadata: Metadata = { title: "Development plans · Talentz" };
 
@@ -35,11 +40,14 @@ export default function PlansPage({ searchParams }: PageProps<"/dashboard/plans"
   );
 }
 
-async function Plans({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const { done } = await searchParams;
+async function Plans({ searchParams }: { searchParams: Promise<Query> }) {
+  const query = await searchParams;
+  const { done } = query;
   const doneMessage = typeof done === "string" && done in DONE ? DONE[done as keyof typeof DONE] : "";
   const practitioner = await requirePractitioner();
   const plans = await listPlans(getDb(), practitioner.orgId);
+  const list = pageOf(plans, query, PAGE, (p) => [p.personName, p.title]);
+  const at = { list, path: "/dashboard/plans" };
   return (
     <div className="space-y-6">
       {doneMessage ? (
@@ -50,6 +58,8 @@ async function Plans({ searchParams }: { searchParams: Promise<Record<string, st
           <FocusOnMount id="plans-done" />
         </>
       ) : null}
+      <ListFinder {...at} label="Find a person or plan" />
+      <ListRange list={list} noun="plans" />
       {plans.length === 0 ? (
         <p className="text-sm text-muted-foreground" data-testid="no-plans">
           No plans yet.
@@ -78,7 +88,7 @@ async function Plans({ searchParams }: { searchParams: Promise<Record<string, st
               </tr>
             </thead>
             <tbody>
-              {plans.map((p) => (
+              {list.rows.map((p) => (
                 <tr key={p.id} className="border-t">
                   <td className="px-3 py-2">{p.personName}</td>
                   <td className="px-3 py-2">
@@ -96,6 +106,7 @@ async function Plans({ searchParams }: { searchParams: Promise<Record<string, st
           </table>
         </ScrollTable>
       )}
+      <ListPages {...at} label="Pages of plans" />
     </div>
   );
 }

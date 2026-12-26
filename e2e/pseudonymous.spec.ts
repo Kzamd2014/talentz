@@ -46,6 +46,17 @@ test("an owner turns on pseudonymous mode: codes show everywhere, and one name c
   expect(code).toMatch(/^P-\d{4}$/);
   await expectAccessible(page);
 
+  // A search finds the code, and never confirms a name or email.
+  for (const secret of ["Robin", "robin@pseudo.test"]) {
+    for (const path of ["/dashboard/people", "/dashboard/plans"]) {
+      await page.goto(`${path}?find=${encodeURIComponent(secret)}`);
+      await expect(page.getByTestId("list-range")).toContainText(/^No (people|plans) found/);
+    }
+  }
+  await page.goto(`/dashboard/people?find=${code}`);
+  await expect(page.getByTestId("list-range")).toContainText("Showing 1 to 1 of 1");
+  await expectAccessible(page);
+
   // The owner reveals the name, then hides it again.
   await table.getByRole("button", { name: `Reveal name behind ${code}` }).click();
   await expect(page.getByTestId("revealed-name")).toContainText("Robin Vale (robin@pseudo.test)");
