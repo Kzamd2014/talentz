@@ -2,6 +2,7 @@
 
 import { useWarnUnsaved } from "@/lib/use-warn-unsaved";
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
+import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useMounted } from "@/components/report/use-mounted";
 import { Button } from "@/components/ui/button";
@@ -465,6 +466,14 @@ export function Builder({
               <span className="text-muted-foreground">Draft saved</span>
             ) : null}
           </div>
+          {!dirty && !saving && !result.errors?.length ? (
+            <Link
+              href={`/dashboard/assessments/${assessmentId}/people`}
+              className="inline-block py-1 text-sm font-medium underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              Next: {is360 ? "add raters" : "add people"}
+            </Link>
+          ) : null}
         </div>
       ) : null}
     </form>

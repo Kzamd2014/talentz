@@ -9,13 +9,15 @@
  * - An ongoing survey sends no reminders by hand: with a few people on the
  *   list, even the count would say who has answered.
  */
-import { and, asc, count, eq, gt, inArray, isNotNull, isNull, ne, notInArray, or, type SQL, sql } from "drizzle-orm";
+import { and, asc, count, eq, gt, inArray, isNotNull, isNull, ne, notInArray, notLike, or, type SQL, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import { batches } from "@/db/batches";
 import { answerBy, linkCutoff } from "@/lib/survey/ongoing";
 import { pastPersonHash } from "./ongoing";
+import { PAST_GROUP } from "./access-codes";
 import { visibleResponses } from "./response-data";
 import { assessment, invite } from "@/db/schema";
+import { passesFloor } from "@/lib/privacy/floor";
 import { mailbox, readRaterGroup } from "@/lib/feedback/groups";
 import { type LanguageCode, toLanguage } from "@/lib/i18n/languages";
 import type { ParsedPerson } from "@/lib/invites/parse";
@@ -282,4 +284,42 @@ export async function getInviteCounts(db: Db, orgId: string, assessmentId: strin
     .where(and(eq(invite.assessmentId, assessmentId), eq(invite.kind, "email"), stillListed(a.ongoing)));
   const [responses] = await db.select({ total: visibleResponses }).from(assessment).where(eq(assessment.id, assessmentId));
   return { invited: invited.total, sent: invited.sent, responses: responses.total };
+}
+
+/**
+ * How many people (and access codes) each of these surveys has, and how many
+ * have their link, for the next step beside each one on Home. Nothing about
+ * who, or how many, answered.
+ */
+export async function inviteTotals(db: Db, orgId: string, assessmentIds: string[]): Promise<Map<string, { invited: number; sent: number }>> {
+  if (!assessmentIds.length) return new Map();
+  const rows = await db
+    .select({
+      id: invite.assessmentId,
+      invited: count(),
+      // A code is handed out on a card, so it counts as sent.
+      sent: sql<number>`count(*) filter (where ${invite.sentAt} is not null or ${invite.kind} <> 'email')`.mapWith(Number),
+    })
+    .from(invite)
+    .innerJoin(assessment, eq(assessment.id, invite.assessmentId))
+    .where(and(eq(assessment.orgId, orgId), inArray(invite.assessmentId, assessmentIds), notLike(invite.tokenHash, `${PAST_GROUP}%`)))
+    .groupBy(invite.assessmentId);
+  return new Map(rows.map(({ id, ...totals }) => [id, totals]));
+}
+
+/**
+ * Groups with too few people invited (codes included) for their own results
+ * ever to show, so the practitioner can merge them before sending. Drafts
+ * only: once a survey is open, withdrawing unused codes leaves just the used
+ * ones, and a count by group would say how many of a few people answered.
+ */
+export async function groupsTooSmall(db: Db, orgId: string, assessmentId: string): Promise<{ name: string; people: number }[]> {
+  if ((await ownedAssessment(db, orgId, assessmentId))?.status !== "draft") return [];
+  const groups = await db
+    .select({ name: sql<string>`${invite.groupTag}`, people: count() })
+    .from(invite)
+    .where(and(eq(invite.assessmentId, assessmentId), isNotNull(invite.groupTag)))
+    .groupBy(invite.groupTag)
+    .orderBy(asc(invite.groupTag));
+  return groups.filter((g) => !passesFloor(g.people));
 }

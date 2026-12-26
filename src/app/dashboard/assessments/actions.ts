@@ -6,6 +6,7 @@ import { requirePractitioner } from "@/lib/auth/session";
 import { isUuid } from "@/lib/ids";
 import { LIMITS, validateDraft } from "@/lib/builder/draft";
 import { recordActivity } from "@/lib/data/activity";
+import { deleteDraftAssessment } from "@/lib/data/assessments";
 import { createAssessment, saveDraft } from "@/lib/data/builder";
 import { attachAssessment } from "@/lib/data/changes";
 import { cleanRoundLabel } from "@/lib/changes/validate";
@@ -60,4 +61,13 @@ export async function saveDraftAction(id: string, json: string): Promise<SaveSta
   if (saved === "not-draft") return { errors: ["This assessment is no longer a draft, so its questions can't change."] };
   if (saved === "not-for-360") return { errors: ["Recommend and choice questions can't be used in a 360. Remove them and save again."] };
   return { ok: true, savedAt: new Date().toISOString() };
+}
+
+/** Delete a draft that never opened, and go back to the list it was on. */
+export async function deleteDraftAction(id: string): Promise<{ error: string }> {
+  const practitioner = await requirePractitioner();
+  const deleted = isUuid(String(id)) ? await deleteDraftAssessment(getDb(), practitioner.orgId, id) : null;
+  if (!deleted) return { error: "This is no longer a draft, so it can't be deleted. Reload the page to see where it is." };
+  await recordActivity(getDb(), practitioner, "assessment_deleted", { text: deleted.name });
+  redirect(deleted.kind === "feedback_360" ? "/dashboard/feedback" : "/dashboard/assessments");
 }

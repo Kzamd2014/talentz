@@ -19,14 +19,7 @@ export default function DashboardPage() {
       <div className="space-y-1">
         <h1 className="text-3xl font-semibold">Home</h1>
         <p className="text-muted-foreground">
-          Your assessments and change projects, in one place. Looking for something in your results?{" "}
-          <Link
-            href="/dashboard/ask"
-            className="font-medium text-foreground underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          >
-            Ask in your own words
-          </Link>
-          .
+          Your assessments and change projects, in one place.
         </p>
       </div>
       <Suspense fallback={null}>

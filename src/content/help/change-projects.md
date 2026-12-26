@@ -15,6 +15,8 @@ A change project brings together the surveys, stakeholder map, adoption figures 
 2. Give it a name people will recognize, and say in a sentence what is changing.
 3. Add the start date, and a go-live date if you have one.
 
+A new project shows a **Next step** at the top until it has a survey and a saved plan. You can start anywhere you like.
+
 ## Put surveys on the timeline
 
 - Choose **New assessment for this change** to create one, usually from the **Change readiness** template.

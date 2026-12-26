@@ -8,11 +8,14 @@ import { createDb } from "@/db";
 import { assessment, invite, organization } from "@/db/schema";
 import { parsePeople } from "@/lib/invites/parse";
 import { hashToken } from "@/lib/invites/token";
-import { changeAssessmentStatus, setCloseDate } from "./assessments";
+import { changeAssessmentStatus, deleteDraftAssessment, getAssessment, setCloseDate } from "./assessments";
+import { withdrawUnusedCodes } from "./access-codes";
 import { createAssessment } from "./builder";
 import {
   addInvites,
   getInviteCounts,
+  groupsTooSmall,
+  inviteTotals,
   issueFirstLinks,
   issueReminderLinks,
   listInvites,
@@ -42,6 +45,54 @@ describe.skipIf(!hasDb)("invites and private links (database)", () => {
     if (!hasDb) return;
     await db.delete(organization).where(inArray(organization.id, [orgA, orgB].filter(Boolean)));
     await client.end();
+  });
+
+  it("counts people and sent links per survey, in this organization only", async () => {
+    const id = await newOpenAssessment();
+    const empty = await newOpenAssessment();
+    await addInvites(db, orgA, id, parsePeople("kim@example.com\nlee@example.com").people);
+    await db.update(invite).set({ sentAt: new Date() }).where(eq(invite.email, "kim@example.com"));
+    await db.insert(invite).values({ assessmentId: id, kind: "code", email: "", tokenHash: hashToken(`code-${id}`) });
+    const totals = await inviteTotals(db, orgA, [id, empty]);
+    expect(totals.get(id)).toEqual({ invited: 3, sent: 2 });
+    expect(totals.has(empty)).toBe(false);
+    expect((await inviteTotals(db, orgB, [id])).size).toBe(0);
+    expect((await inviteTotals(db, orgA, [])).size).toBe(0);
+  });
+
+  it("names groups too small for their own results, counting access codes, and only in a draft", async () => {
+    const id = (await createAssessment(db, orgA, null, "Small groups"))!;
+    const four = ["a", "b", "c", "d"].map((n) => `${n}@example.com, Sales`);
+    const five = ["e", "f", "g", "h", "i"].map((n) => `${n}@example.com, Ops`);
+    await addInvites(db, orgA, id, parsePeople([...four, ...five, "z@example.com"].join("\n")).people);
+    expect(await groupsTooSmall(db, orgA, id)).toEqual([{ name: "Sales", people: 4 }]);
+    expect(await groupsTooSmall(db, orgB, id)).toEqual([]);
+    await db.insert(invite).values({ assessmentId: id, kind: "code", email: "", groupTag: "Sales", tokenHash: hashToken(`sales-${id}`) });
+    expect(await groupsTooSmall(db, orgA, id)).toEqual([]);
+  });
+
+  it("says nothing about group sizes once open: withdrawn codes would leave the count of people who answered", async () => {
+    const id = await newOpenAssessment();
+    const code = (n: number, used: boolean) => ({ assessmentId: id, kind: "code" as const, email: "", groupTag: "Night", used, tokenHash: hashToken(`night-${n}-${id}`) });
+    await db.insert(invite).values([code(1, true), code(2, true), code(3, false), code(4, false)]);
+    expect(await withdrawUnusedCodes(db, orgA, id)).toBe(2);
+    expect(await groupsTooSmall(db, orgA, id)).toEqual([]);
+    // The row left behind for the withdrawn codes isn't a person.
+    expect((await inviteTotals(db, orgA, [id])).get(id)).toEqual({ invited: 2, sent: 2 });
+  });
+
+  it("deletes a draft with its people, and nothing that has opened or opens by itself", async () => {
+    const draft = (await createAssessment(db, orgA, null, "Mistake"))!;
+    await addInvites(db, orgA, draft, parsePeople("kim@example.com").people);
+    expect(await deleteDraftAssessment(db, orgB, draft)).toBeNull();
+    await db.update(assessment).set({ opensOn: "2037-01-01" }).where(eq(assessment.id, draft));
+    expect(await deleteDraftAssessment(db, orgA, draft)).toBeNull();
+    await db.update(assessment).set({ opensOn: null }).where(eq(assessment.id, draft));
+    expect(await deleteDraftAssessment(db, orgA, draft)).toEqual({ name: "Mistake", kind: "survey" });
+    expect(await getAssessment(db, orgA, draft)).toBeNull();
+    expect(await db.$count(invite, eq(invite.assessmentId, draft))).toBe(0);
+    const open = await newOpenAssessment();
+    expect(await deleteDraftAssessment(db, orgA, open)).toBeNull();
   });
 
   it("adds people and reports ones already invited", async () => {

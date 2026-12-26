@@ -62,7 +62,11 @@ async function Plans({ searchParams }: { searchParams: Promise<Query> }) {
       <ListRange list={list} noun="plans" />
       {plans.length === 0 ? (
         <p className="text-sm text-muted-foreground" data-testid="no-plans">
-          No plans yet.
+          No plans yet. To start one, open someone on{" "}
+          <Link href="/dashboard/people" className={linkClass}>
+            People and teams
+          </Link>{" "}
+          and choose Start a plan.
         </p>
       ) : (
         <ScrollTable label="Table of development plans" className="rounded-lg border">

@@ -17,6 +17,9 @@ export async function listAssessments(db: Db, orgId: string) {
       name: assessment.name,
       status: assessment.status,
       round: assessment.round,
+      ongoing: assessment.ongoing,
+      closeAt: assessment.closeAt,
+      opensOn: assessment.opensOn,
       createdAt: assessment.createdAt,
       responses: visibleResponses,
     })
@@ -61,6 +64,19 @@ export async function deleteAssessment(db: Db, orgId: string, id: string) {
     .where(and(eq(assessment.orgId, orgId), eq(assessment.id, id)))
     .returning({ id: assessment.id });
   return deleted.length > 0;
+}
+
+/**
+ * Delete a draft that never opened, with its list of people. Once it has
+ * opened there may be answers, so nothing else can be deleted this way, and a
+ * round due to open by itself is stopped from its repeat settings instead.
+ */
+export async function deleteDraftAssessment(db: Db, orgId: string, id: string): Promise<{ name: string; kind: "survey" | "feedback_360" } | null> {
+  const [deleted] = await db
+    .delete(assessment)
+    .where(and(eq(assessment.orgId, orgId), eq(assessment.id, id), eq(assessment.status, "draft"), isNull(assessment.opensOn)))
+    .returning({ name: assessment.name, kind: assessment.kind });
+  return deleted ?? null;
 }
 
 /** Whether an assessment is accepting answers right now. */

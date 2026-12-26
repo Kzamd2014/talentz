@@ -142,7 +142,7 @@ export function ScoreChart({ rows, label }: { rows: ScoreRow[]; label: string })
     <ChartFigure
       title={`Score by ${label}`}
       summary={`Average score out of 5 for each ${label}.`}
-      chartNote={hasTargets ? "The gold line marks the target." : undefined}
+      chartNote={hasTargets ? "The orange line marks the target." : undefined}
       chart={
         <ChartContainer config={scoreConfig} className="aspect-auto w-full" style={{ height }}>
           {chart()}

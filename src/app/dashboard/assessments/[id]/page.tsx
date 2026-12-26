@@ -19,6 +19,7 @@ import { isUuid } from "@/lib/ids";
 import Link from "next/link";
 import { RerunButton } from "./rerun-button";
 import { ONGOING_LINK_DAYS } from "@/lib/survey/ongoing";
+import { DeleteDraft } from "./delete-draft";
 import { OngoingChoice } from "./ongoing-choice";
 import { SchedulePanel } from "./schedule-panel";
 import { StatusControls } from "./status-controls";
@@ -153,6 +154,8 @@ async function Overview({ params }: { params: Promise<{ id: string }> }) {
       ) : null}
 
       {a.status !== "draft" && !next?.opensOn ? <RerunButton assessmentId={a.id} round={a.round} changeName={inChange?.name} feedback360={a.kind === "feedback_360"} /> : null}
+
+      {a.status === "draft" && !a.opensOn ? <DeleteDraft assessmentId={a.id} people={emailCounts.invited} codes={codeCounts.codes} /> : null}
     </div>
   );
 }

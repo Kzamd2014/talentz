@@ -16,7 +16,7 @@ Everyone gets their own private link. They don't need an account.
 3. To see results by team or site, add a comma and a group name after each address, such as `sam@example.com, Operations`.
 4. Choose **Add people**. Nobody is emailed yet. You can add up to 20,000 at a time.
 
-A group's results show only when at least 5 people in it have answered, so use groups that are comfortably bigger than that.
+A group's results show only when at least 5 people in it have answered, so use groups that are comfortably bigger than that. Until you open the survey, Talentz lists any group with fewer than 5 people under **Invited**, so you can fix it first.
 
 Some people have no work email? Print [access codes](use-access-codes.md) for them.
 

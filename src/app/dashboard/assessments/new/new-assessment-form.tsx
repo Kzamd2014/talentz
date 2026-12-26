@@ -6,10 +6,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { ROUND_LABELS } from "@/lib/changes/validate";
+import { FIRST_TEMPLATE } from "@/lib/builder/template-order";
 import { createAssessmentAction, type CreateState } from "../actions";
 
 type TemplateOption = {
   id: string;
+  key: string | null;
   name: string;
   description: string | null;
   license: string | null;
@@ -29,8 +31,8 @@ export function NewAssessmentForm({
   const [state, formAction, pending] = useActionState<CreateState, FormData>(createAssessmentAction, {});
   const [source, setSource] = useState((templates.find((t) => t.id === initial) ?? templates[0])?.id ?? "blank");
   const options = [
-    ...templates.map((t) => ({ value: t.id, title: t.own ? `${t.name} (your organization's)` : t.name, description: t.description, license: t.license })),
-    { value: "blank", title: "Start blank", description: "Write your own sections and questions.", license: null },
+    ...templates.map((t) => ({ value: t.id, title: t.own ? `${t.name} (your organization's)` : t.name, description: t.description, license: t.license, first: !change && t.key === FIRST_TEMPLATE })),
+    { value: "blank", title: "Start blank", description: "Write your own sections and questions.", license: null, first: false },
   ];
 
   return (
@@ -58,7 +60,10 @@ export function NewAssessmentForm({
               className="mt-1 size-4 accent-primary"
             />
             <span className="space-y-1">
-              <span id={`source-${o.value}-title`} className="block font-medium">{o.title}</span>
+              <span id={`source-${o.value}-title`} className="block font-medium">
+                {o.title}{" "}
+                {o.first ? <span className="ml-1 inline-block rounded-full bg-secondary px-2.5 py-0.5 text-xs font-medium">Good for a first survey</span> : null}
+              </span>
               {o.description ? <span id={`source-${o.value}-about`} className="block text-sm text-muted-foreground">{o.description}</span> : null}
               {o.license ? <span id={`source-${o.value}-license`} className="block text-xs text-muted-foreground">License: {o.license}</span> : null}
             </span>

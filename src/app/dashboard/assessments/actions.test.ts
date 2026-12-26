@@ -1,15 +1,17 @@
 import { randomUUID } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as activity from "@/lib/data/activity";
+import * as assessments from "@/lib/data/assessments";
 import * as builder from "@/lib/data/builder";
 import * as changes from "@/lib/data/changes";
 import { DB, expectRedirect, form, ID, mockedFns, signIn, signOut } from "@/test/actions";
-import { createAssessmentAction, saveDraftAction } from "./actions";
+import { createAssessmentAction, deleteDraftAction, saveDraftAction } from "./actions";
 
 vi.mock("next/navigation", async () => (await import("@/test/actions")).navigationMock);
 vi.mock("@/db", async () => (await import("@/test/actions")).dbMock);
 vi.mock("@/lib/auth/session", async () => (await import("@/test/actions")).sessionMock);
 vi.mock("@/lib/data/activity", () => ({ recordActivity: vi.fn() }));
+vi.mock("@/lib/data/assessments", () => ({ deleteDraftAssessment: vi.fn() }));
 vi.mock("@/lib/data/changes", () => ({ attachAssessment: vi.fn() }));
 vi.mock("@/lib/data/builder", () => ({ createAssessment: vi.fn(), saveDraft: vi.fn() }));
 
@@ -84,5 +86,27 @@ describe("assessment builder actions", () => {
     expect((await saveDraftAction(ID, "{not json")).errors).toHaveLength(1);
     expect((await saveDraftAction(ID, JSON.stringify({ name: "" }))).errors?.length).toBeGreaterThan(0);
     expect(saveDraft).not.toHaveBeenCalled();
+  });
+});
+
+describe("deleting a draft", () => {
+  const remove = vi.mocked(assessments.deleteDraftAssessment);
+
+  it("needs a signed-in practitioner and a real id", async () => {
+    expect((await deleteDraftAction("nope")).error).toContain("no longer a draft");
+    signOut();
+    await expectRedirect(deleteDraftAction(ID), "/sign-in");
+    expect(remove).not.toHaveBeenCalled();
+  });
+
+  it("deletes in the practitioner's own organization and goes back to the right list", async () => {
+    remove.mockResolvedValueOnce({ name: "Mistake", kind: "survey" });
+    await expectRedirect(deleteDraftAction(ID), "/dashboard/assessments");
+    expect(remove).toHaveBeenCalledWith(DB, "org-a", ID);
+    expect(activity.recordActivity).toHaveBeenCalledWith(DB, expect.objectContaining({ orgId: "org-a" }), "assessment_deleted", { text: "Mistake" });
+    remove.mockResolvedValueOnce({ name: "360", kind: "feedback_360" });
+    await expectRedirect(deleteDraftAction(ID), "/dashboard/feedback");
+    remove.mockResolvedValueOnce(null);
+    expect((await deleteDraftAction(ID)).error).toContain("can't be deleted");
   });
 });

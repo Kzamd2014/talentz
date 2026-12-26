@@ -6,7 +6,7 @@ import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
 import { getAssessment, isAcceptingAnswers } from "@/lib/data/assessments";
 import { getCodeCounts } from "@/lib/data/access-codes";
-import { getInviteCounts, listInvites } from "@/lib/data/invites";
+import { getInviteCounts, groupsTooSmall, listInvites } from "@/lib/data/invites";
 import { codeEntryUrl } from "@/lib/invites/code";
 import { CodesPanel } from "./codes-panel";
 import { ChannelPanel } from "./channel-panel";
@@ -50,6 +50,8 @@ async function People({ params, searchParams }: { params: Promise<{ id: string }
   const list = pageOf(invites, await searchParams, PAGE, (i) => [i.email, i.group && a.kind === "feedback_360" ? raterGroupLabel(i.group) : i.group, i.sent ? "Sent" : "Not sent yet"]);
   const at = { list, path: `/dashboard/assessments/${id}/people` };
   const feedback = a.kind === "feedback_360" ? await get360(db, practitioner.orgId, id) : null;
+  // In a draft only (see groupsTooSmall), while there is still time to merge them. A 360's small groups are combined, and an ongoing survey has none.
+  const tooSmall = feedback || a.ongoing || a.status !== "draft" ? [] : await groupsTooSmall(db, practitioner.orgId, id);
   const suggestions = feedback && a.status !== "closed" ? await listPendingSuggestions(db, practitioner.orgId, id) : [];
   // Access codes are for team surveys only: a 360's raters are chosen by name.
   const codeCounts = feedback || a.ongoing ? null : await getCodeCounts(db, practitioner.orgId, id);
@@ -61,8 +63,8 @@ async function People({ params, searchParams }: { params: Promise<{ id: string }
   return (
     <div className="space-y-10">
       <section aria-labelledby="send-heading" className="space-y-4">
-        <h1 id="send-heading" className="text-3xl font-semibold">
-          {feedback ? "Raters and links" : "People and links"}
+        <h1 id="send-heading" tabIndex={-1} className="text-3xl font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+          {feedback ? "Raters and links" : "People and links"}: {a.name}
         </h1>
         {feedback ? (
           <div className="max-w-2xl space-y-2 text-sm" data-testid="feedback-intro">
@@ -125,7 +127,7 @@ async function People({ params, searchParams }: { params: Promise<{ id: string }
           <h2 id="add-heading" className="text-xl font-semibold">
             {feedback ? "Add raters" : "Add people"}
           </h2>
-          <AddPeopleForm assessmentId={id} raters={Boolean(feedback)} groups={!a.ongoing} />
+          <AddPeopleForm assessmentId={id} raters={Boolean(feedback)} groups={!a.ongoing} next={a.status === "draft" ? "Next: open it for answers, then send the links" : unsent > 0 ? "Next: send their links" : undefined} />
         </section>
       ) : null}
 
@@ -153,6 +155,14 @@ async function People({ params, searchParams }: { params: Promise<{ id: string }
             ? `This list never shows who has answered. People leave it ${ONGOING_LINK_DAYS} days after their link is sent, whether or not they answered, and their address is deleted.`
             : "This list never shows who has answered. Groups are used to break down results, and only for groups with at least 5 responses."}
         </p>
+        {tooSmall.length ? (
+          <p className="max-w-2xl rounded-lg border border-l-4 border-l-brass bg-card p-4 text-sm" data-testid="groups-too-small">
+            <span className="font-medium">Too few people for their own results:</span>{" "}
+            {tooSmall.slice(0, 10).map((g) => `${g.name} (${g.people})`).join(", ")}
+            {tooSmall.length > 10 ? ` and ${tooSmall.length - 10} more` : ""}. Everyone still counts in the overall results. To
+            see a group&apos;s results, at least 5 of its people have to answer, so add people to it or use a wider group.
+          </p>
+        ) : null}
         {a.invitesDeletedAt ? (
           <p className="text-sm" data-testid="invites-deleted">
             Email addresses and private links were deleted on{" "}

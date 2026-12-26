@@ -8,7 +8,11 @@ import { Button } from "@/components/ui/button";
 import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
 import { type ChangeAssessment, getChange, listUnattachedAssessments } from "@/lib/data/changes";
+import { listImpacts } from "@/lib/data/change-impacts";
+import { getSavedChangePlan } from "@/lib/data/change-plan";
+import { nextChangeStep } from "@/lib/guide/next-change-step";
 import { isUuid } from "@/lib/ids";
+import { StepCard } from "@/components/step-card";
 import { AssessmentControls, AttachForm, RoundLabelOptions, TIMELINE_HEADING_ID, TimelineChanges } from "./change-controls";
 import { PageSkeleton } from "@/components/page-skeleton";
 
@@ -69,8 +73,16 @@ async function Change({ params }: { params: Promise<{ id: string }> }) {
   const practitioner = await requirePractitioner();
   if (!isUuid(id)) notFound();
   const db = getDb();
-  const [change, unattached] = await Promise.all([getChange(db, practitioner.orgId, id), listUnattachedAssessments(db, practitioner.orgId)]);
+  const [change, unattached, impacts, plan] = await Promise.all([
+    getChange(db, practitioner.orgId, id),
+    listUnattachedAssessments(db, practitioner.orgId),
+    listImpacts(db, practitioner.orgId, id),
+    getSavedChangePlan(db, practitioner.orgId, id),
+  ]);
   if (!change) notFound();
+
+  const step = nextChangeStep({ groups: impacts?.impacts.length ?? 0, assessments: change.assessments.length, planSaved: plan !== null });
+  const stepHref = (to: "affected" | "plan" | "assessment") => (to === "assessment" ? `/dashboard/assessments/new?change=${id}` : `/dashboard/changes/${id}/${to}`);
 
   const order = { start: 0, assessment: 1, "go-live": 2 } as const;
   const events: Event[] = (
@@ -105,6 +117,15 @@ async function Change({ params }: { params: Promise<{ id: string }> }) {
           <AddToCalendar href={`/dashboard/calendar/go-live/${id}`} label="Add go-live date to calendar" mayChange />
         ) : null}
       </header>
+
+      {step ? (
+        <StepCard
+          title={step.title}
+          text={step.text}
+          action={{ label: step.action.label, href: stepHref(step.action.to) }}
+          secondary={step.secondary ? { label: step.secondary.label, href: stepHref(step.secondary.to) } : undefined}
+        />
+      ) : null}
 
       <nav aria-label="Pages for this change" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {PAGES.map((group) => (

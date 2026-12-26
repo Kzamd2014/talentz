@@ -40,7 +40,11 @@ async function List() {
   if (!rows.length) {
     return (
       <p className="text-sm" data-testid="no-reviews">
-        No talent reviews yet.
+        No talent reviews yet. A review covers the people on one or more teams, so set up your teams on{" "}
+        <Link href="/dashboard/people" className={linkClass}>
+          People and teams
+        </Link>{" "}
+        first.
       </p>
     );
   }

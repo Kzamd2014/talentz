@@ -13,11 +13,14 @@ export function AddPeopleForm({
   assessmentId,
   raters = false,
   groups = true,
+  next,
 }: {
   assessmentId: string;
   raters?: boolean;
   /** Whether people can have a group. Not in an ongoing survey. */
   groups?: boolean;
+  /** What to do once people are added. Leave out when nothing is left to do. */
+  next?: string;
 }) {
   const [state, formAction, pending] = useActionState<AddPeopleState, FormData>(
     addPeopleAction.bind(null, assessmentId),
@@ -83,6 +86,16 @@ export function AddPeopleForm({
             {state.refused?.length ? ` ${state.refused.length.toLocaleString("en")} not added; see below.` : ""}
             {state.alreadyInvited?.length ? ` ${state.alreadyInvited.length.toLocaleString("en")} already invited, skipped.` : ""}
             {problems.length ? ` ${problems.length.toLocaleString("en")} ${problems.length === 1 ? "row" : "rows"} skipped; see below.` : ""}
+          </p>
+        ) : null}
+        {state.ok && state.added && next ? (
+          <p>
+            <a
+              href="#send-heading"
+              className="inline-block py-1 font-medium underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              {next}
+            </a>
           </p>
         ) : null}
         {state.tooMany ? (

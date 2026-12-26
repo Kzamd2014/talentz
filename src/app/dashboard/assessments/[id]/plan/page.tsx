@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { getDb } from "@/db";
@@ -40,6 +41,12 @@ async function Plan({ params }: { params: Promise<{ id: string }> }) {
             A draft plan is built from the results, so it appears once at least {view.needed} people have answered. So
             far {view.responses} {view.responses === 1 ? "has" : "have"}.
           </p>
+          <Link
+            href={`/dashboard/assessments/${id}`}
+            className="inline-block py-1 text-sm font-medium underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            See what to do next
+          </Link>
         </section>
       </div>
     );
