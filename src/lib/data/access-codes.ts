@@ -74,7 +74,7 @@ export async function addCodes(db: Db, orgId: string, assessmentId: string, n: n
  * answers. No code's hash can start this way, and the retention clean-up leaves
  * "deleted-" rows as they are. Not needed for a draft, which nobody has answered.
  */
-const PAST_GROUP = "deleted-group-";
+export const PAST_GROUP = "deleted-group-";
 const isCode = and(eq(invite.kind, "code"), notLike(invite.tokenHash, `${PAST_GROUP}%`));
 
 async function rememberGroups(tx: Pick<Db, "insert">, assessmentId: string, groups: (string | null)[]) {

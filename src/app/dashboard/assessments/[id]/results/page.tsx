@@ -119,6 +119,12 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
             To protect people&apos;s anonymity, Talentz shows no scores, comments or breakdowns until at least{" "}
             {results.needed} people have answered.
           </p>
+          <Link
+            href={`/dashboard/assessments/${id}`}
+            className="inline-block py-1 text-sm font-medium underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            See what to do next
+          </Link>
         </section>
         {results.frozenAt ? <FrozenNote frozenAt={results.frozenAt} final={results.ongoing} /> : null}
         {sharing}

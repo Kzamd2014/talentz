@@ -133,7 +133,7 @@ export function SendPanel({
       </p>
       <div className="flex flex-wrap gap-3">
         <Button busy={pending} disabled={unsent === 0} onClick={() => sendAll(false, (last) => sendInvitationsAction(assessmentId, timeZone(), Boolean(last)))}>
-          Email links to {unsent === 1 ? "1 person" : `${unsent.toLocaleString("en")} people`}
+          {unsent === 0 ? "Email links" : `Email links to ${unsent === 1 ? "1 person" : `${unsent.toLocaleString("en")} people`}`}
         </Button>
         {demo ? (
           <Button variant="outline" busy={pending} disabled={unsent === 0} onClick={() => run(() => copyLinksAction(assessmentId))}>

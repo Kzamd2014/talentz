@@ -3,8 +3,12 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
-import { listAssessments } from "@/lib/data/assessments";
+import { isAcceptingAnswers, listAssessments } from "@/lib/data/assessments";
 import { listChanges } from "@/lib/data/changes";
+import { inviteTotals } from "@/lib/data/invites";
+import { nextStep } from "@/lib/guide/next-step";
+import { ANONYMITY_FLOOR, passesFloor } from "@/lib/privacy/floor";
+import { longDay } from "@/lib/survey/schedule";
 import { sampleAssessmentName, sampleReadinessRounds } from "@/db/sample-data";
 
 const STATUS_LABEL = { draft: "Draft", open: "Collecting responses", closed: "Closed" } as const;
@@ -71,7 +75,7 @@ export async function AssessmentList({ limit }: { limit?: number }) {
         </CardHeader>
         <CardContent className="space-y-4 text-sm">
           <ol className="list-decimal space-y-1.5 pl-5 text-muted-foreground">
-            <li>Pick a template (team pulse, leadership or change readiness) or start blank.</li>
+            <li>Pick a template, such as the five-minute engagement pulse, or start blank.</li>
             <li>Check the questions and set a target for each theme, then preview the survey.</li>
             <li>Add the people you want to ask and send each one a private link.</li>
             <li>Once 5 people answer, read the results and agree an action plan.</li>
@@ -86,16 +90,38 @@ export async function AssessmentList({ limit }: { limit?: number }) {
 
   const pulse = assessments.find((a) => a.name === sampleAssessmentName);
   const readinessRound = assessments.find((a) => a.name === sampleReadinessRounds.at(-1)?.name);
+  const shown = assessments.slice(0, limit);
+  // On Home, each survey still under way says what to do next. An ongoing one has no single next step.
+  const underWay = limit ? shown.filter((a) => a.status !== "closed" && !a.ongoing && (a.status === "draft" || isAcceptingAnswers(a))) : [];
+  const totals = await inviteTotals(getDb(), practitioner.orgId, underWay.map((a) => a.id));
+  const next = new Map(
+    underWay.map((a) => [
+      a.id,
+      nextStep({
+        status: a.status,
+        ...(totals.get(a.id) ?? { invited: 0, sent: 0 }),
+        responses: a.responses,
+        floor: ANONYMITY_FLOOR,
+        readiness: false,
+        opensOn: a.opensOn ? longDay(a.opensOn) : undefined,
+      }).title,
+    ]),
+  );
 
   return (
     <>
       {pulse ? <StartHere pulseId={pulse.id} readinessId={readinessRound?.id} /> : null}
       <ul className="divide-y rounded-xl border bg-card shadow-sm">
-        {assessments.slice(0, limit).map((a) => (
+        {shown.map((a) => (
           <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
             <Link href={`/dashboard/assessments/${a.id}`} className="font-medium underline-offset-4 hover:underline">
               {a.name}
             </Link>
+            {next.has(a.id) ? (
+              <span className="order-last basis-full text-sm" data-testid="home-next-step">
+                <span className="font-medium text-brass-foreground">Next:</span> {next.get(a.id)}
+              </span>
+            ) : null}
             <span className="text-sm text-muted-foreground">
               {a.responses} {a.responses === 1 ? "response" : "responses"} · {STATUS_LABEL[a.status]}
               {a.round > 1 ? ` · Round ${a.round}` : ""}
@@ -104,6 +130,17 @@ export async function AssessmentList({ limit }: { limit?: number }) {
         ))}
       </ul>
       <SeeAll href="/dashboard/assessments" total={assessments.length} limit={limit} what="assessments" />
+      {limit && assessments.some((a) => passesFloor(a.responses)) ? (
+        <p className="mt-2 text-sm text-muted-foreground">
+          Looking for something in your results?{" "}
+          <Link
+            href="/dashboard/ask"
+            className="inline-block py-1 font-medium text-foreground underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            Ask in your own words
+          </Link>
+        </p>
+      ) : null}
     </>
   );
 }

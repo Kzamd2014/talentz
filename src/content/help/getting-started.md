@@ -24,7 +24,7 @@ No demo organization? Choose **Try it as a talent practitioner** on the home pag
 5. **Read the results.** They appear once at least 5 people have answered. See [Read your results](read-results.md).
 6. **Agree what to do.** Close the survey, turn the biggest gaps into a short action plan and share the report. See [Make an action plan](action-plan.md).
 
-Not sure what comes next? The **Next step** card on an assessment's **Overview** always tells you.
+Not sure what comes next? The **Next step** card on an assessment's **Overview** always tells you, and **Home** shows the next step beside each survey you are working on.
 
 ## Show what changed
 

@@ -7,6 +7,7 @@ import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
 import { listTemplates } from "@/lib/data/builder";
 import { getChange } from "@/lib/data/changes";
+import { orderTemplates } from "@/lib/builder/template-order";
 import { isUuid } from "@/lib/ids";
 import { NewAssessmentForm } from "./new-assessment-form";
 
@@ -58,7 +59,7 @@ async function TemplateChooser({ searchParams }: { searchParams: Promise<Record<
   ]);
   return (
     <NewAssessmentForm
-      templates={templates.filter((t) => t.audience !== "360")}
+      templates={orderTemplates(templates.filter((t) => t.audience !== "360"), Boolean(change))}
       initial={typeof templateParam === "string" ? templateParam : undefined}
       change={change ? { id: change.id, name: change.name } : null}
     />

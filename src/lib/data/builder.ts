@@ -14,6 +14,7 @@ export async function listTemplates(db: Db, orgId: string) {
   return db
     .select({
       id: template.id,
+      key: template.key,
       name: template.name,
       description: template.description,
       kind: template.kind,

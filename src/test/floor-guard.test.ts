@@ -18,6 +18,7 @@ const MAY_IMPORT = new Set([
   "src/lib/data/results.ts", // `needed` in the locked state
   "src/lib/data/feedback-results.ts", // `needed` in the locked state
   "src/app/dashboard/assessments/[id]/page.tsx", // tells the next-step guide how many are needed
+  "src/app/dashboard/lists.tsx", // the same guide, beside each survey on Home
 ]);
 
 function sourceFiles(dir: string): string[] {

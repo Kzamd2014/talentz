@@ -10,7 +10,7 @@ open: /dashboard/assessments/new Start a new assessment
 ## Start a draft
 
 1. Select **New assessment**.
-2. Pick a template, or **Start blank** to write your own sections.
+2. Pick a template, or **Start blank** to write your own sections. If this is your first survey, the **Engagement pulse** at the top is a good one to start with.
 3. Type a name. The people you ask will see it at the top of the survey.
 4. Choose **Create draft**. Nobody is sent anything yet.
 
@@ -34,7 +34,9 @@ On the **Questions** page you can:
 - Add a **recommend score** or a **choice question**. See below.
 - Add open questions that people answer in their own words.
 
-Choose **Save draft** when you're done. Your changes don't alter the template you started from. Talentz asks before you leave with changes you haven't saved.
+Choose **Save draft** when you're done. Your changes don't alter the template you started from. Talentz asks before you leave with changes you haven't saved. **Next: add people** then takes you to the list of people to ask.
+
+Made a draft by mistake? Choose **Delete draft** at the bottom of its **Overview**. Once a survey has opened, it can be closed but not deleted.
 
 ## Ask for a recommend score or a choice
 

@@ -5,7 +5,8 @@ import { AssessmentList, ChangeList } from "./lists";
 const rows = vi.hoisted(() => ({ assessments: [] as unknown[], changes: [] as unknown[] }));
 vi.mock("@/db", () => ({ getDb: () => null }));
 vi.mock("@/lib/auth/session", () => ({ requirePractitioner: async () => ({ orgId: "org" }) }));
-vi.mock("@/lib/data/assessments", () => ({ listAssessments: async () => rows.assessments }));
+vi.mock("@/lib/data/assessments", () => ({ listAssessments: async () => rows.assessments, isAcceptingAnswers: (a: { status: string }) => a.status === "open" }));
+vi.mock("@/lib/data/invites", () => ({ inviteTotals: async () => new Map([["0", { invited: 6, sent: 0 }]]) }));
 vi.mock("@/lib/data/changes", () => ({ listChanges: async () => rows.changes }));
 
 const many = (n: number) =>
@@ -39,5 +40,27 @@ describe("lists on Home", () => {
     render(await AssessmentList({}));
     expect(screen.getAllByRole("listitem")).toHaveLength(7);
     expect(screen.queryByText(/See all/)).toBeNull();
+  });
+
+  it("says what to do next on Home for surveys under way, and never for closed or ongoing ones", async () => {
+    const [a, b, c, d] = many(4) as { status: string; ongoing?: boolean }[];
+    a.status = "open";
+    c.status = "closed";
+    d.status = "open";
+    d.ongoing = true;
+    rows.assessments = [a, b, c, d];
+    const { unmount } = render(await AssessmentList({ limit: 6 }));
+    expect(screen.getAllByTestId("home-next-step").map((e) => e.textContent)).toEqual(["Next: Send links to 6 people", "Next: Add the people you want to ask"]);
+    unmount();
+    render(await AssessmentList({}));
+    expect(screen.queryByTestId("home-next-step")).toBeNull();
+  });
+
+  it("offers Ask only once there are results to ask about", async () => {
+    render(await AssessmentList({ limit: 6 }));
+    expect(screen.queryByRole("link", { name: "Ask in your own words" })).toBeNull();
+    (rows.assessments[0] as { responses: number }).responses = 5;
+    render(await AssessmentList({ limit: 6 }));
+    expect(screen.getByRole("link", { name: "Ask in your own words" })).toBeTruthy();
   });
 });

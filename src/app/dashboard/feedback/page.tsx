@@ -48,11 +48,11 @@ async function List() {
   if (!rows.length) {
     return (
       <p className="text-sm" data-testid="no-360s">
-        No 360s yet. Start one for someone on your{" "}
+        No 360s yet. A 360 is about someone on your{" "}
         <Link href="/dashboard/people" className={linkClass}>
           people list
         </Link>
-        .
+        , so add them there first.
       </p>
     );
   }
