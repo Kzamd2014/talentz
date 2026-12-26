@@ -34,7 +34,7 @@ On the **Questions** page you can:
 - Add a **recommend score** or a **choice question**. See below.
 - Add open questions that people answer in their own words.
 
-Choose **Save draft** when you're done. Your changes don't alter the template you started from.
+Choose **Save draft** when you're done. Your changes don't alter the template you started from. Talentz asks before you leave with changes you haven't saved.
 
 ## Ask for a recommend score or a choice
 

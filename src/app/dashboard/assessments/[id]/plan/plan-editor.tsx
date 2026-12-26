@@ -1,5 +1,6 @@
 "use client";
 
+import { useWarnUnsaved } from "@/lib/use-warn-unsaved";
 import { useRef, useState, useTransition } from "react";
 import { newActionId, PlanTrackingFields } from "@/components/plan-fields";
 import { Button } from "@/components/ui/button";
@@ -33,6 +34,7 @@ export function PlanEditor({
   const [rows, setRows] = useState<Row[]>(withIds(initial).map((item, key) => ({ ...item, key, status: progress[item.id]?.status ?? "not_started" })));
   const [status, setStatus] = useState<{ kind: "idle" | "ok" | "error"; text: string }>({ kind: "idle", text: "" });
   const [dirty, setDirty] = useState(false);
+  const agreeToLeave = useWarnUnsaved(dirty);
   const [pending, start] = useTransition();
   const [confirming, setConfirming] = useState(false);
   const [fromAi, setFromAi] = useState(false);
@@ -103,8 +105,10 @@ export function PlanEditor({
   const reset = () =>
     start(async () => {
       const result = await orOffline(resetPlanAction(assessmentId), { error: OFFLINE });
-      if (result.ok) window.location.reload();
-      else setStatus({ kind: "error", text: result.error ?? "Couldn't start over." });
+      if (result.ok) {
+        agreeToLeave();
+        window.location.reload();
+      } else setStatus({ kind: "error", text: result.error ?? "Couldn't start over." });
     });
 
   return (
