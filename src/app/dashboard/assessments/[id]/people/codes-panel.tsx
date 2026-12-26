@@ -4,6 +4,7 @@ import { useActionState, useEffect, useRef, useState, useTransition } from "reac
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { copyText } from "@/lib/copy-text";
 import { focusFirst } from "@/lib/list-focus";
 import { addCodesAction, type CodesState, replaceCodesAction, withdrawCodesAction } from "../code-actions";
@@ -39,7 +40,9 @@ export function CodesPanel({
   const sheet = replaced?.sheet ?? state.sheet;
   const newCodes = sheet?.cards.map((c) => c.code);
   const [copiedFor, setCopiedFor] = useState<unknown>(null);
-  const [copyFailed, setCopyFailed] = useState(false);
+  const [copyFailedFor, setCopyFailedFor] = useState<unknown>(null);
+  const copyFailed = copyFailedFor !== null && copyFailedFor === sheet;
+  const byHand = useRef<HTMLTextAreaElement>(null);
   const copied = copiedFor !== null && copiedFor === sheet;
   const shown = useRef<HTMLDivElement>(null);
   const unused = codes - used;
@@ -71,10 +74,11 @@ export function CodesPanel({
           ref={shown}
           tabIndex={-1}
           className="space-y-3 rounded-lg border border-brass/40 bg-brass/5 p-4 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-          role="status"
+          role="group"
+          aria-labelledby="new-codes-heading"
           data-testid="new-codes"
         >
-          <p className="text-sm font-medium">
+          <p id="new-codes-heading" className="text-sm font-medium">
             {newCodes.length} new {newCodes.length === 1 ? "code" : "codes"}. Print them now: they won&apos;t be shown
             again. If the sheet is lost, make a new one below.
           </p>
@@ -96,13 +100,17 @@ export function CodesPanel({
               onClick={async () => {
                 const ok = await copyText(newCodes.join("\n"));
                 setCopiedFor(ok ? sheet : null);
-                setCopyFailed(!ok);
+                setCopyFailedFor(ok ? null : sheet);
+                if (!ok) setTimeout(() => byHand.current?.select());
               }}
             >
               {copied ? "Copied" : "Copy all codes"}
             </Button>
           </div>
-          {copyFailed ? <p className="text-sm">Couldn&apos;t copy by itself. Select the codes above and copy them, or print the cards.</p> : null}
+          <p role="status" className="min-h-5 text-sm">
+            {copied ? "Codes copied." : copyFailed ? "Couldn't copy by itself. The codes are selected below: press Ctrl+C (Cmd+C on a Mac)." : ""}
+          </p>
+          {copyFailed ? <Textarea ref={byHand} readOnly aria-label="Codes to copy" value={newCodes.join("\n")} className="max-h-40 max-w-xs font-mono" /> : null}
           <p className="text-xs text-muted-foreground">
             Ten cards to a page, A4 or Letter, each with a QR code that opens the survey. Cut along the dashed lines.
           </p>

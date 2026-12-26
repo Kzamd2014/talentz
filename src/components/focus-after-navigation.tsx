@@ -3,6 +3,15 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 
+/** The id a "#section" address points at, or "" when there is none. */
+function decodeHash(hash: string) {
+  try {
+    return decodeURIComponent(hash.slice(1));
+  } catch {
+    return "";
+  }
+}
+
 /**
  * Keeps a keyboard user's place when a link or form inside the page opens another page. The control
  * they used is gone by then, and Firefox and Safari carry on from the very end of the page, so the
@@ -17,7 +26,7 @@ export function FocusAfterNavigation() {
     if (last.current === pathname) return;
     last.current = pathname;
     // A link to a section of a page: the browser goes there.
-    if (window.location.hash) return;
+    if (document.getElementById(decodeHash(window.location.hash))) return;
     // After the router has settled, and after FocusOnMount.
     const timer = setTimeout(() => {
       const active = document.activeElement;
@@ -26,7 +35,13 @@ export function FocusAfterNavigation() {
       if (!main) return;
       // Only for now: left on, a click anywhere in the page would move focus here.
       main.tabIndex = -1;
-      main.addEventListener("blur", () => main.removeAttribute("tabindex"), { once: true });
+      const left = () => {
+        // Switching to another window also sends "blur", but focus is still here on the way back.
+        if (document.activeElement === main) return;
+        main.removeAttribute("tabindex");
+        main.removeEventListener("blur", left);
+      };
+      main.addEventListener("blur", left);
       main.focus({ preventScroll: true });
     }, 150);
     return () => clearTimeout(timer);

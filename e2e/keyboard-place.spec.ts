@@ -12,6 +12,9 @@ test("after opening a page with the keyboard, Tab carries on from the top of it"
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/questions$/);
   await expect(page.locator("main")).toBeFocused();
+  // Switching to another window and back sends "blur" without focus moving.
+  await page.locator("main").dispatchEvent("blur");
+  await expect(page.locator("main")).toBeFocused();
   await page.keyboard.press("Tab");
   expect(await focused(page)).toContain("Help with this page");
   // Only a stopping place: once left, it is out of the way of clicks.
