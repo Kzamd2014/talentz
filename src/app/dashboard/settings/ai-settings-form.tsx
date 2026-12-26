@@ -116,7 +116,7 @@ export function AiSettingsForm({ view }: { view: AiSettingsView }) {
           {state.message}
         </p>
       ) : null}
-      <Button type="submit" disabled={pending}>
+      <Button type="submit" busy={pending}>
         {pending ? "Saving…" : "Save"}
       </Button>
     </form>

@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import type { ActionStatus } from "@/lib/dev-plans/validate";
 import { withIds, type PlanProgress } from "@/lib/plan/progress";
+import { focusFirst } from "@/lib/list-focus";
 import { OFFLINE, OFFLINE_KEPT, orOffline } from "@/lib/or-offline";
 import { LIMITS, MAX_ITEMS, type PlanItem } from "@/lib/plan/draft";
 import { draftAiPlanAction, resetPlanAction, savePlanAction } from "./actions";
@@ -46,8 +47,15 @@ export function PlanEditor({
     const next = [...rows];
     [next[index], next[index + by]] = [next[index + by], next[index]];
     change(next);
-    // Keep keyboard focus on the same button after the move.
-    requestAnimationFrame(() => document.getElementById(`move-${by === -1 ? "up" : "down"}-${next[index + by].key}`)?.focus());
+    // Stay on the button that was pressed, or on its opposite at the end of the list, where it is switched off.
+    const { key } = next[index + by];
+    focusFirst(...(by < 0 ? ["up", "down"] : ["down", "up"]).map((way) => `move-${way}-${key}`));
+  };
+  const remove = (index: number) => {
+    const neighbour = rows[index + 1] ?? rows[index - 1];
+    change(rows.filter((_, i) => i !== index));
+    setStatus({ kind: "idle", text: `Priority ${index + 1} removed. Save the plan to keep the change.` });
+    focusFirst(...(neighbour ? [`title-${neighbour.key}`] : []), "add-priority");
   };
   const add = () => {
     const key = nextKey.current++;
@@ -137,7 +145,7 @@ export function PlanEditor({
                   type="button"
                   variant="outline"
                   size="sm"
-                  onClick={() => change(rows.filter((x) => x.key !== r.key))}
+                  onClick={() => remove(i)}
                   aria-label={`Remove priority ${i + 1}`}
                 >
                   Remove
@@ -187,29 +195,35 @@ export function PlanEditor({
       </ol>
 
       <div className="flex flex-wrap items-center gap-3">
-        <Button type="button" variant="outline" onClick={add} disabled={rows.length >= MAX_ITEMS}>
+        <Button id="add-priority" type="button" variant="outline" onClick={add} disabled={rows.length >= MAX_ITEMS}>
           Add a priority
         </Button>
-        <Button type="button" onClick={save} disabled={pending}>
+        <Button type="button" onClick={save} busy={pending}>
           {pending ? "Working…" : "Save plan"}
         </Button>
         {aiEnabled ? (
-          <Button type="button" variant="outline" onClick={draftWithAi} disabled={pending}>
+          <Button type="button" variant="outline" onClick={draftWithAi} busy={pending}>
             Draft with AI
           </Button>
         ) : null}
         {saved && !confirming ? (
-          <Button type="button" variant="ghost" onClick={() => setConfirming(true)} disabled={pending}>
+          <Button type="button" id="plan-reset" variant="ghost" onClick={() => {
+            setConfirming(true);
+            focusFirst("plan-reset-keep");
+          }} busy={pending}>
             Start over from the suggestions
           </Button>
         ) : null}
         {confirming ? (
           <span className="flex flex-wrap items-center gap-2 text-sm">
-            This deletes your saved plan and the status of its priorities.
-            <Button type="button" variant="destructive" size="sm" onClick={reset} disabled={pending}>
+            <span id="plan-reset-question">This deletes your saved plan and the status of its priorities.</span>
+            <Button type="button" variant="destructive" size="sm" onClick={reset} busy={pending}>
               Delete and start over
             </Button>
-            <Button type="button" variant="ghost" size="sm" onClick={() => setConfirming(false)}>
+            <Button type="button" id="plan-reset-keep" variant="ghost" size="sm" aria-describedby="plan-reset-question" onClick={() => {
+              setConfirming(false);
+              focusFirst("plan-reset");
+            }}>
               Keep my plan
             </Button>
           </span>

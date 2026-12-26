@@ -108,7 +108,7 @@ export function ImpactForm({
           ))}
         </div>
         <p className="text-xs text-muted-foreground">Describe the group, not one person, and don&apos;t record what anyone said in a survey.</p>
-        <Button type="submit" disabled={pending}>
+        <Button type="submit" busy={pending}>
           {pending ? "Saving…" : submitLabel}
         </Button>
       </form>
@@ -150,7 +150,7 @@ export function DeleteImpactButton({ changeId, impactId, group }: { changeId: st
             variant="destructive"
             aria-describedby="remove-impact-question"
             className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-            disabled={pending}
+            busy={pending}
             onClick={() =>
               start(async () => {
                 const result = await deleteImpactAction(changeId, impactId);

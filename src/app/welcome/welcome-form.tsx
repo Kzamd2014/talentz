@@ -31,7 +31,7 @@ export function WelcomeForm() {
           </p>
         ) : null}
       </div>
-      <Button type="submit" className="w-full" disabled={pending}>
+      <Button type="submit" className="w-full" busy={pending}>
         {pending ? "Saving…" : "Continue"}
       </Button>
     </form>

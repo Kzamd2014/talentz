@@ -62,7 +62,7 @@ export function AddPeopleForm({
           {raters ? "Columns: email, then the group. A header row is fine." : !groups ? "One column of email addresses. A header row is fine." : "Columns: email, then an optional group. A header row is fine."}
         </p>
       </div>
-      <Button type="submit" disabled={pending}>
+      <Button type="submit" busy={pending}>
         {pending ? "Adding…" : "Add people"}
       </Button>
 

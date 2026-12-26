@@ -21,11 +21,11 @@ export function AiThemesButton({ assessmentId, hasAiThemes }: { assessmentId: st
   return (
     <div className="space-y-2 print:hidden">
       <div className="flex flex-wrap gap-2">
-        <Button type="button" variant="outline" size="sm" disabled={pending} onClick={() => run(writeAiThemesAction)}>
+        <Button type="button" variant="outline" size="sm" busy={pending} onClick={() => run(writeAiThemesAction)}>
           {pending ? "Working… this can take a minute" : hasAiThemes ? "Write themes again with AI" : "Write themes with AI"}
         </Button>
         {hasAiThemes ? (
-          <Button type="button" variant="ghost" size="sm" disabled={pending} onClick={() => run(clearAiThemesAction)}>
+          <Button type="button" variant="ghost" size="sm" busy={pending} onClick={() => run(clearAiThemesAction)}>
             Use keyword themes instead
           </Button>
         ) : null}

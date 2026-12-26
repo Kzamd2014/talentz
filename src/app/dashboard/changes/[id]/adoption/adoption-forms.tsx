@@ -73,7 +73,7 @@ export function MeasureForm({
           </div>
         </div>
         <p className="text-xs text-muted-foreground">Record figures for a team or the whole organization, never for a named person.</p>
-        <Button type="submit" disabled={pending}>
+        <Button type="submit" busy={pending}>
           {pending ? "Saving…" : submitLabel}
         </Button>
       </form>
@@ -118,7 +118,7 @@ export function AddValueForm({ changeId, measureId, name }: { changeId: string; 
           <Input id={`${p}-value`} name="value" inputMode="decimal" required defaultValue={state.typed?.value ?? ""} className="w-32" {...invalid("value")} />
           {fieldError("value")}
         </div>
-        <Button type="submit" variant="outline" disabled={pending}>
+        <Button type="submit" variant="outline" busy={pending}>
           {pending ? "Saving…" : "Add value"}
           <span className="sr-only"> to {name}</span>
         </Button>
@@ -158,7 +158,7 @@ export function PasteValuesForm({ changeId, measureId, name }: { changeId: strin
           aria-describedby={failed ? `${p}-hint ${p}-status` : `${p}-hint`}
           aria-invalid={failed || undefined}
         />
-        <Button type="submit" variant="outline" disabled={pending}>
+        <Button type="submit" variant="outline" busy={pending}>
           {pending ? "Saving…" : "Save pasted values"}
           <span className="sr-only"> for {name}</span>
         </Button>
@@ -192,7 +192,7 @@ export function DeleteValueButton({ changeId, measureId, valueId, label }: { cha
         size="sm"
         variant="ghost"
         className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-        disabled={pending}
+        busy={pending}
         onClick={() =>
           start(async () => {
             const result = await deleteValueAction(changeId, measureId, valueId);
@@ -241,7 +241,7 @@ export function DeleteMeasureButton({ changeId, measureId, name }: { changeId: s
             variant="destructive"
             aria-describedby="delete-measure-question"
             className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-            disabled={pending}
+            busy={pending}
             onClick={() =>
               start(async () => {
                 const result = await deleteMeasureAction(changeId, measureId);

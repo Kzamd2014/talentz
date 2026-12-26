@@ -12,7 +12,7 @@ export function JoinButton({ token, orgName }: { token: string; orgName: string 
     <div className="space-y-3">
       <Button
         className="w-full"
-        disabled={pending}
+        busy={pending}
         onClick={() =>
           start(async () => {
             const result = await acceptInviteAction(token);

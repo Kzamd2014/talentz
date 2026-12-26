@@ -67,9 +67,16 @@ test("make access codes, answer with one on a phone, and see counts only", async
   await expect(page.getByTestId("code-counts")).toHaveText("3 codes, 1 used.");
   await expect(page.getByText(codes[0])).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Withdraw unused codes" }).click();
+  // Asking first, changing your mind and confirming all keep the keyboard's place.
+  const withdraw = page.getByRole("button", { name: "Withdraw unused codes" });
+  await withdraw.press("Enter");
+  await expect(page.getByRole("button", { name: "Cancel" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(withdraw).toBeFocused();
+  await page.keyboard.press("Enter");
   await page.getByRole("button", { name: "Withdraw", exact: true }).click();
   await expect(page.getByTestId("codes-withdrawn")).toHaveText("2 codes withdrawn.");
+  await expect(page.getByTestId("codes-withdrawn")).toBeFocused();
   await expect(page.getByTestId("code-counts")).toHaveText("1 code, 1 used.");
 });
 
