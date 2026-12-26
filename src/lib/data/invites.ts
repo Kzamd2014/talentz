@@ -9,8 +9,9 @@
  * - An ongoing survey sends no reminders by hand: with a few people on the
  *   list, even the count would say who has answered.
  */
-import { and, asc, count, eq, gt, inArray, isNotNull, isNull, ne, notInArray, or, sql } from "drizzle-orm";
+import { and, asc, count, eq, gt, inArray, isNotNull, isNull, ne, notInArray, or, type SQL, sql } from "drizzle-orm";
 import type { Db } from "@/db";
+import { batches } from "@/db/batches";
 import { answerBy, linkCutoff } from "@/lib/survey/ongoing";
 import { pastPersonHash } from "./ongoing";
 import { visibleResponses } from "./response-data";
@@ -116,14 +117,16 @@ async function addLocked(
   if (fresh.length) {
     // Each invite starts with the hash of a token nobody ever sees; a real
     // link is issued when the invitation is sent.
-    await db.insert(invite).values(
-      fresh.map((p) => ({
-        assessmentId,
-        email: p.email,
-        groupTag: a.ongoing ? null : p.group,
-        tokenHash: hashToken(newToken()),
-      })),
-    );
+    for (const some of batches(fresh)) {
+      await db.insert(invite).values(
+        some.map((p) => ({
+          assessmentId,
+          email: p.email,
+          groupTag: a.ongoing ? null : p.group,
+          tokenHash: hashToken(newToken()),
+        })),
+      );
+    }
   }
   return {
     ok: true,
@@ -160,12 +163,17 @@ export async function removeUnsentInvite(db: Db, orgId: string, assessmentId: st
   return removed.length > 0;
 }
 
-export type IssuedLink = { id: string; email: string; token: string };
+/** `previousHash` puts the earlier link back when a reminder can't be sent. */
+export type IssuedLink = { id: string; email: string; token: string; previousHash: string };
+
+/** Where a run of reminders has got to: an order made from `seed`, and the last place done. */
+export type ReminderPlace = { seed: string; after: string };
+const placeOf = (seed: string) => sql<string>`encode(sha256((${seed} || ${invite.id}::text)::bytea), 'hex')`;
 
 /** `also` is every other language people can choose, with the survey's name in it. */
 export type IssueResult =
   | { ok: false; reason: "not-found" | "not-open" | "ongoing" }
-  | { ok: true; assessmentName: string; language: LanguageCode; also: { language: LanguageCode; title: string }[]; ongoing: boolean; closeAt: Date | null; links: IssuedLink[] };
+  | { ok: true; assessmentName: string; language: LanguageCode; also: { language: LanguageCode; title: string }[]; ongoing: boolean; closeAt: Date | null; links: IssuedLink[]; /** Reminders sent a few at a time: the last place done. */ after?: string };
 
 /**
  * Issue private links to everyone who hasn't been sent one yet, and mark
@@ -187,9 +195,30 @@ export async function issueFirstLinks(
  * reminder. Their old links stop working; saved progress is kept, because it
  * belongs to the invite, not the link. Callers must only report a count.
  */
-export async function issueReminderLinks(db: Db, orgId: string, assessmentId: string): Promise<IssueResult> {
+export async function issueReminderLinks(
+  db: Db,
+  orgId: string,
+  assessmentId: string,
+  /** A few at a time, carrying on from the last place. */
+  some?: { limit: number; place: ReminderPlace },
+): Promise<IssueResult> {
   if ((await ownedAssessment(db, orgId, assessmentId))?.ongoing) return { ok: false, reason: "ongoing" };
-  return issueLinks(db, orgId, assessmentId, and(isNotNull(invite.sentAt), eq(invite.used, false))!);
+  return issueLinks(db, orgId, assessmentId, toRemind(some?.place), some?.limit, some && placeOf(some.place.seed));
+}
+
+const toRemind = (place?: ReminderPlace) => and(isNotNull(invite.sentAt), eq(invite.used, false), place && gt(placeOf(place.seed), place.after))!;
+const emailInvite = (assessmentId: string) => and(eq(invite.assessmentId, assessmentId), eq(invite.kind, "email"), ne(invite.email, ""));
+
+/** How many people a run of reminders still has to reach. */
+export async function countRemindersLeft(db: Db, orgId: string, assessmentId: string, place: ReminderPlace): Promise<number> {
+  if (!(await ownedAssessment(db, orgId, assessmentId))) return 0;
+  return db.$count(invite, and(emailInvite(assessmentId), toRemind(place)));
+}
+
+/** How many people on the list haven't been sent a link. */
+export async function countUnsent(db: Db, orgId: string, assessmentId: string): Promise<number> {
+  if (!(await ownedAssessment(db, orgId, assessmentId))) return 0;
+  return db.$count(invite, and(emailInvite(assessmentId), isNull(invite.sentAt)));
 }
 
 async function issueLinks(
@@ -198,6 +227,8 @@ async function issueLinks(
   assessmentId: string,
   which: ReturnType<typeof isNull>,
   limit?: number,
+  /** The order to go in, with `limit`. */
+  order?: SQL<string>,
 ): Promise<IssueResult> {
   return db.transaction(async (tx) => {
     const [a] = await tx
@@ -209,10 +240,11 @@ async function issueLinks(
     if (a.status !== "open" || (a.closeAt && a.closeAt <= new Date())) return { ok: false, reason: "not-open" } as const;
 
     const found = tx
-      .select({ id: invite.id, email: invite.email })
+      .select({ id: invite.id, email: invite.email, previousHash: invite.tokenHash, place: order ?? sql<string>`''` })
       .from(invite)
       // Access codes are never emailed or re-issued: they have no email.
-      .where(and(eq(invite.assessmentId, assessmentId), which, eq(invite.kind, "email"), ne(invite.email, "")));
+      .where(and(emailInvite(assessmentId), which))
+      .orderBy(...(order ? [order] : []));
     const targets = await (limit ? found.limit(limit) : found);
 
     const also = (await offeredLanguages(tx as unknown as Db, assessmentId)).slice(1);
@@ -226,10 +258,10 @@ async function issueLinks(
         .returning({ id: invite.id });
       // Taken off the list a moment ago: no email with a link that doesn't work.
       if (!kept.length) continue;
-      links.push({ id: t.id, email: t.email, token });
+      links.push({ id: t.id, email: t.email, token, previousHash: t.previousHash });
     }
     const closeAt = a.ongoing ? answerBy(new Date(), a.closeAt) : a.closeAt;
-    return { ok: true, assessmentName: a.name, language: toLanguage(a.language), also, ongoing: a.ongoing, closeAt, links } as const;
+    return { ok: true, assessmentName: a.name, language: toLanguage(a.language), also, ongoing: a.ongoing, closeAt, links, ...(order ? { after: targets.at(-1)?.place } : {}) } as const;
   });
 }
 

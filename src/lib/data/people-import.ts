@@ -13,6 +13,7 @@
  */
 import { and, eq, inArray, sql } from "drizzle-orm";
 import type { Db } from "@/db";
+import { batches } from "@/db/batches";
 import { fairnessField, fairnessValue, managerTeam, organization, person, team, user } from "@/db/schema";
 import type { ImportRow } from "@/lib/people/csv";
 import { newCodes } from "./pseudonyms";
@@ -296,10 +297,10 @@ async function setFairness(tx: Tx, orgId: string, items: { personId: string; val
   const rows = wanted.flatMap((i) =>
     Object.entries(i.values).flatMap(([fieldId, value]) => (byId.get(fieldId)?.includes(value) ? [{ fieldId, personId: i.personId, value }] : [])),
   );
-  if (rows.length)
+  for (const some of batches(rows))
     await tx
       .insert(fairnessValue)
-      .values(rows)
+      .values(some)
       .onConflictDoUpdate({ target: [fairnessValue.fieldId, fairnessValue.personId], set: { value: sql`excluded.value` } });
 }
 
@@ -342,54 +343,68 @@ async function setForPeople(tx: Tx, orgId: string, column: "directory_id" | "loc
   }
 }
 
+/** Change many people at once. Only the fields named for each person are touched. */
+async function updatePeople(tx: Tx, orgId: string, updates: Internal["updates"], teamId: (name: string | null) => string | null) {
+  // One at a time where an address moves, so one person can take over the address another has just left, in the file's order.
+  const moves = updates.filter((u) => u.fields.includes("email"));
+  for (const u of moves) await tx.update(person).set({ email: u.row.email }).where(and(eq(person.id, u.id), eq(person.orgId, orgId)));
+  const columns = { name: "name", jobTitle: "job_title", level: "level", location: "location", team: "team_id" } as const;
+  for (const some of batches(updates)) {
+    const rows = some.map(({ id, row, fields }) => ({
+      id,
+      name: row.name,
+      job_title: row.jobTitle,
+      level: row.level ?? null,
+      location: row.location ?? null,
+      team_id: teamId(row.teamName),
+      fields,
+    }));
+    const set = Object.entries(columns).map(([field, column]) => {
+      const c = sql.identifier(column);
+      return sql`${c} = case when v.fields ? ${field} then v.${c} else ${person}.${c} end`;
+    });
+    await tx.execute(sql`
+      update ${person} set ${sql.join(set, sql`, `)}
+      from jsonb_to_recordset(${JSON.stringify(rows)}::text::jsonb) as v(id uuid, name text, job_title text, level text, location text, team_id uuid, fields jsonb)
+      where ${person.id} = v.id and ${person.orgId} = ${orgId}`);
+  }
+}
+
 /** Write what `plan` worked out, inside the same locked transaction, and remove the people named. */
 export async function applyPlan(tx: Tx, orgId: string, internal: Internal, removeIds: string[]): Promise<Omit<ImportSummary, "leftAlone">> {
   const teamIds = new Map(
     (await tx.select({ id: team.id, name: team.name }).from(team).where(eq(team.orgId, orgId))).map((t) => [lower(t.name), t.id]),
   );
-  for (const name of internal.newTeams) {
-    const [row] = await tx.insert(team).values({ orgId, name }).returning({ id: team.id });
-    teamIds.set(lower(name), row.id);
+  for (const names of batches(internal.newTeams)) {
+    const made = await tx.insert(team).values(names.map((name) => ({ orgId, name }))).returning({ id: team.id, name: team.name });
+    for (const t of made) teamIds.set(lower(t.name), t.id);
   }
   const teamId = (name: string | null) => (name ? (teamIds.get(lower(name)) ?? null) : null);
   if (internal.inserts.length) {
     const codes = await newCodes(tx, orgId, "person", internal.inserts.length);
-    const added = await tx
-      .insert(person)
-      .values(
-        internal.inserts.map((r, i) => ({
-          orgId,
-          code: codes[i],
-          name: r.name,
-          email: r.email,
-          jobTitle: r.jobTitle,
-          level: r.level ?? null,
-          location: r.location ?? null,
-          teamId: teamId(r.teamName),
-          directoryId: r.directoryId ?? null,
-        })),
-      )
-      .returning({ id: person.id, email: person.email });
-    const idOf = new Map(added.map((a) => [a.email, a.id]));
+    const people = internal.inserts.map((r, i) => ({
+      orgId,
+      code: codes[i],
+      name: r.name,
+      email: r.email,
+      jobTitle: r.jobTitle,
+      level: r.level ?? null,
+      location: r.location ?? null,
+      teamId: teamId(r.teamName),
+      directoryId: r.directoryId ?? null,
+    }));
+    const idOf = new Map<string, string>();
+    for (const some of batches(people)) {
+      const added = await tx.insert(person).values(some).returning({ id: person.id, email: person.email });
+      for (const a of added) idOf.set(a.email, a.id);
+    }
     await setFairness(
       tx,
       orgId,
       internal.inserts.map((r) => ({ personId: idOf.get(r.email)!, values: r.fairness })),
     );
   }
-  for (const u of internal.updates) {
-    await tx
-      .update(person)
-      .set({
-        ...(u.fields.includes("name") ? { name: u.row.name } : {}),
-        ...(u.fields.includes("email") ? { email: u.row.email } : {}),
-        ...(u.fields.includes("jobTitle") ? { jobTitle: u.row.jobTitle } : {}),
-        ...(u.fields.includes("level") ? { level: u.row.level } : {}),
-        ...(u.fields.includes("location") ? { location: u.row.location } : {}),
-        ...(u.fields.includes("team") ? { teamId: teamId(u.row.teamName) } : {}),
-      })
-      .where(and(eq(person.id, u.id), eq(person.orgId, orgId)));
-  }
+  await updatePeople(tx, orgId, internal.updates, teamId);
   await setFairness(
     tx,
     orgId,
@@ -401,7 +416,7 @@ export async function applyPlan(tx: Tx, orgId: string, internal: Internal, remov
     const id = teamId(l.team);
     return id ? [{ teamId: id, userId: l.userId }] : [];
   });
-  if (links.length) await tx.insert(managerTeam).values(links).onConflictDoNothing();
+  for (const some of batches(links)) await tx.insert(managerTeam).values(some).onConflictDoNothing();
   let removed = 0;
   if (removeIds.length) {
     const deleted = await tx

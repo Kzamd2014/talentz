@@ -314,11 +314,11 @@ describe.skipIf(!hasDb)("directory people (database)", () => {
     expect(naming.sort()).toEqual(["src/db/schema.ts", "src/lib/data/directory-demo.ts", "src/lib/data/directory-people.ts", "src/lib/data/directory.ts", "src/lib/data/people-import.ts", "src/lib/data/people.ts", "src/lib/directory/demo.ts", "src/lib/directory/read.ts", "src/lib/directory/rows.ts"]);
   });
 
-  it("asks for fewer departments past 5,000 people, and doesn't save that choice", async () => {
+  it("asks for fewer departments past 20,000 people, and doesn't save that choice", async () => {
     const { orgId } = await newOrg(null);
-    const many = Array.from({ length: 5001 }, (_, i) => someone(`m${i}`));
+    const many = Array.from({ length: 20_001 }, (_, i) => someone(`m${i}`));
     const r = await reviewDirectory(db, orgId, ["Wards"], directory(many));
-    expect(r).toMatchObject({ ok: false, reason: "too-many", people: 5001, departments: [{ name: "Wards", people: 5001 }] });
+    expect(r).toMatchObject({ ok: false, reason: "too-many", people: 20_001, departments: [{ name: "Wards", people: 20_001 }] });
     expect((await db.select().from(directoryConnection).where(eq(directoryConnection.orgId, orgId)))[0].departments).toBeNull();
   });
 

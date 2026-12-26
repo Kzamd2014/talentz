@@ -25,14 +25,14 @@ beforeEach(() => {
 describe("people import actions", () => {
   it("need a signed-in practitioner and read nothing otherwise", async () => {
     signOut();
-    await expectRedirect(previewImportAction(CSV, null), "/sign-in");
-    await expectRedirect(applyImportAction(CSV, MAP, false), "/sign-in");
+    await expectRedirect(previewImportAction({ csv: CSV }, null), "/sign-in");
+    await expectRedirect(applyImportAction({ csv: CSV }, MAP, false), "/sign-in");
     for (const fn of mockedFns(m)) expect(fn).not.toHaveBeenCalled();
   });
 
   it("preview with guessed columns, in the practitioner's organization, reporting bad lines", async () => {
     m.planImport.mockResolvedValue(EMPTY_PLAN);
-    const result = await previewImportAction(CSV, null);
+    const result = await previewImportAction({ csv: CSV }, null);
     expect(m.planImport).toHaveBeenCalledWith(DB, "org-a", [
       { line: 2, name: "Kim Lee", email: "kim@org-a.test", teamName: "Sales", jobTitle: null, managerEmail: null, fairness: {} },
     ], { owner: true });
@@ -41,27 +41,27 @@ describe("people import actions", () => {
   });
 
   it("ask for the name and email columns before previewing", async () => {
-    const result = await previewImportAction(CSV, { ...MAP, email: "" });
+    const result = await previewImportAction({ csv: CSV }, { ...MAP, email: "" });
     expect(result).toMatchObject({ ok: false, error: expect.stringMatching(/name and work email/) });
     expect(m.planImport).not.toHaveBeenCalled();
-    expect(await previewImportAction("", null)).toMatchObject({ ok: false });
-    expect(await previewImportAction(CSV, { ...MAP, name: "9" })).toMatchObject({ ok: false });
+    expect(await previewImportAction({ csv: "" }, null)).toMatchObject({ ok: false });
+    expect(await previewImportAction({ csv: CSV }, { ...MAP, name: "9" })).toMatchObject({ ok: false });
   });
 
   it("apply only removes people not in the file when asked, and tells non-owners' imports apart", async () => {
     m.applyImport.mockResolvedValue({ added: 1, updated: 0, removed: 0, teamsCreated: 1, managersLinked: 0, leftAlone: 0 });
     sessionMock.requirePractitioner.mockResolvedValue({ ...PRACTITIONER, role: "practitioner" });
-    const result = await applyImportAction(CSV, MAP, "yes" as unknown as boolean);
+    const result = await applyImportAction({ csv: CSV }, MAP, "yes" as unknown as boolean);
     expect(m.applyImport).toHaveBeenCalledWith(DB, "org-a", expect.any(Array), { owner: false, removeLeavers: false });
     expect(result).toEqual({ ok: true, summary: expect.objectContaining({ added: 1 }) });
-    await applyImportAction(CSV, MAP, true);
+    await applyImportAction({ csv: CSV }, MAP, true);
     expect(m.applyImport).toHaveBeenLastCalledWith(DB, "org-a", expect.any(Array), { owner: false, removeLeavers: true });
   });
 
   it("matches fairness fields by their name, and reads only their own choices", async () => {
     vi.mocked(fairness.listFairnessFields).mockResolvedValueOnce([{ id: "f1", name: "Age band", choices: ["Under 30", "30 and over"] }]);
     m.planImport.mockResolvedValue(EMPTY_PLAN);
-    const result = await previewImportAction("Name,Work email,Age band\nKim Lee,kim@org-a.test,under 30\nJo,jo@org-a.test,Teen\n", null);
+    const result = await previewImportAction({ csv: "Name,Work email,Age band\nKim Lee,kim@org-a.test,under 30\nJo,jo@org-a.test,Teen\n" }, null);
     expect(result).toMatchObject({ ok: true, fairness: [{ id: "f1", name: "Age band", column: 2 }], problems: [{ line: 3 }] });
     expect(fairness.listFairnessFields).toHaveBeenCalledWith(DB, "org-a");
     expect(m.planImport.mock.calls[0][2]).toEqual([expect.objectContaining({ email: "kim@org-a.test", fairness: { f1: "Under 30" } })]);

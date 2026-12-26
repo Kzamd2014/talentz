@@ -21,8 +21,9 @@ export const IMPORT_FIELD_LABELS: Record<ImportField, string> = {
   managerEmail: "Manager's email",
 };
 
-export const MAX_IMPORT_ROWS = 5000;
-export const MAX_IMPORT_BYTES = 2_000_000;
+export const MAX_IMPORT_ROWS = 20_000;
+/** Under the size limit for requests in next.config.ts. */
+export const MAX_IMPORT_BYTES = 3_500_000;
 
 /** Split CSV text into rows of fields. Handles quotes, doubled quotes and line breaks inside quotes. */
 export function parseCsv(input: string): string[][] {

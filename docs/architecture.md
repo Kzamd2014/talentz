@@ -118,6 +118,7 @@ An organization's own sign-in service (Okta, Microsoft Entra ID and others). Bui
 - People are added by pasting or uploading a CSV (`src/lib/invites/parse.ts`): email plus optional group, with bad rows and duplicates reported by line.
 - A link's token is 32 random bytes; only its SHA-256 hash is stored (`src/lib/invites/token.ts`). Tokens are issued when links are sent: emailed, or shown once to copy. Issuing a new link replaces the old one.
 - Links can only be issued while the assessment is open. A link shows "closed" once the assessment is closed or its close date has passed (`isAcceptingAnswers`).
+- Links are made and emailed five at a time (`src/lib/data/send-links.ts`), for about 5 seconds per call; the page calls again until nobody is left, so a long list never meets a host's time limit. Someone whose first email fails goes back to not sent, and a failed reminder puts the earlier link back. Two sets of five failing in a row stops the run. Reminders go in a random order known only to the server; the place reached is sealed, because it would point to someone who hasn't answered.
 - Reminders issue fresh links to people who were sent one and haven't answered. The practitioner only sees how many were sent. The invite list never shows who has answered, and nobody can be removed once their link is sent (removal would reveal it).
 - Opening an assessment fixes its questions. It needs at least one question.
 

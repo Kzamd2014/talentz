@@ -4,7 +4,7 @@
  * A header row like "email,group" is skipped. Pure function; no database.
  */
 
-export const MAX_PEOPLE_PER_IMPORT = 2000;
+export const MAX_PEOPLE_PER_IMPORT = 20_000;
 export const GROUP_MAX = 60;
 
 export type ParsedPerson = { email: string; group: string | null; line: number };

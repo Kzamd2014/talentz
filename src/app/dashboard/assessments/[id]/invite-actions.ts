@@ -12,17 +12,16 @@ import { RATER_GROUP_LABELS } from "@/lib/feedback/groups";
 import {
   addInvites,
   issueFirstLinks,
-  issueReminderLinks,
   removeUnsentInvite,
   type IssueResult,
 } from "@/lib/data/invites";
+import { sendFirstLinks, sendReminders } from "@/lib/data/send-links";
 import { isDemo } from "@/lib/demo";
-import { sendEmail, surveyEmail } from "@/lib/email";
 import { parsePeople, type RowProblem } from "@/lib/invites/parse";
 import { ONGOING_MAX_MONTHS } from "@/lib/survey/ongoing";
 import { surveyUrl } from "@/lib/invites/token";
 
-const MAX_CSV_BYTES = 1_000_000;
+const MAX_CSV_BYTES = 2_000_000;
 const paths = (id: string) => {
   revalidatePath(`/dashboard/assessments/${id}`);
   revalidatePath(`/dashboard/assessments/${id}/people`);
@@ -57,7 +56,7 @@ export async function addPeopleAction(
   const file = formData.get("csv");
   let text = pasted;
   if (file instanceof File && file.size > 0) {
-    if (file.size > MAX_CSV_BYTES) return { error: "That file is too big. Use a CSV under 1 MB." };
+    if (file.size > MAX_CSV_BYTES) return { error: "That file is too big. Use a CSV under 2 MB." };
     text = `${pasted}\n${await file.text()}`;
   }
   if (!text.trim()) return { error: "Paste some email addresses or choose a CSV file." };
@@ -95,6 +94,12 @@ export type SendState = {
   error?: string;
   sent?: number;
   failed?: number;
+  /** People still to go: call again to carry on. */
+  left?: number;
+  /** Emails kept failing, so sending stopped early. */
+  stopped?: boolean;
+  /** For reminders, where the next call carries on. */
+  next?: string;
   /** Only for "copy links" in the demo: the links, shown once. */
   links?: { email: string; url: string }[];
   reminder?: boolean;
@@ -115,50 +120,22 @@ function issueError(result: Extract<IssueResult, { ok: false }>): SendState {
   };
 }
 
-async function emailLinks(
-  result: Extract<IssueResult, { ok: true }>,
-  orgName: string,
-  reminder: boolean,
-  timeZone: string,
-) {
-  let sent = 0;
-  let failed = 0;
-  for (const link of result.links) {
-    try {
-      await sendEmail(
-        surveyEmail({
-          to: link.email,
-          url: surveyUrl(link.token),
-          orgName,
-          assessmentName: result.assessmentName,
-          closeAt: result.closeAt,
-          reminder,
-          timeZone,
-          language: result.language,
-          also: result.also,
-          ongoing: result.ongoing,
-        }),
-      );
-      sent++;
-    } catch (error) {
-      console.error("Could not send survey email", error);
-      failed++;
-    }
-  }
-  return { sent, failed };
-}
+/** How long one call may go on starting emails, well inside any host's time limit. The page calls again until nobody is left. */
+const SEND_FOR = 5_000;
 
-/** Email private links to everyone who hasn't had one yet. */
-export async function sendInvitationsAction(assessmentId: string, timeZone: string): Promise<SendState> {
+/** Email private links to people who haven't had one yet. `again` when the page is carrying on. */
+export async function sendInvitationsAction(assessmentId: string, timeZone: string, again = false): Promise<SendState> {
   const practitioner = await requirePractitioner();
   if (!isUuid(String(assessmentId))) return { error: "This assessment no longer exists." };
   if (isDemo()) return DEMO_NO_EMAIL;
-  const result = await issueFirstLinks(getDb(), practitioner.orgId, assessmentId);
+  const result = await sendFirstLinks(getDb(), practitioner.orgId, assessmentId, { orgName: practitioner.orgName, timeZone, stopAt: Date.now() + SEND_FOR });
   if (!result.ok) return issueError(result);
-  const outcome = await emailLinks(result, practitioner.orgName, false, timeZone);
-  if (outcome.sent > 0) await recordActivity(getDb(), practitioner, "invitations_sent", { assessmentId });
-  paths(assessmentId);
-  return outcome;
+  const { sent, failed, left, stopped } = result;
+  // Once for the whole send, however many calls it takes.
+  if (sent > 0 && again !== true) await recordActivity(getDb(), practitioner, "invitations_sent", { assessmentId });
+  // While more are to go, leave the page as it is: the list can be thousands long.
+  if (!left || stopped) paths(assessmentId);
+  return { sent, failed, left, stopped };
 }
 
 /**
@@ -177,19 +154,27 @@ export async function copyLinksAction(assessmentId: string): Promise<SendState> 
   return { links: result.links.map((l) => ({ email: l.email, url: surveyUrl(l.token) })) };
 }
 
-/** Remind everyone who hasn't answered. Reports how many, never who. */
-export async function sendRemindersAction(assessmentId: string, timeZone: string): Promise<SendState> {
+/** Remind people who haven't answered. Reports how many, never who. `from` is `next` from the call before. */
+export async function sendRemindersAction(assessmentId: string, timeZone: string, from?: string): Promise<SendState> {
   const practitioner = await requirePractitioner();
   if (!isUuid(String(assessmentId))) return { error: "This assessment no longer exists." };
   if (isDemo()) return DEMO_NO_EMAIL;
-  const result = await issueReminderLinks(getDb(), practitioner.orgId, assessmentId);
+  const first = typeof from !== "string" || !from;
+  const result = await sendReminders(getDb(), practitioner.orgId, assessmentId, {
+    orgName: practitioner.orgName,
+    timeZone,
+    stopAt: Date.now() + SEND_FOR,
+    ...(first ? {} : { from }),
+  });
   if (!result.ok) return issueError(result);
-  const outcome = await emailLinks(result, practitioner.orgName, true, timeZone);
-  if (outcome.sent > 0) await recordActivity(getDb(), practitioner, "reminders_sent", { assessmentId });
-  // The team channel too, if this survey's channel reminders are on. Never blocks the emails.
-  await postTeamMessage(getDb(), practitioner.orgId, assessmentId, "reminder", timeZone);
-  paths(assessmentId);
-  return { ...outcome, reminder: true };
+  const { sent, failed, left, stopped, next } = result;
+  if (first) {
+    if (sent > 0) await recordActivity(getDb(), practitioner, "reminders_sent", { assessmentId });
+    // The team channel too, if this survey's channel reminders are on. Never blocks the emails.
+    await postTeamMessage(getDb(), practitioner.orgId, assessmentId, "reminder", timeZone);
+  }
+  if (!left || stopped) paths(assessmentId);
+  return { sent, failed, left, stopped, reminder: true, ...(left ? { next } : {}) };
 }
 
 export type StatusState = { error?: string };
