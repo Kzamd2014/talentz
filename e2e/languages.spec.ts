@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
-import { getEmails, getLinkFromEmail, signUp, uniqueEmail } from "./helpers";
+import { db, getEmails, getLinkFromEmail, signUp, uniqueEmail } from "./helpers";
 
 const SURVEY_LINK = /https?:\/\/\S+\/s\/[A-Za-z0-9_-]{43}/;
 
@@ -50,6 +50,12 @@ test("a survey in Arabic: the email, the page and its reading direction", async 
   const [mail] = await getEmails(person);
   expect(mail.Subject).toContain("معرفة رأيك");
 
+  const sql = db();
+  try {
+    await sql`update assessment set close_at = now() + interval '20 days' where id = ${base.split("/").pop()!}`;
+  } finally {
+    await sql.end();
+  }
   await context.clearCookies();
   await page.setViewportSize({ width: 320, height: 740 });
   await page.goto(link);
@@ -59,6 +65,8 @@ test("a survey in Arabic: the email, the page and its reading direction", async 
   await expect(page).toHaveTitle("رأيك · Talentz");
   await expect(page.getByTestId("translation-note")).toContainText("translated by a computer");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  // One kind of digits on the whole page, in every browser.
+  expect(await page.getByTestId("survey-closing").innerText()).not.toMatch(/[\u0660-\u0669]/);
   // The circle to tap sits on the right of its label, where reading starts.
   const option = page.locator("form fieldset").first().locator("label").first();
   const box = (await option.boundingBox())!;
@@ -69,6 +77,8 @@ test("a survey in Arabic: the email, the page and its reading direction", async 
   const total = await page.locator("form fieldset").count();
   await page.getByRole("button", { name: "إرسال إجاباتي" }).click();
   await expect(page.locator("#survey-error")).toContainText(String(total));
+  // The message starts near the top, not under the bar at the bottom.
+  await expect.poll(async () => (await page.locator("#survey-error").boundingBox())!.y).toBeLessThan(100);
   for (let i = 0; i < total; i++) await page.locator("form fieldset").nth(i).getByText("أوافق", { exact: true }).click();
   await page.getByRole("button", { name: "إرسال إجاباتي" }).click();
   await expect(page.getByTestId("survey-thanks")).toBeVisible();

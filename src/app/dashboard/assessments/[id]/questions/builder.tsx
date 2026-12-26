@@ -3,6 +3,7 @@
 import { useWarnUnsaved } from "@/lib/use-warn-unsaved";
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { useState, useTransition } from "react";
+import { useMounted } from "@/components/report/use-mounted";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -80,6 +81,9 @@ export function Builder({
     });
   };
 
+  // Typing before the page is ready would be lost.
+  const locked = !useMounted() || readOnly;
+
   return (
     <form
       // The margin keeps a control reached with Tab clear of the Save bar.
@@ -96,7 +100,7 @@ export function Builder({
         <Input
           id="assessment-name"
           value={draft.name}
-          disabled={readOnly}
+          disabled={locked}
           onChange={(e) => update((d) => ({ ...d, name: e.target.value }))}
           className="text-lg"
         />
@@ -121,7 +125,7 @@ export function Builder({
             const label = c.name || `Section ${ci + 1}`;
             return (
               <li key={c.id} className="space-y-4 rounded-xl border bg-card p-5 shadow-sm">
-                <fieldset className="space-y-4" disabled={readOnly}>
+                <fieldset className="space-y-4" disabled={locked}>
                   <legend className="sr-only">{label}</legend>
                   <div className="flex flex-wrap items-end gap-3">
                     <div className="min-w-48 flex-1 space-y-2">
@@ -324,7 +328,8 @@ export function Builder({
 
         {!readOnly ? (
           <Button
-                      id="add-section"
+            id="add-section"
+            disabled={locked}
             type="button"
             variant="outline"
             onClick={() => {
@@ -345,7 +350,9 @@ export function Builder({
       </section>
 
       {is360 || readOnly ? null : (
-        <ExtraQuestions questions={draft.extraQuestions} onChange={(extraQuestions) => update((d) => ({ ...d, extraQuestions }))} />
+        <fieldset disabled={locked}>
+          <ExtraQuestions questions={draft.extraQuestions} onChange={(extraQuestions) => update((d) => ({ ...d, extraQuestions }))} />
+        </fieldset>
       )}
 
       <section aria-labelledby="comments-heading" className="space-y-4">
@@ -355,7 +362,7 @@ export function Builder({
           </h2>
           <p className="text-sm text-muted-foreground">People answer these in their own words. Answers are only shown once 5 or more people respond.</p>
         </div>
-        <fieldset disabled={readOnly} className="space-y-3">
+        <fieldset disabled={locked} className="space-y-3">
           <legend className="sr-only">Open questions</legend>
           <ol className="space-y-3">
             {draft.commentQuestions.map((q, qi) => (
@@ -442,7 +449,7 @@ export function Builder({
 
       {!readOnly ? (
         <div className="sticky bottom-0 flex flex-wrap items-center gap-4 border-t bg-background py-4">
-          <Button type="submit" busy={saving}>
+          <Button type="submit" disabled={locked} busy={saving}>
             {saving ? "Saving…" : "Save draft"}
           </Button>
           <div aria-live="polite" className="text-sm">

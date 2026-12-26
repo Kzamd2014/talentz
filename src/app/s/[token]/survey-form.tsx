@@ -2,6 +2,7 @@
 
 import { useEffect, useEffectEvent, useRef, useState, useTransition } from "react";
 import { PrivacyNoticeLink } from "@/components/privacy-notice";
+import { useMounted } from "@/components/report/use-mounted";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import type { SurveySection } from "@/lib/data/survey";
@@ -9,6 +10,7 @@ import { fill } from "@/lib/i18n/fill";
 import { en, type RespondentWords } from "@/lib/i18n/respondent/en";
 import { RECOMMEND_MAX } from "@/lib/privacy/extras";
 import { type Answer, type Answers, COMMENT_MAX } from "@/lib/survey/answers";
+import { earlyAnswers } from "@/lib/survey/early-answers";
 import { showWholeField } from "@/lib/show-whole-field";
 import { cn } from "@/lib/utils";
 import { saveProgressAction, type SaveState, type StopReason, submitAction, type SubmitState } from "./actions";
@@ -80,7 +82,10 @@ export function SurveyForm({
   // Bumped on every failed send, so the message gets focus once it is on screen.
   const [errorShown, setErrorShown] = useState(0);
   useEffect(() => {
-    if (errorShown) errorRef.current?.focus();
+    if (!errorShown) return;
+    errorRef.current?.focus({ preventScroll: true });
+    // Firefox counts the message as in view when it is under the bar at the bottom of a phone.
+    errorRef.current?.scrollIntoView?.({ block: "start" });
   }, [errorShown]);
 
   // Everything that needs an answer: statements, recommend scores and choices, not the open questions.
@@ -184,6 +189,26 @@ export function SurveyForm({
       setErrorShown((n) => n + 1);
     });
 
+  // Pick up answers given while the page was still loading; without this they look given but never count.
+  const formRef = useRef<HTMLFormElement>(null);
+  const ready = useMounted();
+  const keepEarly = useEffectEvent(() => {
+    if (!formRef.current) return;
+    const early = earlyAnswers(formRef.current, sections.flatMap((section) => section.items), initial);
+    for (const [id, answer] of Object.entries(early)) update(id, answer);
+  });
+  useEffect(() => keepEarly(), []);
+
+  // Answers given with an access code stay on the page alone. On a shared tablet, Back must not bring back the last person's.
+  useEffect(() => {
+    if (!noSaving) return;
+    const shown = (event: PageTransitionEvent) => {
+      if (event.persisted) window.location.reload();
+    };
+    window.addEventListener("pageshow", shown);
+    return () => window.removeEventListener("pageshow", shown);
+  }, [noSaving]);
+
   const thanksRef = useRef<HTMLElement>(null);
   useEffect(() => {
     if (sent) thanksRef.current?.focus({ preventScroll: true });
@@ -206,7 +231,10 @@ export function SurveyForm({
 
   return (
     <form
+      ref={formRef}
       className="space-y-8"
+      // The saved answers come from the server. A browser must not put back older ones, or the last person's on a shared computer.
+      autoComplete="off"
       noValidate
       onKeyUp={showWholeField}
       onSubmit={(e) => {
@@ -220,7 +248,7 @@ export function SurveyForm({
           tabIndex={-1}
           role="alert"
           id="survey-error"
-          className="rounded-lg border border-destructive/50 bg-destructive/5 p-4 text-sm"
+          className="scroll-mt-6 rounded-lg border border-destructive/50 bg-destructive/5 p-4 text-sm"
         >
           <p className="font-medium">{noteText(error, words)}</p>
           {missing.length ? (
@@ -230,7 +258,7 @@ export function SurveyForm({
                 .map((i) => (
                   <li key={i.id}>
                     <a className="underline underline-offset-2" href={`#q-${i.id}`}>
-                      {i.text}
+                      <bdi>{i.text}</bdi>
                     </a>
                   </li>
                 ))}
@@ -242,7 +270,7 @@ export function SurveyForm({
       {sections.map((section, s) => (
         <section key={s} aria-labelledby={`section-${s}`} className="space-y-4">
           <h2 id={`section-${s}`} className="text-xl font-semibold">
-            {section.name ?? (section.more ? words.moreHeading : words.openHeading)}
+            {section.name ? <bdi>{section.name}</bdi> : (section.more ? words.moreHeading : words.openHeading)}
           </h2>
           {section.more ? <p className="text-sm text-muted-foreground">{words.moreHint}</p> : null}
           {section.name === null && !section.more ? (
@@ -277,7 +305,7 @@ export function SurveyForm({
             ) : (
               <div key={item.id} className="space-y-2 rounded-xl border bg-card p-4 shadow-sm sm:p-5">
                 <label htmlFor={`q-${item.id}`} className="block font-medium">
-                  {item.text}
+                  <bdi>{item.text}</bdi>
                 </label>
                 <Textarea
                   id={`q-${item.id}`}
@@ -308,11 +336,12 @@ export function SurveyForm({
           </p>
         </div>
         <div className="flex flex-col gap-3 sm:flex-row">
-          <Button type="submit" disabled={submitting || stopped} className="sm:w-auto">
+          {/* Off until the page is ready: the browser would send the form itself, with the answers in the web address. */}
+          <Button type="submit" disabled={!ready || submitting || stopped} className="sm:w-auto">
             {submitting ? words.sending : words.submit}
           </Button>
           {noSaving ? null : (
-            <Button type="button" variant="outline" disabled={submitting || stopped} onClick={() => void save(true)}>
+            <Button type="button" variant="outline" disabled={!ready || submitting || stopped} onClick={() => void save(true)}>
               {words.saveLater}
             </Button>
           )}
@@ -339,7 +368,7 @@ export function SurveyForm({
 }
 
 /** Keeps the field with keyboard focus above the bar that sticks to the bottom of a phone. */
-const CLEAR_OF_BAR = "scroll-mb-64";
+const CLEAR_OF_BAR = "[@media(min-height:640px)]:scroll-mb-64";
 
 /** One answer to pick, as a card around its radio button. */
 const OPTION = cn(
@@ -363,7 +392,7 @@ function QuestionFrame({ id, text, missing, words, children }: { id: string; tex
     >
       <legend className="sr-only">{text}</legend>
       <p aria-hidden="true" className="text-[1.0625rem] leading-snug font-medium">
-        {text}
+        <bdi>{text}</bdi>
       </p>
       {missing ? (
         <p id={`q-${id}-missing`} className="text-sm text-destructive">
@@ -411,7 +440,7 @@ function PickQuestion({
           {options.map((o, n) => (
             <label key={n} className={OPTION}>
               {radio(n)}
-              <span className="min-w-0 wrap-anywhere">{o}</span>
+              <bdi className="min-w-0 wrap-anywhere">{o}</bdi>
             </label>
           ))}
         </div>
