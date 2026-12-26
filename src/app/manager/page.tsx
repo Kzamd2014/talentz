@@ -10,6 +10,7 @@ import { listManagerRoles } from "@/lib/data/succession";
 import { listManagerReviews } from "@/lib/data/talent-reviews";
 import { listTeamPlans } from "@/lib/data/manager-plans";
 import { isoDay } from "@/lib/dev-plans/check-ins";
+import { SurveyList } from "./survey-list";
 import { type AgreedWithTeam, ManagerActions } from "./manager-actions";
 import { getTalkGuide } from "@/lib/data/talk-guide";
 import { openTeamActions } from "@/lib/data/team-actions";
@@ -94,19 +95,7 @@ async function ManagerHome() {
               Survey results
             </h2>
             {surveys.length ? (
-              <ul className="divide-y rounded-xl border bg-card shadow-sm" data-testid="manager-surveys">
-                {surveys.map((s) => (
-                  <li key={s.id} className="flex flex-wrap items-baseline justify-between gap-2 p-4">
-                    <Link href={`/manager/results/${s.id}`} className={linkClass}>
-                      {s.name}
-                      {s.round > 1 ? ` (survey ${s.round})` : ""}
-                    </Link>
-                    <span className="text-sm text-muted-foreground">
-                      Finished · started {when(s.createdAt)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
+              <SurveyList surveys={surveys} />
             ) : (
               <p className="text-sm text-muted-foreground">No finished survey has results for your teams yet. Results show here once a survey has finished.</p>
             )}

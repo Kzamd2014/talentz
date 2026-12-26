@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
-import { db, signUp, uniqueEmail } from "./helpers";
+import { db, expectListedSections, signUp, uniqueEmail } from "./helpers";
 
 /** No axe violations, once the streamed page has settled. */
 async function expectAccessible(page: Page) {
@@ -139,6 +139,7 @@ test("results at 5+ responses: scores, gaps largest first, groups under 5 hidden
   await expect(page.getByTestId("explorer-group-note")).toBeVisible();
 
   await expectAccessible(page);
+  await expectListedSections(page, 7);
 });
 
 test("the report prints cleanly for Save as PDF", async ({ page }) => {
@@ -211,6 +212,7 @@ test("run again as a new round and see the change", async ({ page }) => {
   await expect(section).toHaveAttribute("aria-expanded", "true");
   await expect(page.getByRole("list", { name: "Statements in Clarity" })).toBeVisible();
   await expectAccessible(page);
+  await expectListedSections(page, 9);
 
   // The dashboard lists both rounds.
   await page.goto("/dashboard");

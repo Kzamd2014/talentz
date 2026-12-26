@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { OnThisPage } from "@/components/on-this-page";
 import { ScrollTable } from "@/components/scroll-table";
 import { getDb } from "@/db";
 import { requirePractitioner } from "@/lib/auth/session";
@@ -16,6 +17,7 @@ import { FeedbackResultsView } from "./feedback-results-view";
 import { getExploreData } from "@/lib/data/explore";
 import { usesPublishedQuestions } from "@/lib/data/question-source";
 import { hasReadinessView } from "@/lib/data/readiness";
+import { linksView } from "@/lib/report/links";
 import { resultsLimits } from "@/lib/report/limits";
 import { type Comparison, get360Comparison, getComparison } from "@/lib/data/reruns";
 import { planFor360 } from "@/lib/data/feedback-report";
@@ -148,8 +150,24 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
     change: comparison.state === "ready" ? { by: comparison.overall.change, round: comparison.round } : null,
   });
 
+  const linked = results.links?.length ? linksView(results.links, comps) : null;
+  // The sections below, in order, without those this survey doesn't have.
+  const sections = [
+    explore.state === "ready" && { id: "explore-results", label: "Explore results" },
+    { id: "scores-heading", label: `Scores by ${label}` },
+    !!results.extras?.length && { id: "extras-heading", label: "Recommend and choice questions" },
+    comparison.state !== "none" && { id: "change-heading", label: `Change since round ${comparison.round}` },
+    { id: "gaps-heading", label: "Gap analysis" },
+    !!linked && { id: "links-heading", label: `What moves with ${linked.outcome.name}` },
+    { id: "themes-heading", label: "Comment themes" },
+    { id: "statements-heading", label: "Scores by statement" },
+    { id: "groups-heading", label: "Groups" },
+    { id: "plan-heading", label: "Action plan" },
+    !!sharing && { id: "share-results", label: "Share with leaders" },
+  ].filter((s) => s !== false);
+
   return (
-    <div className="space-y-10">
+    <div className="space-y-10 [&_:is(h2,#explore-results,#share-results)]:scroll-mt-8">
       {readiness ? (
         <p className="mb-6 text-sm text-muted-foreground print:hidden" data-testid="tab-purpose">
           The full report: every score, gap, comment theme and group. For where the team stands on the change, and how
@@ -215,6 +233,8 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
           </Link>
         </p>
       </div>
+
+      <OnThisPage sections={sections} />
 
       <section aria-labelledby="overview-heading" className="space-y-4">
         <h2 id="overview-heading" className="text-xl font-semibold">
@@ -468,7 +488,7 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
           </p>
         )}
       </section>
-      {sharing}
+      {sharing ? <div id="share-results">{sharing}</div> : null}
     </div>
   );
 }
