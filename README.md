@@ -15,6 +15,7 @@ Talentz helps talent practitioners diagnose their teams and show the impact of t
 The last 10 pull requests merged into `main`, added automatically when each one merges. The full list is in [docs/changelog.md](docs/changelog.md).
 
 <!-- recent-changes:start -->
+- 2026-12-26: On this page lists for results and plans, and a shorter manager page ([#285](https://github.com/Kzamd2014/talentz/pull/285))
 - 2026-12-26: Keep sending answers quick in surveys for thousands of people ([#282](https://github.com/Kzamd2014/talentz/pull/282))
 - 2026-12-26: Hand keyboard focus on when a button goes away ([#283](https://github.com/Kzamd2014/talentz/pull/283))
 - 2026-12-26: Settings list, and keeping your place with a keyboard ([#281](https://github.com/Kzamd2014/talentz/pull/281))
@@ -24,7 +25,6 @@ The last 10 pull requests merged into `main`, added automatically when each one 
 - 2026-12-25: Group a change project's pages, and catch up the changelog ([#278](https://github.com/Kzamd2014/talentz/pull/278))
 - 2026-12-25: Check sponsor support and change risk, and plan the gaps ([#276](https://github.com/Kzamd2014/talentz/pull/276))
 - 2026-12-25: Surveys that repeat every 1, 3 or 6 months ([#271](https://github.com/Kzamd2014/talentz/pull/271))
-- 2026-12-25: Managers: a talk guide for each team, with one agreed action to follow ([#269](https://github.com/Kzamd2014/talentz/pull/269))
 <!-- recent-changes:end -->
 
 ## What it does
