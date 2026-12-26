@@ -126,7 +126,7 @@ export function CodesPanel({
             <Label htmlFor="code-group">Group (optional)</Label>
             <Input id="code-group" name="group" maxLength={80} className="w-48" aria-describedby="code-group-hint" />
           </div>
-          <Button type="submit" disabled={pending}>
+          <Button type="submit" busy={pending}>
             {pending ? "Making codes…" : "Add codes"}
           </Button>
           <p id="code-group-hint" className="basis-full text-xs text-muted-foreground">
@@ -147,7 +147,7 @@ export function CodesPanel({
                 type="button"
                 variant="destructive"
                 size="sm"
-                disabled={withdrawing}
+                busy={withdrawing}
                 onClick={() =>
                   startWithdraw(async () => {
                     setWithdrawn(await withdrawCodesAction(assessmentId));
@@ -173,7 +173,7 @@ export function CodesPanel({
               <Button
                 type="button"
                 size="sm"
-                disabled={replacing}
+                busy={replacing}
                 onClick={() =>
                   startReplace(async () => {
                     setReplaced(await replaceCodesAction(assessmentId));

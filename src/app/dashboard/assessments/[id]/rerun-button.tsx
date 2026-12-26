@@ -33,7 +33,7 @@ export function RerunButton({
       </p>
       <Button
         variant="outline"
-        disabled={pending}
+        busy={pending}
         onClick={() =>
           start(async () => {
             const result = await rerunAction(assessmentId);

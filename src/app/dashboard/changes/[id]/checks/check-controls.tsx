@@ -87,7 +87,7 @@ export function CheckForm({
             })}
           </section>
         ))}
-        <Button type="submit" disabled={pending}>
+        <Button type="submit" busy={pending}>
           {pending ? "Saving…" : "See the result"}
         </Button>
       </form>
@@ -137,7 +137,7 @@ export function GapForm({ changeId, gaps, about }: { changeId: string; gaps: Gap
               </label>
             ))}
           </fieldset>
-          <Button type="submit" disabled={pending}>
+          <Button type="submit" busy={pending}>
             {pending ? "Adding…" : "Add to the change plan"}
           </Button>
         </form>

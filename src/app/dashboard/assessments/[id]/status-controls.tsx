@@ -70,7 +70,7 @@ export function StatusControls({
 
       <div className="flex flex-wrap gap-3">
         {status === "draft" ? (
-          <Button disabled={pending} onClick={() => run(() => changeStatusAction(assessmentId, "open", Intl.DateTimeFormat().resolvedOptions().timeZone))}>
+          <Button busy={pending} onClick={() => run(() => changeStatusAction(assessmentId, "open", Intl.DateTimeFormat().resolvedOptions().timeZone))}>
             Open for answers
           </Button>
         ) : null}
@@ -78,7 +78,7 @@ export function StatusControls({
           <Button
             ref={closeButton}
             variant="outline"
-            disabled={pending}
+            busy={pending}
             aria-describedby={ongoing ? "ongoing-close-note" : undefined}
             onClick={() => (ongoing ? setConfirming(true) : closeNow())}
           >
@@ -91,12 +91,12 @@ export function StatusControls({
               Close this survey for good? It can&apos;t be reopened.
             </p>
             <div className="flex flex-wrap gap-3">
-              <Button ref={confirmButton} disabled={pending} aria-describedby="close-question" onClick={closeNow}>
+              <Button ref={confirmButton} busy={pending} aria-describedby="close-question" onClick={closeNow}>
                 Close for good
               </Button>
               <Button
                 variant="outline"
-                disabled={pending}
+                busy={pending}
                 onClick={() => {
                   setConfirming(false);
                   setTimeout(() => closeButton.current?.focus());
@@ -108,7 +108,7 @@ export function StatusControls({
           </div>
         ) : null}
         {status === "closed" && !ongoing ? (
-          <Button variant="outline" disabled={pending} onClick={() => run(() => changeStatusAction(assessmentId, "reopen", Intl.DateTimeFormat().resolvedOptions().timeZone))}>
+          <Button variant="outline" busy={pending} onClick={() => run(() => changeStatusAction(assessmentId, "reopen", Intl.DateTimeFormat().resolvedOptions().timeZone))}>
             Reopen
           </Button>
         ) : null}
@@ -150,14 +150,14 @@ export function StatusControls({
             suppressHydrationWarning
           />
         </div>
-        <Button type="submit" variant="outline" disabled={pending || !mounted}>
+        <Button type="submit" variant="outline" busy={pending} disabled={!mounted}>
           Save close date
         </Button>
         {closeAt && !(ongoing && status === "open") ? (
           <Button
             type="button"
             variant="ghost"
-            disabled={pending}
+            busy={pending}
             onClick={() => {
               setDay("");
               saveDate("");

@@ -52,7 +52,7 @@ export function CodeForm({ words, language }: { words: RespondentWords; language
           {words.codeHint}
         </p>
       </div>
-      <Button type="submit" className="h-11 w-full" disabled={pending || Boolean(state.open)}>
+      <Button type="submit" className="h-11 w-full" busy={pending} disabled={Boolean(state.open)}>
         {pending || state.open ? words.codeChecking : words.codeStart}
       </Button>
     </form>

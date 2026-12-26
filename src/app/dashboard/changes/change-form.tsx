@@ -95,7 +95,7 @@ export function ChangeForm({
       <p id="change-errors" role="status" className="text-sm text-destructive">
         {state.errors?.length ? `Please fix ${state.errors.length === 1 ? "1 problem" : `${state.errors.length} problems`}: ${state.errors.join(" ")}` : ""}
       </p>
-      <Button type="submit" disabled={pending}>
+      <Button type="submit" busy={pending}>
         {pending ? "Saving…" : submitLabel}
       </Button>
     </form>

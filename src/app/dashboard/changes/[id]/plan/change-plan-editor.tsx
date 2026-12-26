@@ -298,16 +298,16 @@ export function ChangePlanEditor({ changeId, initial, progress = {}, saved, aiEn
       ) : null}
 
       <div className="flex flex-wrap items-center gap-3 border-t pt-6">
-        <Button type="button" onClick={save} disabled={pending}>
+        <Button type="button" onClick={save} busy={pending}>
           {pending && !drafting ? "Working…" : "Save plan"}
         </Button>
         {aiEnabled ? (
-          <Button type="button" variant="outline" onClick={draftWithAi} disabled={pending}>
+          <Button type="button" variant="outline" onClick={draftWithAi} busy={pending}>
             {drafting ? "Drafting…" : "Draft with AI"}
           </Button>
         ) : null}
         {saved && !confirming ? (
-          <Button id="reset-start" type="button" variant="ghost" onClick={() => setConfirming(true)} disabled={pending}>
+          <Button id="reset-start" type="button" variant="ghost" onClick={() => setConfirming(true)} busy={pending}>
             Start over from a fresh draft
           </Button>
         ) : null}
@@ -323,7 +323,7 @@ export function ChangePlanEditor({ changeId, initial, progress = {}, saved, aiEn
               className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               aria-describedby="reset-question"
               onClick={reset}
-              disabled={pending}
+              busy={pending}
             >
               Delete and start over
             </Button>

@@ -198,11 +198,11 @@ export function PlanEditor({
         <Button id="add-priority" type="button" variant="outline" onClick={add} disabled={rows.length >= MAX_ITEMS}>
           Add a priority
         </Button>
-        <Button type="button" onClick={save} disabled={pending}>
+        <Button type="button" onClick={save} busy={pending}>
           {pending ? "Working…" : "Save plan"}
         </Button>
         {aiEnabled ? (
-          <Button type="button" variant="outline" onClick={draftWithAi} disabled={pending}>
+          <Button type="button" variant="outline" onClick={draftWithAi} busy={pending}>
             Draft with AI
           </Button>
         ) : null}
@@ -210,14 +210,14 @@ export function PlanEditor({
           <Button type="button" id="plan-reset" variant="ghost" onClick={() => {
             setConfirming(true);
             focusFirst("plan-reset-keep");
-          }} disabled={pending}>
+          }} busy={pending}>
             Start over from the suggestions
           </Button>
         ) : null}
         {confirming ? (
           <span className="flex flex-wrap items-center gap-2 text-sm">
             <span id="plan-reset-question">This deletes your saved plan and the status of its priorities.</span>
-            <Button type="button" variant="destructive" size="sm" onClick={reset} disabled={pending}>
+            <Button type="button" variant="destructive" size="sm" onClick={reset} busy={pending}>
               Delete and start over
             </Button>
             <Button type="button" id="plan-reset-keep" variant="ghost" size="sm" aria-describedby="plan-reset-question" onClick={() => {

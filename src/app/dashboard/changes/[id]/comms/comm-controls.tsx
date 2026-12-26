@@ -137,7 +137,7 @@ export function CommForm({
           </p>
           {error("body")}
         </div>
-        <Button type="submit" disabled={pending}>
+        <Button type="submit" busy={pending}>
           {pending ? "Saving…" : submitLabel}
         </Button>
       </form>

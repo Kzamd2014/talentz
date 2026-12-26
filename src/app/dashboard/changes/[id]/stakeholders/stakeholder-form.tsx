@@ -211,7 +211,7 @@ export function StakeholderForm({
             {error("actionOwner")}
           </div>
         </div>
-        <Button type="submit" disabled={pending}>
+        <Button type="submit" busy={pending}>
           {pending ? "Saving…" : submitLabel}
         </Button>
       </form>

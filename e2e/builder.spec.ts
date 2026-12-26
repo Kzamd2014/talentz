@@ -114,6 +114,8 @@ test("moving and removing keeps the keyboard's place, and the Save bar never cov
   await expect(page).toHaveURL(/\/questions$/);
 
   const press = async (name: string) => {
+    // Focus is put back in a timer; let it run first, or on a slow machine it lands after the next key.
+    await page.evaluate(() => new Promise((done) => setTimeout(done)));
     await page.getByRole("button", { name, exact: true }).focus();
     await page.keyboard.press("Enter");
   };

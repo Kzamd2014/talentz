@@ -93,7 +93,7 @@ export function AttachForm({ changeId, options }: { changeId: string; options: {
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-3">
-        <Button type="submit" variant="outline" disabled={pending}>
+        <Button type="submit" variant="outline" busy={pending}>
           {pending ? "Adding…" : "Add to this change"}
         </Button>
       </div>
@@ -159,14 +159,14 @@ export function AssessmentControls({ changeId, assessmentId, name, label }: { ch
           </Label>
           <Input id={inputId} name="roundLabel" list="round-labels" defaultValue={label ?? ""} maxLength={60} className="h-8 w-40" autoFocus />
         </div>
-        <Button type="submit" size="sm" variant="outline" disabled={pending}>
+        <Button type="submit" size="sm" variant="outline" busy={pending}>
           Save<span className="sr-only"> label for {name}</span>
         </Button>
       </form>
       <Button
         size="sm"
         variant="ghost"
-        disabled={pending}
+        busy={pending}
         onClick={() =>
           start(async () => {
             const result = await detachAssessmentAction(changeId, assessmentId);
@@ -177,7 +177,7 @@ export function AssessmentControls({ changeId, assessmentId, name, label }: { ch
       >
         Remove from change<span className="sr-only">: {name}</span>
       </Button>
-      <Button size="sm" variant="ghost" disabled={pending} onClick={() => setEditing(false)}>
+      <Button size="sm" variant="ghost" busy={pending} onClick={() => setEditing(false)}>
         Done<span className="sr-only"> editing {name}</span>
       </Button>
       <p role="status" className={message?.error ? "w-full text-xs text-destructive" : "w-full text-xs text-muted-foreground"}>
@@ -210,7 +210,7 @@ export function DeleteChangeButton({ changeId }: { changeId: string }) {
           </p>
           <Button
             variant="destructive"
-            disabled={pending}
+            busy={pending}
             onClick={() =>
               start(async () => {
                 const result = await deleteChangeAction(changeId);

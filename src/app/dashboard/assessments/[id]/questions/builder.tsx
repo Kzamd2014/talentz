@@ -440,7 +440,7 @@ export function Builder({
 
       {!readOnly ? (
         <div className="sticky bottom-0 flex flex-wrap items-center gap-4 border-t bg-background py-4">
-          <Button type="submit" disabled={saving}>
+          <Button type="submit" busy={saving}>
             {saving ? "Saving…" : "Save draft"}
           </Button>
           <div aria-live="polite" className="text-sm">

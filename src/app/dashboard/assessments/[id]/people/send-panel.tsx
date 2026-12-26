@@ -58,7 +58,7 @@ export function SendPanel({
           open, the questions can&apos;t change.
         </p>
         <Button
-          disabled={pending}
+          busy={pending}
           onClick={() =>
             start(async () => {
               const r = await changeStatusAction(assessmentId, "open", Intl.DateTimeFormat().resolvedOptions().timeZone);
@@ -96,18 +96,18 @@ export function SendPanel({
           : `${unsent} ${unsent === 1 ? "person hasn't" : "people haven't"} been sent a link yet.`}
       </p>
       <div className="flex flex-wrap gap-3">
-        <Button disabled={pending || unsent === 0} onClick={() => run(() => sendInvitationsAction(assessmentId, timeZone()))}>
+        <Button busy={pending} disabled={unsent === 0} onClick={() => run(() => sendInvitationsAction(assessmentId, timeZone()))}>
           Email links to {unsent === 1 ? "1 person" : `${unsent} people`}
         </Button>
         {demo ? (
-          <Button variant="outline" disabled={pending || unsent === 0} onClick={() => run(() => copyLinksAction(assessmentId))}>
+          <Button variant="outline" busy={pending} disabled={unsent === 0} onClick={() => run(() => copyLinksAction(assessmentId))}>
             Get links to send yourself
           </Button>
         ) : null}
         {ongoing ? null : (
         <Button
           variant="outline"
-          disabled={pending || sent === 0 || sent <= responses}
+          busy={pending} disabled={sent === 0 || sent <= responses}
           onClick={() => run(() => sendRemindersAction(assessmentId, timeZone()))}
         >
           Remind people who haven&apos;t answered

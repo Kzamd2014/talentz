@@ -29,7 +29,7 @@ export function DeleteStakeholderButton({ changeId, stakeholderId, name }: { cha
             variant="destructive"
             aria-describedby="remove-question"
             className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-            disabled={pending}
+            busy={pending}
             onClick={() =>
               start(async () => {
                 const result = await deleteStakeholderAction(changeId, stakeholderId);
