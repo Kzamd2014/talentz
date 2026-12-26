@@ -77,7 +77,7 @@ export function ResultsExplorer({
     });
 
   return (
-    <section aria-labelledby={`${ids}-heading`} className="space-y-4 print:hidden" data-testid="explorer">
+    <section id="explore-results" aria-labelledby={`${ids}-heading`} className="space-y-4 print:hidden" data-testid="explorer">
       <div className="space-y-1">
         <h2 id={`${ids}-heading`} className="text-xl font-semibold">
           Explore results

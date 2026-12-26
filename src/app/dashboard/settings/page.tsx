@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { OnThisPage } from "@/components/on-this-page";
 import { ScrollTable } from "@/components/scroll-table";
 import { listFairnessFields } from "@/lib/data/fairness-fields";
 import { FairnessFieldsForm } from "./fairness-fields-form";
@@ -55,26 +56,11 @@ export default function SettingsPage() {
     <div className="space-y-6">
       <h1 className="text-3xl font-semibold">Settings</h1>
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,42rem)_minmax(0,1fr)]">
-        <nav
-          aria-labelledby="on-this-page"
-          className="max-w-2xl rounded-xl border bg-card p-4 text-sm xl:sticky xl:top-6 xl:max-h-[calc(100vh-3rem)] xl:overflow-y-auto xl:col-start-2 xl:row-start-1 xl:max-w-xs print:hidden"
-        >
-          <p id="on-this-page" className="font-semibold">
-            On this page
-          </p>
-          <ul className="mt-2 gap-x-4 sm:columns-2 xl:columns-1">
-            {SECTIONS.map(({ id, label }) => (
-              <li key={id}>
-                <a
-                  href={`#${id}`}
-                  className="inline-block py-1 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                >
-                  {label}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
+        <OnThisPage
+          sections={SECTIONS.map(({ id, label }) => ({ id, label }))}
+          className="max-w-2xl xl:sticky xl:top-6 xl:col-start-2 xl:row-start-1 xl:max-h-[calc(100vh-3rem)] xl:max-w-xs xl:overflow-y-auto"
+          listClassName="block sm:columns-2 xl:columns-1"
+        />
         <div className="min-w-0 space-y-6 xl:col-start-1 xl:row-start-1 [&_h2]:scroll-mt-8">
           <Suspense fallback={<p className="text-sm text-muted-foreground">Loading…</p>}>
             {SECTIONS.map(({ id, Section }) => (

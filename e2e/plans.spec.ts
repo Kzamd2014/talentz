@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
-import { getLinkFromEmail, signUp, uniqueEmail } from "./helpers";
+import { expectListedSections, getLinkFromEmail, signUp, uniqueEmail } from "./helpers";
 
 async function expectAccessible(page: Page) {
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
@@ -104,6 +104,7 @@ test("a practitioner builds a development plan, closes it and reopens it", async
   await expect(page.getByTestId("plan-summary")).toContainText("Closed on");
   await expect(page.getByTestId("plan-status-message")).toHaveText("Plan closed. Reopen it to make changes.");
   await expectAccessible(page);
+  await expectListedSections(page, 6);
   await page.getByRole("button", { name: "Reopen this plan" }).click();
   await expect(page.getByTestId("plan-closed")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Add goal" })).toBeVisible();

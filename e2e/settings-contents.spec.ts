@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-import { signUp, uniqueEmail } from "./helpers";
+import { expectListedSections, signUp, uniqueEmail } from "./helpers";
 
 test("the list on Settings goes to every section, on a computer and a phone", async ({ page }) => {
   await signUp(page, uniqueEmail("settings-list"), "Settings List Co");
@@ -14,6 +14,13 @@ test("the list on Settings goes to every section, on a computer and a phone", as
 
   await list.getByRole("link", { name: "AI features" }).click();
   await expect(page.getByRole("heading", { name: "AI features (optional)" })).toBeInViewport();
+
+  // The page it leads to has the same heading and stays in the document, hidden, after going back.
+  await page.getByRole("link", { name: "Open company sign-in" }).click();
+  await expect(page).toHaveURL(/settings\/sign-in$/);
+  await page.getByRole("link", { name: "Settings" }).filter({ visible: true }).first().click();
+  await expect(page).toHaveURL(/settings$/);
+  await expectListedSections(page, 12);
 
   await page.setViewportSize({ width: 320, height: 740 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
