@@ -157,7 +157,7 @@ export function CodesPanel({
               >
                 {withdrawing ? "Withdrawing…" : "Withdraw"}
               </Button>
-              <Button type="button" id="codes-cancel" variant="ghost" size="sm" aria-describedby="codes-question" onClick={() => {
+              <Button type="button" id="codes-cancel" busy={withdrawing} variant="ghost" size="sm" aria-describedby="codes-question" onClick={() => {
                 setConfirming(false);
                 focusFirst("codes-withdraw");
               }}>
@@ -183,7 +183,7 @@ export function CodesPanel({
               >
                 {replacing ? "Making a new sheet…" : "Make a new sheet"}
               </Button>
-              <Button type="button" id="codes-cancel" variant="ghost" size="sm" aria-describedby="codes-question" onClick={() => {
+              <Button type="button" id="codes-cancel" busy={replacing} variant="ghost" size="sm" aria-describedby="codes-question" onClick={() => {
                 setConfirmingReplace(false);
                 focusFirst("codes-replace");
               }}>

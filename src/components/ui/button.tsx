@@ -60,7 +60,7 @@ function Button({
       data-slot="button"
       data-variant={variant}
       data-size={size}
-      className={cn(buttonVariants({ variant, size, className }), busy && "opacity-50")}
+      className={cn(buttonVariants({ variant, size, className }), busy && "opacity-70")}
       {...props}
       {...(busy ? { "aria-disabled": true, onClick: (event: React.MouseEvent) => event.preventDefault() } : {})}
     />

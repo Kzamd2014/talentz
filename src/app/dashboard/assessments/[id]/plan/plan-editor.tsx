@@ -220,7 +220,7 @@ export function PlanEditor({
             <Button type="button" variant="destructive" size="sm" onClick={reset} busy={pending}>
               Delete and start over
             </Button>
-            <Button type="button" id="plan-reset-keep" variant="ghost" size="sm" aria-describedby="plan-reset-question" onClick={() => {
+            <Button type="button" id="plan-reset-keep" busy={pending} variant="ghost" size="sm" aria-describedby="plan-reset-question" onClick={() => {
               setConfirming(false);
               focusFirst("plan-reset");
             }}>
