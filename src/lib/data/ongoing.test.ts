@@ -1,5 +1,5 @@
 /** Ongoing surveys against a real Postgres (skipped without DATABASE_URL; always runs in CI). */
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createDb } from "@/db";
 import { activity, answer, assessment, draftAnswer, invite, item, organization, response, trainingProgram } from "@/db/schema";
@@ -165,6 +165,16 @@ describe.skipIf(!hasDb)("ongoing surveys (database)", () => {
     expect(second.behind).toBeUndefined();
     const dates = await db.select({ on: response.submittedOn }).from(response).where(eq(response.assessmentId, id));
     expect(new Set(dates.map((d) => d.on))).toEqual(new Set(["2000-01-01"]));
+    // Nor does how they are stored tell the quarters apart, for responses or answers.
+    const tags = async () =>
+      new Set(
+        [...(await db.execute<{ tag: string }>(sql`
+          select r.xmin::text as tag from response r where r.assessment_id = ${id} and r.submitted_on = '2000-01-01'
+          union all select a.xmin::text from answer a join response r on r.id = a.response_id where r.assessment_id = ${id} and r.submitted_on = '2000-01-01'`))].map((r) => r.tag),
+      ).size;
+    expect(await tags()).toBe(1);
+    await answers(id, inQuarter(3), 1);
+    expect(await tags()).toBe(1);
     expect(JSON.stringify(second)).not.toContain("groupTag");
     // Nothing stored says what each batch added.
     const [row] = await db.select({ frozen: assessment.frozenResults }).from(assessment).where(eq(assessment.id, id));

@@ -28,9 +28,9 @@
  * - Recommend scores and single-choice questions follow their own rules
  *   (src/lib/privacy/extras.ts): each response is counted in them once.
  */
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import type { Db } from "@/db";
-import { assessment, type FrozenResults, type FrozenTeamResults, response, template } from "@/db/schema";
+import { assessment, type FrozenResults, type FrozenTeamResults, template } from "@/db/schema";
 import { ANONYMITY_FLOOR, commentMayShow, commentWritersToShow, discloseGroups, enoughNewToRepublish, type GroupFigures, mayHaveEarlier, mayReplace, passesFloor, safeShift } from "@/lib/privacy/floor";
 import { discloseExtra, type ExtraFigure, type ExtraReadings, nextBatch } from "@/lib/privacy/extras";
 import { holdBackNew, onlyAsShown, type Reading, readingOf, safeBeside } from "@/lib/privacy/history";
@@ -40,6 +40,7 @@ import type { Scores } from "@/lib/scoring/score";
 import { type Theme, themeComments } from "@/lib/themes/keywords";
 import { commentLanguage } from "@/lib/i18n/detect";
 import { countResponses, freezeTime, isFinished, loadExtras, loadResponses, storeSnapshot } from "./response-data";
+import { rewriteResponses } from "./rewrite";
 import { offeredLanguages } from "./translations";
 
 export type GroupResult = GroupFigures;
@@ -177,10 +178,9 @@ async function store(db: Db, owned: Owned, snapshot: FrozenResults, frozenAt: Da
   if (!owned.ongoing || !included.length) return storeSnapshot(db, owned.id, owned, snapshot, frozenAt);
   return db.transaction(async (tx) => {
     if (!(await storeSnapshot(tx as unknown as Db, owned.id, owned, snapshot, frozenAt))) return false;
-    await tx
-      .update(response)
-      .set({ submittedOn: RELEASED_ON })
-      .where(and(eq(response.assessmentId, owned.id), inArray(response.id, included)));
+    // Rewritten together, answers too, or how they are stored would still tell the quarters apart.
+    // storeSnapshot has locked the assessment, so no one can be sending answers meanwhile.
+    await rewriteResponses(tx as unknown as Db, included, RELEASED_ON);
     return true;
   });
 }
