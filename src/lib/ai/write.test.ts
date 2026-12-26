@@ -1,3 +1,4 @@
+import { redact, redactor } from "./redact";
 import { describe, expect, it, vi } from "vitest";
 import type { CompetencyScore } from "@/lib/scoring/score";
 import { type AiClient, clientFor, openAiCompatibleClient, parseJson } from "./provider";
@@ -24,7 +25,7 @@ describe("writeThemes", () => {
         { name: "", summary: "dropped", commentIds: [1], quoteIds: [] },
       ],
     });
-    const themes = await writeThemes(client, comments, ["sarah"]);
+    const themes = await writeThemes(client, comments, redactor(["sarah"]));
     const sent = completeJson.mock.calls[0][0].prompt;
     expect(sent).not.toContain("Sarah");
     expect(sent).toContain("[1] (What would help?) [name] never replies to email");
@@ -40,7 +41,7 @@ describe("writeThemes", () => {
     const failing: AiClient = { completeJson: async () => Promise.reject(new Error("503")) };
     await expect(writeThemes(failing, comments)).rejects.toThrow("503");
     const slow: AiClient = { completeJson: () => new Promise(() => {}) };
-    await expect(writeThemes(slow, comments, [], 50)).rejects.toThrow("too long");
+    await expect(writeThemes(slow, comments, redact, 50)).rejects.toThrow("too long");
   });
 });
 

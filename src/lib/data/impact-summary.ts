@@ -18,7 +18,7 @@ import { eq } from "drizzle-orm";
 import type { Db } from "@/db";
 import { person } from "@/db/schema";
 import type { AiClient } from "@/lib/ai/provider";
-import { redact } from "@/lib/ai/redact";
+import { redactor } from "@/lib/ai/redact";
 import { summarizeImpactWithAi } from "@/lib/ai/write";
 import { whatMoved } from "@/lib/impact/wording";
 import { aiClient } from "./ai";
@@ -29,13 +29,14 @@ const plain = (text: string) => text.replaceAll("**", "");
 
 /** The sentences the AI may see: no cohorts or talent reviews, titles redacted. */
 export function impactSummaryLines(series: ImpactSeries[], knownNames: string[] = []): string[] {
+  const hide = redactor(knownNames);
   const safe = series
     .filter((s) => s.kind !== "cohort" && s.kind !== "review")
     .map((s) => ({
       ...s,
-      title: redact(s.title, knownNames),
+      title: hide(s.title),
       href: "",
-      parts: s.parts?.map((p) => ({ ...p, name: redact(p.name, knownNames) })),
+      parts: s.parts?.map((p) => ({ ...p, name: hide(p.name) })),
     }));
   return whatMoved(safe).map((m) => plain(m.text));
 }

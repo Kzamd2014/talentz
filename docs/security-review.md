@@ -259,3 +259,23 @@ Done on December 25, 2026, one independent reviewer (a separate Claude session) 
 - **Microsoft Entra ID** tells Talentz about guests and unconfirmed addresses only when its app includes the `acct` and `xms_edov` claims, which the setup steps ask for.
 - **A colleague's sign-in time is a weak hint.** Owners and practitioners can be invited to a survey too. Talentz stores only the day of a response, and managers' sign-ins aren't noted.
 - **SAML and automatic account removal (SCIM) aren't supported.**
+
+# Review of the rest of December 25, together
+
+Done on December 25, 2026 by Claude, reading the code and testing a local copy. Most of that day's features were reviewed one at a time as they were built; this looks at how they work together: company sign-in and requiring it, "Ask a question", role files, surveys that stay open or repeat, surveys in several languages, recommend and choice questions, training impact, managers' talk guides, and the check on figures shown over time. No person outside the project has reviewed it.
+
+## Checked and sound
+- **Sign-in:** a browser can't mark its own session as a company one, and requiring company sign-in is checked on every request.
+- **Figures:** "Ask a question", talk guides, training impact, slides, share links and the open API take survey figures from the same guarded readers, so none of them has its own way round the floor or the check over time. Recommend and choice figures on a share link are about a different question from the ratings beside them, and count each person once.
+- **Managers** get figures for their own teams from the stored team figures only, and their actions carry sealed ids.
+- **Role files:** size, lines, lengths and the number of links are limited, a role with a mistake is left out whole, and every cell of the download goes through `csvCell`.
+
+## Fixed during review
+- **Names in comments sent to an AI provider.** The filter was written for English. Names with accents, in other alphabets or in scripts without capitals weren't always hidden, which matters more now that surveys run in several languages. Names on the people list, stakeholder maps and sign-in accounts are now looked for as well.
+- **The list of hidden groups** named only groups with an answer in them, which could hint at who had answered. It now names every group given to anyone invited, and still does after unused access codes are withdrawn.
+- **The server log** could hold an address when a reminder failed to send, which would show someone who hadn't answered. It now says only that an email failed. A database error while someone's answers were being saved could also put them in the log beside their link's id; it no longer does.
+
+## Known limits (accepted)
+- **Names nobody listed** can still reach the AI when they start a sentence, are typed without a capital, or are in a script without capitals.
+- **Surveys closed before this fix** keep their shorter list of hidden groups unless they are reopened and new figures show.
+- **Codes withdrawn before this fix** can still leave a group off the list.

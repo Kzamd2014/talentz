@@ -10,11 +10,12 @@ import type { Db } from "@/db";
 import { type ActionPlanContent, aiThemes, assessment, invite, organization } from "@/db/schema";
 import { decryptSecret, encryptSecret } from "@/lib/ai/crypto";
 import { type AiClient, type AiProvider, type AiSettings, clientFor } from "@/lib/ai/provider";
-import { namesFromEmails } from "@/lib/ai/redact";
+import { namesFromEmails, redactor } from "@/lib/ai/redact";
 import { type AiSettingsInput, validateAiSettings } from "@/lib/ai/settings";
 import { passesFloor } from "@/lib/privacy/floor";
 import { type AiTheme, draftPlanWithAi, writeThemes } from "@/lib/ai/write";
 import { getPlan } from "./plan";
+import { namesToHide } from "./names-to-hide";
 import { getResults } from "./results";
 import { participantSurveys } from "./training";
 
@@ -126,9 +127,11 @@ export async function generateAiThemes(db: Db, orgId: string, assessmentId: stri
     .select({ email: invite.email })
     .from(invite)
     .where(inArray(invite.assessmentId, [assessmentId, ...others.map((o) => o.id)]));
+  // An address can't give a name written in another script, or of someone who wasn't invited.
+  const listed = await namesToHide(db, orgId);
   let themes: AiTheme[];
   try {
-    themes = await writeThemes(ai, results.comments, namesFromEmails(emails.map((e) => e.email)));
+    themes = await writeThemes(ai, results.comments, redactor(namesFromEmails(emails.map((e) => e.email)), listed));
   } catch (error) {
     console.error("AI themes failed:", error instanceof Error ? error.message : error);
     return { ok: false, error: AI_FAILED };

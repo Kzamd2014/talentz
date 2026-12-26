@@ -8,7 +8,7 @@
  */
 import { and, asc, count, eq, inArray, isNotNull, isNull, lt, type SQL, sql } from "drizzle-orm";
 import type { Db } from "@/db";
-import { answer, assessment, competency, type FrozenResults, item, response } from "@/db/schema";
+import { answer, assessment, competency, type FrozenResults, invite, item, response } from "@/db/schema";
 import type { AskedExtra } from "@/lib/privacy/extras";
 import type { ScoringAnswer, ScoringCompetency } from "@/lib/scoring/score";
 
@@ -41,6 +41,12 @@ const inScope = (assessmentId: string, before?: string) =>
 export async function countResponses(db: Db, assessmentId: string, before?: string): Promise<number> {
   const [{ total }] = await db.select({ total: count() }).from(response).where(inScope(assessmentId, before));
   return total;
+}
+
+/** The groups given to anyone invited, whether or not they answered. */
+export async function invitedGroups(db: Db, assessmentId: string): Promise<string[]> {
+  const rows = await db.selectDistinct({ group: invite.groupTag }).from(invite).where(and(eq(invite.assessmentId, assessmentId), isNotNull(invite.groupTag)));
+  return rows.map((r) => r.group!);
 }
 
 /** Sections, statements, responses and answers of one assessment. Callers have already checked the organization. `before` leaves out responses dated that day or later. */

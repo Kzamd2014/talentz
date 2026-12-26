@@ -36,6 +36,23 @@ describe("survey actions (no sign-in: the private link is the only permission)",
     expect((await submitAction("bad", answers)).ok).toBe(false);
   });
 
+  it("never let answers into the server log when the database fails", async () => {
+    // Drizzle's own error repeats every value of the query, and Next.js logs what an action throws.
+    const failed = () => new Error("Failed query: insert into draft_answer\nparams: invite-7,item-1,1,my manager shouts");
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    save.mockRejectedValueOnce(failed());
+    submit.mockRejectedValueOnce(failed());
+    const { inspect } = await import("node:util");
+    for (const run of [() => saveProgressAction("tok-1", answers), () => submitAction("tok-1", answers)]) {
+      const thrown = await run().then(() => null, (e: unknown) => e);
+      expect(thrown).toBeInstanceOf(Error);
+      expect(inspect(thrown, { depth: 9 })).not.toMatch(/invite-7|shouts/);
+    }
+    expect(log).toHaveBeenCalledTimes(2);
+    expect(inspect(log.mock.calls, { depth: 9 })).not.toMatch(/invite-7|shouts/);
+    log.mockRestore();
+  });
+
   it("list unanswered statements in plain words", async () => {
     submit.mockResolvedValue({ ok: false, reason: "missing", missing: ["a", "b"] });
     expect(await submitAction("tok-1", {})).toEqual({

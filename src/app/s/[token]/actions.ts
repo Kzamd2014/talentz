@@ -27,6 +27,20 @@ async function withCodeLimit<T>(token: string, run: () => Promise<T>, wrong: (re
   return result;
 }
 
+/**
+ * A database error repeats every value of the query, here someone's answers and
+ * their link's id, and Next.js logs whatever an action throws. So neither the
+ * log nor the new error has any of it. The page keeps the answers and tries again.
+ */
+async function withoutDetails<T>(run: () => Promise<T>): Promise<T> {
+  try {
+    return await run();
+  } catch {
+    console.error("Could not save or send survey answers");
+    throw new Error("Could not save or send survey answers");
+  }
+}
+
 /** Why answers can't be saved or sent. The page has the words for each in the reader's language. */
 export type StopReason = "invalid" | "closed" | "used" | "code";
 export type SaveState = { ok: boolean; reason?: StopReason; message?: string };
@@ -43,14 +57,14 @@ const STOPPED: Record<StopReason, string> = {
 };
 
 export async function saveProgressAction(token: string, answers: unknown): Promise<SaveState> {
-  const result = await withCodeLimit(String(token), () => saveProgress(getDb(), String(token), answers), (r) => r === "invalid", "invalid" as const);
+  const result = await withCodeLimit(String(token), () => withoutDetails(() => saveProgress(getDb(), String(token), answers)), (r) => r === "invalid", "invalid" as const);
   return result === "saved" ? { ok: true } : { ok: false, reason: result, message: STOPPED[result] };
 }
 
 export async function submitAction(token: string, answers: unknown): Promise<SubmitState> {
   const result = await withCodeLimit(
     String(token),
-    () => submitResponse(getDb(), String(token), answers),
+    () => withoutDetails(() => submitResponse(getDb(), String(token), answers)),
     (r) => !r.ok && r.reason === "invalid",
     { ok: false, reason: "invalid" } as const,
   );

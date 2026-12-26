@@ -39,7 +39,7 @@ import { quarterOf, RELEASED_ON } from "@/lib/survey/ongoing";
 import type { Scores } from "@/lib/scoring/score";
 import { type Theme, themeComments } from "@/lib/themes/keywords";
 import { commentLanguage } from "@/lib/i18n/detect";
-import { countResponses, freezeTime, isFinished, loadExtras, loadResponses, storeSnapshot } from "./response-data";
+import { countResponses, freezeTime, invitedGroups, isFinished, loadExtras, loadResponses, storeSnapshot } from "./response-data";
 import { offeredLanguages } from "./translations";
 
 export type GroupResult = GroupFigures;
@@ -411,12 +411,22 @@ async function computeResults(
     comments,
     ...(byLanguage ? { commentsByLanguage: true as const } : {}),
     themes: themeComments(comments),
-    groups,
+    groups: await withInvitedGroups(db, owned.id, groups),
     ...ongoing,
     items: items.filter((i) => i.type === "rating").map(({ id, text, competencyId }) => ({ id, text, competencyId })),
     links,
   };
   return { results, included: responses.map((r) => r.id), linkCounts, commentWriters, reading: readingOf(past, responses, itemIds, shown), itemIds };
+}
+
+/**
+ * Hidden groups are named, so a group with no answers yet is named as well:
+ * otherwise one appearing in the list would show that someone in it answered.
+ */
+async function withInvitedGroups(db: Db, assessmentId: string, groups: GroupFigures[]): Promise<GroupFigures[]> {
+  const named = new Set(groups.map((g) => g.name));
+  const others = (await invitedGroups(db, assessmentId)).filter((name) => !named.has(name));
+  return [...groups, ...others.map((name) => ({ name, shown: false as const }))].sort((a, b) => a.name.localeCompare(b.name));
 }
 
 /**

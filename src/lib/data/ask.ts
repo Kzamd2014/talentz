@@ -22,7 +22,7 @@
  */
 import { and, asc, desc, eq, isNotNull, ne } from "drizzle-orm";
 import type { Db } from "@/db";
-import { assessment, change, competency, invite, person, stakeholder, team, user } from "@/db/schema";
+import { assessment, change, competency, invite, stakeholder, team } from "@/db/schema";
 import { adoptionPart, type Answer, comparePart, loadPart, type Part, readingText, type Ready, refusal, responsesPart, type RoundRead, roundPart } from "@/lib/ask/answer";
 import { type Catalog, type Query, QUESTION_LIMIT, readQuestion, type Source } from "@/lib/ask/question";
 import { readQuestionWithAi } from "@/lib/ai/ask";
@@ -31,6 +31,7 @@ import { listMeasures } from "./adoption";
 import { aiClient } from "./ai";
 import { getChangeLoad } from "./change-load";
 import { isPseudonymous } from "./pseudonyms";
+import { namesToHide } from "./names-to-hide";
 import { getResults } from "./results";
 
 /** At most this many surveys or changes in one answer. */
@@ -176,16 +177,6 @@ export async function answerQuery(db: Db, orgId: string, catalog: Catalog, query
 export type Asked = { ok: true; answer: Answer; /** Words the rules didn't use. */ unused: string[]; readBy: "rules" | "ai"; notice?: string } | { ok: false; error: string };
 
 const AI_FAILED = "The AI couldn't help just now, so Talentz read this with its own rules.";
-
-/** Names to notice in a question, and to hide from the AI: the people list, stakeholder maps, and everyone who signs in. */
-async function namesToHide(db: Db, orgId: string): Promise<string[]> {
-  const [people, mapped, users] = await Promise.all([
-    db.select({ name: person.name }).from(person).where(eq(person.orgId, orgId)),
-    db.select({ name: stakeholder.name, owner: stakeholder.actionOwner }).from(stakeholder).where(eq(stakeholder.orgId, orgId)),
-    db.select({ name: user.name }).from(user).where(eq(user.organizationId, orgId)),
-  ]);
-  return [...people.map((p) => p.name), ...mapped.flatMap((s) => [s.name, s.owner ?? ""]), ...users.map((u) => u.name)].filter(Boolean);
-}
 
 /** The survey or change with this id, or that has it as a round. */
 export const sourceFor = (catalog: Catalog, id: unknown): Source | null =>
