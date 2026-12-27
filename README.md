@@ -15,6 +15,7 @@ Talentz helps talent practitioners diagnose their teams and show the impact of t
 The last 10 pull requests merged into `main`, added automatically when each one merges. The full list is in [docs/changelog.md](docs/changelog.md).
 
 <!-- recent-changes:start -->
+- 2026-12-27: Version 7.0.0 ([#301](https://github.com/Kzamd2014/talentz/pull/301))
 - 2026-12-27: Tour video in the new colors ([#300](https://github.com/Kzamd2014/talentz/pull/300))
 - 2026-12-27: New home page, and new colors everywhere ([#299](https://github.com/Kzamd2014/talentz/pull/299))
 - 2026-12-27: Ask Help finds the right guide for more questions ([#298](https://github.com/Kzamd2014/talentz/pull/298))
@@ -24,7 +25,6 @@ The last 10 pull requests merged into `main`, added automatically when each one 
 - 2026-12-26: Quicker Home and Actions, and one summary for many check-ins ([#292](https://github.com/Kzamd2014/talentz/pull/292))
 - 2026-12-26: Keep early survey answers, and fix survey pages in Firefox, Safari and Arabic ([#291](https://github.com/Kzamd2014/talentz/pull/291))
 - 2026-12-26: Open lists of thousands a page at a time, with a search ([#289](https://github.com/Kzamd2014/talentz/pull/289))
-- 2026-12-26: Fix keyboard, menu and copy problems in Firefox and Safari ([#286](https://github.com/Kzamd2014/talentz/pull/286))
 <!-- recent-changes:end -->
 
 ## What it does
