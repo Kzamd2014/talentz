@@ -64,12 +64,19 @@ describe("release notes from the changelog", () => {
     expect(notes).not.toContain("Release 4: talent reviews");
   });
 
-  it("finds the 6.0.0 section, matching the package version", () => {
+  it("finds the released 6.0.0 section in the real changelog", () => {
     const real = readFileSync("docs/changelog.md", "utf8");
-    const { version } = JSON.parse(readFileSync("package.json", "utf8"));
-    expect(version).toBe("6.0.0");
-    const notes = releaseNotes(real, `v${version}`);
+    const notes = releaseNotes(real, "v6.0.0");
     expect(notes).toContain("Release 6: fits the tools you already use");
     expect(notes).not.toContain("Release 5: impact, fairness and reaching everyone");
+  });
+
+  it("finds the 7.0.0 section, matching the package version", () => {
+    const real = readFileSync("docs/changelog.md", "utf8");
+    const { version } = JSON.parse(readFileSync("package.json", "utf8"));
+    expect(version).toBe("7.0.0");
+    const notes = releaseNotes(real, `v${version}`);
+    expect(notes).toContain("Release 7: the whole job in one place");
+    expect(notes).not.toContain("Release 6: fits the tools you already use");
   });
 });
