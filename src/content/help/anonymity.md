@@ -3,7 +3,7 @@ title: How answers stay anonymous
 summary: What Talentz never shows, why some results are hidden, and how to explain it to your team.
 section: surveys
 order: 7
-keywords: anonymous anonymity privacy private confidential hidden five 5 floor minimum who answered identity trust group small
+keywords: anonymous anonymity privacy private confidential hidden five 5 floor minimum who answered identity trust group small see scores missing locked
 related: answer-a-survey, read-results, invite-people
 ---
 People answer honestly when they believe nobody can single them out. These rules apply to everyone in Talentz, owners included, and can't be switched off.

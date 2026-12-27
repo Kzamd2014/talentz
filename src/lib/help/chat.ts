@@ -29,7 +29,7 @@ export type ChatAnswer =
 /** Words people say to a chat that don't say what they are after. */
 const CHATTY = new Set(
   words(
-    "a able about ah also am any anyone but cant could didnt doesnt dont exactly explain happen happens hello help hey hi if im is isnt ive just know like maybe need not ok okay please possible quick really show some somebody someone something tell thank thanks trying understand want wanted way whats wheres would yes",
+    "a able about after ah also am any anyone but cant could didnt doesnt dont exactly explain happen happens hello help hey hi if im is isnt ive just know like make maybe need not ok okay please possible quick really show some somebody someone something tell thank thanks trying two understand want wanted way whats wheres would yes",
   ),
 );
 
@@ -40,13 +40,16 @@ const SAME = new Map([
   ["staff", "people"],
   ["upload", "import"],
   ["boss", "manager"],
+  ["score", "result"],
   ["erase", "delete"],
   ["remove", "delete"],
 ]);
 
 /** The words of a chat message that are worth looking for. */
 export function chatTerms(question: string): string[] {
-  const kept = words(question).filter((w) => !CHATTY.has(w));
+  // "Why can't I see any scores?" is about what is hidden.
+  const plain = question.replace(/\b(can['’]?t|cannot|don['’]?t)( \w+)? see\b/gi, "hidden");
+  const kept = words(plain).filter((w) => !CHATTY.has(w));
   const terms = searchTerms(kept.map((w) => SAME.get(w) ?? w).join(" "));
   // searchTerms gives filler back when there is nothing else.
   return terms.every((t) => searchTerms(`${t} zz`).length === 1) ? [] : terms;

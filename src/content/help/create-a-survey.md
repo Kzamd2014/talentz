@@ -3,7 +3,7 @@ title: Create a survey
 summary: Start from a template or a blank page, set targets and check the questions before anyone sees them.
 section: surveys
 order: 1
-keywords: onboarding exit joiner leaver assessment template questions statements competency theme target edit wording preview draft blank new pulse leadership open question comment recommend score nps 0-10 single choice multiple choice option
+keywords: onboarding exit joiner leaver assessment template questions statements competency theme target edit wording preview draft blank new pulse leadership open question comment recommend score nps 0-10 single choice multiple choice option add change question survey
 related: invite-people, languages, repeat-a-survey
 open: /dashboard/assessments/new Start a new assessment
 ---

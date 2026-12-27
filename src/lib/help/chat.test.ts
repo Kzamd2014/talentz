@@ -21,6 +21,11 @@ describe("chatAnswer", () => {
     ["I want to download slides for my boss", "share-a-report"],
     ["how do I add my own AI key", "ai-settings"],
     ["whats a 9-box", "nine-box"],
+    ["How do I make someone an owner?", "invite-colleagues"],
+    ["How do I delete a survey?", "close-and-rerun"],
+    ["add a question to my survey", "create-a-survey"],
+    ["how do I compare two rounds", "read-results"],
+    ["Why can't I see any scores?", "anonymity"],
   ])("finds the right guide for: %s", (q, expected) => {
     expect(slug(q)).toBe(expected);
   });
