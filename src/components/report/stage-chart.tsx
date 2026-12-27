@@ -10,9 +10,9 @@ import { nameLines } from "./gap-chart";
 import { useMounted } from "./use-mounted";
 
 /** Light to dark, in the order the surveys were asked. A stage keeps its color when another is missing. */
-const COLOR: Record<PeopleStage, string> = { before: "#b79af0", after: "#8f5fe3", later: "#5320ad" };
+const COLOR: Record<PeopleStage, string> = { before: "#9bcf8b", after: "#4c9f3c", later: "#14590b" };
 /** The palest bars get a dark edge, so they stand out from the card. */
-const EDGE: Partial<Record<PeopleStage, string>> = { before: "#5320ad" };
+const EDGE: Partial<Record<PeopleStage, string>> = { before: "#14590b" };
 const PRINT_WIDTH = 600;
 const NARROW = 440;
 const BAR = 14;

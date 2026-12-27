@@ -73,11 +73,11 @@ async function Report({
       <header className="print-keep rounded-2xl bg-ink px-6 py-7 text-white sm:px-9 sm:py-9 print:rounded-none print:border-t-4 print:border-brass print:bg-white print:px-0 print:text-foreground">
         <div className="flex flex-wrap items-start justify-between gap-6">
           <div className="max-w-2xl min-w-0 flex-1 basis-60 space-y-3 sm:basis-0">
-            <p className="text-sm text-[#c3b6e0] print:text-muted-foreground">{practitioner.orgName} · Change report</p>
+            <p className="text-sm text-[#b9bdbb] print:text-muted-foreground">{practitioner.orgName} · Change report</p>
             <h1 id="report-heading" tabIndex={-1} className="text-3xl leading-tight font-medium outline-none sm:text-4xl">
               {report.name}
             </h1>
-            <p className="leading-relaxed text-[#ddd3ef] sm:text-lg print:text-foreground" data-testid="report-summary">
+            <p className="leading-relaxed text-[#d6d8d7] sm:text-lg print:text-foreground" data-testid="report-summary">
               Started {day(report.startDate)}
               {report.goLiveDate ? `, going live ${day(report.goLiveDate)}` : ""}.{" "}
               {latest ? (
@@ -90,7 +90,7 @@ async function Report({
                 "No readiness round has 5 or more responses yet."
               )}
             </p>
-            {report.description ? <p className="whitespace-pre-line text-[#ddd3ef] print:text-foreground">{report.description}</p> : null}
+            {report.description ? <p className="whitespace-pre-line text-[#d6d8d7] print:text-foreground">{report.description}</p> : null}
           </div>
           <div className="flex flex-wrap justify-end gap-2">
             <SlidesButton kind="change" id={id} />

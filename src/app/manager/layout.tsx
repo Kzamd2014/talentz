@@ -41,7 +41,7 @@ async function AccountMenu() {
   const who = isDemoEmail(manager.email) ? manager.name || "Demo visitor" : manager.email;
   return (
     <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
-      <span className="text-[#cdc2e3]">
+      <span className="text-[#b9bdbb]">
         {manager.orgName} · {who} · Manager
       </span>
       <form action={signOut}>

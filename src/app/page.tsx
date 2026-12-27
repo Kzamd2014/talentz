@@ -114,29 +114,31 @@ const FOOTER_LINKS = [
 export default function Home() {
   return (
     <main className="flex flex-1 flex-col bg-card">
-      <header className={cn(WRAP, "flex items-center justify-between gap-4 py-5")}>
-        <p className="flex items-center gap-2.5 font-serif text-2xl font-semibold">
-          <BrandMark className="size-7" />
-          Talentz
-        </p>
-        <nav aria-label="Main" className="flex items-center gap-5 lg:gap-8">
-          <a href="#what-it-does" className={cn(NAV_LINK, "hidden md:inline")}>
-            What it does
-          </a>
-          <a href="#examples" className={cn(NAV_LINK, "hidden md:inline")}>
-            Examples
-          </a>
-          <a href="#open-source" className={cn(NAV_LINK, "hidden md:inline")}>
-            Open source
-          </a>
-          <Link href="/help" className={NAV_LINK}>
-            Help
-          </Link>
-          <Button asChild variant="outline">
-            <Link href="/sign-in">Sign in</Link>
-          </Button>
-        </nav>
-      </header>
+      <div className="border-b border-[#3a3d3c] bg-ink">
+        <header className={cn(WRAP, "dark flex items-center justify-between gap-4 py-5 text-foreground")}>
+          <p className="flex items-center gap-2.5 font-serif text-2xl font-semibold">
+            <BrandMark className="size-7" onDark />
+            Talentz
+          </p>
+          <nav aria-label="Main" className="flex items-center gap-5 lg:gap-8">
+            <a href="#what-it-does" className={cn(NAV_LINK, "hidden md:inline")}>
+              What it does
+            </a>
+            <a href="#examples" className={cn(NAV_LINK, "hidden md:inline")}>
+              Examples
+            </a>
+            <a href="#open-source" className={cn(NAV_LINK, "hidden md:inline")}>
+              Open source
+            </a>
+            <Link href="/help" className={NAV_LINK}>
+              Help
+            </Link>
+            <Button asChild variant="outline">
+              <Link href="/sign-in">Sign in</Link>
+            </Button>
+          </nav>
+        </header>
+      </div>
       <Opening />
       <section aria-labelledby="ask-again" className={cn(WRAP, BAND, "grid gap-8 lg:grid-cols-[7fr_5fr] lg:gap-20")}>
         <h2 id="ask-again" className={H2}>
@@ -153,7 +155,9 @@ export default function Home() {
           </LinkRow>
         </div>
       </section>
+      <Strip className="bg-primary">Guides</Strip>
       <Guides />
+      <Strip className="bg-brass-foreground">Examples</Strip>
       <section aria-labelledby="examples" className={cn(WRAP, BAND)}>
         <div className="mb-8 flex flex-wrap items-end justify-between gap-x-10 gap-y-2 lg:mb-11">
           <h2 id="examples" className={cn(H2, "scroll-mt-6")}>
@@ -163,11 +167,21 @@ export default function Home() {
         </div>
         <Examples />
       </section>
+      <Strip className="bg-[#0b6e78]">What it does</Strip>
       <WhatItDoes />
       <OpenSource />
       <Closing />
       <TourLightbox />
     </main>
+  );
+}
+
+/** A line of solid color that opens a section. The section's own heading follows, so screen readers skip this one. */
+function Strip({ className, children }: { className: string; children: string }) {
+  return (
+    <div aria-hidden="true" className={cn("text-white", className)}>
+      <p className={cn(WRAP, "py-3 font-semibold")}>{children}</p>
+    </div>
   );
 }
 
@@ -187,12 +201,12 @@ function Opening() {
           >
             Find out how your team is really doing, then show what changed
           </h1>
-          <p className="mt-6 mb-8 max-w-xl text-lg leading-relaxed text-[#e4dcf2]">
+          <p className="mt-6 mb-8 max-w-xl text-lg leading-relaxed text-[#d6d8d7]">
             Talentz is a free change tool for talent practitioners. Send a short survey through private links and get
             scores, gaps and an action plan your leaders can read in minutes.
           </p>
-          {/* White main button. Set inside the dark panel, whose own purple would win on the same element. */}
-          <div className="[--primary-foreground:#1e1633] [--primary:#ffffff]">
+          {/* White main button. Set inside the dark panel, whose own green would win on the same element. */}
+          <div className="[--primary-foreground:#000000] [--primary:#ffffff]">
             <Suspense fallback={<StartButtons />}>
               <DemoOffer />
             </Suspense>
@@ -325,7 +339,7 @@ function Closing() {
                 <li key={l.href}>
                   <Link
                     href={l.href}
-                    className="inline-block rounded-sm py-1.5 text-[#e4dcf2] underline underline-offset-4 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                    className="inline-block rounded-sm py-1.5 text-[#d6d8d7] underline underline-offset-4 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                   >
                     {l.text}
                   </Link>

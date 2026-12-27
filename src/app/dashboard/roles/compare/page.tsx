@@ -120,7 +120,7 @@ function Comparison({ from, to }: { from: RoleProfileDetail; to: RoleProfileDeta
         {comparisonSummary(rows, from.title, to.title)}
       </p>
       <LevelGuide />
-      <p className="text-sm text-muted-foreground">In the pictures, purple steps are in both roles, orange outlines are extra steps, and pale steps are no longer needed.</p>
+      <p className="text-sm text-muted-foreground">In the pictures, green steps are in both roles, blue outlines are extra steps, and pale steps are no longer needed.</p>
       <ScrollTable label={`Table comparing ${from.title} and ${to.title}`} className="rounded-lg border">
         <table className="w-full text-sm" data-testid="comparison">
           <caption className="sr-only">

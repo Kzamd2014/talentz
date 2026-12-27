@@ -42,7 +42,7 @@ export function Examples() {
         link="How readiness checks work"
       />
       <Example
-        className="bg-[#ffe3d0]"
+        className="bg-[#dcf0f8]"
         picture={<RisePicture />}
         says={RISES.map((r) => `${r.name}: up ${r.rise.toFixed(2)}.`).join(" ")}
         title="A leader’s second round of 360 feedback"
@@ -131,7 +131,7 @@ function ReadyPicture() {
           strokeWidth="9"
           strokeDasharray={`${(READY.score / 5) * c} ${c}`}
           transform="rotate(-90 48 48)"
-          className="stroke-[#f08a3e]"
+          className="stroke-[#4fb8e8]"
         />
         <text x="48" y="56" textAnchor="middle" className="fill-white font-serif text-[23px] font-semibold">
           {READY.score}
@@ -139,7 +139,7 @@ function ReadyPicture() {
       </svg>
       <div>
         <p className="font-serif text-xl font-semibold">Getting there</p>
-        <p className="mt-1.5 text-[#e4dcf2]">{READY.answered} people answered. Capacity and support are lowest.</p>
+        <p className="mt-1.5 text-[#d6d8d7]">{READY.answered} people answered. Capacity and support are lowest.</p>
       </div>
     </div>
   );

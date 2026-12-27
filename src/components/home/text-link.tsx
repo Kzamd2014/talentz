@@ -6,7 +6,7 @@ export function TextLink({ href, children }: { href: string; children: ReactNode
   return (
     <Link
       href={href}
-      className="inline-block rounded-sm py-2 font-semibold text-primary underline decoration-2 underline-offset-[6px] hover:text-brass-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      className="inline-block rounded-sm py-2 font-semibold text-brass-foreground underline decoration-2 underline-offset-[6px] hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
       {children}
     </Link>

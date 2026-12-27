@@ -36,6 +36,7 @@ All notable changes to Talentz. Updated on every merge.
 - Two survey templates in original wording: one for people in their first months and one for people who are leaving. Their statements haven't been validated or matched to published studies.
 
 ### Changed
+- New colors everywhere: black and white with green and blue replace purple, orange and peach in the app, reports, surveys, slides and logo. The tour video still shows the old colors.
 - New home page. It opens with a large chart of five scores moving toward their targets, then guides, three example results, what Talentz does and links to every area, in full-width bands of color. The tour still opens from the first screen; the floating report picture and the separate "How it works" steps are gone.
 - An organization's own templates are now offered only where they fit: 360 sets for 360s, survey templates for surveys.
 - Every page has the same single way back, such as "← Assessments", in place of four different styles. Dates read the same everywhere, such as "Mar 25, 2027", including in emails and channel messages.

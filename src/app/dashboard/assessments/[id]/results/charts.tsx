@@ -83,8 +83,8 @@ export type ScoreRow = {
 };
 
 const scoreConfig = {
-  score: { label: "Score", color: "#6f35d6" },
-  target: { label: "Target", color: "#d9681a" },
+  score: { label: "Score", color: "#1f7a14" },
+  target: { label: "Target", color: "#0076a8" },
 } satisfies ChartConfig;
 
 function TargetTick(props: { cx?: number; cy?: number; payload?: ScoreRow }) {
@@ -142,7 +142,7 @@ export function ScoreChart({ rows, label }: { rows: ScoreRow[]; label: string })
     <ChartFigure
       title={`Score by ${label}`}
       summary={`Average score out of 5 for each ${label}.`}
-      chartNote={hasTargets ? "The orange line marks the target." : undefined}
+      chartNote={hasTargets ? "The blue line marks the target." : undefined}
       chart={
         <ChartContainer config={scoreConfig} className="aspect-auto w-full" style={{ height }}>
           {chart()}
@@ -194,11 +194,11 @@ export type DistributionRow = {
 
 // Diverging and colour-blind safe: browns for disagree, gray for neutral, greens for agree.
 const SCALE = [
-  { key: "r1", label: "Strongly disagree", color: "#a3460c" },
-  { key: "r2", label: "Disagree", color: "#f2b27a" },
-  { key: "r3", label: "Neither", color: "#e6dde3" },
-  { key: "r4", label: "Agree", color: "#b79af0" },
-  { key: "r5", label: "Strongly agree", color: "#6f35d6" },
+  { key: "r1", label: "Strongly disagree", color: "#00638f" },
+  { key: "r2", label: "Disagree", color: "#8ccbe8" },
+  { key: "r3", label: "Neither", color: "#dfe3e1" },
+  { key: "r4", label: "Agree", color: "#9bcf8b" },
+  { key: "r5", label: "Strongly agree", color: "#1f7a14" },
 ] as const;
 
 const distConfig = Object.fromEntries(

@@ -4,18 +4,18 @@
  * own organization's in PowerPoint under Design, Variants.
  */
 export const THEME_COLORS = {
-  dk1: "1E1633", // ink
+  dk1: "000000", // ink
   lt1: "FFFFFF",
-  dk2: "5F566B", // muted text
-  lt2: "FFF4EF", // the peach page
-  accent1: "6F35D6", // purple: scores
-  accent2: "D9681A", // orange: targets and gaps
-  accent3: "B79AF0",
-  accent4: "F2B27A",
-  accent5: "A3460C", // orange text
-  accent6: "F1E6FF", // soft lilac
-  hlink: "6F35D6",
-  folHlink: "A3460C",
+  dk2: "53565A", // muted text
+  lt2: "F3F5F4", // the pale grey page
+  accent1: "1F7A14", // green: scores
+  accent2: "0076A8", // blue: targets and gaps
+  accent3: "9BCF8B",
+  accent4: "8CCBE8",
+  accent5: "00638F", // blue text
+  accent6: "E6F3E1", // soft green
+  hlink: "00638F",
+  folHlink: "53565A",
 };
 
 /** The site's fonts aren't on most computers, so the nearest ones that come with Office. */

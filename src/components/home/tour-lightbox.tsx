@@ -10,8 +10,8 @@ export type OpenTourDetail = { opener?: HTMLElement };
 
 const DURATION = 380;
 const EASING = "cubic-bezier(0.2, 0.8, 0.2, 1)";
-const SHADE = "rgb(13 8 25 / 0.75)";
-const CLEAR = "rgb(13 8 25 / 0)";
+const SHADE = "rgb(0 0 0 / 0.75)";
+const CLEAR = "rgb(0 0 0 / 0)";
 
 /** The transform that puts the panel over the element it grew from. */
 function shrunkTo(panel: HTMLElement, el: HTMLElement | null) {
@@ -106,7 +106,7 @@ export function TourLightbox() {
       onClick={(e) => {
         if (e.target === dialog.current) close();
       }}
-      className="m-0 h-dvh max-h-none w-dvw max-w-none bg-[rgb(13_8_25/0.75)] p-4 text-foreground backdrop:bg-transparent open:grid open:place-items-center sm:p-8"
+      className="m-0 h-dvh max-h-none w-dvw max-w-none bg-[rgb(0_0_0/0.75)] p-4 text-foreground backdrop:bg-transparent open:grid open:place-items-center sm:p-8"
       data-testid="tour-dialog"
     >
       <div ref={panel} className="max-h-full w-full max-w-5xl overflow-y-auto rounded-2xl bg-ink shadow-2xl">
@@ -118,7 +118,7 @@ export function TourLightbox() {
             type="button"
             onClick={close}
             aria-label="Close the tour"
-            className="grid size-9 place-items-center rounded-md text-[#cdc2e3] hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            className="grid size-9 place-items-center rounded-md text-[#b9bdbb] hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
           >
             <X aria-hidden="true" className="size-5" />
           </button>
@@ -139,11 +139,11 @@ export function TourLightbox() {
           <track kind="captions" src={EXPLAINER_FILES.captions} srcLang="en" label="English" default />
           Your browser can&apos;t play this video. The transcript below has everything it says.
         </video>
-        <details className="px-5 py-3 text-sm text-[#e9e3f5]">
+        <details className="px-5 py-3 text-sm text-[#e1e4e2]">
           <summary className="cursor-pointer rounded-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
             Read the transcript
           </summary>
-          <p id="tour-transcript-intro" className="mt-3 text-[#cdc2e3]">
+          <p id="tour-transcript-intro" className="mt-3 text-[#b9bdbb]">
             A screen recording of the Talentz demo with a spoken guide and soft background music. What is on screen and
             what the guide says, scene by scene:
           </p>
@@ -152,11 +152,11 @@ export function TourLightbox() {
               <li key={scene.id}>
                 <p className="font-semibold text-white">{scene.title}</p>
                 <p className="leading-relaxed">
-                  <span className="text-[#cdc2e3]">On screen: </span>
+                  <span className="text-[#b9bdbb]">On screen: </span>
                   {scene.onScreen}
                 </p>
                 <p className="leading-relaxed">
-                  <span className="text-[#cdc2e3]">Guide: </span>
+                  <span className="text-[#b9bdbb]">Guide: </span>
                   {scene.narration}
                 </p>
               </li>

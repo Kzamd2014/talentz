@@ -1,5 +1,9 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, type Locator, test } from "@playwright/test";
+
+/** Until the page's script has reached the link, a click opens the video file itself, as it does without script. */
+const ready = (link: Locator) =>
+  expect.poll(() => link.evaluate((el) => Object.keys(el).some((k) => k.startsWith("__reactProps")))).toBe(true);
 
 test("home page loads and shows the headline", async ({ page }) => {
   await page.goto("/");
@@ -25,6 +29,7 @@ test("home page can be reached with the keyboard", async ({ page }) => {
 test("Take the tour opens the tour in a centered pop-up that Escape closes", async ({ page }) => {
   await page.goto("/");
   const tour = page.getByRole("link", { name: "Take the tour" });
+  await ready(tour);
   await tour.click();
   const dialog = page.getByRole("dialog", { name: "Take the tour" });
   await expect(dialog).toBeVisible();
@@ -47,6 +52,7 @@ test("Take the tour opens the tour in a centered pop-up that Escape closes", asy
 test("the tour pop-up shrinks back into the button when the video ends", async ({ page }) => {
   await page.goto("/");
   const tour = page.getByRole("link", { name: "Take the tour" });
+  await ready(tour);
   await tour.click();
   const dialog = page.getByRole("dialog", { name: "Take the tour" });
   await expect(dialog).toBeVisible();

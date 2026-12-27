@@ -25,7 +25,7 @@ export function WatchTourLink({ className }: { className?: string }) {
         className,
       )}
     >
-      <PlayDot className="size-6 bg-brass text-white" />
+      <PlayDot className="size-6 bg-brass text-ink" />
       Take the tour
     </a>
   );
