@@ -15,6 +15,7 @@ Talentz helps talent practitioners diagnose their teams and show the impact of t
 The last 10 pull requests merged into `main`, added automatically when each one merges. The full list is in [docs/changelog.md](docs/changelog.md).
 
 <!-- recent-changes:start -->
+- 2026-12-27: Ask Help: a chat that answers from the Help guides ([#297](https://github.com/Kzamd2014/talentz/pull/297))
 - 2026-12-26: Invite people from the People list, and see an example report first ([#295](https://github.com/Kzamd2014/talentz/pull/295))
 - 2026-12-26: Say what to do next in a new organization's first hour ([#293](https://github.com/Kzamd2014/talentz/pull/293))
 - 2026-12-26: Quicker Home and Actions, and one summary for many check-ins ([#292](https://github.com/Kzamd2014/talentz/pull/292))
@@ -24,7 +25,6 @@ The last 10 pull requests merged into `main`, added automatically when each one 
 - 2026-12-26: Email links and import people for organizations of thousands ([#288](https://github.com/Kzamd2014/talentz/pull/288))
 - 2026-12-26: Ask before leaving a page with unsaved edits ([#287](https://github.com/Kzamd2014/talentz/pull/287))
 - 2026-12-26: Tighten privacy across surveys, AI comments and logs ([#284](https://github.com/Kzamd2014/talentz/pull/284))
-- 2026-12-26: On this page lists for results and plans, and a shorter manager page ([#285](https://github.com/Kzamd2014/talentz/pull/285))
 <!-- recent-changes:end -->
 
 ## What it does
