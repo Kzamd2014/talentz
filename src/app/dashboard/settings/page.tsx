@@ -339,9 +339,10 @@ async function AiSettings() {
           Talentz works fully without AI. If you add your organization&apos;s
           own API key, it can also write comment themes with short summaries and
           draft an action plan for you to edit. Names, email addresses and phone
-          numbers are removed from comments before they are sent, and nothing is
-          sent until at least 5 people have answered. Group breakdowns are never
-          sent.
+          numbers are removed from comments before they are sent, and no comments or
+          results are sent until at least 5 people have answered. Group
+          breakdowns are never sent. Questions practitioners type in Ask Help
+          are sent from the start, with the names Talentz knows hidden.
         </p>
       </div>
       {isDemo() ? (

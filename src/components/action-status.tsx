@@ -29,7 +29,7 @@ export function ActionStatusMessage({ message }: { message: StatusMessage }) {
       data-testid="action-status"
       className={cn(
         "space-y-1 text-sm print:hidden",
-        (message.news || errors.length > 0) && "sticky bottom-4 w-fit max-w-full rounded-lg border bg-card px-4 py-2 break-words shadow-md",
+        (message.news || errors.length > 0) && "sticky bottom-4 w-fit max-w-[calc(100%-4rem)] rounded-lg border bg-card px-4 py-2 break-words shadow-md",
       )}
     >
       {errors.map(([key, text]) => (

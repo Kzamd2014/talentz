@@ -3,7 +3,7 @@ title: Share a report with leaders
 summary: Make a read-only link that needs no account, download slides or save a PDF.
 section: surveys
 order: 6
-keywords: powerpoint pptx slides deck link leader executive send pdf print export expire turn off read only presentation
+keywords: share powerpoint pptx slides deck link leader executive send pdf print export expire turn off read only presentation results
 related: read-results, anonymity, action-plan
 open: /dashboard/assessments Open your assessments
 ---

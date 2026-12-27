@@ -15,6 +15,7 @@ Talentz works fully without AI. Adding a key gives practitioners extra buttons, 
 - Drafts of action plans and change plans.
 - Summaries of impact and of 360 reports, and ideas for development actions.
 - Reactions to an announcement you are rehearsing, written about your exact words.
+- Answers in the **Ask Help** chat, written from the Help guides.
 - Help reading a question on the Ask page when the built-in rules can't.
 
 ## Turn it on
@@ -31,6 +32,7 @@ Your organization pays the provider for what it uses. Choose **None** to turn AI
 - **Overall scores, targets and theme names** for plans and summaries.
 - **The area, levels and job title** for development plan ideas, never the person's name.
 - **An announcement you are rehearsing**, with the names Talentz knows hidden.
+- **Questions practitioners type in Ask Help**, with up to 3 earlier ones from the same chat, text from the Help guides and which guide the page has. Names Talentz knows are hidden, but no filter catches everything, so leave names out. Nothing from Ask Help is sent in [pseudonymous mode](privacy-settings.md#show-codes-instead-of-names).
 
 ## What is never sent
 

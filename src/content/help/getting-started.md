@@ -30,4 +30,10 @@ Not sure what comes next? The **Next step** card on an assessment's **Overview**
 
 A few months later, choose **Start round 2** on the **Overview** page. It asks the same questions again and the new report shows the change since last time. See [Close a survey and run it again](close-and-rerun.md).
 
+## Ask when you are stuck
+
+Choose **Ask Help** in the corner of your dashboard, the manager pages or Help, and type what you want to do. It answers from these guides and links to the full one. Without an AI key, what you type stays in your browser. With one, practitioners' questions go to your organization's AI provider, which writes the answer. See [Add your own AI key](ai-settings.md). The chat isn't saved.
+
+It knows how Talentz works, not your results. For those, see [Ask a question about your results](ask-a-question.md).
+
 > Fewer than 5 people to ask? Talentz won't show results for them, because their answers could be picked out. Combine small teams into one survey, or have a conversation instead.

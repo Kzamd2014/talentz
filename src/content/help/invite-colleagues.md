@@ -33,6 +33,10 @@ There are no passwords in Talentz. They type their email on the sign-in page and
 - **No email**: check the spam folder, then the spelling of the address.
 - **Still nothing**: ask whoever runs your Talentz to check its email settings.
 
+## Make someone an owner
+
+In **Settings**, find them under **Colleagues** and choose **Make owner**. Only an owner can do this.
+
 ## Remove access
 
 In **Colleagues**, remove the person. **Activity**, at the bottom of Settings, lists the last 100 things colleagues did, and owners can open the [full log](activity-log.md). It records nothing about people who answer surveys.

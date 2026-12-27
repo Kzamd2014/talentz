@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Wordmark } from "@/components/brand";
+import { HelpChat } from "@/components/help/help-chat";
 
 /** Help is open to everyone: no account, and nothing about the visitor is read. */
 export default function HelpLayout({ children }: LayoutProps<"/help">) {
@@ -25,6 +26,7 @@ export default function HelpLayout({ children }: LayoutProps<"/help">) {
         </div>
       </header>
       <main className="mx-auto w-full max-w-5xl flex-1 px-6 py-10 print:max-w-none print:p-0">{children}</main>
+      <HelpChat />
     </div>
   );
 }

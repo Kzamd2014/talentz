@@ -5,8 +5,8 @@
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { type Block, blockText, parseMarkdown } from "./markdown";
-import type { SearchEntry } from "./search";
+import { type Block, parseMarkdown } from "./markdown";
+import { type SearchEntry, toSearchEntries } from "./search";
 import { HELP_SECTIONS, type HelpSectionId } from "./sections";
 
 export type Guide = {
@@ -73,13 +73,4 @@ const sectionIndex = (g: Guide) => HELP_SECTIONS.findIndex((s) => s.id === g.sec
 export const getGuide = (slug: string) => listGuides().find((g) => g.slug === slug) ?? null;
 
 /** What the search box looks through. */
-export function searchEntries(): SearchEntry[] {
-  return listGuides().map((g) => {
-    const parts: SearchEntry["parts"] = [{ id: null, heading: "", text: "" }];
-    for (const b of g.blocks) {
-      if (b.type === "heading") parts.push({ id: b.id, heading: b.text, text: "" });
-      else parts[parts.length - 1].text += `${blockText(b)} `;
-    }
-    return { slug: g.slug, title: g.title, summary: g.summary, keywords: g.keywords, parts };
-  });
-}
+export const searchEntries = (): SearchEntry[] => toSearchEntries(listGuides());

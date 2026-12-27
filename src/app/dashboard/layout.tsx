@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { LogOut } from "lucide-react";
+import { HelpChat } from "@/components/help/help-chat";
 import { HelpLink } from "@/components/help/help-link";
 import { requirePractitioner } from "@/lib/auth/session";
 import { isDemoEmail } from "@/lib/demo";
@@ -24,6 +25,7 @@ export default function DashboardLayout({ children }: LayoutProps<"/dashboard">)
           {children}
         </div>
       </main>
+      <HelpChat ai />
     </div>
   );
 }

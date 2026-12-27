@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { Wordmark } from "@/components/brand";
+import { HelpChat } from "@/components/help/help-chat";
 import { HelpLink } from "@/components/help/help-link";
 import { requireManager } from "@/lib/auth/session";
 import { isDemoEmail } from "@/lib/demo";
@@ -29,6 +30,7 @@ export default function ManagerLayout({ children }: LayoutProps<"/manager">) {
         </div>
         {children}
       </main>
+      <HelpChat />
     </div>
   );
 }
