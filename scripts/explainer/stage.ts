@@ -21,9 +21,9 @@ export function installStage({ scene, phrase, length, mark }: { scene: Scene; ph
 
   const stage = document.createElement("div");
   stage.id = "stage";
-  stage.style.cssText = `position:fixed;inset:0;z-index:2147483000;overflow:hidden;background:#fdeee6;font-family:var(--font-sans)`;
+  stage.style.cssText = `position:fixed;inset:0;z-index:2147483000;overflow:hidden;background:#f3f5f4;font-family:var(--font-sans)`;
   const glow = document.createElement("div");
-  glow.style.cssText = "position:absolute;inset:-20%;background:radial-gradient(closest-side at 25% 30%,#dccbfb,transparent),radial-gradient(closest-side at 78% 72%,#fbd0ad,transparent)";
+  glow.style.cssText = "position:absolute;inset:-20%;background:radial-gradient(closest-side at 25% 30%,#cfe8c4,transparent),radial-gradient(closest-side at 78% 72%,#bfe0f1,transparent)";
   stage.append(glow);
   document.body.append(stage);
 
@@ -46,7 +46,7 @@ export function installStage({ scene, phrase, length, mark }: { scene: Scene; ph
 
   const views: View[] = (scene.shots ?? []).map((shot) => {
     const box = document.createElement("div");
-    box.style.cssText = `position:absolute;left:0;top:0;width:${W}px;height:${H}px;transform-origin:0 0;overflow:hidden;background:#fff3ee;opacity:0`;
+    box.style.cssText = `position:absolute;left:0;top:0;width:${W}px;height:${H}px;transform-origin:0 0;overflow:hidden;background:#f3f5f4;opacity:0`;
     const frame = document.createElement("iframe");
     frame.style.cssText = `border:0;width:${W}px;height:${H}px;display:block`;
     frame.dataset.page = shot.page;
@@ -138,7 +138,7 @@ export function installStage({ scene, phrase, length, mark }: { scene: Scene; ph
         el.style.transform = p >= 1 ? "none" : `translateY(${(1 - out(p)) * 18}px)`;
       } else if (move.do === "ring") {
         const on = out(span(t, move.at, 0.4)) * (1 - span(t, move.at + len, 0.4));
-        el.style.outline = `3px solid rgb(217 104 30 / ${on})`;
+        el.style.outline = `3px solid rgb(0 118 168 / ${on})`;
         el.style.outlineOffset = `${6 - 3 * on}px`;
         el.style.borderRadius = "12px";
       } else if (move.do === "people") {
@@ -146,7 +146,7 @@ export function installStage({ scene, phrase, length, mark }: { scene: Scene; ph
         const d = from![i];
         el.style.transform = `translate(${d.x * (1 - e)}px,${d.y * (1 - e)}px)`;
         const lit = clamp(Math.sin(Math.PI * e) * 1.5) + (e > 0.99 ? 1 : 0);
-        el.style.background = `rgb(230 218 253 / ${clamp(lit)})`;
+        el.style.background = `rgb(207 232 196 / ${clamp(lit)})`;
       } else if (move.do === "click" && t >= move.at && !a.done) {
         a.done = true;
         (el.querySelector("input") ?? el).click();
@@ -178,26 +178,26 @@ export function installStage({ scene, phrase, length, mark }: { scene: Scene; ph
     }
     const round = s < 1 ? 16 / s : 16 * clamp(1.15 - s, 0, 0.15) * 6;
     v.box.style.borderRadius = `${round}px`;
-    v.box.style.boxShadow = "0 30px 70px rgb(60 30 110 / .28)";
+    v.box.style.boxShadow = "0 30px 70px rgb(0 0 0 / .28)";
     return { x, y, s };
   }
 
   // ----- Words --------------------------------------------------------------
   const words = document.createElement("p");
   if (phrase) {
-    words.innerHTML = `<span style="display:inline-block;width:52px;height:5px;border-radius:3px;background:#d9681e;margin-right:18px;vertical-align:middle"></span>`;
+    words.innerHTML = `<span style="display:inline-block;width:52px;height:5px;border-radius:3px;background:#0076a8;margin-right:18px;vertical-align:middle"></span>`;
     words.append(phrase);
-    words.style.cssText = "position:absolute;left:0;right:0;top:32px;margin:0;text-align:center;font-family:var(--font-serif);font-weight:600;font-size:46px;line-height:1.15;color:#1E1633;letter-spacing:-.01em";
+    words.style.cssText = "position:absolute;left:0;right:0;top:32px;margin:0;text-align:center;font-family:var(--font-serif);font-weight:600;font-size:46px;line-height:1.15;color:#000;letter-spacing:-.01em";
     stage.append(words);
   }
 
   const card = document.createElement("div");
   if (scene.card) {
-    card.style.cssText = "position:absolute;inset:0;background:#1E1633;color:#fff;display:flex;flex-direction:column;justify-content:center;gap:28px;padding:0 120px";
+    card.style.cssText = "position:absolute;inset:0;background:#000;color:#fff;display:flex;flex-direction:column;justify-content:center;gap:28px;padding:0 120px";
     const parts = [
       `<div style="display:flex;align-items:center;gap:18px">${mark}<span style="font-family:var(--font-serif);font-size:56px;font-weight:600;letter-spacing:-.01em">Talentz</span></div>`,
       `<p style="font-family:var(--font-serif);font-size:44px;line-height:1.15;max-width:900px;margin:0">${scene.card.headline}</p>`,
-      `<p style="font-size:24px;color:#ddd3ef;margin:0;display:flex;align-items:center;gap:14px"><span style="width:44px;height:4px;border-radius:2px;background:#f08a3e"></span>${scene.card.line}</p>`,
+      `<p style="font-size:24px;color:#d6d8d7;margin:0;display:flex;align-items:center;gap:14px"><span style="width:44px;height:4px;border-radius:2px;background:#4fb8e8"></span>${scene.card.line}</p>`,
     ];
     card.innerHTML = parts.map((p) => `<div>${p}</div>`).join("");
     stage.append(card);

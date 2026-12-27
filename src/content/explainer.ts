@@ -26,7 +26,7 @@ export const EXPLAINER_SCENES: ExplainerScene[] = [
     narration:
       "How is your team really doing? And can you show what got better?",
     onScreen:
-      "Four quick looks at results: a score ring filling to 3.36 out of 5, gaps to target, names moving up on a nine-box grid, and a trend line rising.",
+      "Four quick looks at results: a score ring filling to 3.40 out of 5, gaps to target, names moving up on a nine-box grid, and a trend line rising.",
   },
   {
     id: "intro",
@@ -34,7 +34,7 @@ export const EXPLAINER_SCENES: ExplainerScene[] = [
     narration:
       "Talentz is a free, open-source change tool for talent practitioners. It helps you answer both.",
     onScreen:
-      "A dark purple title card with the Talentz logo: \"Find out how your team is really doing, then show what changed.\"",
+      "A black title card with the Talentz logo: \"Find out how your team is really doing, then show what changed.\"",
   },
   {
     id: "create",
@@ -70,7 +70,7 @@ export const EXPLAINER_SCENES: ExplainerScene[] = [
     narration:
       "Once at least five people answer, you see the overall score, the biggest gaps to your targets, and what people are talking about.",
     onScreen:
-      "The results report for the sample team pulse. The overall score counts up to 3.36 out of 5. Then the gap chart, where Clarity has the largest gap, and comments grouped into themes.",
+      "The results report for the sample team pulse. The overall score counts up to 3.40 out of 5. Then the gap chart, where Clarity has the largest gap, and comments grouped into themes.",
   },
   {
     id: "plan",
@@ -141,7 +141,7 @@ export const EXPLAINER_SCENES: ExplainerScene[] = [
     narration:
       "Talentz is free and open source. Try the demo today.",
     onScreen:
-      "A dark purple end card: \"Free and open source. Try the demo, or run it yourself: github.com/Kzamd2014/talentz\".",
+      "A black end card: \"Free and open source. Try the demo, or run it yourself: github.com/Kzamd2014/talentz\".",
   },
 ];
 
