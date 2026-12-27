@@ -61,6 +61,7 @@ All notable changes to Talentz. Updated on every merge.
 - A change project's pages are grouped under Understand it, Plan it and Follow it, with a line on what each is for, in place of a row of ten buttons.
 
 ### Fixed
+- Pressing something on a page before it had finished loading could send keyboard focus back to the top of a list. People now keep their place.
 - Files for Asana and Jira hide comment counts under 5, as reports already did.
 - Small links in talent reviews, impact, adoption and 360 cohorts are easier to tap on a phone.
 - It is now clear which button or field the keyboard is on. The mark around it was too faint (2.3:1 contrast) and is now at least 3:1 everywhere we measured, a few messages and headings that had no mark now have one, and Windows high contrast mode shows it too. Fields with an error get a clear red mark while you are in them.

@@ -3,7 +3,7 @@ title: Invite people and send reminders
 summary: Add people, email each one a private link, and send a reminder to those who haven't answered.
 section: surveys
 order: 2
-keywords: send email link reminder remind chase nudge add people upload csv group team paste open closing date deadline response rate calendar
+keywords: send email link reminder remind chase nudge add people upload csv group team paste open closing date deadline response rate calendar email arrive missing survey
 related: use-access-codes, anonymity, close-and-rerun, read-results
 open: /dashboard/assessments Open your assessments
 ---

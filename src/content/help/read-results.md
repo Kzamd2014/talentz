@@ -3,7 +3,7 @@ title: Read your results
 summary: What the scores, gaps, groups and comment themes mean, and how far to trust them.
 section: surveys
 order: 3
-keywords: slides powerpoint engagement drivers link scores gap target average chart report comments themes groups hidden locked statement distribution explore compare pdf print meaning ai recommend nps choice not shown
+keywords: slides powerpoint engagement drivers link scores gap target average chart report comments themes groups hidden locked statement distribution explore compare pdf print meaning ai recommend nps choice not shown compare rounds lowest
 related: anonymity, action-plan, share-a-report
 open: /dashboard/assessments Open your assessments
 ---
