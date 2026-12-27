@@ -15,6 +15,7 @@ Talentz helps talent practitioners diagnose their teams and show the impact of t
 The last 10 pull requests merged into `main`, added automatically when each one merges. The full list is in [docs/changelog.md](docs/changelog.md).
 
 <!-- recent-changes:start -->
+- 2026-12-27: New home page, and new colors everywhere ([#299](https://github.com/Kzamd2014/talentz/pull/299))
 - 2026-12-27: Ask Help finds the right guide for more questions ([#298](https://github.com/Kzamd2014/talentz/pull/298))
 - 2026-12-27: Ask Help: a chat that answers from the Help guides ([#297](https://github.com/Kzamd2014/talentz/pull/297))
 - 2026-12-26: Invite people from the People list, and see an example report first ([#295](https://github.com/Kzamd2014/talentz/pull/295))
@@ -24,7 +25,6 @@ The last 10 pull requests merged into `main`, added automatically when each one 
 - 2026-12-26: Open lists of thousands a page at a time, with a search ([#289](https://github.com/Kzamd2014/talentz/pull/289))
 - 2026-12-26: Fix keyboard, menu and copy problems in Firefox and Safari ([#286](https://github.com/Kzamd2014/talentz/pull/286))
 - 2026-12-26: Email links and import people for organizations of thousands ([#288](https://github.com/Kzamd2014/talentz/pull/288))
-- 2026-12-26: Ask before leaving a page with unsaved edits ([#287](https://github.com/Kzamd2014/talentz/pull/287))
 <!-- recent-changes:end -->
 
 ## What it does
