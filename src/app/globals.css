@@ -108,11 +108,11 @@
   --chart-5: #bdb2d2;
 }
 
-/*
- * The home page opening: a peach wash behind the headline and the picture of a report.
- */
-.theme-peach {
-  background: linear-gradient(135deg, #fff5f0 0%, #fce9e6 55%, #f9e3ef 100%);
+/* The home page chart: each score slides from its last round to where it is now. */
+@keyframes score-moves {
+  from {
+    left: var(--from);
+  }
 }
 
 @layer base {

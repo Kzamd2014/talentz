@@ -36,6 +36,7 @@ All notable changes to Talentz. Updated on every merge.
 - Two survey templates in original wording: one for people in their first months and one for people who are leaving. Their statements haven't been validated or matched to published studies.
 
 ### Changed
+- New home page. It opens with a large chart of five scores moving toward their targets, then guides, three example results, what Talentz does and links to every area, in full-width bands of color. The tour still opens from the first screen; the floating report picture and the separate "How it works" steps are gone.
 - An organization's own templates are now offered only where they fit: 360 sets for 360s, survey templates for surveys.
 - Every page has the same single way back, such as "← Assessments", in place of four different styles. Dates read the same everywhere, such as "Mar 25, 2027", including in emails and channel messages.
 - Actions in survey and change plans now have a status and a real due date. Reports show how many are done. Older plans keep what was typed, such as "end of March".

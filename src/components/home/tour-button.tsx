@@ -31,28 +31,6 @@ export function WatchTourLink({ className }: { className?: string }) {
   );
 }
 
-/** The video card floating beside the picture of a report. */
-export function TourButton({ className }: { className?: string }) {
-  return (
-    <a
-      href={EXPLAINER_FILES.video}
-      onClick={playTour}
-      aria-haspopup="dialog"
-      data-testid="tour-card"
-      className={cn(
-        "group block overflow-hidden rounded-xl border bg-card shadow-[0_22px_44px_-16px_rgb(30_22_51/0.5)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden",
-        className,
-      )}
-    >
-      <span className="relative grid h-32 place-items-center bg-[linear-gradient(135deg,#2a1b4a,#6f35d6_60%,#c8508f)]">
-        <PlayDot className="size-14 bg-white text-primary shadow-[0_0_0_8px_rgb(255_255_255/0.18)] transition-transform group-hover:scale-105 motion-reduce:transition-none" />
-        <span className="sr-only">Take the tour, </span>
-        <span className="absolute right-2.5 bottom-2 rounded bg-black/45 px-1.5 py-0.5 text-xs text-white">1:32 · captions</span>
-      </span>
-    </a>
-  );
-}
-
 function PlayDot({ className }: { className?: string }) {
   return (
     <span aria-hidden="true" className={cn("grid shrink-0 place-items-center rounded-full", className)}>

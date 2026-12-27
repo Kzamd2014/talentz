@@ -1,27 +1,31 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-test("home page loads and shows the product name", async ({ page }) => {
+test("home page loads and shows the headline", async ({ page }) => {
   await page.goto("/");
   await expect(page).toHaveTitle("Talentz");
   await expect(
-    page.getByRole("heading", { level: 1, name: "Talentz" }),
+    page.getByRole("heading", { level: 1, name: /Find out how your team is really doing/ }),
   ).toBeVisible();
 });
 
 test("home page can be reached with the keyboard", async ({ page }) => {
   await page.goto("/");
-  await page.keyboard.press("Tab");
-  await expect(page.getByRole("link", { name: "Help", exact: true })).toBeFocused();
+  const menu = page.getByRole("navigation", { name: "Main" });
+  for (const name of ["What it does", "Examples", "Open source", "Help"]) {
+    await page.keyboard.press("Tab");
+    await expect(menu.getByRole("link", { name, exact: true })).toBeFocused();
+  }
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "Sign in" })).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/sign-in$/);
 });
 
-test("the play card opens the tour in a centered pop-up that Escape closes", async ({ page }) => {
+test("Take the tour opens the tour in a centered pop-up that Escape closes", async ({ page }) => {
   await page.goto("/");
-  const card = page.getByTestId("tour-card");
-  await card.click();
+  const tour = page.getByRole("link", { name: "Take the tour" });
+  await tour.click();
   const dialog = page.getByRole("dialog", { name: "Take the tour" });
   await expect(dialog).toBeVisible();
   const video = page.getByTestId("tour-dialog-video");
@@ -36,14 +40,14 @@ test("the play card opens the tour in a centered pop-up that Escape closes", asy
     .toBe(true);
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
-  await expect(card).toBeFocused();
+  await expect(tour).toBeFocused();
   expect(await video.evaluate((v: HTMLVideoElement) => v.paused)).toBe(true);
 });
 
-test("the tour pop-up shrinks back into the card when the video ends", async ({ page }) => {
+test("the tour pop-up shrinks back into the button when the video ends", async ({ page }) => {
   await page.goto("/");
-  const card = page.getByTestId("tour-card");
-  await card.click();
+  const tour = page.getByRole("link", { name: "Take the tour" });
+  await tour.click();
   const dialog = page.getByRole("dialog", { name: "Take the tour" });
   await expect(dialog).toBeVisible();
   const video = page.getByTestId("tour-dialog-video");
@@ -52,5 +56,14 @@ test("the tour pop-up shrinks back into the card when the video ends", async ({ 
     v.currentTime = Math.max(0, v.duration - 0.3);
   });
   await expect(dialog).toBeHidden({ timeout: 5000 });
-  await expect(card).toBeFocused();
+  await expect(tour).toBeFocused();
+});
+
+test("the home page fits a phone and passes the accessibility check there", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.goto("/");
+  await expect(page.getByTestId("headline")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  const axe = await new AxeBuilder({ page }).analyze();
+  expect(axe.violations.map((v) => v.id)).toEqual([]);
 });

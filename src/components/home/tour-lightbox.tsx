@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import { X } from "lucide-react";
 import { EXPLAINER_FILES, EXPLAINER_SCENES } from "@/content/explainer";
 
-/** Fired by the tour card and the "Take the tour" button, with the rectangle the player grows from. */
+/** Fired by the "Take the tour" button, with the rectangle the player grows from. */
 export const OPEN_TOUR_EVENT = "talentz:open-tour";
 export type OpenTourDetail = { opener?: HTMLElement };
 
@@ -30,7 +30,7 @@ const reduceMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)")
  * The tour video in a centered pop-up. It grows out of whatever was clicked,
  * starts playing because the person asked to, keeps captions on, and when the
  * video ends or is closed (X, Escape or a click outside) it shrinks back into
- * that card and focus returns there. With reduced motion it simply appears and
+ * it and focus returns there. With reduced motion it simply appears and
  * disappears. A native modal <dialog> keeps keyboard focus inside while open.
  */
 export function TourLightbox() {
@@ -64,7 +64,7 @@ export function TourLightbox() {
     return () => window.removeEventListener(OPEN_TOUR_EVENT, open);
   }, []);
 
-  /** Shrink back into the card, then close. */
+  /** Shrink back into what was clicked, then close. */
   const close = () => {
     const d = dialog.current;
     const p = panel.current;
