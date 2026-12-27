@@ -116,6 +116,16 @@
 }
 
 @layer base {
+  /* Keeps what has keyboard focus clear of the help chat button in the corner. */
+  html:has([data-help-chat]) {
+    scroll-padding-bottom: 5rem;
+  }
+  /* Room under the last lines of the page, so the button never sits on them. */
+  @media not print {
+    body:has([data-help-chat]) {
+      padding-bottom: 4rem;
+    }
+  }
   * {
     @apply border-border outline-ring;
   }

@@ -3,7 +3,7 @@ title: Close a survey and run it again
 summary: Freeze the results when you're done, then ask the same questions later to show change.
 section: surveys
 order: 5
-keywords: close reopen freeze frozen final rerun round repeat again compare change over time second round follow up
+keywords: close reopen freeze frozen final rerun round repeat again compare change over time second round follow up delete
 related: joiners-and-leavers, read-results, action-plan, impact
 open: /dashboard/assessments Open your assessments
 ---
@@ -36,3 +36,7 @@ For a survey in a change project, the button reads **Start the next round for th
 - Different people may have answered each time. Look at the number of responses in both rounds.
 - In a small team, one person's answers can move a score. Treat small differences as no clear change.
 - Give people time to notice what you did. A few months between rounds usually tells you more than a few weeks.
+
+## Delete a survey
+
+Only a draft can be deleted: open its **Overview** and choose **Delete this draft**. Once a survey is open, it can be closed but not deleted.

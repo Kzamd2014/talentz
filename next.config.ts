@@ -7,8 +7,8 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   // Files with everyone in a large organization. Vercel's own limit is 4.5 MB.
   experimental: { serverActions: { bodySizeLimit: "4mb" } },
-  // The Help guides are read as files, so keep them beside the server.
-  outputFileTracingIncludes: { "/help/**": ["./src/content/help/*.md"] },
+  // The Help guides are read as files, so keep them beside the server. The help chat reads them from any dashboard page.
+  outputFileTracingIncludes: { "/help/**": ["./src/content/help/*.md"], "/dashboard/**": ["./src/content/help/*.md"], "/dashboard": ["./src/content/help/*.md"] },
   // Basic protections for every page. No referrer means private survey links
   // never leak to other sites through links on the page.
   async headers() {
