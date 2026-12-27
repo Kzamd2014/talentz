@@ -8,7 +8,7 @@ Talentz helps talent practitioners diagnose their teams and show the impact of t
 
 **Learn it:** short how-to guides are in the app under [Help](https://talentz-orcin.vercel.app/help), and in this repository in [src/content/help](src/content/help).
 
-> **Status:** the current release is 6.0.0. What has been added since then is already in `main` and in the live demo, and is listed below under "Since Release 6". See [docs/project-status.md](docs/project-status.md).
+> **Status:** the current release is 7.0.0; what it adds is listed below under "New in Release 7". See [docs/project-status.md](docs/project-status.md).
 
 ## Recent changes
 
@@ -105,9 +105,9 @@ Release 6 is about less setup and fewer missed dates (plan: [docs/release-6-plan
 - **Add to calendar** buttons for survey closing dates, development plan check-ins, talent reviews and go-live dates. They download a standard calendar file, with nothing to connect and no names, links or codes inside.
 - **Staff directory connection** (optional, Preview). An owner connects Microsoft 365 or Google Workspace, read-only, chooses departments, and checks every change before it is applied. A daily check says how many changes wait. See [Connect a staff directory](#connect-a-staff-directory).
 
-### Since Release 6
+### New in Release 7
 
-Not in a numbered release yet; the details are under Unreleased in [docs/changelog.md](docs/changelog.md).
+The details are under 7.0.0 in [docs/changelog.md](docs/changelog.md).
 
 - **Surveys that fit more situations.** One survey in up to 7 languages with reviewed translations, surveys that repeat by themselves, and surveys that stay open for joiners and leavers.
 - **More for a change project.** Who is affected, sponsor and risk checks, messages and training, a rehearsal for announcements, and a change load page that shows which groups face several changes at once.
@@ -115,7 +115,11 @@ Not in a numbered release yet; the details are under Unreleased in [docs/changel
 - **Roles and career paths.** What each role asks for, which roles it leads to, and a development plan from the gap.
 - **Actions in one place.** Every survey, change and team action in one list, a talk guide for managers, and plans as files Asana and Jira can import.
 - **Company sign-in** (Preview) with Okta, Microsoft Entra ID or another OpenID Connect service, which an owner can require, and a full activity log.
-- **Help** in the app: a short guide for every main page.
+- **Talent pools and succession what-ifs.** Group people you are developing for a type of role, and see what would open up if someone left or moved.
+- **Slides and answers.** Download survey results and change reports as PowerPoint slides, and ask about your results in your own words.
+- **Template packs.** Save a survey or 360 question set as a template and share it as a file.
+- **Help** in the app: a short guide for every main page, and Ask Help, a chat that answers from the guides.
+- **A new look.** A new home page, and black, white, green and blue throughout.
 
 The full product spec is in [docs/spec.md](docs/spec.md).
 

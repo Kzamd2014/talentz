@@ -4,6 +4,9 @@ All notable changes to Talentz. Updated on every merge.
 
 ## Unreleased
 
+## 7.0.0 (2026-12-27)
+Release 7: the whole job in one place. Surveys that repeat, stay open or run in several languages; more help with a change, from who is affected to training; roles, talent pools and succession what-ifs; one list of actions; slides for leaders; company sign-in (Preview); guides and a help chat; and a new look. The anonymity rules are stricter: figures are now also checked against everything shown before. Everything still works with no accounts or AI key.
+
 ### Added
 - Ask Help, a chat in the corner of dashboard, manager and Help pages. Type how to do something, or ask what the page you are on is for, and it shows the part of the Help guide that fits, with links to the full guide and to the page. Without an AI key it works in the reader's own browser and sends nothing they type. With one, practitioners get an answer written by their organization's AI from the guides, with known names hidden first; managers and Help visitors always get the built-in answers. It never sees scores or answers, and nothing is saved. People answering a survey don't see it. Not yet tried with a real AI provider. No new dependency, service or migration.
 - Change rehearsal: "Rehearse an announcement" on a change project. Paste a draft and see how each group may react, what they may ask, which lines could lose them, and a suggested rewrite; edit and run it again. Uses the organization's AI provider if there is one, and Talentz's built-in rules if not (so it works in the demo). Labelled as guesses; groups show only past the 5-response floor; the AI gets only the draft, with known names hidden; nothing is saved.
