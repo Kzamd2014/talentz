@@ -73,7 +73,7 @@ async function makeVoice(): Promise<Record<string, number>> {
 }
 
 const MARK =
-  '<svg viewBox="0 0 32 32" width="64" height="64" aria-hidden="true"><line x1="8.5" y1="23.5" x2="19.1" y2="12.9" stroke="#b08cf5" stroke-width="3" stroke-linecap="round"/><circle cx="8.5" cy="23.5" r="5" fill="#b08cf5"/><circle cx="23" cy="9" r="5.5" fill="none" stroke="#f08a3e" stroke-width="3"/></svg>';
+  '<svg viewBox="0 0 32 32" width="64" height="64" aria-hidden="true"><line x1="8.5" y1="23.5" x2="19.1" y2="12.9" stroke="#86d13c" stroke-width="3" stroke-linecap="round"/><circle cx="8.5" cy="23.5" r="5" fill="#86d13c"/><circle cx="23" cy="9" r="5.5" fill="none" stroke="#4fb8e8" stroke-width="3"/></svg>';
 
 // ---------------------------------------------------------------------------
 // The app pages the scenes show.
