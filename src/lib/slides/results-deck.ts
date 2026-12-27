@@ -20,7 +20,7 @@ const THEMES_PER_SLIDE = 10;
 const OTHER_THEME = "Other comments";
 const PLURALS = { competency: "competencies", theme: "themes", section: "sections" };
 const signed = (n: number | null) => (n === null ? "\u2013" : n > 0 ? `+${n.toFixed(2)}` : n < 0 ? `\u2212${(-n).toFixed(2)}` : "No change");
-const orange = (gap: number | null): TableCell => (gap === null ? "\u2013" : { text: formatGap(gap), bold: true, ...(gap > 0 ? { color: "accent5" } : {}) });
+const blue = (gap: number | null): TableCell => (gap === null ? "\u2013" : { text: formatGap(gap), bold: true, ...(gap > 0 ? { color: "accent5" } : {}) });
 
 export function resultsDeck(r: ResultsDeckInput): Deck {
   const slides: Slide[] = [
@@ -120,7 +120,7 @@ function scores(r: ResultsDeckInput): Slide[] {
       ...(targets ? [{ name: "Target", color: "accent4" as const, outline: "accent5" as const, values: list.map((s) => s.target) }] : []),
     ],
     head: [cap(r.label), "Score", ...(targets ? ["Target", "Gap"] : [])],
-    rows: list.map((s) => [clip(s.name, 42), two(s.mean), ...(targets ? [two(s.target), orange(s.gap)] : [])]),
+    rows: list.map((s) => [clip(s.name, 42), two(s.mean), ...(targets ? [two(s.target), blue(s.gap)] : [])]),
     what: `the score${targets ? " and target" : ""} out of 5 for each ${r.label}`,
     foot: targets ? "Largest gap first. A minus sign means below target. Targets are starting points, not benchmarks." : undefined,
     notes: `Score${targets ? " and target" : ""} for each ${r.label}, from ${plural(r.responses, "response", "responses")}. To change the look of the chart, select it and use Chart Design.${dash}`,

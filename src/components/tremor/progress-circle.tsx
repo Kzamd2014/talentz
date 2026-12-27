@@ -21,7 +21,7 @@ const arcVariants = cva("transition-colors ease-linear", {
     variant: {
       default: "stroke-primary",
       accent: "stroke-brass",
-      onDark: "stroke-[#f08a3e] print:stroke-primary",
+      onDark: "stroke-[#4fb8e8] print:stroke-primary",
     },
   },
   defaultVariants: { variant: "default" },

@@ -92,7 +92,7 @@ function GapTooltip({ active, payload }: { active?: boolean; payload?: { payload
 
 /**
  * The Talentz gap chart, drawn with Recharts: a line from each score (filled
- * dot) to its target (orange ring), with the shortfall in orange and the gap
+ * dot) to its target (blue ring), with the shortfall in blue and the gap
  * at the end of the row. Decorative for screen readers: pair it with a table
  * of the same numbers.
  */

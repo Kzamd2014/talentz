@@ -35,7 +35,7 @@ export function DemoButton({ children }: { children?: ReactNode } = {}) {
   };
   return (
     <div className="space-y-4">
-      <div className="grid max-w-2xl gap-4 sm:grid-cols-2">
+      <div className="grid max-w-2xl gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
         {CHOICES.map(({ view, label, description }) => (
           <div key={view} className="space-y-2">
             <Button

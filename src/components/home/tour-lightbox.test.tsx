@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { EXPLAINER_FILES, EXPLAINER_SCENES } from "@/content/explainer";
-import { TourButton, WatchTourLink } from "./tour-button";
+import { WatchTourLink } from "./tour-button";
 import { TourLightbox } from "./tour-lightbox";
 
 beforeAll(() => {
@@ -25,7 +25,6 @@ function setup() {
   render(
     <>
       <WatchTourLink />
-      <TourButton />
       <TourLightbox />
     </>,
   );
@@ -33,10 +32,10 @@ function setup() {
 }
 
 describe("Tour pop-up", () => {
-  it("opens from the play card, plays with captions on, and closes with the X", () => {
+  it("opens from Take the tour, plays with captions on, and closes with the X", () => {
     const dialog = setup();
     expect(dialog.open).toBe(false);
-    fireEvent.click(screen.getByTestId("tour-card"));
+    fireEvent.click(screen.getByRole("link", { name: "Take the tour" }));
     expect(dialog.open).toBe(true);
     const video = screen.getByTestId("tour-dialog-video") as HTMLVideoElement;
     expect(video.play).toHaveBeenCalled();
@@ -46,12 +45,6 @@ describe("Tour pop-up", () => {
     fireEvent.click(screen.getByRole("button", { name: "Close the tour", hidden: true }));
     expect(dialog.open).toBe(false);
     expect(video.pause).toHaveBeenCalled();
-  });
-
-  it("opens from the Take the tour button too", () => {
-    const dialog = setup();
-    fireEvent.click(screen.getByRole("link", { name: "Take the tour" }));
-    expect(dialog.open).toBe(true);
   });
 
   it("keeps the whole narration as a transcript in the pop-up", () => {
@@ -71,11 +64,8 @@ describe("Tour pop-up", () => {
 
   it("still opens the video without script", () => {
     setup();
-    const links = screen.getAllByRole("link", { name: /^take the tour/i });
-    expect(links).toHaveLength(2);
-    for (const link of links) {
-      expect(link).toHaveAttribute("href", EXPLAINER_FILES.video);
-      expect(link).toHaveAttribute("aria-haspopup", "dialog");
-    }
+    const link = screen.getByRole("link", { name: "Take the tour" });
+    expect(link).toHaveAttribute("href", EXPLAINER_FILES.video);
+    expect(link).toHaveAttribute("aria-haspopup", "dialog");
   });
 });

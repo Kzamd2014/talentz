@@ -7,7 +7,7 @@ import { useMounted } from "./use-mounted";
 
 /**
  * A measure over time, drawn with Recharts: its values as a line, its target
- * as a dashed orange line, and markers for events such as readiness rounds.
+ * as a dashed blue line, and markers for events such as readiness rounds.
  * Decorative for screen readers: pair it with a table of the same numbers.
  */
 export type TrendPoint = { date: string; value: number };

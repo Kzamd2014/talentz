@@ -109,7 +109,7 @@ export function ResultsExplorer({
                   className="sr-only"
                 />
                 {v.label}
-                <span className={cn("ml-1.5 tabular-nums", v.key === view.key ? "text-primary-foreground/80" : "text-muted-foreground")}>
+                <span className={cn("ml-1.5 tabular-nums", v.key === view.key ? "text-primary-foreground" : "text-muted-foreground")}>
                   ({plural(v.responses, "response", "responses")})
                 </span>
               </label>

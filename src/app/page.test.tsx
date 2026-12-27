@@ -6,11 +6,35 @@ import { EXPLAINER_FILES, EXPLAINER_SCENES } from "@/content/explainer";
 import Home from "./page";
 
 describe("Home page", () => {
-  it("shows the product name as the main heading", () => {
+  it("opens with one main heading that says what Talentz is for", () => {
     render(<Home />);
-    expect(
-      screen.getByRole("heading", { level: 1, name: "Talentz" }),
-    ).toBeInTheDocument();
+    const headings = screen.getAllByRole("heading", { level: 1 });
+    expect(headings).toHaveLength(1);
+    expect(headings[0]).toHaveTextContent("Find out how your team is really doing, then show what changed");
+    expect(screen.getByTestId("opening")).toContainElement(headings[0]);
+  });
+
+  it("opens with a chart of what changed, with the same figures in words", () => {
+    render(<Home />);
+    const chart = within(screen.getByTestId("opening")).getByRole("figure");
+    expect(chart).toHaveTextContent(/sample figures/i);
+    expect(chart.querySelector("figcaption")).toHaveTextContent("Workload: 2.7 in autumn, 2.8 in March, target 4.2.");
+    expect(chart.querySelector("figcaption")).toHaveTextContent("Teamwork: 3.5 in autumn, 4.0 in March, target 4.2.");
+  });
+
+  it("describes the team photo for screen readers", () => {
+    render(<Home />);
+    expect(screen.getByRole("img", { name: /five colleagues around a meeting table/i })).toBeInTheDocument();
+  });
+
+  it("has menu links that go to parts of the page that exist", () => {
+    const { container } = render(<Home />);
+    const jumps = within(screen.getByRole("navigation", { name: "Main" }))
+      .getAllByRole("link")
+      .map((l) => l.getAttribute("href")!)
+      .filter((href) => href.startsWith("#"));
+    expect(jumps).toHaveLength(3);
+    for (const href of jumps) expect(container.querySelector(href), href).not.toBeNull();
   });
 
   it("links to the project on GitHub", () => {
@@ -20,34 +44,38 @@ describe("Home page", () => {
     ).toHaveAttribute("href", "https://github.com/Kzamd2014/talentz");
   });
 
-  it("shows the three steps of how it works, in order", () => {
+  it("lists what else Talentz does", () => {
     render(<Home />);
-    const section = screen.getByRole("region", { name: "How it works" });
-    const steps = within(within(section).getAllByRole("list")[0]).getAllByRole("listitem");
-    expect(steps.map((s) => s.querySelector("h3")?.textContent)).toEqual([
-      "1. Private survey links",
-      "2. Gaps and comment themes",
-      "3. An action plan for leaders",
-    ]);
+    const section = screen.getByRole("region", { name: /start with one survey/i });
+    expect(within(section).getAllByRole("link")).toHaveLength(6);
   });
 
-  it("lists what else Talentz does, each with a guide that exists", () => {
+  it("only links to guides that exist", () => {
     render(<Home />);
-    const section = screen.getByRole("region", { name: "What you can do with it" });
-    const links = within(section).getAllByRole("link");
-    expect(links).toHaveLength(6);
-    for (const link of links) {
-      const slug = link.getAttribute("href")!.replace("/help/", "");
+    const slugs = screen
+      .getAllByRole("link")
+      .map((l) => l.getAttribute("href")!)
+      .filter((href) => href.startsWith("/help/"))
+      .map((href) => href.replace("/help/", ""));
+    expect(slugs.length).toBeGreaterThan(10);
+    for (const slug of slugs) {
       expect(existsSync(join(process.cwd(), "src/content/help", `${slug}.md`)), slug).toBe(true);
     }
   });
 
-  it("explains the marks on the sample gap chart", () => {
+  it("gives the example figures in words, and says they are made up", () => {
     render(<Home />);
-    const howItWorks = screen.getByRole("region", { name: "How it works" });
-    for (const label of ["Team score", "Target", "Points below target"]) {
-      expect(within(howItWorks).getByText(label)).toBeInTheDocument();
-    }
+    const section = screen.getByRole("region", { name: "What a report shows you" });
+    expect(section).toHaveTextContent(/made-up teams with sample figures/i);
+    expect(section).toHaveTextContent(/Workload: 2\.8 against a target of 4\.2\./);
+    expect(section).toHaveTextContent(/Readiness 3\.38 out of 5/);
+    expect(section).toHaveTextContent(/Leading change: up 0\.62\./);
+  });
+
+  it("says the statements are not yet validated and links to where they come from", () => {
+    render(<Home />);
+    expect(screen.getByTestId("template-limits")).toHaveTextContent("not yet validated");
+    expect(screen.getByRole("link", { name: "See where the questions come from" })).toBeInTheDocument();
   });
 
   it("has a tour video with captions on, controls and no autoplay", () => {
@@ -63,44 +91,10 @@ describe("Home page", () => {
     expect(video.querySelector("source")).toHaveAttribute("src", EXPLAINER_FILES.video);
   });
 
-  it("puts a gradient on the last words of the headline only", () => {
+  it("offers the tour from the opening", () => {
     render(<Home />);
-    const headline = screen.getByTestId("headline");
-    expect(headline).toHaveTextContent("Find out how your team is really doing, then show what changed.");
-    const accent = within(headline).getByText("what changed.");
-    expect(accent.className).toContain("bg-clip-text");
-  });
-
-  it("opens in the peach colors, with the rest of the page unchanged", () => {
-    const { container } = render(<Home />);
-    const opening = container.querySelector(".theme-peach")!;
-    expect(opening).toContainElement(screen.getByTestId("headline"));
-    expect(opening).not.toContainElement(screen.getByRole("region", { name: "How it works" }));
-  });
-
-  it("shows a trust row under the buttons", () => {
-    render(<Home />);
-    const row = screen.getByRole("list", { name: "Why you can trust it" });
-    expect(within(row).getAllByRole("listitem").map((li) => li.textContent?.trim())).toEqual([
-      "Open source",
-      "MIT license",
-      "Your data stays yours",
-    ]);
-  });
-
-  it("describes the picture of a report for screen readers", () => {
-    render(<Home />);
-    const figure = within(screen.getByTestId("hero-report")).getByRole("figure");
-    expect(figure.querySelector("figcaption")).toHaveTextContent(/Example report\..*Workload: 2\.8 against a target of 4\.2\./);
-    expect(figure).toHaveTextContent(/shown only when 5 or more people answered/);
-  });
-
-  it("offers the tour only from the opening, with no separate tour section", () => {
-    render(<Home />);
-    const play = within(screen.getByTestId("hero-report")).getByTestId("tour-card");
-    expect(play).toHaveAttribute("href", EXPLAINER_FILES.video);
-    expect(screen.queryByRole("region", { name: "Take the tour" })).toBeNull();
-    expect(screen.getByRole("region", { name: "How it works" })).not.toContainElement(play);
+    const tour = within(screen.getByTestId("opening")).getByRole("link", { name: "Take the tour" });
+    expect(tour).toHaveAttribute("href", EXPLAINER_FILES.video);
   });
 
   it("shows the whole narration as a transcript", () => {
