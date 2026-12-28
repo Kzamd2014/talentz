@@ -31,7 +31,7 @@
     "drizzle-orm": "^0.45.4",
     "lucide-react": "^1.91.0",
     "next": "16.5.3",
-    "nodemailer": "^10.6.7",
+    "nodemailer": "^11.1.0",
     "openid-client": "^6.9.1",
     "postgres": "^4.3.0",
     "qrcode": "^1.5.4",
